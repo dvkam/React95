@@ -31,15 +31,30 @@ function FocusVisibleTarget() {
 }
 
 describe('useIsFocusVisible', () => {
+  const originalVisibilityStateDescriptor = Object.getOwnPropertyDescriptor(
+    document,
+    'visibilityState'
+  );
+
   afterEach(() => {
+    if (originalVisibilityStateDescriptor) {
+      Object.defineProperty(
+        document,
+        'visibilityState',
+        originalVisibilityStateDescriptor
+      );
+    } else {
+      delete (document as { visibilityState?: DocumentVisibilityState })
+        .visibilityState;
+    }
     teardown(document);
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('tracks keyboard and pointer modality when :focus-visible is unsupported', () => {
     const { getByRole, unmount } = render(<FocusVisibleTarget />);
     const button = getByRole('button');
-    const matchesSpy = jest.spyOn(button, 'matches').mockImplementation(() => {
+    const matchesSpy = vi.spyOn(button, 'matches').mockImplementation(() => {
       throw new SyntaxError(':focus-visible unsupported');
     });
 
@@ -67,9 +82,9 @@ describe('useIsFocusVisible', () => {
   it('uses native :focus-visible matching when supported', () => {
     const { getByRole } = render(<FocusVisibleTarget />);
     const button = getByRole('button');
-    jest
-      .spyOn(button, 'matches')
-      .mockImplementation(selector => selector === ':focus-visible');
+    vi.spyOn(button, 'matches').mockImplementation(
+      selector => selector === ':focus-visible'
+    );
 
     fireEvent.mouseDown(document);
     fireEvent.focus(button);
@@ -79,7 +94,7 @@ describe('useIsFocusVisible', () => {
   it('restores keyboard modality after blur and tab visibility change', () => {
     const { getByRole } = render(<FocusVisibleTarget />);
     const button = getByRole('button');
-    jest.spyOn(button, 'matches').mockImplementation(() => {
+    vi.spyOn(button, 'matches').mockImplementation(() => {
       throw new SyntaxError(':focus-visible unsupported');
     });
 

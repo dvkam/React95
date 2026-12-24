@@ -379,43 +379,43 @@ describe('<Slider />', () => {
   });
 
   describe('focus', () => {
-    afterEach(() => {
-      jest.restoreAllMocks();
-    });
-
     it('applies focus-visible outline on keyboard focus and clears it on blur', () => {
       const { container, getByRole, unmount } = renderWithTheme(
         <Slider defaultValue={50} />
       );
       const slider = container.firstElementChild as HTMLElement;
       const thumb = getByRole('slider');
-      jest.spyOn(thumb, 'matches').mockImplementation(() => {
+      const matchesSpy = vi.spyOn(thumb, 'matches').mockImplementation(() => {
         throw new SyntaxError(':focus-visible unsupported');
       });
 
-      fireEvent.mouseDown(document);
-      fireEvent.focus(thumb);
-      expect(slider).not.toHaveStyleRule('outline', expect.any(String), {
-        modifier: ':before'
-      });
-
-      fireEvent.blur(thumb);
-      fireEvent.keyDown(document, { key: 'Tab' });
-      fireEvent.focus(thumb);
-      expect(slider).toHaveStyleRule(
-        'outline',
-        expect.stringContaining('dotted'),
-        {
+      try {
+        fireEvent.mouseDown(document);
+        fireEvent.focus(thumb);
+        expect(slider).not.toHaveStyleRule('outline', expect.any(String), {
           modifier: ':before'
-        }
-      );
+        });
 
-      fireEvent.blur(thumb);
-      expect(slider).not.toHaveStyleRule('outline', expect.any(String), {
-        modifier: ':before'
-      });
+        fireEvent.blur(thumb);
+        fireEvent.keyDown(document, { key: 'Tab' });
+        fireEvent.focus(thumb);
+        expect(slider).toHaveStyleRule(
+          'outline',
+          expect.stringContaining('dotted'),
+          {
+            modifier: ':before'
+          }
+        );
 
-      expect(() => unmount()).not.toThrow();
+        fireEvent.blur(thumb);
+        expect(slider).not.toHaveStyleRule('outline', expect.any(String), {
+          modifier: ':before'
+        });
+
+        expect(() => unmount()).not.toThrow();
+      } finally {
+        matchesSpy.mockRestore();
+      }
     });
   });
 });
