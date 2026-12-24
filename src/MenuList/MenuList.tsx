@@ -1,6 +1,6 @@
 import React from 'react';
 
-import styled from 'styled-components';
+import styled from '../common/styled';
 import { createBorderStyles, createBoxStyles } from '../common';
 import type { CommonStyledProps } from '../types';
 

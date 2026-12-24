@@ -1,3 +1,4 @@
+import React from 'react';
 import { renderWithTheme, theme } from '../../test/utils';
 
 import { GroupBox } from './GroupBox';

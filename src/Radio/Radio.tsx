@@ -1,5 +1,6 @@
 import React, { forwardRef } from 'react';
-import styled, { css, type CSSProperties } from 'styled-components';
+import { css, type CSSProperties } from 'styled-components';
+import styled from '../common/styled';
 
 import { createFlatBoxStyles } from '../common';
 import {

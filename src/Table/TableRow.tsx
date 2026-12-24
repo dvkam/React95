@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import styled from 'styled-components';
+import styled from '../common/styled';
 import { blockSizes } from '../common/system';
 
 type TableRowProps = {

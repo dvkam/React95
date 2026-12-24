@@ -44,6 +44,9 @@
     "./types": {
       "types": "./dist/types.d.ts"
     },
+    "./dist/types": {
+      "types": "./dist/types.d.ts"
+    },
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
