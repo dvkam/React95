@@ -1,6 +1,6 @@
-import { ComponentMeta } from '@storybook/react';
+import type { ComponentMeta } from '@storybook/react';
 import React from 'react';
-import { ScrollView, Slider, SliderOnChangeHandler } from 'react95';
+import { ScrollView, Slider, type SliderOnChangeHandler } from 'react95';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`

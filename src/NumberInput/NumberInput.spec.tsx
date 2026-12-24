@@ -1,5 +1,4 @@
 import { fireEvent } from '@testing-library/react';
-import React from 'react';
 
 import { renderWithTheme } from '../../test/utils';
 import { NumberInput } from './NumberInput';

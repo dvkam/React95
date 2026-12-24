@@ -123,4 +123,4 @@ const Monitor = forwardRef<HTMLDivElement, MonitorProps>(
 
 Monitor.displayName = 'Monitor';
 
-export { Monitor, MonitorProps };
+export { Monitor, type MonitorProps };

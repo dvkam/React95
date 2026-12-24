@@ -1,13 +1,17 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "declaration": true,
+    "declarationMap": true,
     "emitDeclarationOnly": true,
+    "noEmit": false,
     "outDir": "./dist/themes",
-    "rootDir": "./src/common/themes",
-    "sourceMap": false
+    "rootDir": "./src/common/themes"
   },
   "include": [
-    "src/common/themes/*.ts",
-    "src/common/themes/*.tsx"
+    "src/common/themes/*.ts"
+  ],
+  "exclude": [
+    "src/common/themes/monochrome.ts"
   ]
 }

@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 
-import { ComponentMeta } from '@storybook/react';
+import type { ComponentMeta } from '@storybook/react';
 import React from 'react';
 import {
   GroupBox,
@@ -12,7 +12,7 @@ import {
 } from 'react95';
 import styled from 'styled-components';
 import { PokemonOptions } from './Select.stories.data';
-import { SelectOption } from './Select.types';
+import type { SelectOption } from './Select.types';
 
 const options = PokemonOptions;
 

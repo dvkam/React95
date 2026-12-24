@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 import styled, { css } from 'styled-components';
 import { StyledButton } from '../Button/Button';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type WindowHeaderProps = {
   children?: React.ReactNode;
@@ -48,4 +48,4 @@ const WindowHeader = forwardRef<HTMLDivElement, WindowHeaderProps>(
 
 WindowHeader.displayName = 'WindowHeader';
 
-export { WindowHeader, WindowHeaderProps };
+export { WindowHeader, type WindowHeaderProps };

@@ -1,5 +1,4 @@
-import { ComponentMeta } from '@storybook/react';
-import React from 'react';
+import type { ComponentMeta } from '@storybook/react';
 import { ScrollView, Window, WindowContent } from 'react95';
 import styled from 'styled-components';
 

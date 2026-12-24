@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 import styled, { css } from 'styled-components';
 import { createDisabledTextStyles } from '../common';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type GroupBoxProps = {
   label?: React.ReactNode;
@@ -66,4 +66,4 @@ const GroupBox = forwardRef<HTMLFieldSetElement, GroupBoxProps>(
 
 GroupBox.displayName = 'GroupBox';
 
-export { GroupBox, GroupBoxProps };
+export { GroupBox, type GroupBoxProps };

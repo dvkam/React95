@@ -3,7 +3,7 @@ import React from 'react';
 import { renderWithTheme } from '../../test/utils';
 import { noOp } from '../common/utils';
 import { Select } from './Select';
-import { SelectOption, SelectRef } from './Select.types';
+import type { SelectOption, SelectRef } from './Select.types';
 
 const options: SelectOption<number>[] = [
   { label: 'ten', value: 10 },
@@ -92,9 +92,12 @@ describe('<Select />', () => {
     fireEvent.mouseDown(trigger);
     expect(handleBlur).toHaveBeenCalledTimes(0);
     expect(screen.getByRole('listbox')).toBeInTheDocument();
-    const o = screen.getAllByRole('option');
-    fireEvent.mouseDown(o[0]);
-    o[0].click();
+    const [firstOption] = screen.getAllByRole('option');
+    if (!firstOption) {
+      throw new Error('Expected first option');
+    }
+    fireEvent.mouseDown(firstOption);
+    firstOption.click();
     expect(handleBlur).toHaveBeenCalledTimes(0);
     expect(screen.queryByRole('listbox', { hidden: false })).toBe(null);
   });
@@ -221,7 +224,10 @@ describe('<Select />', () => {
       );
       fireEvent.mouseDown(screen.getByRole('button'));
 
-      const option = screen.getAllByRole('option')[1];
+      const [, option] = screen.getAllByRole('option');
+      if (!option) {
+        throw new Error('Expected second option');
+      }
       fireEvent.mouseEnter(option);
       fireEvent.click(option);
 

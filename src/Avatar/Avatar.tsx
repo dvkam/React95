@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 import styled from 'styled-components';
 import { getSize } from '../common/utils';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type AvatarProps = {
   alt?: string;
@@ -83,4 +83,4 @@ const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
 
 Avatar.displayName = 'Avatar';
 
-export { Avatar, AvatarProps };
+export { Avatar, type AvatarProps };

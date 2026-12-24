@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 import styled, { css } from 'styled-components';
 import { createBorderStyles, createBoxStyles } from '../common';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type FrameProps = {
   children?: React.ReactNode;
@@ -65,4 +65,4 @@ const Frame = forwardRef<HTMLDivElement, FrameProps>(
 
 Frame.displayName = 'Frame';
 
-export { Frame, FrameProps };
+export { Frame, type FrameProps };

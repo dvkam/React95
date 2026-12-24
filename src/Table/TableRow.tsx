@@ -33,4 +33,4 @@ const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 
 TableRow.displayName = 'TableRow';
 
-export { TableRow, TableRowProps };
+export { TableRow, type TableRowProps };

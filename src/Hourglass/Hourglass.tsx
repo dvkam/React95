@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 import styled from 'styled-components';
 import { getSize } from '../common/utils';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 import base64hourglass from './base64hourglass';
 
 type HourglassProps = {
@@ -35,4 +35,4 @@ const Hourglass = forwardRef<HTMLSpanElement, HourglassProps>(
 
 Hourglass.displayName = 'Hourglass';
 
-export { Hourglass, HourglassProps };
+export { Hourglass, type HourglassProps };

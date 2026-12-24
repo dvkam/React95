@@ -1,8 +1,8 @@
 import React, { forwardRef } from 'react';
-import styled, { CSSProperties } from 'styled-components';
+import styled, { type CSSProperties } from 'styled-components';
 
 import { createBorderStyles, createBoxStyles } from '../common';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type AppBarProps = {
   children: React.ReactNode;
@@ -42,4 +42,4 @@ const AppBar = forwardRef<HTMLElement, AppBarProps>(
 
 AppBar.displayName = 'AppBar';
 
-export { AppBar, AppBarProps };
+export { AppBar, type AppBarProps };

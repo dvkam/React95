@@ -1,7 +1,6 @@
 import { fireEvent, render, waitFor } from '@testing-library/react';
-import React from 'react';
 
-import { Tooltip, TooltipProps } from './Tooltip';
+import { Tooltip, type TooltipProps } from './Tooltip';
 
 const getProps = (
   props: Partial<TooltipProps> = {}

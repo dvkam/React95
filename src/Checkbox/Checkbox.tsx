@@ -11,7 +11,7 @@ import {
 } from '../common/SwitchBase';
 import { noOp } from '../common/utils';
 import { StyledScrollView } from '../ScrollView/ScrollView';
-import { CommonThemeProps } from '../types';
+import type { CommonThemeProps } from '../types';
 
 type CheckboxProps = {
   checked?: boolean;
@@ -197,4 +197,4 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
 
 Checkbox.displayName = 'Checkbox';
 
-export { Checkbox, CheckboxProps };
+export { Checkbox, type CheckboxProps };

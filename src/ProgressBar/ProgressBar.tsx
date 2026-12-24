@@ -9,7 +9,7 @@ import styled, { css } from 'styled-components';
 
 import { blockSizes } from '../common/system';
 import { StyledScrollView } from '../ScrollView/ScrollView';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type ProgressBarProps = {
   hideValue?: boolean;
@@ -161,4 +161,4 @@ const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(
 
 ProgressBar.displayName = 'ProgressBar';
 
-export { ProgressBar, ProgressBarProps };
+export { ProgressBar, type ProgressBarProps };

@@ -1,6 +1,5 @@
 // Pretty much straight out copied from https://github.com/mui-org/material-ui 😂
 import { fireEvent } from '@testing-library/react';
-import React from 'react';
 
 import { renderWithTheme, Touch } from '../../test/utils';
 import { Slider } from './Slider';
@@ -342,8 +341,8 @@ describe('<Slider />', () => {
       );
 
       expect(handleChange).toHaveBeenCalledTimes(2);
-      expect(handleChange.mock.calls[0][0]).toBe(80);
-      expect(handleChange.mock.calls[1][0]).toBe(78);
+      expect(handleChange.mock.calls[0]?.[0]).toBe(80);
+      expect(handleChange.mock.calls[1]?.[0]).toBe(78);
     });
   });
 
@@ -372,9 +371,9 @@ describe('<Slider />', () => {
       );
       const marks = queryAllByTestId('mark');
 
-      expect(marks[0].textContent).toBe('zero');
-      expect(marks[1].textContent).toBe('twenty');
-      expect(marks[2].textContent).toBe('thirty');
+      expect(marks[0]?.textContent).toBe('zero');
+      expect(marks[1]?.textContent).toBe('twenty');
+      expect(marks[2]?.textContent).toBe('thirty');
     });
   });
 });
