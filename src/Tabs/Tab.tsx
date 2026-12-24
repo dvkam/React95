@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import styled from 'styled-components';
+import styled from '../common/styled';
 
 import { createBorderStyles, createBoxStyles, focusOutline } from '../common';
 import { blockSizes } from '../common/system';

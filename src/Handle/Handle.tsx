@@ -1,5 +1,5 @@
 import React from 'react';
-import styled from 'styled-components';
+import styled from '../common/styled';
 import type { CommonStyledProps } from '../types';
 import { getSize } from '../common/utils';
 

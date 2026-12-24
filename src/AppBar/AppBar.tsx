@@ -1,5 +1,6 @@
 import React, { forwardRef } from 'react';
-import styled, { type CSSProperties } from 'styled-components';
+import { type CSSProperties } from 'styled-components';
+import styled from '../common/styled';
 
 import { createBorderStyles, createBoxStyles } from '../common';
 import type { CommonStyledProps } from '../types';

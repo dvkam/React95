@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
 
-import styled from 'styled-components';
+import styled from '../common/styled';
 import { createDisabledTextStyles } from '../common';
 import { blockSizes } from '../common/system';
 import type { CommonStyledProps, Sizes } from '../types';

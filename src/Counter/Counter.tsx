@@ -1,5 +1,5 @@
 import React, { forwardRef, useMemo } from 'react';
-import styled from 'styled-components';
+import styled from '../common/styled';
 
 import { createBorderStyles } from '../common';
 import type { CommonStyledProps, Sizes } from '../types';

@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import styled from 'styled-components';
+import styled from '../common/styled';
 import { insetShadow } from '../common';
 import type { CommonStyledProps } from '../types';
 

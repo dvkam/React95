@@ -1,5 +1,5 @@
 import React, { forwardRef, useState } from 'react';
-import styled from 'styled-components';
+import styled from '../common/styled';
 
 import { shadow } from '../common';
 import { isReactFocusEvent, isReactMouseEvent } from '../common/utils/events';
