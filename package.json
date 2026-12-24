@@ -53,7 +53,6 @@
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
     },
-    "./themes/*.css": "./dist/themes/*.css",
     "./themes/*.js": {
       "types": "./dist/themes/*.d.ts",
       "import": "./dist/themes/*.js"
@@ -66,7 +65,6 @@
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
     },
-    "./dist/themes/*.css": "./dist/themes/*.css",
     "./dist/themes/*.js": {
       "types": "./dist/themes/*.d.ts",
       "import": "./dist/themes/*.js"

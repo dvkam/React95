@@ -131,10 +131,6 @@ for (const asset of [
   assert.ok(existsSync(fileURLToPath(import.meta.resolve(asset))), asset);
 }
 
-assert.ok(import.meta.resolve('react95/themes/original.css').endsWith('/dist/themes/original.css'));
-assert.ok(import.meta.resolve('react95/dist/themes/original.css').endsWith('/dist/themes/original.css'));
-assert.ok(import.meta.resolve('react95/dist/themes/all.css').endsWith('/dist/themes/all.css'));
-
 const html = renderToStaticMarkup(
   React.createElement(
     ThemeProvider,
