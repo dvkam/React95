@@ -3,133 +3,111 @@ name: CI
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
       - name: Git Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
 
-      - name: Cache packages
-        uses: actions/cache@v3
-        with:
-          key: node_modules-v4-${{ hashFiles('yarn.lock') }}
-          path: |-
-            node_modules
-            */node_modules
-          restore-keys: 'node_modules-v4-'
-
-      - name: Yarn install
-        run: yarn install --ignore-optional --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Lint
-        run: yarn run lint
+        run: pnpm run lint
 
   type-check:
     runs-on: ubuntu-latest
     steps:
       - name: Git Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
 
-      - name: Cache packages
-        uses: actions/cache@v3
-        with:
-          key: node_modules-v4-${{ hashFiles('yarn.lock') }}
-          path: |-
-            node_modules
-            */node_modules
-          restore-keys: 'node_modules-v4-'
-
-      - name: Yarn install
-        run: yarn install --ignore-optional --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Type Check
-        run: yarn run typescript
+        run: pnpm run typescript
 
   test:
     runs-on: ubuntu-latest
     steps:
       - name: Git Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
 
-      - name: Cache packages
-        uses: actions/cache@v3
-        with:
-          key: node_modules-v4-${{ hashFiles('yarn.lock') }}
-          path: |-
-            node_modules
-            */node_modules
-          restore-keys: 'node_modules-v4-'
-
-      - name: Yarn install
-        run: yarn install --ignore-optional --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Test
-        run: yarn run test:ci
+        run: pnpm run test:ci
 
   build-library:
     runs-on: ubuntu-latest
     steps:
       - name: Git Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
 
-      - name: Cache packages
-        uses: actions/cache@v3
-        with:
-          key: node_modules-v4-${{ hashFiles('yarn.lock') }}
-          path: |-
-            node_modules
-            */node_modules
-          restore-keys: 'node_modules-v4-'
-
-      - name: Yarn install
-        run: yarn install --ignore-optional --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Build library
-        run: yarn run build
+        run: pnpm run build
 
   build-storybook:
     runs-on: ubuntu-latest
     steps:
       - name: Git Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
 
-      - name: Cache packages
-        uses: actions/cache@v3
-        with:
-          key: node_modules-v4-${{ hashFiles('yarn.lock') }}
-          path: |-
-            node_modules
-            */node_modules
-          restore-keys: 'node_modules-v4-'
-
-      - name: Yarn install
-        run: yarn install --ignore-optional --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Build Storybook
-        run: yarn run build:storybook
+        run: pnpm run build:storybook
