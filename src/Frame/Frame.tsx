@@ -1,10 +1,8 @@
-import React from 'react';
+import { forwardRef } from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
 import { createBorderStyles, createBoxStyles } from '../common';
 import type { CommonStyledProps } from '../types';
-
-const { forwardRef } = React;
 
 type FrameProps = {
   children?: React.ReactNode;
