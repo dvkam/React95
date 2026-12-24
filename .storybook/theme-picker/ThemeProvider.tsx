@@ -1,5 +1,4 @@
 import type { Decorator } from '@storybook/react-vite';
-import React from 'react';
 import { ThemeProvider } from 'styled-components';
 
 import themes from '../../src/common/themes/index';

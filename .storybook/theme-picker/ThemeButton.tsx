@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import { useCallback } from 'react';
 import { ThemeProvider } from 'styled-components';
 import { Button } from '../../src/Button/Button';
 import type { Theme } from '../../src/types';

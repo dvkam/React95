@@ -53,7 +53,6 @@
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
     },
-    "./themes/*.css": "./dist/themes/*.css",
     "./themes/*.js": {
       "types": "./dist/themes/*.d.ts",
       "import": "./dist/themes/*.js"
@@ -66,7 +65,6 @@
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
     },
-    "./dist/themes/*.css": "./dist/themes/*.css",
     "./dist/themes/*.js": {
       "types": "./dist/themes/*.d.ts",
       "import": "./dist/themes/*.js"
@@ -104,19 +102,18 @@
     "cz": "git-cz"
   },
   "peerDependencies": {
-    "react": ">= 16.8.0",
-    "react-dom": ">= 16.8.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "styled-components": ">= 5.3.3"
   },
   "devDependencies": {
-    "@storybook/addon-docs": "10.6.11",
-    "@storybook/react-vite": "10.6.11",
+    "@storybook/addon-docs": "11.1.0",
+    "@storybook/react-vite": "11.1.0",
     "@testing-library/jest-dom": "^8.0.0",
-    "@testing-library/react": "^12.1.5",
-    "@testing-library/react-hooks": "^8.0.1",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
-    "@types/react": "^18.0.15",
-    "@types/react-dom": "^18.0.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/styled-components": "^5.1.25",
     "@typescript-eslint/eslint-plugin": "^5.32.0",
     "@typescript-eslint/parser": "^5.32.0",
@@ -137,9 +134,9 @@
     "jsdom": "^31.3.0",
     "lint-staged": "^13.0.3",
     "prettier": "^2.7.1",
-    "react": "^17.0.2",
-    "react-dom": "^17.0.2",
-    "storybook": "10.6.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "storybook": "11.1.0",
     "styled-components": "^5.3.5",
     "typescript": "7.1.2",
     "vite": "8.4.6",

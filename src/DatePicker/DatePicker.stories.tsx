@@ -1,4 +1,3 @@
-import React from 'react';
 /* eslint-disable camelcase, react/jsx-pascal-case */
 import type { Meta } from '@storybook/react-vite';
 import { DatePicker__UNSTABLE } from 'react95';

@@ -1,5 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { GroupBox, type TreeLeaf, TreeView } from 'react95';
 import styled from 'styled-components';
 import { Button } from '../Button/Button';

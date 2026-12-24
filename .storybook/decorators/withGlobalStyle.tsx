@@ -1,5 +1,4 @@
 import type { Decorator } from '@storybook/react-vite';
-import React from 'react';
 import { createGlobalStyle } from 'styled-components';
 
 import ms_sans_serif from '../../src/assets/fonts/dist/ms_sans_serif.woff2';

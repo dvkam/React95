@@ -1,8 +1,10 @@
-import React, { forwardRef } from 'react';
+import React from 'react';
 import styled from '../common/styled';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 import base64hourglass from './base64hourglass';
+
+const { forwardRef } = React;
 
 type HourglassProps = {
   size?: string | number;

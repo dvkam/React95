@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import { useCallback } from 'react';
 import { useGlobals } from 'storybook/manager-api';
 import styled from 'styled-components';
 

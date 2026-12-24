@@ -48,12 +48,6 @@ const storybookConfig: StorybookConfig = {
         ...config.resolve,
         alias
       },
-      oxc: {
-        ...config.oxc,
-        jsx: {
-          runtime: 'classic'
-        }
-      },
       ...(nextBuild ? { build: nextBuild } : {})
     };
   }

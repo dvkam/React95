@@ -1,4 +1,3 @@
-import React from 'react';
 import type { Meta } from '@storybook/react-vite';
 import { Monitor } from 'react95';
 import styled from 'styled-components';

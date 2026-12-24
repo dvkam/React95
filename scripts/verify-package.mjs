@@ -31,22 +31,11 @@ function walk(dir) {
 
 const distFiles = walk(distDir);
 
-// 1. ESM-only output, no react/jsx-runtime imports
+// 1. ESM-only output
 const cjsOrMjs = distFiles.filter(
   file => file.endsWith('.cjs') || file.endsWith('.mjs')
 );
 assert.deepEqual(cjsOrMjs, [], `Unexpected CJS/MJS files: ${cjsOrMjs}`);
-
-const jsxRuntimeRefs = distFiles.filter(
-  file =>
-    file.endsWith('.js') &&
-    readFileSync(file, 'utf8').includes('react/jsx-runtime')
-);
-assert.deepEqual(
-  jsxRuntimeRefs,
-  [],
-  `Unexpected react/jsx-runtime imports: ${jsxRuntimeRefs}`
-);
 
 // 2. No duplicate theme declarations under dist/common/themes
 const commonThemeFiles = readdirSync(join(distDir, 'common/themes')).sort();
@@ -107,7 +96,7 @@ try {
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server.js';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
 import themes from 'react95/themes';
@@ -130,10 +119,6 @@ for (const asset of [
 ]) {
   assert.ok(existsSync(fileURLToPath(import.meta.resolve(asset))), asset);
 }
-
-assert.ok(import.meta.resolve('react95/themes/original.css').endsWith('/dist/themes/original.css'));
-assert.ok(import.meta.resolve('react95/dist/themes/original.css').endsWith('/dist/themes/original.css'));
-assert.ok(import.meta.resolve('react95/dist/themes/all.css').endsWith('/dist/themes/all.css'));
 
 const html = renderToStaticMarkup(
   React.createElement(
@@ -178,8 +163,7 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
   // TypeScript 7.1 checks (nodenext + bundler, including react95/dist/types)
   writeFileSync(
     join(consumerDir, 'src/types-check.tsx'),
-    `import React from 'react';
-import { ThemeProvider } from 'styled-components';
+    `import { ThemeProvider } from 'styled-components';
 import { Anchor, Button, type ButtonProps, Window } from 'react95';
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
@@ -217,7 +201,7 @@ export function App() {
           lib: ['ES2026', 'DOM'],
           module: mode === 'nodenext' ? 'nodenext' : 'ESNext',
           moduleResolution: mode,
-          jsx: 'react',
+          jsx: 'react-jsx',
           strict: true,
           noEmit: true,
           skipLibCheck: true

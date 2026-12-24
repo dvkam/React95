@@ -1,5 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ProgressBar } from 'react95';
 import styled from 'styled-components';
 

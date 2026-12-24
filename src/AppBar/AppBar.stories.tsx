@@ -1,5 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   AppBar,
   Button,
