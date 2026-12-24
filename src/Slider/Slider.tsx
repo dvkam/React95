@@ -1,12 +1,5 @@
 // helper functions and event handling basically copied from Material UI (https://github.com/mui-org/material-ui) Slider component
-import React, {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react';
+import React from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
 
@@ -24,6 +17,8 @@ import { useIsFocusVisible } from '../common/hooks/useIsFocusVisible';
 import { clamp, getSize, roundValueToStep } from '../common/utils';
 import { StyledScrollView } from '../ScrollView/ScrollView';
 import type { CommonStyledProps } from '../types';
+
+const { forwardRef, useCallback, useEffect, useMemo, useRef, useState } = React;
 
 export type SliderOnChangeHandler = (value: number) => void;
 
@@ -315,7 +310,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       ref: focusVisibleRef
     } = useIsFocusVisible<HTMLDivElement>();
     const [focusVisible, setFocusVisible] = useState(false);
-    const sliderRef = useRef<HTMLDivElement>();
+    const sliderRef = useRef<HTMLDivElement | undefined>(undefined);
     const thumbRef = useRef<HTMLSpanElement | null>(null);
     const handleFocusRef = useForkRef(focusVisibleRef, sliderRef);
     const handleRef = useForkRef(ref, handleFocusRef);
@@ -335,7 +330,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       }
     });
 
-    const touchId = useRef<number>();
+    const touchIdRef = useRef<number | undefined>(undefined);
 
     const marks = useMemo(
       () =>
@@ -447,7 +442,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
 
     const handleTouchMove = useEventCallback(
       (event: MouseEvent | TouchEvent) => {
-        const finger = trackFinger(event, touchId.current);
+        const finger = trackFinger(event, touchIdRef.current);
 
         if (!finger) {
           return;
@@ -468,7 +463,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
 
     const handleTouchEnd = useEventCallback(
       (event: MouseEvent | TouchEvent) => {
-        const finger = trackFinger(event, touchId.current);
+        const finger = trackFinger(event, touchIdRef.current);
 
         if (!finger) {
           return;
@@ -478,7 +473,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
 
         onChangeCommitted?.(newValue);
 
-        touchId.current = undefined;
+        touchIdRef.current = undefined;
 
         const doc = ownerDocument(sliderRef.current);
         doc.removeEventListener('mousemove', handleTouchMove);
@@ -503,7 +498,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
         thumbRef.current?.focus();
         setFocusVisible(true);
 
-        const finger = trackFinger(event, touchId.current);
+        const finger = trackFinger(event, touchIdRef.current);
         if (finger) {
           const newValue = getNewValue(finger);
           setValueState(newValue);
@@ -522,13 +517,13 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       const touch = event.changedTouches[0];
       if (touch != null) {
         // A number that uniquely identifies the current finger in the touch session.
-        touchId.current = touch.identifier;
+        touchIdRef.current = touch.identifier;
       }
 
       thumbRef.current?.focus();
       setFocusVisible(true);
 
-      const finger = trackFinger(event, touchId.current);
+      const finger = trackFinger(event, touchIdRef.current);
       if (finger) {
         const newValue = getNewValue(finger);
         setValueState(newValue);

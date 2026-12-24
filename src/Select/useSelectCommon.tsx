@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import {
   StyledDropdownButton,
@@ -8,6 +8,8 @@ import {
 } from './Select.styles';
 
 import type { SelectCommonProps, SelectOption } from './Select.types';
+
+const { useMemo } = React;
 
 const emptyArray: [] = [];
 

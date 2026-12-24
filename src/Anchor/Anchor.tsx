@@ -1,7 +1,9 @@
-import React, { forwardRef } from 'react';
+import React from 'react';
 import styled from '../common/styled';
 
 import type { CommonStyledProps } from '../types';
+
+const { forwardRef } = React;
 
 type AnchorProps = {
   children: React.ReactNode;

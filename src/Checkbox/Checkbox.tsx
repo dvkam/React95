@@ -1,4 +1,4 @@
-import React, { forwardRef, useCallback } from 'react';
+import React from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
 
@@ -13,6 +13,8 @@ import {
 import { noOp } from '../common/utils';
 import { StyledScrollView } from '../ScrollView/ScrollView';
 import type { CommonThemeProps } from '../types';
+
+const { forwardRef, useCallback } = React;
 
 type CheckboxProps = {
   checked?: boolean;

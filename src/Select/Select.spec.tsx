@@ -98,7 +98,7 @@ describe('<Select />', () => {
       throw new Error('Expected first option');
     }
     fireEvent.mouseDown(firstOption);
-    firstOption.click();
+    fireEvent.click(firstOption);
     expect(handleBlur).toHaveBeenCalledTimes(0);
     expect(screen.queryByRole('listbox', { hidden: false })).toBe(null);
   });

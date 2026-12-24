@@ -1,6 +1,8 @@
 // Straight out copied from https://github.com/mui-org/material-ui 😂
 
-import { useMemo } from 'react';
+import React from 'react';
+
+const { useMemo } = React;
 
 function setRef<T>(
   ref: React.RefCallback<T> | React.MutableRefObject<T> | null,
