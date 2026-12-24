@@ -27,6 +27,60 @@ import {
   WorkbenchComponentId
 } from '../types';
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function useDialogFocusTrap(
+  open: boolean,
+  containerRef: React.RefObject<HTMLElement | null>,
+  initialFocusRef?: React.RefObject<HTMLElement | null>
+) {
+  useEffect(() => {
+    if (!open) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const container = containerRef.current;
+
+    const rafId = requestAnimationFrame(() => {
+      if (initialFocusRef?.current) {
+        initialFocusRef.current.focus();
+        return;
+      }
+      const first = container?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      first?.focus();
+    });
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !container) return;
+      const focusables = Array.from(
+        container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+      ).filter(el => el.offsetParent !== null);
+      if (focusables.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (e.shiftKey) {
+        if (!active || active === first || !container.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !container.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      cancelAnimationFrame(rafId);
+      document.removeEventListener('keydown', onKeyDown, true);
+      previousFocus?.focus?.();
+    };
+  }, [open, containerRef, initialFocusRef]);
+}
+
 type CommandItem = {
   id: string;
   label: string;
@@ -55,12 +109,14 @@ export function CommandPalette({
   const [query, setQuery] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogFocusTrap(open, dialogRef, inputRef);
 
   useEffect(() => {
     if (open) {
       setQuery(initialQuery);
       setActiveIndex(0);
-      requestAnimationFrame(() => inputRef.current?.focus());
     }
   }, [open, initialQuery]);
 
@@ -162,6 +218,7 @@ export function CommandPalette({
 
   return (
     <div
+      ref={dialogRef}
       className='pg-backdrop'
       role='dialog'
       aria-modal='true'
@@ -266,6 +323,9 @@ export function ModalDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocusTrap(Boolean(modal), dialogRef);
+
   useEffect(() => {
     if (!modal) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -281,6 +341,7 @@ export function ModalDialog({
 
   return (
     <div
+      ref={dialogRef}
       className='pg-backdrop'
       role={modal.kind === 'alert' ? 'alertdialog' : 'dialog'}
       aria-modal='true'
@@ -342,6 +403,14 @@ export function EdgeDrawer({
   onOpenInspector: () => void;
   onFireAlert: (kind: AlertKind) => void;
 }) {
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const [expandedBranches, setExpandedBranches] = useState<string[]>([
+    'group-views',
+    'group-components'
+  ]);
+
+  useDialogFocusTrap(drawer.open, drawerRef);
+
   useEffect(() => {
     if (!drawer.open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -354,6 +423,7 @@ export function EdgeDrawer({
   if (!drawer.open) return null;
 
   const side = drawer.mode === 'mobile-nav' ? 'left' : 'right';
+  const branchIds = new Set(navTree.map(branch => branch.id));
   const tokenKeys: Array<keyof Theme> = [
     'desktopBackground',
     'material',
@@ -369,6 +439,7 @@ export function EdgeDrawer({
 
   return (
     <div
+      ref={drawerRef}
       className='pg-drawer-backdrop'
       data-side={side}
       role='dialog'
@@ -409,9 +480,11 @@ export function EdgeDrawer({
               >
                 <TreeView
                   tree={navTree}
-                  defaultExpanded={['group-views', 'group-components']}
+                  expanded={expandedBranches}
                   selected={activeView}
+                  onNodeToggle={(_e, ids) => setExpandedBranches(ids)}
                   onNodeSelect={(_e, id) => {
+                    if (branchIds.has(id)) return;
                     onSelectNav(id);
                     onClose();
                   }}
