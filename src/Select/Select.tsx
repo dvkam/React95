@@ -1,4 +1,10 @@
-import React from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useImperativeHandle,
+  useMemo,
+  useRef
+} from 'react';
 
 import { useId } from '../common/hooks/useId';
 import type { CommonStyledProps } from '../types';
@@ -12,8 +18,6 @@ import {
 import type { SelectOption, SelectInnerProps, SelectRef } from './Select.types';
 import { useSelectCommon } from './useSelectCommon';
 import { useSelectState } from './useSelectState';
-
-const { forwardRef, useCallback, useImperativeHandle, useMemo, useRef } = React;
 
 type SelectProps<T> = SelectInnerProps<T> &
   Omit<

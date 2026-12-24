@@ -1,12 +1,10 @@
-import React from 'react';
+import { forwardRef, useCallback } from 'react';
 
 import { noOp } from '../common/utils';
 
 import { StyledInner, StyledNativeSelect } from './Select.styles';
 import type { SelectCommonProps } from './Select.types';
 import { useSelectCommon } from './useSelectCommon';
-
-const { forwardRef, useCallback } = React;
 
 type SelectNativeProps = SelectCommonProps<string> &
   Omit<

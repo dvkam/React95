@@ -1,4 +1,4 @@
-import React from 'react';
+import { forwardRef, useCallback, useMemo, useState } from 'react';
 import styled from '../common/styled';
 
 import { Button } from '../Button/Button';
@@ -7,8 +7,6 @@ import { ScrollView } from '../ScrollView/ScrollView';
 import { Select } from '../Select/Select';
 import { Toolbar } from '../Toolbar/Toolbar';
 import { Window, WindowContent, WindowHeader } from '../Window/Window';
-
-const { forwardRef, useCallback, useMemo, useState } = React;
 
 type DatePickerProps = {
   className?: string;
