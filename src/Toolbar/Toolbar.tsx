@@ -1,5 +1,7 @@
-import React, { forwardRef } from 'react';
-import styled from 'styled-components';
+import React from 'react';
+import styled from '../common/styled';
+
+const { forwardRef } = React;
 
 type ToolbarProps = {
   children?: React.ReactNode;

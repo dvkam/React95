@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRef } from 'react';
+import React, { createRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { fireEvent, render } from '@testing-library/react';
 import { ThemeProvider } from 'styled-components';

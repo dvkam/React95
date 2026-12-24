@@ -5,7 +5,7 @@ import brandImage from './logo.png';
 export default create({
   base: 'light',
   brandTitle: 'React95',
-  brandUrl: 'https://react95.io',
+  brandUrl: 'https://github.com/dvkam/React95',
   brandImage,
   brandTarget: '_self',
 

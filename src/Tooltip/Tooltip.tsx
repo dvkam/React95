@@ -1,9 +1,11 @@
-import React, { forwardRef, useState } from 'react';
-import styled from 'styled-components';
+import React from 'react';
+import styled from '../common/styled';
 
 import { shadow } from '../common';
 import { isReactFocusEvent, isReactMouseEvent } from '../common/utils/events';
 import type { CommonStyledProps } from '../types';
+
+const { forwardRef, useState } = React;
 
 type TooltipPosition = 'top' | 'bottom' | 'left' | 'right';
 

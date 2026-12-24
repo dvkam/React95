@@ -1,6 +1,6 @@
 {
   "name": "react95",
-  "version": "0.0.0-development",
+  "version": "0.1.0",
   "description": "Refreshed Windows95 UI components for modern web apps - React95",
   "keywords": [
     "react",
@@ -9,15 +9,14 @@
     "components",
     "vaporwave"
   ],
-  "author": "Artur Bień <artur.bien+react95@gmail.com> (https://www.linkedin.com/in/arturbien/)",
-  "funding": [
+  "author": {
+    "name": "David Kaminski",
+    "url": "https://github.com/dvkam"
+  },
+  "contributors": [
     {
-      "type": "paypal",
-      "url": "https://www.paypal.me/react95"
-    },
-    {
-      "type": "patreon",
-      "url": "https://www.patreon.com/arturbien"
+      "name": "Artur Bień",
+      "url": "https://github.com/arturbien"
     }
   ],
   "license": "MIT",
@@ -33,8 +32,11 @@
   "sideEffects": [
     "**/*.css"
   ],
-  "repository": "git@github.com:arturbien/React95.git",
-  "homepage": "https://react95.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dvkam/React95.git"
+  },
+  "homepage": "https://github.com/dvkam/React95#readme",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -44,6 +46,9 @@
       "import": "./dist/index.js"
     },
     "./types": {
+      "types": "./dist/types.d.ts"
+    },
+    "./dist/types": {
       "types": "./dist/types.d.ts"
     },
     "./button": {
@@ -98,6 +103,7 @@
     "build:lib": "vite build",
     "build:types": "node scripts/build-types.mjs",
     "build:themes-css": "node scripts/build-theme-css.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
     "test": "vitest run",
     "test:ci": "vitest run --maxWorkers=2",
     "test:watch": "vitest",
@@ -105,7 +111,6 @@
     "typescript": "tsc --noEmit",
     "lint": "eslint --ext .js,.ts,.tsx src",
     "lint:fix": "pnpm run lint --fix",
-    "semantic-release": "semantic-release",
     "cz": "git-cz"
   },
   "peerDependencies": {
@@ -163,7 +168,6 @@
     "eslint-plugin-prettier": "^4.2.1",
     "eslint-plugin-react": "^7.30.1",
     "eslint-plugin-react-hooks": "^4.6.0",
-    "firebase-tools": "^11.4.2",
     "husky": "^8.0.1",
     "jest-styled-components": "^7.4.1",
     "jsdom": "^31.3.0",
@@ -172,7 +176,6 @@
     "react": "^17.0.2",
     "react-docgen-typescript": "^2.2.2",
     "react-dom": "^17.0.2",
-    "semantic-release": "^19.0.3",
     "styled-components": "^5.3.5",
     "typescript": "7.1.2",
     "vite": "8.4.6",

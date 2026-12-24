@@ -1,5 +1,6 @@
-import React, { forwardRef, useMemo } from 'react';
-import styled, { css } from 'styled-components';
+import React from 'react';
+import { css } from 'styled-components';
+import styled from '../common/styled';
 import {
   createDisabledTextStyles,
   createFlatBoxStyles,
@@ -9,6 +10,8 @@ import { blockSizes } from '../common/system';
 import { noOp } from '../common/utils';
 import { StyledScrollView } from '../ScrollView/ScrollView';
 import type { CommonStyledProps, CommonThemeProps } from '../types';
+
+const { forwardRef, useMemo } = React;
 
 type TextInputInputProps = {
   multiline?: false | undefined;

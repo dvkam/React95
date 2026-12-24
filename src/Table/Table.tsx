@@ -1,7 +1,9 @@
-import React, { forwardRef } from 'react';
-import styled from 'styled-components';
+import React from 'react';
+import styled from '../common/styled';
 import { StyledScrollView } from '../ScrollView/ScrollView';
 import type { CommonStyledProps } from '../types';
+
+const { forwardRef } = React;
 
 type TableProps = {
   children?: React.ReactNode;
