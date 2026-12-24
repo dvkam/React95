@@ -1,12 +1,10 @@
-import React from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { KEYBOARD_KEY_CODES } from '../common/constants';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { clamp } from '../common/utils';
 
 import type { SelectOption, SelectInnerProps } from './Select.types';
-
-const { useCallback, useEffect, useMemo, useRef, useState } = React;
 
 const TYPING_RESET_DELAY = 1000;
 
@@ -41,12 +39,14 @@ export const useSelectState = <T>({
   const activeIndex = useRef(0);
 
   // Buffer to focus option after it is rendered and the reference becomes known
-  const focusIndexWhenSet = useRef<number>();
+  const focusIndexWhenSet = useRef<number | undefined>(undefined);
 
   // Typing state references so callbacks are not reset on every change
   const typingMode = useRef<'search' | 'cycleFirstLetter'>('search');
   const typedString = useRef<string>('');
-  const typingTimer = useRef<ReturnType<typeof setTimeout>>();
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
 
   // Open state
   const [open, setOpen] = useControlledOrUncontrolled({

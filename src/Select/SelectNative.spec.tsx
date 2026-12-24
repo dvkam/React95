@@ -1,4 +1,3 @@
-import React from 'react';
 // Bsased on https://github.com/mui-org/material-ui
 
 import { fireEvent, screen } from '@testing-library/react';

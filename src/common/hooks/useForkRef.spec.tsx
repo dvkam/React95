@@ -15,9 +15,11 @@ afterEach(() => {
 
 describe('useForkRef', () => {
   it('returns a single ref-setter function that forks the ref to its inputs', () => {
-    function Component(props: { innerRef: React.RefObject<HTMLDivElement> }) {
+    function Component(props: {
+      innerRef: React.RefObject<HTMLDivElement | null>;
+    }) {
       const { innerRef } = props;
-      const ownRef = useRef<HTMLDivElement>();
+      const ownRef = useRef<HTMLDivElement | null>(null);
       const [, forceUpdate] = useState(true);
       useEffect(() => forceUpdate(n => !n), []);
 
@@ -54,16 +56,13 @@ describe('useForkRef', () => {
     const setRef = vi.fn();
 
     type OuterProps = {
-      children: React.ReactElement;
+      children: React.ReactElement<{ ref?: React.Ref<unknown> }>;
     };
 
     const Outer = React.forwardRef<null, OuterProps>((props, ref) => {
       const { children } = props;
 
-      // TODO: Fix this test as reading ref from children is not allowed so not available on React types
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      const handleRef = useForkRef(children?.ref, ref);
+      const handleRef = useForkRef(children?.props.ref ?? null, ref);
       setRef(handleRef);
 
       return children ? React.cloneElement(children, { ref: handleRef }) : null;
