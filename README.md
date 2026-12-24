@@ -6,7 +6,7 @@
 
 <p align="center">
   Fork workflow:
-  <a href="https://github.com/dvkam/React95/actions/workflows/release.yml"><img src="https://github.com/dvkam/React95/actions/workflows/release.yml/badge.svg" alt="Fork release workflow status" /></a>
+  <a href="https://github.com/dvkam/React95/actions/workflows/ci.yml"><img src="https://github.com/dvkam/React95/actions/workflows/ci.yml/badge.svg" alt="Fork CI workflow status" /></a>
 </p>
 
 <p align="center">
