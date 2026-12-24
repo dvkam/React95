@@ -2,5 +2,3 @@ allowBuilds:
   core-js: false
   core-js-pure: false
   esbuild: true
-  protobufjs: false
-  re2: false

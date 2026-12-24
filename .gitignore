@@ -18,7 +18,6 @@
 
 # storybook
 /storybook
-/.firebase
 
 # misc
 .DS_Store
