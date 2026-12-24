@@ -73,7 +73,7 @@ export const useSelectState = <T>({
 
   useEffect(() => {
     selectedIndex.current = computedSelectedIndex;
-  }, [computedSelectedIndex]);
+  });
 
   // Exposed active option
   const [activeOption, setActiveOption] = useState(options[0]);
