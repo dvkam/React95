@@ -25,6 +25,10 @@ function copyStaticAssets(): Plugin {
   return {
     name: 'copy-static-assets',
     closeBundle() {
+      cpSync(
+        resolve(rootDir, 'src/Tabs/tabs.css'),
+        resolve(rootDir, 'dist/tabs.css')
+      );
       const fontsDest = resolve(rootDir, 'dist/fonts');
       const imagesDest = resolve(rootDir, 'dist/images');
       mkdirSync(fontsDest, { recursive: true });

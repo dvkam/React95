@@ -1,6 +1,5 @@
 import React from 'react';
 
-import styled from '../common/styled';
 import { noOp } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 import type { TabProps } from './Tab';
@@ -15,41 +14,6 @@ type TabsProps = {
 } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'value'> &
   CommonStyledProps;
 
-const StyledTabs = styled.div<{ isMultiRow: boolean }>`
-  position: relative;
-  ${({ isMultiRow, theme }) =>
-    isMultiRow &&
-    `
-  button {
-    flex-grow: 1;
-  }
-  button:last-child:before {
-    border-right: 2px solid ${theme.borderDark};
-  }
-  `}
-`;
-
-const Row = styled.div.attrs(() => ({
-  'data-testid': 'tab-row'
-}))`
-  position: relative;
-  display: flex;
-  flex-wrap: no-wrap;
-  text-align: left;
-  left: 8px;
-  width: calc(100% - 8px);
-
-  &:not(:first-child):before {
-    content: '';
-    position: absolute;
-    right: 0;
-    left: 0;
-    height: 100%;
-    border-right: 2px solid ${({ theme }) => theme.borderDarkest};
-    border-left: 2px solid ${({ theme }) => theme.borderLightest};
-  }
-`;
-
 function splitToChunks<T>(array: T[], parts: number) {
   const result = [];
   for (let i = parts; i > 0; i -= 1) {
@@ -59,7 +23,18 @@ function splitToChunks<T>(array: T[], parts: number) {
 }
 
 const Tabs = forwardRef<HTMLDivElement, TabsProps>(
-  ({ value, onChange = noOp, children, rows = 1, ...otherProps }, ref) => {
+  (
+    {
+      value,
+      onChange = noOp,
+      children,
+      rows = 1,
+      as: Component = 'div',
+      className,
+      ...otherProps
+    },
+    ref
+  ) => {
     // split tabs into equal rows and assign key to each row
     const tabRowsToRender = useMemo(() => {
       const childrenWithProps =
@@ -92,16 +67,19 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
     }, [children, onChange, rows, value]);
 
     return (
-      <StyledTabs
+      <Component
+        className={className ? `react95-tabs ${className}` : 'react95-tabs'}
         {...otherProps}
-        isMultiRow={rows > 1}
+        data-multi-row={rows > 1 || undefined}
         role='tablist'
         ref={ref}
       >
         {tabRowsToRender.map(row => (
-          <Row key={row.key}>{row.tabs}</Row>
+          <div key={row.key} className='react95-tab-row' data-testid='tab-row'>
+            {row.tabs}
+          </div>
         ))}
-      </StyledTabs>
+      </Component>
     );
   }
 );

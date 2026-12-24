@@ -1,7 +1,5 @@
 import React from 'react';
 
-import styled from '../common/styled';
-import { createBorderStyles, createBoxStyles } from '../common';
 import type { CommonStyledProps } from '../types';
 
 const { forwardRef } = React;
@@ -11,21 +9,18 @@ type TabBodyProps = {
 } & React.HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
 
-const StyledTabBody = styled.div`
-  ${createBoxStyles()}
-  ${createBorderStyles()}
-  position: relative;
-  display: block;
-  height: 100%;
-  padding: 16px;
-  font-size: 1rem;
-`;
 const TabBody = forwardRef<HTMLDivElement, TabBodyProps>(
-  ({ children, ...otherProps }, ref) => {
+  ({ children, as: Component = 'div', className, ...otherProps }, ref) => {
     return (
-      <StyledTabBody ref={ref} {...otherProps}>
+      <Component
+        className={
+          className ? `react95-tab-body ${className}` : 'react95-tab-body'
+        }
+        ref={ref}
+        {...otherProps}
+      >
         {children}
-      </StyledTabBody>
+      </Component>
     );
   }
 );

@@ -8,13 +8,18 @@ import {
   Tab,
   TabBody,
   Tabs,
+  themeToCssVariables,
   Window,
   WindowContent,
   WindowHeader
 } from 'react95';
 import styled from 'styled-components';
 
-const Wrapper = styled.div`
+import './tabs.css';
+
+const Wrapper = styled.div.attrs(({ theme }) => ({
+  style: themeToCssVariables(theme) as React.CSSProperties
+}))`
   padding: 5rem;
   background: ${({ theme }) => theme.desktopBackground};
 `;

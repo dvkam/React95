@@ -29,7 +29,7 @@
 
 ## Getting Started
 
-This fork at `dvkam/React95` version `0.1.0` is not published to npm. React component consumers must install `react`, `react-dom`, and `styled-components` explicitly because those peer dependencies are optional so CSS-only consumers do not install them. The commands below install the published upstream `react95` package with its React peer dependencies:
+This fork at `dvkam/React95` version `0.1.0` is not published to npm. Consumers of the root React entry must install `react`, `react-dom`, and `styled-components` explicitly because those peer dependencies are optional so CSS-only consumers do not install them. The commands below install the published upstream `react95` package with its React peer dependencies:
 
 ```sh
 # pnpm
@@ -50,6 +50,63 @@ import 'react95/themes/all.css';
 ```
 
 Every theme defines 30 `--react95-*` custom properties (for example `var(--react95-material)` and `var(--react95-material-text)`).
+
+### Tabs in this fork
+
+Import both stylesheets even if you already use `ThemeProvider`. Tabs now reads CSS variables instead of the provider. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.
+
+The `react95/tabs` entry only needs React. The root entry still exports the same components.
+
+```jsx
+import { useState } from 'react';
+import { Tab, TabBody, Tabs } from 'react95/tabs';
+import 'react95/themes/original.css';
+import 'react95/tabs.css';
+
+function Settings() {
+  const [selected, setSelected] = useState('display');
+  return (
+    <>
+      <Tabs aria-label="Settings" value={selected} onChange={setSelected}>
+        <Tab type="button" id="display" value="display" aria-controls="settings">Display</Tab>
+        <Tab type="button" id="mouse" value="mouse" aria-controls="settings">Mouse</Tab>
+      </Tabs>
+      <TabBody id="settings" role="tabpanel" aria-labelledby={selected}>
+        {selected === 'display' ? 'Resolution' : 'Pointer speed'}
+      </TabBody>
+    </>
+  );
+}
+```
+
+For plain HTML, serve both CSS files from the build. Native buttons handle Enter and Space. Your code updates the selection and panel content.
+
+```html
+<link rel="stylesheet" href="dist/themes/original.css">
+<link rel="stylesheet" href="dist/tabs.css">
+<div class="react95-tabs" role="tablist" aria-label="Settings">
+  <div class="react95-tab-row">
+    <button type="button" class="react95-tab" role="tab" id="display" aria-controls="settings" aria-selected="true">Display</button>
+    <button type="button" class="react95-tab" role="tab" id="mouse" aria-controls="settings" aria-selected="false">Mouse</button>
+  </div>
+</div>
+<div class="react95-tab-body" id="settings" role="tabpanel" aria-labelledby="display">Resolution</div>
+<script>
+  const panel = document.getElementById('settings');
+  const tabs = document.querySelectorAll('[role="tab"][aria-controls="settings"]');
+  for (const tab of tabs) {
+    tab.onclick = () => {
+      for (const item of tabs) item.setAttribute('aria-selected', String(item === tab));
+      panel.setAttribute('aria-labelledby', tab.id);
+      panel.textContent = tab.id === 'display' ? 'Resolution' : 'Pointer speed';
+    };
+  }
+</script>
+```
+
+For multiple rows, set `data-multi-row="true"` on the tablist and move the selected row to the end. React handles this when you set `rows` above one.
+
+### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀
 

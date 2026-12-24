@@ -1,11 +1,58 @@
 import React from 'react';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 
-import { Tab } from '..';
+import { Tab, TabBody, Tabs } from './Tabs';
 import { renderWithTheme } from '../../test/utils';
-import { Tabs } from './Tabs';
 
 describe('<Tabs />', () => {
+  it('keeps refs, classes and accessible relationships without a provider', () => {
+    const list = React.createRef<HTMLDivElement>();
+    const tab = React.createRef<HTMLButtonElement>();
+    const panel = React.createRef<HTMLDivElement>();
+    const onChange = vi.fn();
+    const { getByRole } = render(
+      <>
+        <Tabs ref={list} value='a' className='list' onChange={onChange}>
+          <Tab
+            ref={tab}
+            value='a'
+            className='item'
+            id='a'
+            aria-controls='panel'
+          >
+            Settings
+          </Tab>
+          <Tab disabled value='b'>
+            Other
+          </Tab>
+        </Tabs>
+        <TabBody
+          as='section'
+          ref={panel}
+          className='body'
+          id='panel'
+          role='tabpanel'
+          aria-labelledby='a'
+        >
+          Content
+        </TabBody>
+      </>
+    );
+
+    expect(list.current).toBe(getByRole('tablist'));
+    expect(list.current).toHaveClass('react95-tabs', 'list');
+    expect(list.current).not.toHaveAttribute('data-multi-row');
+    expect(tab.current).toBe(getByRole('tab', { selected: true }));
+    expect(tab.current).toHaveClass('react95-tab', 'item');
+    expect(tab.current).toHaveAttribute('aria-controls', 'panel');
+    expect(tab.current).not.toHaveAttribute('value');
+    expect(panel.current).toBe(getByRole('tabpanel', { name: 'Settings' }));
+    expect(panel.current?.tagName).toBe('SECTION');
+    expect(panel.current).toHaveClass('react95-tab-body', 'body');
+    getByRole('tab', { name: 'Other' }).click();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   describe('prop: children', () => {
     it('should accept a null child', () => {
       const { getAllByRole } = renderWithTheme(
@@ -94,6 +141,11 @@ describe('<Tabs />', () => {
       const { getAllByTestId } = renderWithTheme(tabs);
       const rowElements = getAllByTestId('tab-row');
       expect(rowElements.length).toBe(4);
+      expect(rowElements[0]).toHaveClass('react95-tab-row');
+      expect(rowElements[0]?.parentElement).toHaveAttribute(
+        'data-multi-row',
+        'true'
+      );
     });
 
     it('row containing currently selected tab should be at the bottom (last row)', () => {

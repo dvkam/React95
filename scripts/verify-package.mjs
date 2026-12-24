@@ -123,6 +123,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.js';
 import { ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
+import { Tab, TabBody, Tabs } from 'react95/tabs';
 import themes from 'react95/themes';
 import {
   THEME_ATTRIBUTE,
@@ -140,6 +141,9 @@ import originalJs from 'react95/themes/original.js';
 import originalDist from 'react95/dist/themes/original';
 import originalDistJs from 'react95/dist/themes/original.js';
 
+assert.equal(Tab, react95.Tab);
+assert.equal(TabBody, react95.TabBody);
+assert.equal(Tabs, react95.Tabs);
 const themeNames = Object.keys(themes);
 assert.equal(themeNames.length, 59);
 assert.equal(THEME_ATTRIBUTE, 'data-react95-theme');
@@ -328,7 +332,7 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/tabs.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
@@ -344,6 +348,15 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
       cssOnlyBundled.includes('data-react95-theme'),
     'CSS-only Vite client build missing expected --react95-* tokens'
   );
+
+  assert.ok(cssOnlyBundled.includes('.react95-tab-body'), 'Vite dropped Tabs CSS');
+
+  // The Tabs entry needs React but not styled-components.
+  symlinkSync(join(rootDir, 'node_modules/react'), join(cssOnlyNodeModules, 'react'), 'dir');
+  execFileSync(process.execPath, ['--input-type=module', '-e', "import 'react95/tabs'"], {
+    cwd: cssOnlyDir,
+    stdio: 'inherit'
+  });
 
   // React 16.8 floor regression check: CJS `module.exports = React` with no
   // statically analyzable named exports under native Node ESM and default Vite SSR
@@ -413,6 +426,7 @@ import {
   themeTokenToCssVar,
   themesToCss
 } from 'react95';
+import { Tab, TabBody, Tabs } from 'react95/tabs';
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
 import themes from 'react95/themes';
@@ -430,6 +444,9 @@ import {
 import original from 'react95/themes/original';
 import originalDist from 'react95/dist/themes/original';
 
+const tabs = <Tabs value={1}><Tab value={1}>Settings</Tab></Tabs>;
+const panel = <TabBody>Settings</TabBody>;
+void [tabs, panel];
 const color: Color = original.material;
 const t1: Theme = themes.original;
 const t2: DistTheme = originalDist;
