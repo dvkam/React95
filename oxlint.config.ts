@@ -31,9 +31,10 @@ export default defineConfig({
     'src/common/themes/monochrome.ts'
   ],
   rules: {
+    'array-callback-return': ['error', { allowImplicit: true }],
     eqeqeq: ['error', 'always', { null: 'ignore' }],
     'no-console': 'error',
-    'no-param-reassign': 'error',
+    'no-param-reassign': ['error', { props: true }],
     'no-unused-vars': [
       'error',
       {
@@ -51,6 +52,7 @@ export default defineConfig({
     'react/exhaustive-deps': 'error',
     'react/no-find-dom-node': 'error',
     'react/react-in-jsx-scope': 'off',
+    'react/rules-of-hooks': 'error',
     'typescript/ban-ts-comment': 'error',
     'typescript/no-explicit-any': 'error',
     'typescript/no-misused-promises': 'error',
