@@ -12,6 +12,26 @@ const Wrapper = styled.div`
 export default {
   title: 'Layout/Separator',
   component: Separator,
+  argTypes: {
+    size: {
+      control: 'text',
+      description:
+        'Width or height of the separator (number in px or CSS length)',
+      table: {
+        type: { summary: 'string | number' },
+        defaultValue: { summary: "'100%'" }
+      }
+    },
+    orientation: {
+      control: 'inline-radio',
+      options: ['horizontal', 'vertical'],
+      description: 'Separator orientation',
+      table: {
+        type: { summary: "'horizontal' | 'vertical'" },
+        defaultValue: { summary: "'horizontal'" }
+      }
+    }
+  },
   decorators: [story => <Wrapper>{story()}</Wrapper>]
 } as Meta<typeof Separator>;
 
