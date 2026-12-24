@@ -1,5 +1,5 @@
 {
-  "buildCommand": "build:prod",
+  "buildCommand": "build",
   "node": "26",
   "sandboxes": ["react95-template-xkfj0"]
 }

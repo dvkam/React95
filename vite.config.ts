@@ -11,6 +11,7 @@ const themeEntries = Object.fromEntries(
     .filter(
       file =>
         file.endsWith('.ts') &&
+        !file.includes('.spec.') &&
         file !== 'types.ts' &&
         statSync(resolve(themesDir, file)).size > 0
     )
@@ -40,6 +41,11 @@ function copyStaticAssets(): Plugin {
 
 export default defineConfig({
   plugins: [copyStaticAssets()],
+  oxc: {
+    jsx: {
+      runtime: 'classic'
+    }
+  },
   build: {
     target: 'es2026',
     sourcemap: true,

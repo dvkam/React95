@@ -1,5 +1,5 @@
 import type { ComponentMeta } from '@storybook/react';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Button, Counter, Frame } from 'react95';
 import styled from 'styled-components';
 

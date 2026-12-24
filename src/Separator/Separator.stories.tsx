@@ -1,3 +1,4 @@
+import React from 'react';
 import type { ComponentMeta } from '@storybook/react';
 import styled from 'styled-components';
 

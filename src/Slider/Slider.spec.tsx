@@ -1,3 +1,4 @@
+import React from 'react';
 // Pretty much straight out copied from https://github.com/mui-org/material-ui 😂
 import { fireEvent } from '@testing-library/react';
 
@@ -374,6 +375,47 @@ describe('<Slider />', () => {
       expect(marks[0]?.textContent).toBe('zero');
       expect(marks[1]?.textContent).toBe('twenty');
       expect(marks[2]?.textContent).toBe('thirty');
+    });
+  });
+
+  describe('focus', () => {
+    it('applies focus-visible outline on keyboard focus and clears it on blur', () => {
+      const { container, getByRole, unmount } = renderWithTheme(
+        <Slider defaultValue={50} />
+      );
+      const slider = container.firstElementChild as HTMLElement;
+      const thumb = getByRole('slider');
+      const matchesSpy = vi.spyOn(thumb, 'matches').mockImplementation(() => {
+        throw new SyntaxError(':focus-visible unsupported');
+      });
+
+      try {
+        fireEvent.mouseDown(document);
+        fireEvent.focus(thumb);
+        expect(slider).not.toHaveStyleRule('outline', expect.any(String), {
+          modifier: ':before'
+        });
+
+        fireEvent.blur(thumb);
+        fireEvent.keyDown(document, { key: 'Tab' });
+        fireEvent.focus(thumb);
+        expect(slider).toHaveStyleRule(
+          'outline',
+          expect.stringContaining('dotted'),
+          {
+            modifier: ':before'
+          }
+        );
+
+        fireEvent.blur(thumb);
+        expect(slider).not.toHaveStyleRule('outline', expect.any(String), {
+          modifier: ':before'
+        });
+
+        expect(() => unmount()).not.toThrow();
+      } finally {
+        matchesSpy.mockRestore();
+      }
     });
   });
 });

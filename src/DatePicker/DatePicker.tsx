@@ -1,5 +1,5 @@
 import React, { forwardRef, useCallback, useMemo, useState } from 'react';
-import styled from 'styled-components';
+import styled from '../common/styled';
 
 import { Button } from '../Button/Button';
 import { NumberInput } from '../NumberInput/NumberInput';
