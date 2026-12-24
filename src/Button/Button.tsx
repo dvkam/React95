@@ -52,7 +52,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const Component = as as React.ElementType;
-    const isNativeButton = as === 'button';
+    const isNonButtonIntrinsicElement =
+      typeof as === 'string' && as !== 'button';
     const mergedClassName = className
       ? `${BUTTON_CLASS_NAME} ${className}`
       : BUTTON_CLASS_NAME;
@@ -68,11 +69,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         data-size={size}
         data-square={square ? '' : undefined}
         data-variant={variant}
-        disabled={isNativeButton ? disabled : undefined}
+        disabled={isNonButtonIntrinsicElement ? undefined : disabled}
         onClick={disabled ? undefined : onClick}
         onTouchStart={onTouchStart}
         ref={ref}
-        type={isNativeButton ? type ?? 'button' : type}
+        type={isNonButtonIntrinsicElement ? type : type ?? 'button'}
       >
         {children}
       </Component>

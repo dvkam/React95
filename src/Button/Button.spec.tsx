@@ -428,7 +428,7 @@ describe('<Button />', () => {
       expect(flatTrigger).toHaveAttribute('data-disabled', '');
     });
 
-    it('renders ColorInput trigger with Button classes and variants', () => {
+    it('renders ColorInput trigger with Button classes, variants, and relative positioning', () => {
       const { container, rerender } = renderWithTheme(
         <ColorInput defaultValue='#008080' />
       );
@@ -437,6 +437,9 @@ describe('<Button />', () => {
       expect(trigger).not.toBeNull();
       expect(trigger?.tagName).toBe('DIV');
       expect(trigger).toHaveAttribute('data-variant', 'default');
+      expect(getComputedStyle(trigger as HTMLElement).position).toBe(
+        'relative'
+      );
 
       rerender(
         <ThemeProvider theme={theme}>
@@ -446,6 +449,25 @@ describe('<Button />', () => {
       const flatTrigger = container.querySelector(`.${BUTTON_CLASS_NAME}`);
       expect(flatTrigger).toHaveAttribute('data-variant', 'flat');
       expect(flatTrigger).toHaveAttribute('data-disabled', '');
+    });
+
+    it('preserves disabled and default type="button" when `as` wraps a native button', () => {
+      const CustomButton = React.forwardRef<
+        HTMLButtonElement,
+        React.ButtonHTMLAttributes<HTMLButtonElement>
+        // eslint-disable-next-line react/button-has-type
+      >((props, ref) => <button ref={ref} {...props} />);
+      CustomButton.displayName = 'CustomButton';
+
+      const { getByRole } = render(
+        <Button as={CustomButton} disabled>
+          Wrapped
+        </Button>
+      );
+      const buttonEl = getByRole('button', { name: 'Wrapped' });
+
+      expect(buttonEl).toHaveAttribute('type', 'button');
+      expect(buttonEl).toBeDisabled();
     });
 
     it('renders DatePicker action buttons and triggers callbacks', () => {
