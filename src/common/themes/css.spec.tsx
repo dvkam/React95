@@ -15,6 +15,7 @@ import {
   themesToCss
 } from './css';
 import { Button } from '../../Button/Button';
+import { ScrollView } from '../../ScrollView/ScrollView';
 import { Theme } from './types';
 
 const parseCssBlocks = (cssText: string): Map<string, Map<string, string>> => {
@@ -180,5 +181,20 @@ describe('framework neutral CSS themes', () => {
     );
 
     expect(getByRole('button', { name: 'Click' })).toBeInTheDocument();
+  });
+
+  it('renders scrollbar arrow gradients with CSS custom properties instead of SVG data URIs', () => {
+    render(
+      <ThemeProvider theme={cssVarTheme}>
+        <ScrollView>Content</ScrollView>
+      </ThemeProvider>
+    );
+
+    const injectedStyles = Array.from(document.querySelectorAll('style'))
+      .map(el => el.textContent ?? '')
+      .join('\n');
+
+    expect(injectedStyles).toContain('var(--react95-material-text)');
+    expect(injectedStyles).not.toContain('data:image/svg+xml');
   });
 });
