@@ -208,6 +208,42 @@ export function getThemeByKey(key: ThemeKey): Theme {
   return themesMap[key] || themesMap.original;
 }
 
+export function getReadableSelectedColors(theme: Theme): {
+  bg: string;
+  fg: string;
+} {
+  const candidates: Array<{ bg: string; fg: string }> = [
+    { bg: theme.hoverBackground, fg: theme.materialTextInvert },
+    { bg: theme.headerBackground, fg: theme.headerText },
+    { bg: theme.canvasText, fg: theme.canvas },
+    { bg: theme.materialText, fg: theme.material },
+    { bg: '#000080', fg: '#ffffff' }
+  ];
+  for (const pair of candidates) {
+    if (getContrastRatio(pair.fg, pair.bg) >= 4.5) {
+      return pair;
+    }
+  }
+  return { bg: '#000080', fg: '#ffffff' };
+}
+
+export function getReadableSidebarColors(theme: Theme): {
+  bg: string;
+  fg: string;
+} {
+  const candidates: Array<{ bg: string; fg: string }> = [
+    { bg: theme.canvas, fg: theme.canvasText },
+    { bg: theme.material, fg: theme.materialText },
+    { bg: '#ffffff', fg: '#000000' }
+  ];
+  for (const pair of candidates) {
+    if (getContrastRatio(pair.fg, pair.bg) >= 4.5) {
+      return pair;
+    }
+  }
+  return { bg: '#ffffff', fg: '#000000' };
+}
+
 export function getThemeContrastAudit(theme: Theme): ContrastAuditRow[] {
   const pairs: Array<{
     pair: string;

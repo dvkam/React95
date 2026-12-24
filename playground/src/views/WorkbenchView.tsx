@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Checkbox,
@@ -61,22 +61,57 @@ function buildManyOptions() {
   }));
 }
 
+const APPLICABLE_STRESS_MODES: Record<WorkbenchComponentId, StressMode[]> = {
+  button: ['demo', 'worst'],
+  textInput: ['demo', 'worst', 'empty'],
+  select: ['demo', 'worst', 'empty', 'many'],
+  progressBar: ['demo', 'empty'],
+  tabs: ['demo', 'worst'],
+  choice: ['demo', 'worst']
+};
+
 export function WorkbenchView({
   activeComponent,
   onSelectComponent,
   themeKey,
+  stress,
+  onChangeStress,
+  rtl,
+  onToggleRtl,
+  zoom200,
+  onToggleZoom200,
   onStatus
 }: {
   activeComponent: WorkbenchComponentId;
   onSelectComponent: (id: WorkbenchComponentId) => void;
   themeKey: ThemeKey;
+  stress: StressMode;
+  onChangeStress: (mode: StressMode) => void;
+  rtl: boolean;
+  onToggleRtl: () => void;
+  zoom200: boolean;
+  onToggleZoom200: () => void;
   onStatus: (msg: string) => void;
 }) {
-  const [stress, setStress] = useState<StressMode>('demo');
-  const [rtl, setRtl] = useState(false);
-  const [zoom200, setZoom200] = useState(false);
   const [codeTab, setCodeTab] = useState<CodeTab>('jsx');
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const applicableModes = APPLICABLE_STRESS_MODES[activeComponent];
+
+  useEffect(() => {
+    if (!applicableModes.includes(stress)) {
+      onChangeStress('demo');
+    }
+  }, [activeComponent, applicableModes, stress, onChangeStress]);
 
   // Button props
   const [btnVariant, setBtnVariant] = useState<
@@ -153,12 +188,14 @@ export function WorkbenchView({
   useEffect(() => {
     if (stress === 'empty') {
       setInputValue('');
+      setProgressValue(0);
     } else if (stress === 'worst') {
       setInputValue(
         'Long input value without breaks: C:\\ProgramFiles\\React95\\Workstation\\Profiles\\DefaultUser\\Settings.ini'
       );
     } else {
       setInputValue('C:\\WINDOWS\\SYSTEM32');
+      setProgressValue(64);
     }
   }, [stress]);
 
@@ -173,7 +210,7 @@ export function WorkbenchView({
         if (btnDisabled) props.push('disabled');
         if (btnFullWidth) props.push('fullWidth');
         const propStr = props.length ? ` ${props.join(' ')}` : '';
-        return `import { Button } from 'react95';\n\n<Button${propStr}>\n  ${buttonLabel}\n</Button>`;
+        return `import { Button } from 'react95';\n\nexport function Example() {\n  return (\n    <Button${propStr}>\n      ${buttonLabel}\n    </Button>\n  );\n}`;
       }
       case 'textInput': {
         const props: string[] = [];
@@ -182,20 +219,25 @@ export function WorkbenchView({
         if (inputFullWidth) props.push('fullWidth');
         if (inputDisabled) props.push('disabled');
         props.push('value={value}');
-        props.push('onChange={e => setValue(e.target.value)}');
-        return `import { TextInput } from 'react95';\n\n<TextInput\n  ${props.join('\n  ')}\n/>`;
+        props.push(
+          inputMultiline
+            ? 'onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setValue(e.target.value)}'
+            : 'onChange={(e: ChangeEvent<HTMLInputElement>) => setValue(e.target.value)}'
+        );
+        return `import { ChangeEvent, useState } from 'react';\nimport { TextInput } from 'react95';\n\nexport function Example() {\n  const [value, setValue] = useState(${JSON.stringify(inputValue)});\n  return (\n    <TextInput\n      ${props.join('\n      ')}\n    />\n  );\n}`;
       }
       case 'select': {
         const props: string[] = [];
         if (selectVariant !== 'default')
           props.push(`variant="${selectVariant}"`);
-        if (selectDisabled) props.push('disabled');
+        if (selectDisabled || selectOptions.length === 0)
+          props.push('disabled');
         props.push('options={options}');
         props.push('value={value}');
-        props.push('onChange={option => setValue(option.value)}');
+        props.push('onChange={option => setValue(String(option.value))}');
         props.push('menuMaxHeight={160}');
         props.push('width={220}');
-        return `import { Select } from 'react95';\n\n<Select\n  ${props.join('\n  ')}\n/>`;
+        return `import { useState } from 'react';\nimport { Select } from 'react95';\n\nconst options = [\n  { value: 'win95', label: 'Windows 95' },\n  { value: 'win98', label: 'Windows 98' },\n  { value: 'winme', label: 'Windows Me' },\n  { value: 'winnt', label: 'Windows NT 4.0' }\n];\n\nexport function Example() {\n  const [value, setValue] = useState<string>('win95');\n  return (\n    <Select\n      ${props.join('\n      ')}\n    />\n  );\n}`;
       }
       case 'progressBar': {
         const props: string[] = [];
@@ -203,11 +245,11 @@ export function WorkbenchView({
           props.push(`variant="${progressVariant}"`);
         props.push(`value={${progressValue}}`);
         if (progressHideValue) props.push('hideValue');
-        return `import { ProgressBar } from 'react95';\n\n<ProgressBar ${props.join(' ')} />`;
+        return `import { ProgressBar } from 'react95';\n\nexport function Example() {\n  return <ProgressBar ${props.join(' ')} />;\n}`;
       }
       case 'tabs': {
         const rowProp = tabRows === 2 ? ' rows={2}' : '';
-        return `import { Tabs, Tab, TabBody } from 'react95';\n\n<Tabs value={activeTab} onChange={value => setActiveTab(value)}${rowProp}>\n  <Tab value={0}>General</Tab>\n  <Tab value={1}>Display</Tab>\n  <Tab value={2}>Network</Tab>\n  <Tab value={3}>Sounds</Tab>\n</Tabs>\n<TabBody>\n  Panel content for tab {activeTab}\n</TabBody>`;
+        return `import { useState } from 'react';\nimport { Tabs, Tab, TabBody } from 'react95';\n\nexport function Example() {\n  const [activeTab, setActiveTab] = useState<number>(0);\n  return (\n    <div>\n      <Tabs\n        value={activeTab}\n        onChange={(value: number) => setActiveTab(value)}${rowProp}\n      >\n        <Tab value={0}>General</Tab>\n        <Tab value={1}>Display</Tab>\n        <Tab value={2}>Network</Tab>\n        <Tab value={3}>Sounds</Tab>\n      </Tabs>\n      <TabBody>Panel content for tab {activeTab}</TabBody>\n    </div>\n  );\n}`;
       }
       case 'choice': {
         const common: string[] = [];
@@ -216,7 +258,7 @@ export function WorkbenchView({
         if (choiceDisabled) common.push('disabled');
         const commonStr = common.length ? ` ${common.join(' ')}` : '';
         const indetStr = indeterminate ? ' indeterminate' : '';
-        return `import { Checkbox, Radio } from 'react95';\n\n<Checkbox${commonStr}${indetStr} checked={checked} onChange={e => setChecked(e.target.checked)} label="Enable audio" />\n<Radio${commonStr} checked={mode === 'standard'} value="standard" onChange={e => setMode(e.target.value)} label="Standard" name="mode" />`;
+        return `import { ChangeEvent, useState } from 'react';\nimport { Checkbox, Radio } from 'react95';\n\nexport function Example() {\n  const [checked, setChecked] = useState(true);\n  const [mode, setMode] = useState('standard');\n  return (\n    <div>\n      <Checkbox${commonStr}${indetStr}\n        checked={checked}\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setChecked(e.target.checked)}\n        label="Enable audio"\n      />\n      <Radio${commonStr}\n        checked={mode === 'standard'}\n        value="standard"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Standard"\n        name="mode"\n      />\n      <Radio${commonStr}\n        checked={mode === 'compact'}\n        value="compact"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Compact"\n        name="mode"\n      />\n    </div>\n  );\n}`;
       }
     }
   }, [
@@ -232,9 +274,10 @@ export function WorkbenchView({
     inputMultiline,
     inputFullWidth,
     inputDisabled,
+    inputValue,
     selectVariant,
     selectDisabled,
-    effectiveSelectValue,
+    selectOptions.length,
     progressVariant,
     progressValue,
     progressHideValue,
@@ -295,7 +338,13 @@ export function App() {
       await navigator.clipboard.writeText(activeSnippet);
       setCopied(true);
       onStatus('Copied code snippet to clipboard.');
-      window.setTimeout(() => setCopied(false), 1600);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 1600);
     } catch {
       onStatus('Clipboard access unavailable in this context.');
     }
@@ -343,28 +392,32 @@ export function App() {
               role='radiogroup'
               aria-label='Test data mode'
             >
-              {STRESS_MODES.map(mode => (
-                <Button
-                  key={mode.id}
-                  size='sm'
-                  active={stress === mode.id}
-                  role='radio'
-                  aria-checked={stress === mode.id}
-                  onClick={() => {
-                    setStress(mode.id);
-                    onStatus(`Test data mode: ${mode.label}.`);
-                  }}
-                >
-                  {mode.label}
-                </Button>
-              ))}
+              {STRESS_MODES.map(mode => {
+                const isApplicable = applicableModes.includes(mode.id);
+                return (
+                  <Button
+                    key={mode.id}
+                    size='sm'
+                    disabled={!isApplicable}
+                    active={stress === mode.id}
+                    role='radio'
+                    aria-checked={stress === mode.id}
+                    onClick={() => {
+                      onChangeStress(mode.id);
+                      onStatus(`Test data mode: ${mode.label}.`);
+                    }}
+                  >
+                    {mode.label}
+                  </Button>
+                );
+              })}
             </div>
             <div className='pg-segmented'>
               <Button
                 size='sm'
                 active={rtl}
                 aria-pressed={rtl}
-                onClick={() => setRtl(v => !v)}
+                onClick={onToggleRtl}
               >
                 RTL
               </Button>
@@ -372,7 +425,7 @@ export function App() {
                 size='sm'
                 active={zoom200}
                 aria-pressed={zoom200}
-                onClick={() => setZoom200(v => !v)}
+                onClick={onToggleZoom200}
               >
                 200% zoom
               </Button>
@@ -383,13 +436,18 @@ export function App() {
             variant='field'
             className='pg-stage'
             dir={rtl ? 'rtl' : 'ltr'}
+            data-zoom={zoom200 ? 'true' : 'false'}
+            data-component={activeComponent}
             data-testid='workbench-stage'
           >
             <div
               className='pg-stage-inner'
               style={{
-                transform: zoom200 ? 'scale(1.35)' : undefined,
-                maxWidth: activeComponent === 'tabs' ? 460 : 380
+                maxWidth: zoom200
+                  ? undefined
+                  : activeComponent === 'tabs'
+                  ? 460
+                  : 380
               }}
             >
               {activeComponent === 'button' && (
@@ -483,12 +541,11 @@ export function App() {
                 >
                   <ProgressBar
                     variant={progressVariant}
-                    value={stress === 'empty' ? 0 : progressValue}
+                    value={progressValue}
                     hideValue={progressHideValue}
                   />
                   <div className='pg-tabular' style={{ fontSize: 12 }}>
-                    Progress:{' '}
-                    <strong>{stress === 'empty' ? 0 : progressValue}%</strong>
+                    Progress: <strong>{progressValue}%</strong>
                   </div>
                 </div>
               )}

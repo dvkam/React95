@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   ColorInput,
@@ -6,12 +6,10 @@ import {
   Frame,
   GroupBox,
   Hourglass,
-  MenuList,
-  MenuListItem,
   Monitor,
-  Separator,
   Tooltip
 } from 'react95';
+import { KeyboardMenu, KeyboardMenuEntry } from '../components/Overlays';
 import { AlertKind, ModalConfig } from '../types';
 
 export function ExamplesView({
@@ -19,40 +17,112 @@ export function ExamplesView({
   onFireAlert,
   onOpenModal,
   onOpenInspector,
-  onStatus
+  onStatus,
+  overlayActive
 }: {
   onOpenCmdk: (initialQuery?: string) => void;
   onFireAlert: (kind: AlertKind) => void;
   onOpenModal: (config: ModalConfig) => void;
   onOpenInspector: () => void;
   onStatus: (msg: string) => void;
+  overlayActive: boolean;
 }) {
   const [counterValue, setCounterValue] = useState(42);
   const [monitorColor, setMonitorColor] = useState('#008080');
   const [splitPct, setSplitPct] = useState(44);
   const [ctxPos, setCtxPos] = useState<{ x: number; y: number } | null>(null);
   const splitRef = useRef<HTMLDivElement | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+    };
+  }, []);
+
+  const ctxItems = useMemo<KeyboardMenuEntry[]>(
+    () => [
+      {
+        id: 'inspect',
+        label: 'Inspect theme tokens',
+        transfersFocus: true,
+        onSelect: () => onOpenInspector()
+      },
+      {
+        id: 'alert',
+        label: 'Send tray alert',
+        onSelect: () => onFireAlert('info')
+      },
+      { id: 'sep-1', separator: true },
+      {
+        id: 'close',
+        label: 'Close menu',
+        onSelect: () => onStatus('Context menu dismissed.')
+      }
+    ],
+    [onOpenInspector, onFireAlert, onStatus]
+  );
 
   const handleSplitPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    dragCleanupRef.current?.();
+
     const target = e.currentTarget;
-    target.setPointerCapture(e.pointerId);
+    const pointerId = e.pointerId;
+    try {
+      target.setPointerCapture?.(pointerId);
+    } catch {
+      // Ignore if synthetic event has no active pointer
+    }
+
     const updateFromClientX = (clientX: number) => {
       const container = splitRef.current;
       if (!container) return;
       const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
       const raw = ((clientX - rect.left) / rect.width) * 100;
       const clamped = Math.max(20, Math.min(80, Math.round(raw)));
       setSplitPct(clamped);
     };
     updateFromClientX(e.clientX);
 
-    const onMove = (ev: PointerEvent) => updateFromClientX(ev.clientX);
-    const onUp = () => {
+    const cleanup = () => {
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      target.removeEventListener('lostpointercapture', onLostCapture);
+      try {
+        if (target.hasPointerCapture?.(pointerId)) {
+          target.releasePointerCapture?.(pointerId);
+        }
+      } catch {
+        // Ignore release errors on detached elements
+      }
+      if (dragCleanupRef.current === cleanup) {
+        dragCleanupRef.current = null;
+      }
     };
+
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      updateFromClientX(ev.clientX);
+    };
+
+    const onEnd = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      cleanup();
+    };
+
+    const onLostCapture = () => {
+      cleanup();
+    };
+
+    dragCleanupRef.current = cleanup;
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    target.addEventListener('lostpointercapture', onLostCapture);
   };
 
   return (
@@ -252,55 +322,21 @@ export function ExamplesView({
         </div>
       </GroupBox>
 
-      {ctxPos && (
-        <div
-          style={{ position: 'fixed', inset: 0, zIndex: 50 }}
-          onClick={() => setCtxPos(null)}
-          onContextMenu={e => {
-            e.preventDefault();
-            setCtxPos(null);
-          }}
-        >
-          <div
-            style={{
-              position: 'fixed',
-              left: Math.min(ctxPos.x, window.innerWidth - 190),
-              top: Math.min(ctxPos.y, window.innerHeight - 160)
-            }}
-          >
-            <MenuList>
-              <MenuListItem
-                size='sm'
-                onClick={() => {
-                  onOpenInspector();
-                  setCtxPos(null);
-                }}
-              >
-                Inspect theme tokens
-              </MenuListItem>
-              <MenuListItem
-                size='sm'
-                onClick={() => {
-                  onFireAlert('info');
-                  setCtxPos(null);
-                }}
-              >
-                Send tray alert
-              </MenuListItem>
-              <Separator />
-              <MenuListItem
-                size='sm'
-                onClick={() => {
-                  onStatus('Context menu dismissed.');
-                  setCtxPos(null);
-                }}
-              >
-                Close menu
-              </MenuListItem>
-            </MenuList>
-          </div>
-        </div>
-      )}
+      <KeyboardMenu
+        open={Boolean(ctxPos)}
+        isActive={Boolean(ctxPos) && !overlayActive}
+        ariaLabel='Example context menu'
+        items={ctxItems}
+        onClose={() => setCtxPos(null)}
+        position={
+          ctxPos
+            ? {
+                left: Math.min(ctxPos.x, window.innerWidth - 190),
+                top: Math.min(ctxPos.y, window.innerHeight - 160)
+              }
+            : undefined
+        }
+      />
     </>
   );
 }

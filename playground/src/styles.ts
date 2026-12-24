@@ -2,6 +2,10 @@ import { createGlobalStyle } from 'styled-components';
 import { styleReset } from 'react95';
 import msSansSerif from '../../src/assets/fonts/dist/ms_sans_serif.woff2';
 import msSansSerifBold from '../../src/assets/fonts/dist/ms_sans_serif_bold.woff2';
+import {
+  getReadableSelectedColors,
+  getReadableSidebarColors
+} from './themes';
 
 export const PlaygroundGlobalStyles = createGlobalStyle`
   ${styleReset}
@@ -35,6 +39,44 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
   *::before,
   *::after {
     box-sizing: border-box;
+  }
+
+  fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .pg-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .pg-sidebar-tree,
+  .pg-drawer-nav-tree {
+    background: ${({ theme }) => getReadableSidebarColors(theme).bg} !important;
+    color: ${({ theme }) => getReadableSidebarColors(theme).fg} !important;
+  }
+
+  .pg-sidebar-tree *,
+  .pg-drawer-nav-tree * {
+    color: inherit;
+  }
+
+  .pg-menubar button[aria-current='page'],
+  .pg-segmented button[aria-checked='true'],
+  .pg-segmented button[aria-pressed='true'],
+  .pg-toolbar-row button[aria-pressed='true'],
+  .pg-taskbar-active {
+    background: ${({ theme }) => getReadableSelectedColors(theme).bg} !important;
+    background-image: none !important;
+    color: ${({ theme }) => getReadableSelectedColors(theme).fg} !important;
   }
 
   html,
@@ -242,11 +284,22 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     align-items: start;
   }
 
+  .pg-workbench-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .pg-stage-wrap {
     display: flex;
     flex-direction: column;
     gap: 10px;
     min-width: 0;
+    max-width: 100%;
+  }
+
+  .pg-code-group {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .pg-stage-bar {
@@ -269,6 +322,18 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     overflow: visible;
     position: relative;
     z-index: 2;
+    max-width: 100%;
+  }
+
+  .pg-stage[data-zoom='true'] {
+    overflow-x: auto;
+    overflow-y: visible;
+    justify-content: flex-start;
+    align-items: flex-start;
+  }
+
+  .pg-stage[data-zoom='true'][data-component='select'] {
+    padding-bottom: 180px;
   }
 
   .pg-stage-inner {
@@ -281,6 +346,14 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     transform-origin: center top;
   }
 
+  .pg-stage[data-zoom='true'] .pg-stage-inner {
+    zoom: 2;
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
+    align-items: flex-start;
+  }
+
   .pg-code-header {
     display: flex;
     align-items: center;
@@ -290,7 +363,8 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     flex-wrap: wrap;
   }
 
-  .pg-code-box {
+  .pg-code-box,
+  .pg-code-block {
     margin: 0;
     padding: 10px 12px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -300,6 +374,9 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     color: ${({ theme }) => theme.canvasText};
     overflow-x: auto;
     white-space: pre;
+    width: 100%;
+    max-width: 100%;
+    display: block;
   }
 
   .pg-grid-2 {
@@ -316,7 +393,9 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
 
   .pg-table-wrap {
     width: 100%;
+    max-width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .pg-statusbar {
@@ -359,13 +438,26 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 40;
-    padding: 12px;
+    z-index: 55;
+    padding: 8px;
+  }
+
+  .pg-backdrop[data-kind='cmdk'] {
+    z-index: 60;
+  }
+
+  .pg-backdrop[data-kind='alert'] {
+    z-index: 70;
   }
 
   .pg-modal-window {
     width: 100%;
     max-width: 440px;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     animation: pg-modal-in var(--r95-dur-modal) var(--r95-ease-out) both;
   }
 
@@ -383,13 +475,18 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
   .pg-cmdk-window {
     width: 100%;
     max-width: 520px;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
 
   .pg-drawer-backdrop {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.32);
-    z-index: 35;
+    z-index: 50;
     display: flex;
     justify-content: flex-end;
     align-items: stretch;
@@ -470,6 +567,8 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
 
   .pg-toast-item {
     pointer-events: auto;
+    touch-action: none;
+    user-select: none;
     transition: transform var(--r95-dur-drawer) var(--r95-ease-out),
       opacity var(--r95-dur-drawer) var(--r95-ease-out);
     animation: pg-toast-in var(--r95-dur-drawer) var(--r95-ease-out) both;
@@ -507,9 +606,11 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
   }
 
   .pg-split-handle {
-    width: 12px;
+    width: 16px;
     flex-shrink: 0;
     cursor: col-resize;
+    touch-action: none;
+    user-select: none;
     background: ${({ theme }) => theme.material};
     border-left: 1px solid ${({ theme }) => theme.borderLightest};
     border-right: 1px solid ${({ theme }) => theme.borderDark};

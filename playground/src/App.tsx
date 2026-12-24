@@ -29,6 +29,7 @@ import {
   AlertKind,
   DrawerState,
   ModalConfig,
+  StressMode,
   TrayAlert,
   ViewId,
   WorkbenchComponentId
@@ -67,6 +68,10 @@ export function App() {
   const [activeView, setActiveView] = useState<ViewId>('workbench');
   const [activeComponent, setActiveComponent] =
     useState<WorkbenchComponentId>('button');
+  const [workbenchStress, setWorkbenchStress] = useState<StressMode>('demo');
+  const [workbenchRtl, setWorkbenchRtl] = useState(false);
+  const [workbenchZoom200, setWorkbenchZoom200] = useState(false);
+  const [workbenchResetKey, setWorkbenchResetKey] = useState(0);
   const [sidebarFilter, setSidebarFilter] = useState('');
   const [reducedMotion, setReducedMotion] = useState(false);
   const [statusText, setStatusText] = useState(
@@ -80,8 +85,26 @@ export function App() {
   const [alerts, setAlerts] = useState<TrayAlert[]>([]);
   const [clock, setClock] = useState(() => formatClock(new Date()));
   const nextAlertId = useRef(1);
+  const mainRef = useRef<HTMLElement | null>(null);
 
   const activeTheme = useMemo(() => getThemeByKey(themeKey), [themeKey]);
+
+  const activeOverlay =
+    modal?.kind === 'alert'
+      ? 'alert'
+      : cmdkOpen
+      ? 'cmdk'
+      : modal
+      ? 'modal'
+      : drawer.open
+      ? 'drawer'
+      : startOpen
+      ? 'start'
+      : null;
+
+  useEffect(() => {
+    mainRef.current?.scrollTo?.({ top: 0, left: 0 });
+  }, [activeView]);
 
   useEffect(() => {
     document.documentElement.dataset.reducedMotion = reducedMotion
@@ -101,13 +124,17 @@ export function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        if (modal?.kind === 'alert') {
+          return;
+        }
+        setStartOpen(false);
         setCmdkInitialQuery('');
         setCmdkOpen(v => !v);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [modal]);
 
   const handleSelectTheme = useCallback((key: ThemeKey) => {
     setThemeKey(key);
@@ -144,6 +171,10 @@ export function App() {
     setThemeKey('original');
     setActiveView('workbench');
     setActiveComponent('button');
+    setWorkbenchStress('demo');
+    setWorkbenchRtl(false);
+    setWorkbenchZoom200(false);
+    setWorkbenchResetKey(k => k + 1);
     setReducedMotion(false);
     setSidebarFilter('');
     setAlerts([]);
@@ -281,6 +312,7 @@ export function App() {
                 variant='thin'
                 size='sm'
                 active={activeView === 'workbench'}
+                aria-current={activeView === 'workbench' ? 'page' : undefined}
                 onClick={() => handleNavigate('workbench')}
               >
                 Workbench
@@ -289,6 +321,7 @@ export function App() {
                 variant='thin'
                 size='sm'
                 active={activeView === 'examples'}
+                aria-current={activeView === 'examples' ? 'page' : undefined}
                 onClick={() => handleNavigate('examples')}
               >
                 Examples
@@ -297,6 +330,7 @@ export function App() {
                 variant='thin'
                 size='sm'
                 active={activeView === 'catalog'}
+                aria-current={activeView === 'catalog' ? 'page' : undefined}
                 onClick={() => handleNavigate('catalog')}
               >
                 Catalog
@@ -305,6 +339,7 @@ export function App() {
                 variant='thin'
                 size='sm'
                 active={activeView === 'themes'}
+                aria-current={activeView === 'themes' ? 'page' : undefined}
                 onClick={() => handleNavigate('themes')}
               >
                 Themes
@@ -313,6 +348,7 @@ export function App() {
                 variant='thin'
                 size='sm'
                 active={activeView === 'docs'}
+                aria-current={activeView === 'docs' ? 'page' : undefined}
                 onClick={() => handleNavigate('docs')}
               >
                 Docs
@@ -424,18 +460,26 @@ export function App() {
               </Frame>
             </aside>
 
-            <main className='pg-main'>
+            <main className='pg-main' ref={mainRef} tabIndex={-1}>
               {activeView === 'workbench' && (
                 <WorkbenchView
+                  key={workbenchResetKey}
                   activeComponent={activeComponent}
                   onSelectComponent={setActiveComponent}
                   themeKey={themeKey}
+                  stress={workbenchStress}
+                  onChangeStress={setWorkbenchStress}
+                  rtl={workbenchRtl}
+                  onToggleRtl={() => setWorkbenchRtl(v => !v)}
+                  zoom200={workbenchZoom200}
+                  onToggleZoom200={() => setWorkbenchZoom200(v => !v)}
                   onStatus={setStatusText}
                 />
               )}
               {activeView === 'examples' && (
                 <ExamplesView
                   onOpenCmdk={q => {
+                    if (modal?.kind === 'alert') return;
                     setCmdkInitialQuery(q || '');
                     setCmdkOpen(true);
                   }}
@@ -445,6 +489,7 @@ export function App() {
                     setDrawer({ open: true, mode: 'inspector' })
                   }
                   onStatus={setStatusText}
+                  overlayActive={activeOverlay !== null}
                 />
               )}
               {activeView === 'catalog' && (
@@ -534,7 +579,7 @@ export function App() {
             >
               Start
             </Button>
-            <Button size='sm' active>
+            <Button size='sm' active className='pg-taskbar-active'>
               React95 Playground
             </Button>
             <Button
@@ -582,6 +627,7 @@ export function App() {
 
       <StartMenuPopover
         open={startOpen}
+        isActive={activeOverlay === 'start'}
         onClose={() => setStartOpen(false)}
         onNavigate={handleNavigate}
         onOpenCmdk={() => {
@@ -593,6 +639,8 @@ export function App() {
 
       <CommandPalette
         open={cmdkOpen}
+        isActive={activeOverlay === 'cmdk'}
+        theme={activeTheme}
         initialQuery={cmdkInitialQuery}
         onClose={() => setCmdkOpen(false)}
         onNavigate={handleNavigate}
@@ -603,6 +651,7 @@ export function App() {
 
       <ModalDialog
         modal={modal}
+        isActive={activeOverlay === 'modal' || activeOverlay === 'alert'}
         onClose={() => setModal(null)}
         onConfirm={() => {
           setStatusText(`Confirmed: ${modal?.title || 'Dialog'}.`);
@@ -612,6 +661,7 @@ export function App() {
 
       <EdgeDrawer
         drawer={drawer}
+        isActive={activeOverlay === 'drawer'}
         themeKey={themeKey}
         theme={activeTheme}
         navTree={navTree}
