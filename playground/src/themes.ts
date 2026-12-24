@@ -74,38 +74,66 @@ function formatThemeLabel(key: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-export function parseColorToRgb(color: string): [number, number, number] | null {
+const NAMED_COLORS: Record<string, [number, number, number]> = {
+  black: [0, 0, 0],
+  white: [255, 255, 255]
+};
+
+function clampChannel(value: number): number {
+  return Math.max(0, Math.min(255, value));
+}
+
+export function parseColorStopsToRgb(
+  color: string
+): Array<[number, number, number]> {
   const trimmed = color.trim().toLowerCase();
-  if (trimmed.startsWith('#')) {
-    const hex = trimmed.slice(1);
-    if (hex.length === 3) {
-      const r = parseInt(hex[0] + hex[0], 16);
-      const g = parseInt(hex[1] + hex[1], 16);
-      const b = parseInt(hex[2] + hex[2], 16);
-      return Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)
-        ? null
-        : [r, g, b];
+  if (NAMED_COLORS[trimmed]) {
+    return [NAMED_COLORS[trimmed]];
+  }
+
+  const stops: Array<[number, number, number]> = [];
+  const tokenPattern =
+    /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*[\d.]+)?\s*\)|\b(?:black|white)\b/g;
+  const matches = trimmed.match(tokenPattern) || [];
+
+  for (const token of matches) {
+    if (NAMED_COLORS[token]) {
+      stops.push(NAMED_COLORS[token]);
+      continue;
     }
-    if (hex.length === 6) {
-      const r = parseInt(hex.slice(0, 2), 16);
-      const g = parseInt(hex.slice(2, 4), 16);
-      const b = parseInt(hex.slice(4, 6), 16);
-      return Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)
-        ? null
-        : [r, g, b];
+    if (token.startsWith('#')) {
+      const hex = token.slice(1);
+      if (hex.length === 3) {
+        stops.push([
+          parseInt(hex[0] + hex[0], 16),
+          parseInt(hex[1] + hex[1], 16),
+          parseInt(hex[2] + hex[2], 16)
+        ]);
+      } else if (hex.length === 6) {
+        stops.push([
+          parseInt(hex.slice(0, 2), 16),
+          parseInt(hex.slice(2, 4), 16),
+          parseInt(hex.slice(4, 6), 16)
+        ]);
+      }
+      continue;
+    }
+    const rgbMatch = token.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+    if (rgbMatch) {
+      stops.push([
+        clampChannel(Number(rgbMatch[1])),
+        clampChannel(Number(rgbMatch[2])),
+        clampChannel(Number(rgbMatch[3]))
+      ]);
     }
   }
 
-  const rgbMatch = trimmed.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-  if (rgbMatch) {
-    return [
-      Number(rgbMatch[1]),
-      Number(rgbMatch[2]),
-      Number(rgbMatch[3])
-    ];
-  }
+  return stops;
+}
 
-  return null;
+export function parseColorToRgb(color: string): [number, number, number] | null {
+  const stops = parseColorStopsToRgb(color);
+  return stops.length > 0 ? stops[0] : null;
 }
 
 function relativeLuminance([r, g, b]: [number, number, number]): number {
@@ -117,16 +145,25 @@ function relativeLuminance([r, g, b]: [number, number, number]): number {
 }
 
 export function getContrastRatio(fg: string, bg: string): number {
-  const fgRgb = parseColorToRgb(fg);
-  const bgRgb = parseColorToRgb(bg);
-  if (!fgRgb || !bgRgb) {
+  const fgStops = parseColorStopsToRgb(fg);
+  const bgStops = parseColorStopsToRgb(bg);
+  if (fgStops.length === 0 || bgStops.length === 0) {
     return 1;
   }
-  const l1 = relativeLuminance(fgRgb);
-  const l2 = relativeLuminance(bgRgb);
-  const lighter = Math.max(l1, l2);
-  const darker = Math.min(l1, l2);
-  return (lighter + 0.05) / (darker + 0.05);
+  let minRatio = Infinity;
+  for (const fgRgb of fgStops) {
+    const l1 = relativeLuminance(fgRgb);
+    for (const bgRgb of bgStops) {
+      const l2 = relativeLuminance(bgRgb);
+      const lighter = Math.max(l1, l2);
+      const darker = Math.min(l1, l2);
+      const ratio = (lighter + 0.05) / (darker + 0.05);
+      if (ratio < minRatio) {
+        minRatio = ratio;
+      }
+    }
+  }
+  return minRatio;
 }
 
 function classifyTheme(key: ThemeKey, theme: Theme): ThemeCategory {
