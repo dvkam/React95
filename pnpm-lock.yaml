@@ -345,7 +345,7 @@ importers:
         specifier: ^8.0.1
         version: 8.0.3
       jest-styled-components:
-        specifier: ^7.0.8
+        specifier: ^7.4.1
         version: 7.4.1(styled-components@5.3.11(@babel/core@7.29.21(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react-is@17.0.2)(react@17.0.2))
       jsdom:
         specifier: ^31.3.0
