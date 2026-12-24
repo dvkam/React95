@@ -1,6 +1,6 @@
 {
   "name": "react95",
-  "version": "0.0.0-development",
+  "version": "0.1.0",
   "description": "Refreshed Windows95 UI components for modern web apps - React95",
   "keywords": [
     "react",
@@ -9,15 +9,14 @@
     "components",
     "vaporwave"
   ],
-  "author": "Artur Bień <artur.bien+react95@gmail.com> (https://www.linkedin.com/in/arturbien/)",
-  "funding": [
+  "author": {
+    "name": "David Kaminski",
+    "url": "https://github.com/dvkam"
+  },
+  "contributors": [
     {
-      "type": "paypal",
-      "url": "https://www.paypal.me/react95"
-    },
-    {
-      "type": "patreon",
-      "url": "https://www.patreon.com/arturbien"
+      "name": "Artur Bień",
+      "url": "https://github.com/arturbien"
     }
   ],
   "license": "MIT",
@@ -29,8 +28,11 @@
       "onFail": "error"
     }
   },
-  "repository": "git@github.com:arturbien/React95.git",
-  "homepage": "https://react95.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dvkam/React95.git"
+  },
+  "homepage": "https://github.com/dvkam/React95#readme",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
