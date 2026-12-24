@@ -19,7 +19,7 @@ const keyboardEventTypesMap: FireEventMap = {
 const mouseEventTypesMap: FireEventMap = {
   click: 'click',
   contextmenu: 'contextMenu',
-  doubleclick: 'doubleClick',
+  dblclick: 'doubleClick',
   drag: 'drag',
   dragend: 'dragEnd',
   dragenter: 'dragEnter',
@@ -74,7 +74,8 @@ const OnEverything = forwardRef<
 });
 
 const renderEventTester = async () => {
-  const callback = jest.fn<void, [React.SyntheticEvent<HTMLInputElement>]>();
+  const callback =
+    vi.fn<(event: React.SyntheticEvent<HTMLInputElement>) => void>();
   render(<OnEverything callback={callback} />);
   const input = await screen.findByRole('textbox');
 
@@ -92,9 +93,9 @@ const renderEventTester = async () => {
 describe(isReactFocusEvent, () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
-    init?: EventInit
+    init?: EventInit | KeyboardEventInit
   ) => React.SyntheticEvent<HTMLInputElement, Event>;
-  beforeAll(async () => {
+  beforeEach(async () => {
     ({ emit } = await renderEventTester());
   });
 
@@ -111,17 +112,22 @@ describe(isReactFocusEvent, () => {
 describe(isReactKeyboardEvent, () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
-    init?: EventInit
+    init?: EventInit | KeyboardEventInit
   ) => React.SyntheticEvent<HTMLInputElement, Event>;
-  beforeAll(async () => {
+  beforeEach(async () => {
     ({ emit } = await renderEventTester());
   });
 
   it.each(Object.keys(keyboardEventTypesMap))(
     'returns correct results for %s',
-    focusEventType => {
-      expect(isReactKeyboardEvent(new Event(focusEventType))).toBeFalsy();
-      const event = emit(keyboardEventTypesMap[focusEventType]);
+    keyboardEventType => {
+      expect(isReactKeyboardEvent(new Event(keyboardEventType))).toBeFalsy();
+      const event = emit(
+        keyboardEventTypesMap[keyboardEventType],
+        keyboardEventType === 'keypress'
+          ? { key: 'a', charCode: 97 }
+          : undefined
+      );
       expect(isReactKeyboardEvent(event)).toBeTruthy();
     }
   );
@@ -130,9 +136,9 @@ describe(isReactKeyboardEvent, () => {
 describe(isReactMouseEvent, () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
-    init?: EventInit
+    init?: EventInit | KeyboardEventInit
   ) => React.SyntheticEvent<HTMLInputElement, Event>;
-  beforeAll(async () => {
+  beforeEach(async () => {
     ({ emit } = await renderEventTester());
   });
 

@@ -40,7 +40,7 @@ describe('<MenuListItem />', () => {
   //   });
   describe('prop: disabled', () => {
     it('should not trigger onClick callback', () => {
-      const clickHandler = jest.fn();
+      const clickHandler = vi.fn();
       const { getByRole } = renderWithTheme(
         <MenuListItem disabled onClick={clickHandler} />
       );
@@ -62,7 +62,7 @@ describe('<MenuListItem />', () => {
   });
   describe('prop: onClick', () => {
     it('should be called when clicked', () => {
-      const clickHandler = jest.fn();
+      const clickHandler = vi.fn();
       const { getByRole } = renderWithTheme(
         <MenuListItem onClick={clickHandler} />
       );
