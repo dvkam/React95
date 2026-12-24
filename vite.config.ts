@@ -11,6 +11,7 @@ const themeEntries = Object.fromEntries(
     .filter(
       file =>
         file.endsWith('.ts') &&
+        !file.includes('.spec.') &&
         file !== 'types.ts' &&
         statSync(resolve(themesDir, file)).size > 0
     )

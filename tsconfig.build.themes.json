@@ -13,6 +13,6 @@
   ],
   "exclude": [
     "src/common/themes/monochrome.ts",
-    "**/*.spec.ts"
+    "src/common/themes/*.spec.*"
   ]
 }
