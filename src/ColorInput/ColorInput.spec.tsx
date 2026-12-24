@@ -14,7 +14,7 @@ function rgb2hex(str: string) {
 describe('<ColorInput />', () => {
   it('should call handlers', () => {
     const color = '#f0f0dd';
-    const onChange = jest.fn();
+    const onChange = vi.fn();
     const { container } = renderWithTheme(<ColorInput onChange={onChange} />);
     const input = container.querySelector(`[type="color"]`) as HTMLInputElement;
     fireEvent.change(input, { target: { value: color } });
