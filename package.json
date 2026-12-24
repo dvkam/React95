@@ -48,6 +48,7 @@
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
     },
+    "./themes/*.css": "./dist/themes/*.css",
     "./themes/*.js": {
       "types": "./dist/themes/*.d.ts",
       "import": "./dist/themes/*.js"
@@ -60,6 +61,7 @@
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
     },
+    "./dist/themes/*.css": "./dist/themes/*.css",
     "./dist/themes/*.js": {
       "types": "./dist/themes/*.d.ts",
       "import": "./dist/themes/*.js"
@@ -153,7 +155,7 @@
     "eslint-plugin-react-hooks": "^4.6.0",
     "firebase-tools": "^11.4.2",
     "husky": "^8.0.1",
-    "jest-styled-components": "^7.0.8",
+    "jest-styled-components": "^7.4.1",
     "jsdom": "^31.3.0",
     "lint-staged": "^13.0.3",
     "prettier": "^2.7.1",
