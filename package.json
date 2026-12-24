@@ -95,7 +95,6 @@
     "typescript": "tsc --noEmit",
     "lint": "eslint --ext .js,.ts,.tsx src",
     "lint:fix": "pnpm run lint --fix",
-    "semantic-release": "semantic-release",
     "cz": "git-cz"
   },
   "peerDependencies": {
@@ -153,7 +152,6 @@
     "eslint-plugin-prettier": "^4.2.1",
     "eslint-plugin-react": "^7.30.1",
     "eslint-plugin-react-hooks": "^4.6.0",
-    "firebase-tools": "^11.4.2",
     "husky": "^8.0.1",
     "jest-styled-components": "^7.4.1",
     "jsdom": "^31.3.0",
@@ -162,7 +160,6 @@
     "react": "^17.0.2",
     "react-docgen-typescript": "^2.2.2",
     "react-dom": "^17.0.2",
-    "semantic-release": "^19.0.3",
     "styled-components": "^5.3.5",
     "typescript": "7.1.2",
     "vite": "8.4.6",
