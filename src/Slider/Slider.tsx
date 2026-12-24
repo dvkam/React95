@@ -314,7 +314,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       ref: focusVisibleRef
     } = useIsFocusVisible<HTMLDivElement>();
     const [focusVisible, setFocusVisible] = useState(false);
-    const sliderRef = useRef<HTMLDivElement>();
+    const sliderRef = useRef<HTMLDivElement | undefined>(undefined);
     const thumbRef = useRef<HTMLSpanElement | null>(null);
     const handleFocusRef = useForkRef(focusVisibleRef, sliderRef);
     const handleRef = useForkRef(ref, handleFocusRef);
@@ -334,7 +334,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       }
     });
 
-    const touchId = useRef<number>();
+    const touchId = useRef<number | undefined>(undefined);
 
     const marks = useMemo(
       () =>

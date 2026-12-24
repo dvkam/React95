@@ -1,4 +1,3 @@
-import React from 'react';
 import { renderWithTheme, theme } from '../../test/utils';
 import { blockSizes } from '../common/system';
 import { MenuListItem } from './MenuListItem';

@@ -1,4 +1,3 @@
-import React from 'react';
 /* eslint-disable camelcase, react/jsx-pascal-case */
 import type { ComponentMeta } from '@storybook/react';
 import { DatePicker__UNSTABLE } from 'react95';

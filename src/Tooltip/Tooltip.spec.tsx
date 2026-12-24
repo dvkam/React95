@@ -1,4 +1,3 @@
-import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { Tooltip, type TooltipProps } from './Tooltip';
