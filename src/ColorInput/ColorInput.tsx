@@ -23,6 +23,7 @@ type ColorInputProps = {
   CommonStyledProps;
 
 const Trigger = styled(Button)`
+  position: relative;
   padding-left: 8px;
 `;
 
