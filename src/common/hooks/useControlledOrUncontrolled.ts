@@ -1,4 +1,6 @@
-import React, { useState, useCallback } from 'react';
+import React from 'react';
+
+const { useState, useCallback } = React;
 
 export default function useControlledOrUncontrolled<T>({
   defaultValue,

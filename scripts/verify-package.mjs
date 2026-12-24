@@ -48,6 +48,19 @@ assert.deepEqual(
   `Unexpected react/jsx-runtime imports: ${jsxRuntimeRefs}`
 );
 
+const nonDefaultReactImports = distFiles.filter(
+  file =>
+    file.endsWith('.js') &&
+    /import\s+(?:[^'"]*\{[^}]*\}|\*\s+as\s+\w+)\s+from\s+['"]react(?:-dom)?['"]/.test(
+      readFileSync(file, 'utf8')
+    )
+);
+assert.deepEqual(
+  nonDefaultReactImports,
+  [],
+  `Unexpected named/namespace react imports (breaks React 16.8 CJS ESM interop): ${nonDefaultReactImports}`
+);
+
 // 2. No duplicate theme declarations under dist/common/themes
 const commonThemeFiles = readdirSync(join(distDir, 'common/themes')).sort();
 assert.deepEqual(
@@ -168,6 +181,50 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
   );
   execFileSync(process.execPath, ['dist-ssr/runtime-check.js'], {
     cwd: consumerDir,
+    stdio: 'inherit'
+  });
+
+  // React 16.8 floor regression check: CJS `module.exports = React` with no
+  // statically analyzable named exports under native Node ESM and default Vite SSR
+  const floorDir = join(workDir, 'consumer-react16-floor');
+  const floorNodeModules = join(floorDir, 'node_modules');
+  mkdirSync(join(floorDir, 'src'), { recursive: true });
+  mkdirSync(join(floorNodeModules, 'react'), { recursive: true });
+  symlinkSync(pkgDir, join(floorNodeModules, 'react95'), 'dir');
+  for (const dep of ['react-dom', 'styled-components', 'vite']) {
+    const srcDep = join(rootDir, 'node_modules', dep);
+    if (existsSync(srcDep)) {
+      symlinkSync(srcDep, join(floorNodeModules, dep), 'dir');
+    }
+  }
+  const realReactPath = join(rootDir, 'node_modules', 'react');
+  writeFileSync(
+    join(floorNodeModules, 'react/package.json'),
+    JSON.stringify({ name: 'react', version: '16.8.0', main: 'index.js' })
+  );
+  writeFileSync(
+    join(floorNodeModules, 'react/index.js'),
+    `const r = require(${JSON.stringify(realReactPath)});\nmodule.exports = Object.assign({}, r);\n`
+  );
+  writeFileSync(
+    join(floorDir, 'package.json'),
+    JSON.stringify({ name: 'react95-floor-consumer', type: 'module' }, null, 2)
+  );
+  writeFileSync(
+    join(floorDir, 'src/runtime-check.mjs'),
+    readFileSync(join(consumerDir, 'src/runtime-check.mjs'), 'utf8')
+  );
+  execFileSync(process.execPath, ['src/runtime-check.mjs'], {
+    cwd: floorDir,
+    stdio: 'inherit'
+  });
+  execFileSync(
+    viteBin,
+    ['build', '--ssr', 'src/runtime-check.mjs', '--outDir', 'dist-ssr'],
+    { cwd: floorDir, stdio: 'inherit' }
+  );
+  execFileSync(process.execPath, ['dist-ssr/runtime-check.js'], {
+    cwd: floorDir,
     stdio: 'inherit'
   });
 
