@@ -104,19 +104,38 @@ try {
   writeFileSync(
     join(consumerDir, 'src/runtime-check.mjs'),
     `import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.js';
 import { ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
 import themes from 'react95/themes';
+import {
+  THEME_ATTRIBUTE,
+  cssVarTheme,
+  themeCssVars,
+  themeToCss,
+  themesToCss
+} from 'react95/themes/css';
+import {
+  themeToCss as distThemeToCss,
+  themesToCss as distThemesToCss
+} from 'react95/dist/themes/css';
 import original from 'react95/themes/original';
 import originalJs from 'react95/themes/original.js';
 import originalDist from 'react95/dist/themes/original';
 import originalDistJs from 'react95/dist/themes/original.js';
 
-assert.equal(Object.keys(themes).length, 59);
+const themeNames = Object.keys(themes);
+assert.equal(themeNames.length, 59);
+assert.equal(THEME_ATTRIBUTE, 'data-react95-theme');
+assert.equal(cssVarTheme.material, 'var(--react95-material)');
+assert.equal(themeCssVars.material, '--react95-material');
+assert.equal(themeToCss, distThemeToCss);
+assert.equal(themesToCss, distThemesToCss);
+assert.equal(react95.themeToCss, themeToCss);
+assert.equal(react95.themesToCss, themesToCss);
 assert.deepEqual(original, themes.original);
 assert.deepEqual(originalJs, themes.original);
 assert.deepEqual(originalDist, themes.original);
@@ -131,9 +150,33 @@ for (const asset of [
   assert.ok(existsSync(fileURLToPath(import.meta.resolve(asset))), asset);
 }
 
-assert.ok(import.meta.resolve('react95/themes/original.css').endsWith('/dist/themes/original.css'));
-assert.ok(import.meta.resolve('react95/dist/themes/original.css').endsWith('/dist/themes/original.css'));
-assert.ok(import.meta.resolve('react95/dist/themes/all.css').endsWith('/dist/themes/all.css'));
+const verifiedStylesheets = new Set();
+for (const name of themeNames) {
+  const expectedCss = themeToCss(themes[name]);
+  for (const specifier of [
+    \`react95/themes/\${name}.css\`,
+    \`react95/dist/themes/\${name}.css\`
+  ]) {
+    const resolvedPath = fileURLToPath(import.meta.resolve(specifier));
+    assert.ok(resolvedPath.endsWith(\`/dist/themes/\${name}.css\`), specifier);
+    assert.ok(existsSync(resolvedPath), \`Missing stylesheet for \${specifier}\`);
+    assert.equal(readFileSync(resolvedPath, 'utf8'), expectedCss, specifier);
+    verifiedStylesheets.add(resolvedPath);
+  }
+}
+
+const expectedAllCss = themesToCss(themes);
+for (const specifier of [
+  'react95/themes/all.css',
+  'react95/dist/themes/all.css'
+]) {
+  const resolvedPath = fileURLToPath(import.meta.resolve(specifier));
+  assert.ok(resolvedPath.endsWith('/dist/themes/all.css'), specifier);
+  assert.ok(existsSync(resolvedPath), \`Missing stylesheet for \${specifier}\`);
+  assert.equal(readFileSync(resolvedPath, 'utf8'), expectedAllCss, specifier);
+  verifiedStylesheets.add(resolvedPath);
+}
+assert.equal(verifiedStylesheets.size, 60);
 
 const html = renderToStaticMarkup(
   React.createElement(
@@ -175,28 +218,106 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
     stdio: 'inherit'
   });
 
-  // TypeScript 7.1 checks (nodenext + bundler, including react95/dist/types)
+  // Vite client build verifying CSS sideEffects keep imported theme stylesheets
+  writeFileSync(
+    join(consumerDir, 'index.html'),
+    '<!doctype html><html><body><script type="module" src="/src/css-entry.js"></script></body></html>'
+  );
+  writeFileSync(
+    join(consumerDir, 'src/css-entry.js'),
+    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+  );
+  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
+    cwd: consumerDir,
+    stdio: 'inherit'
+  });
+  const clientAssetsDir = join(consumerDir, 'dist-client', 'assets');
+  const bundledCssFiles = readdirSync(clientAssetsDir).filter(file =>
+    file.endsWith('.css')
+  );
+  assert.ok(bundledCssFiles.length > 0, 'Vite client build dropped theme CSS');
+  const bundledCss = bundledCssFiles
+    .map(file => readFileSync(join(clientAssetsDir, file), 'utf8'))
+    .join('\n');
+  assert.ok(
+    bundledCss.includes('--react95-material') &&
+      bundledCss.includes('data-react95-theme'),
+    'Bundled Vite CSS missing expected --react95-* tokens'
+  );
+
+  // TypeScript 7.1 checks (nodenext + bundler, including react95/dist/types and CSS helpers)
   writeFileSync(
     join(consumerDir, 'src/types-check.tsx'),
     `import React from 'react';
 import { ThemeProvider } from 'styled-components';
-import { Anchor, Button, type ButtonProps, Window } from 'react95';
+import {
+  Anchor,
+  Button,
+  type ButtonProps,
+  THEME_ATTRIBUTE,
+  THEME_COLOR_KEYS,
+  THEME_CSS_VAR_PREFIX,
+  type ThemeColorKey,
+  type ThemeCssVarName,
+  type ThemeToCssOptions,
+  type ThemesToCssOptions,
+  Window,
+  cssVarTheme,
+  themeCssVars,
+  themeToCss,
+  themeToCssVariables,
+  themeTokenToCssVar,
+  themesToCss
+} from 'react95';
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
 import themes from 'react95/themes';
+import {
+  type ThemeColorKey as SubpathThemeColorKey,
+  type ThemeCssVarName as SubpathThemeCssVarName,
+  type ThemeToCssOptions as SubpathThemeToCssOptions,
+  cssVarTheme as subpathCssVarTheme,
+  themeToCss as subpathThemeToCss
+} from 'react95/themes/css';
+import {
+  type ThemesToCssOptions as DistThemesToCssOptions,
+  themesToCss as distThemesToCss
+} from 'react95/dist/themes/css';
 import original from 'react95/themes/original';
 import originalDist from 'react95/dist/themes/original';
 
 const color: Color = original.material;
 const t1: Theme = themes.original;
 const t2: DistTheme = originalDist;
+const t3: Theme = cssVarTheme;
+const t4: Theme = subpathCssVarTheme;
+const key: ThemeColorKey = THEME_COLOR_KEYS[0] ?? 'material';
+const subKey: SubpathThemeColorKey = key;
+const varName: ThemeCssVarName<'material'> = themeCssVars.material;
+const subVarName: SubpathThemeCssVarName<'material'> =
+  themeTokenToCssVar('material');
+const cssOpts: ThemeToCssOptions = { includeRoot: true };
+const subCssOpts: SubpathThemeToCssOptions = cssOpts;
+const allCssOpts: ThemesToCssOptions = { defaultTheme: 'original' };
+const distAllCssOpts: DistThemesToCssOptions = allCssOpts;
+const cssText: string =
+  themeToCss(t1, cssOpts) +
+  subpathThemeToCss(t2, subCssOpts) +
+  themesToCss(themes, allCssOpts) +
+  distThemesToCss(themes, distAllCssOpts) +
+  THEME_ATTRIBUTE +
+  THEME_CSS_VAR_PREFIX +
+  varName +
+  subVarName +
+  subKey +
+  themeToCssVariables(t1)[varName];
 const props: ButtonProps = { primary: true };
 type _W = WindowsTheme;
 
 export function App() {
   return (
-    <ThemeProvider theme={t1 || t2}>
-      <Window data-color={color}>
+    <ThemeProvider theme={t1 || t2 || t3 || t4}>
+      <Window data-color={color} data-css-len={cssText.length}>
         <Anchor href='#'>Link</Anchor>
         <Button {...props}>OK</Button>
       </Window>
