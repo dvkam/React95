@@ -7,7 +7,7 @@ export const keyboardEventTypes = ['keydown', 'keypress', 'keyup'];
 export const mouseEventTypes = [
   'click',
   'contextmenu',
-  'doubleclick',
+  'dblclick',
   'drag',
   'dragend',
   'dragenter',
