@@ -1,10 +1,12 @@
-import React, { forwardRef, useCallback } from 'react';
+import React from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
 
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { LabelText, StyledLabel } from '../common/SwitchBase';
 import type { CommonStyledProps } from '../types';
+
+const { forwardRef, useCallback } = React;
 
 type TreeLeaf<T> = {
   disabled?: boolean;

@@ -1,7 +1,9 @@
 // Straight out copied from https://github.com/mui-org/material-ui 😂
 // based on https://github.com/WICG/focus-visible/blob/v4.1.5/src/focus-visible.js
 
-import { useCallback } from 'react';
+import React from 'react';
+
+const { useCallback } = React;
 
 let hadKeyboardEvent = true;
 let hadFocusVisibleRecently = false;

@@ -1,4 +1,4 @@
-import React, { forwardRef, useCallback } from 'react';
+import React from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
 
@@ -8,6 +8,8 @@ import { blockSizes } from '../common/system';
 import { clamp, getSize } from '../common/utils';
 import { TextInput } from '../TextInput/TextInput';
 import type { CommonStyledProps } from '../types';
+
+const { forwardRef, useCallback } = React;
 
 type NumberInputProps = {
   className?: string;
