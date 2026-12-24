@@ -1,4 +1,4 @@
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import React, { useCallback, useState } from 'react';
 import { GroupBox, type TreeLeaf, TreeView } from 'react95';
 import styled from 'styled-components';
@@ -26,7 +26,7 @@ export default {
   title: 'Controls/TreeView',
   component: TreeView,
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof TreeView>;
+} as Meta<typeof TreeView>;
 
 const categories = [
   {

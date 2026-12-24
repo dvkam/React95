@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import {
   Table,
   TableBody,
@@ -30,7 +30,7 @@ export default {
     TableDataCell
   },
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof Table>;
+} as Meta<typeof Table>;
 
 export function Default() {
   return (

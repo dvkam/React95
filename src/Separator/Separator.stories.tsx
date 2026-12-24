@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import styled from 'styled-components';
 
 import { MenuList, MenuListItem, Separator } from 'react95';
@@ -13,7 +13,7 @@ export default {
   title: 'Layout/Separator',
   component: Separator,
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof Separator>;
+} as Meta<typeof Separator>;
 
 export function Default() {
   return (

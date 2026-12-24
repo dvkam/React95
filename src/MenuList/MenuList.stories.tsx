@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import { Handle, MenuList, MenuListItem, Separator } from 'react95';
 import styled from 'styled-components';
 
@@ -18,7 +18,7 @@ export default {
   component: MenuList,
   subcomponents: { MenuListItem },
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof MenuList>;
+} as Meta<typeof MenuList>;
 
 export function Default() {
   return (

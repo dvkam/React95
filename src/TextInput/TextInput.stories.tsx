@@ -1,4 +1,4 @@
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { Button, ScrollView, TextInput } from 'react95';
 import styled from 'styled-components';
@@ -22,7 +22,7 @@ export default {
   title: 'Controls/TextInput',
   component: TextInput,
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof TextInput>;
+} as Meta<typeof TextInput>;
 
 export function Default() {
   const [state, setState] = useState({

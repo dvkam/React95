@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import styled from 'styled-components';
 
 import { ColorInput, ScrollView } from 'react95';
@@ -31,7 +31,7 @@ export default {
   title: 'Controls/ColorInput',
   component: ColorInput,
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof ColorInput>;
+} as Meta<typeof ColorInput>;
 
 export function Default() {
   return (

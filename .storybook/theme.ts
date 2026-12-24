@@ -1,12 +1,10 @@
-import { create } from '@storybook/theming';
-
-import brandImage from './logo.png';
+import { create } from 'storybook/theming/create';
 
 export default create({
   base: 'light',
   brandTitle: 'React95',
   brandUrl: 'https://github.com/dvkam/React95',
-  brandImage,
+  brandImage: './logo.png',
   brandTarget: '_self',
 
   // UI

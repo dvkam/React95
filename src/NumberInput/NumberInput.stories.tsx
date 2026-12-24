@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import { ScrollView, NumberInput } from 'react95';
 import styled from 'styled-components';
 
@@ -24,7 +24,7 @@ export default {
   title: 'Controls/NumberInput',
   component: NumberInput,
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof NumberInput>;
+} as Meta<typeof NumberInput>;
 
 export function Default() {
   return (

@@ -1,4 +1,4 @@
-import { DecoratorFn } from '@storybook/react';
+import type { Decorator } from '@storybook/react-vite';
 import React from 'react';
 import { createGlobalStyle } from 'styled-components';
 
@@ -20,10 +20,10 @@ const GlobalStyle = createGlobalStyle`
     font-weight: bold;
     font-style: normal
   }
-  html, body, #root {
-   height: 100%;
+  html, body, #storybook-root {
+    height: 100%;
   }
-  #root > * {
+  #storybook-root > * {
     height: 100%;
     box-sizing: border-box;
   }
@@ -32,9 +32,9 @@ const GlobalStyle = createGlobalStyle`
   }
 `;
 
-export const withGlobalStyle: DecoratorFn = story => (
+export const withGlobalStyle: Decorator = Story => (
   <>
     <GlobalStyle />
-    {story()}
+    <Story />
   </>
 );
