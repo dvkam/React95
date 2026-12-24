@@ -258,6 +258,93 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
     'Bundled Vite CSS missing expected --react95-* tokens'
   );
 
+  // Fresh default npm install in a CSS-only consumer (no React, react-dom, or styled-components)
+  const cssOnlyDir = join(workDir, 'consumer-css-only');
+  mkdirSync(join(cssOnlyDir, 'src'), { recursive: true });
+  writeFileSync(
+    join(cssOnlyDir, 'package.json'),
+    JSON.stringify(
+      { name: 'react95-css-only-consumer', private: true, type: 'module' },
+      null,
+      2
+    )
+  );
+  execFileSync(
+    'npm',
+    ['install', '--no-audit', '--no-fund', join(workDir, tgzFile)],
+    { cwd: cssOnlyDir, stdio: 'inherit' }
+  );
+  const cssOnlyNodeModules = join(cssOnlyDir, 'node_modules');
+  for (const forbidden of ['react', 'react-dom', 'styled-components']) {
+    assert.ok(
+      !existsSync(join(cssOnlyNodeModules, forbidden)),
+      `Default npm install unexpectedly pulled in ${forbidden}`
+    );
+  }
+  const installedTopLevel = readdirSync(cssOnlyNodeModules).filter(
+    entry => !entry.startsWith('.')
+  );
+  assert.deepEqual(
+    installedTopLevel,
+    ['react95'],
+    `Unexpected packages installed for CSS-only consumer: ${installedTopLevel}`
+  );
+  writeFileSync(
+    join(cssOnlyDir, 'src/css-only-check.mjs'),
+    `import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import themes from 'react95/themes';
+import { themeToCss, themesToCss } from 'react95/themes/css';
+
+const names = Object.keys(themes);
+assert.equal(names.length, 59);
+for (const name of names) {
+  const expected = themeToCss(themes[name]);
+  for (const spec of [
+    \`react95/themes/\${name}.css\`,
+    \`react95/dist/themes/\${name}.css\`
+  ]) {
+    const filePath = fileURLToPath(import.meta.resolve(spec));
+    assert.ok(existsSync(filePath), spec);
+    assert.equal(readFileSync(filePath, 'utf8'), expected, spec);
+  }
+}
+const expectedAll = themesToCss(themes);
+for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
+  const filePath = fileURLToPath(import.meta.resolve(spec));
+  assert.ok(existsSync(filePath), spec);
+  assert.equal(readFileSync(filePath, 'utf8'), expectedAll, spec);
+}
+`
+  );
+  execFileSync(process.execPath, ['src/css-only-check.mjs'], {
+    cwd: cssOnlyDir,
+    stdio: 'inherit'
+  });
+  writeFileSync(
+    join(cssOnlyDir, 'index.html'),
+    '<!doctype html><html><body><script type="module" src="/src/main.js"></script></body></html>'
+  );
+  writeFileSync(
+    join(cssOnlyDir, 'src/main.js'),
+    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+  );
+  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
+    cwd: cssOnlyDir,
+    stdio: 'inherit'
+  });
+  const cssOnlyAssetsDir = join(cssOnlyDir, 'dist-client', 'assets');
+  const cssOnlyBundled = readdirSync(cssOnlyAssetsDir)
+    .filter(file => file.endsWith('.css'))
+    .map(file => readFileSync(join(cssOnlyAssetsDir, file), 'utf8'))
+    .join('\n');
+  assert.ok(
+    cssOnlyBundled.includes('--react95-material') &&
+      cssOnlyBundled.includes('data-react95-theme'),
+    'CSS-only Vite client build missing expected --react95-* tokens'
+  );
+
   // React 16.8 floor regression check: CJS `module.exports = React` with no
   // statically analyzable named exports under native Node ESM and default Vite SSR
   const floorDir = join(workDir, 'consumer-react16-floor');
