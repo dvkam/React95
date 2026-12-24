@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Button,
   Checkbox,
@@ -150,13 +150,17 @@ export function WorkbenchView({
     return 'Save settings';
   }, [stress, btnClicks]);
 
-  const effectiveInputValue = useMemo(() => {
-    if (stress === 'empty') return '';
-    if (stress === 'worst') {
-      return 'Long input value without breaks: C:\\ProgramFiles\\React95\\Workstation\\Profiles\\DefaultUser\\Settings.ini';
+  useEffect(() => {
+    if (stress === 'empty') {
+      setInputValue('');
+    } else if (stress === 'worst') {
+      setInputValue(
+        'Long input value without breaks: C:\\ProgramFiles\\React95\\Workstation\\Profiles\\DefaultUser\\Settings.ini'
+      );
+    } else {
+      setInputValue('C:\\WINDOWS\\SYSTEM32');
     }
-    return inputValue;
-  }, [stress, inputValue]);
+  }, [stress]);
 
   const jsxSnippet = useMemo(() => {
     switch (activeComponent) {
@@ -187,7 +191,7 @@ export function WorkbenchView({
           props.push(`variant="${selectVariant}"`);
         if (selectDisabled) props.push('disabled');
         props.push('options={options}');
-        props.push(`value="${effectiveSelectValue}"`);
+        props.push('value={value}');
         props.push('onChange={option => setValue(option.value)}');
         props.push('menuMaxHeight={160}');
         props.push('width={220}');
@@ -212,7 +216,7 @@ export function WorkbenchView({
         if (choiceDisabled) common.push('disabled');
         const commonStr = common.length ? ` ${common.join(' ')}` : '';
         const indetStr = indeterminate ? ' indeterminate' : '';
-        return `import { Checkbox, Radio } from 'react95';\n\n<Checkbox${commonStr}${indetStr} checked={checked} onChange={...} label="Enable audio" />\n<Radio${commonStr} checked={mode === 'standard'} value="standard" onChange={...} label="Standard" name="mode" />`;
+        return `import { Checkbox, Radio } from 'react95';\n\n<Checkbox${commonStr}${indetStr} checked={checked} onChange={e => setChecked(e.target.checked)} label="Enable audio" />\n<Radio${commonStr} checked={mode === 'standard'} value="standard" onChange={e => setMode(e.target.value)} label="Standard" name="mode" />`;
       }
     }
   }, [
@@ -419,7 +423,7 @@ export function App() {
                       rows={4}
                       fullWidth={inputFullWidth}
                       disabled={inputDisabled}
-                      value={effectiveInputValue}
+                      value={inputValue}
                       placeholder='Type text...'
                       aria-label='Workbench multiline input'
                       onChange={e => setInputValue(e.target.value)}
@@ -429,7 +433,7 @@ export function App() {
                       variant={inputVariant}
                       fullWidth={inputFullWidth}
                       disabled={inputDisabled}
-                      value={effectiveInputValue}
+                      value={inputValue}
                       placeholder='Type text...'
                       aria-label='Workbench text input'
                       onChange={e => setInputValue(e.target.value)}
@@ -451,7 +455,7 @@ export function App() {
                   <Select
                     aria-label='Workbench select'
                     variant={selectVariant}
-                    disabled={selectDisabled}
+                    disabled={selectDisabled || selectOptions.length === 0}
                     options={selectOptions}
                     value={effectiveSelectValue}
                     menuMaxHeight={160}
