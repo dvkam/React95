@@ -1,31 +1,35 @@
 <h1 align="center">React95</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/dt/react95" alt="NPM" /></a>
-  <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/v/react95" alt="React95 version" /></a>
-  <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/license/react95" alt="React95 license" /></a>
-  <a href="https://twitter.com/intent/follow?screen_name=react95_io"><img src="https://img.shields.io/twitter/follow/react95_io" alt="React95 license" /></a>
+  Fork of <a href="https://github.com/react95-io/React95">react95-io/React95</a> at version <code>0.1.0</code>. This fork is not published to npm.
+</p>
+
+<p align="center">
+  Fork workflow:
+  <a href="https://github.com/dvkam/React95/actions/workflows/ci.yml"><img src="https://github.com/dvkam/React95/actions/workflows/ci.yml/badge.svg" alt="Fork CI workflow status" /></a>
+</p>
+
+<p align="center">
+  Upstream <code>react95</code> npm package:
+  <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/dt/react95" alt="Upstream npm downloads" /></a>
+  <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/v/react95" alt="Upstream npm version" /></a>
+  <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/license/react95" alt="Upstream npm license" /></a>
+  <a href="https://twitter.com/intent/follow?screen_name=react95_io"><img src="https://img.shields.io/twitter/follow/react95_io" alt="Upstream Twitter" /></a>
 </p>
 <h3 align="center">
   <a href="https://storybook.react95.io/?path=/story/window--default">Components</a> -
   <a href="https://coins95.web.app/">Demo app</a> -
   <a href="https://github.com/react95-io/react95-native">React Native</a> -
-  <a href="https://join.slack.com/t/react95/shared_invite/enQtOTA1NzEyNjAyNTc4LWYxZjU3NWRiMWJlMGJiMjhkNzE2MDA3ZmZjZDc1YmY0ODdlZjMwZDA1NWJiYWExYmY1NTJmNmE4OWVjNWFhMTE">Slack</a> -
-  <a href="https://www.paypal.me/react95">PayPal donation 💰</a>
+  <a href="https://join.slack.com/t/react95/shared_invite/enQtOTA1NzEyNjAyNTc4LWYxZjU3NWRiMWJlMGJiMjhkNzE2MDA3ZmZjZDc1YmY0ODdlZjMwZDA1NWJiYWExYmY1NTJmNmE4OWVjNWFhMTE">Slack</a>
 </h3>
 <p align="center">
   <b>Refreshed</b> Windows95 UI components for your modern React apps. <br /> Built with styled-components 💅</p>
 
 ![hero](https://user-images.githubusercontent.com/28541613/81947711-28b05580-9601-11ea-964a-c3a6de998496.png)
 
-### Support
-
-- [Become a backer or sponsor on Patreon](https://www.patreon.com/arturbien)
-- [One-time donation via PayPal](https://www.paypal.me/react95)
-
 ## Getting Started
 
-First, install component library and styled-components in your project directory:
+This fork at `dvkam/React95` version `0.1.0` is not published to npm. The commands below install the published upstream `react95` package and `styled-components`:
 
 ```sh
 # yarn
@@ -92,4 +96,4 @@ Apps built with React95 will be featured on the official React95 [website](https
 
 Any help from UI / UX designers would be EXTREMELY appreciated. The challenge is to come up with new component designs / layouts that are broadly used in modern UIs, that weren't present back in 95.
 
-If you want to help with the project, feel free to open pull requests and submit issues or component proposals. Let's bring this UI back to life ♥️
+If you want to help with this fork, [open a pull request](https://github.com/dvkam/React95/pulls). The GitHub issue tracker is disabled on this fork repository.

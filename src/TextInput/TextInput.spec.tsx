@@ -15,11 +15,11 @@ describe('<TextInput />', () => {
   });
 
   it('should fire event callbacks', () => {
-    const handleChange = jest.fn();
-    const handleFocus = jest.fn();
-    const handleBlur = jest.fn();
-    const handleKeyUp = jest.fn();
-    const handleKeyDown = jest.fn();
+    const handleChange = vi.fn();
+    const handleFocus = vi.fn();
+    const handleBlur = vi.fn();
+    const handleKeyUp = vi.fn();
+    const handleKeyDown = vi.fn();
     const { getByRole } = renderWithTheme(
       <TextInput
         onChange={handleChange}

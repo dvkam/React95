@@ -28,7 +28,7 @@ describe('<SelectNative />', () => {
     });
 
     it('calls onChange if not disabled or readOnly', () => {
-      const handleChange = jest.fn();
+      const handleChange = vi.fn();
       renderWithTheme(
         <>
           <SelectNative
