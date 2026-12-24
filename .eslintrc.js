@@ -9,8 +9,7 @@ module.exports = {
   plugins: ['react', 'prettier'],
   env: {
     browser: true,
-    es6: true,
-    jest: true
+    es6: true
   },
   rules: {
     '@typescript-eslint/explicit-module-boundary-types': 'off',

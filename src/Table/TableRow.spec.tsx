@@ -22,7 +22,7 @@ describe('<TableRow />', () => {
   });
 
   it('renders children', () => {
-    const children = <td data-testid='td' />;
+    const children = <td data-testid='td'>Cell</td>;
     const { getByTestId } = mountInTable(<TableRow>{children}</TableRow>);
     expect(getByTestId('td')).toBeInTheDocument();
   });

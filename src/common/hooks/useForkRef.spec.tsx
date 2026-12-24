@@ -6,7 +6,7 @@ import useForkRef from './useForkRef';
 const consoleError = console.error;
 
 beforeEach(() => {
-  console.error = jest.fn();
+  console.error = vi.fn();
 });
 
 afterEach(() => {
@@ -51,7 +51,7 @@ describe('useForkRef', () => {
   });
 
   it('does nothing if none of the forked branches requires a ref', () => {
-    const setRef = jest.fn();
+    const setRef = vi.fn();
 
     type OuterProps = {
       children: React.ReactElement;
