@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/dt/react95" alt="NPM" /></a>
-  <a href="https://github.com/arturbien/React95/actions/workflows/release.yml"><img src="https://github.com/arturbien/React95/actions/workflows/release.yml/badge.svg" alt="release status" /></a>
+  <a href="https://github.com/dvkam/React95/actions/workflows/release.yml"><img src="https://github.com/dvkam/React95/actions/workflows/release.yml/badge.svg" alt="release status" /></a>
   <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/v/react95" alt="React95 version" /></a>
   <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/license/react95" alt="React95 license" /></a>
   <a href="https://twitter.com/intent/follow?screen_name=react95_io"><img src="https://img.shields.io/twitter/follow/react95_io" alt="React95 license" /></a>
@@ -11,18 +11,12 @@
   <a href="https://storybook.react95.io/?path=/story/window--default">Components</a> -
   <a href="https://coins95.web.app/">Demo app</a> -
   <a href="https://github.com/react95-io/react95-native">React Native</a> -
-  <a href="https://join.slack.com/t/react95/shared_invite/enQtOTA1NzEyNjAyNTc4LWYxZjU3NWRiMWJlMGJiMjhkNzE2MDA3ZmZjZDc1YmY0ODdlZjMwZDA1NWJiYWExYmY1NTJmNmE4OWVjNWFhMTE">Slack</a> -
-  <a href="https://www.paypal.me/react95">PayPal donation 💰</a>
+  <a href="https://join.slack.com/t/react95/shared_invite/enQtOTA1NzEyNjAyNTc4LWYxZjU3NWRiMWJlMGJiMjhkNzE2MDA3ZmZjZDc1YmY0ODdlZjMwZDA1NWJiYWExYmY1NTJmNmE4OWVjNWFhMTE">Slack</a>
 </h3>
 <p align="center">
   <b>Refreshed</b> Windows95 UI components for your modern React apps. <br /> Built with styled-components 💅</p>
 
 ![hero](https://user-images.githubusercontent.com/28541613/81947711-28b05580-9601-11ea-964a-c3a6de998496.png)
-
-### Support
-
-- [Become a backer or sponsor on Patreon](https://www.patreon.com/arturbien)
-- [One-time donation via PayPal](https://www.paypal.me/react95)
 
 ## Getting Started
 
