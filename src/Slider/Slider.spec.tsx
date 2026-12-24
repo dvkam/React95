@@ -21,7 +21,7 @@ describe('<Slider />', () => {
           height: 20,
           bottom: 20,
           left: 0
-        } as DOMRect)
+        }) as DOMRect
     );
   });
 
@@ -294,7 +294,7 @@ describe('<Slider />', () => {
   });
 
   describe('prop: orientation', () => {
-    it('when vertical, should render with aria-orientation attribute set to "vertical" ', () => {
+    it('when vertical, should render with aria-orientation attribute set to "vertical"', () => {
       const { getByRole } = renderWithTheme(
         <Slider orientation='vertical' defaultValue={0} />
       );
@@ -328,7 +328,7 @@ describe('<Slider />', () => {
             height: 100,
             bottom: 100,
             left: 0
-          } as DOMRect)
+          }) as DOMRect
       );
 
       fireEvent.touchStart(

@@ -25,7 +25,8 @@ const StyledFieldset = styled.fieldset<
   ${({ variant }) =>
     variant !== 'flat' &&
     css`
-      box-shadow: -1px -1px 0 1px ${({ theme }) => theme.borderDark},
+      box-shadow:
+        -1px -1px 0 1px ${({ theme }) => theme.borderDark},
         inset -1px -1px 0 1px ${({ theme }) => theme.borderDark};
     `}
   ${props => props.$disabled && createDisabledTextStyles()}

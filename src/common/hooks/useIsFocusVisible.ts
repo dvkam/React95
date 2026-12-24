@@ -110,7 +110,7 @@ function isFocusVisible(event: React.FocusEvent) {
   const { target } = event;
   try {
     return target.matches(':focus-visible');
-  } catch (error) {
+  } catch {
     // browsers not implementing :focus-visible will throw a SyntaxError
     // we use our own heuristic for those browsers
     // rethrow might be better if it's not the expected error but do we really
@@ -139,7 +139,7 @@ function handleBlurVisible() {
 
 export function useIsFocusVisible<T extends Element = HTMLElement>() {
   const ref = useCallback((instance: T) => {
-    // eslint-disable-next-line react/no-find-dom-node
+    // oxlint-disable-next-line react/no-find-dom-node
     const node = findDOMNode(instance);
     if (node != null) {
       prepare(node.ownerDocument);

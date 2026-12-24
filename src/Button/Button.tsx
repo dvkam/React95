@@ -84,94 +84,107 @@ export const StyledButton = styled.button<StyledButtonProps>`
     variant === 'flat'
       ? css`
           ${createFlatBoxStyles()}
-          ${primary
-            ? `
+          ${
+            primary
+              ? `
           border: 2px solid ${theme.checkmark};
             outline: 2px solid ${theme.flatDark};
             outline-offset: -4px;
           `
-            : `
+              : `
           border: 2px solid ${theme.flatDark};
             outline: 2px solid transparent;
             outline-offset: -4px;
-          `}
-          &:focus:after, &:active:after {
+          `
+          }
+          &:focus:after,
+          &:active:after {
             ${!active && !disabled && focusOutline}
             outline-offset: -4px;
           }
         `
       : variant === 'menu' || variant === 'thin'
-      ? css`
-          ${createBoxStyles()};
-          border: 2px solid transparent;
-          &:hover,
-          &:focus {
-            ${!disabled &&
-            !active &&
-            createBorderStyles({ style: 'buttonThin' })}
-          }
-          &:active {
-            ${!disabled && createBorderStyles({ style: 'buttonThinPressed' })}
-          }
-          ${active && createBorderStyles({ style: 'buttonThinPressed' })}
-          ${disabled && createDisabledTextStyles()}
-        `
-      : css`
-          ${createBoxStyles()};
-          border: none;
-          ${disabled && createDisabledTextStyles()}
-          ${active
-            ? createHatchedBackground({
-                mainColor: theme.material,
-                secondaryColor: theme.borderLightest
-              })
-            : ''}
-          &:before {
-            box-sizing: border-box;
-            content: '';
-            position: absolute;
-            ${primary
-              ? css`
-                  left: 2px;
-                  top: 2px;
-                  width: calc(100% - 4px);
-                  height: calc(100% - 4px);
-                  outline: 2px solid ${theme.borderDarkest};
-                `
-              : css`
-                  left: 0;
-                  top: 0;
-                  width: 100%;
-                  height: 100%;
-                `}
+        ? css`
+            ${createBoxStyles()};
+            border: 2px solid transparent;
+            &:hover,
+            &:focus {
+              ${
+                !disabled &&
+                !active &&
+                createBorderStyles({ style: 'buttonThin' })
+              }
+            }
+            &:active {
+              ${!disabled && createBorderStyles({ style: 'buttonThinPressed' })}
+            }
+            ${active && createBorderStyles({ style: 'buttonThinPressed' })}
+            ${disabled && createDisabledTextStyles()}
+          `
+        : css`
+            ${createBoxStyles()};
+            border: none;
+            ${disabled && createDisabledTextStyles()}
+            ${
+              active
+                ? createHatchedBackground({
+                    mainColor: theme.material,
+                    secondaryColor: theme.borderLightest
+                  })
+                : ''
+            }
+            &:before {
+              box-sizing: border-box;
+              content: '';
+              position: absolute;
+              ${
+                primary
+                  ? css`
+                      left: 2px;
+                      top: 2px;
+                      width: calc(100% - 4px);
+                      height: calc(100% - 4px);
+                      outline: 2px solid ${theme.borderDarkest};
+                    `
+                  : css`
+                      left: 0;
+                      top: 0;
+                      width: 100%;
+                      height: 100%;
+                    `
+              }
 
-            ${active
-              ? createBorderStyles({
+              ${
+                active
+                  ? createBorderStyles({
+                      style: variant === 'raised' ? 'window' : 'button',
+                      invert: true
+                    })
+                  : createBorderStyles({
+                      style: variant === 'raised' ? 'window' : 'button',
+                      invert: false
+                    })
+              }
+            }
+            &:active:before {
+              ${
+                !disabled &&
+                createBorderStyles({
                   style: variant === 'raised' ? 'window' : 'button',
                   invert: true
                 })
-              : createBorderStyles({
-                  style: variant === 'raised' ? 'window' : 'button',
-                  invert: false
-                })}
-          }
-          &:active:before {
-            ${!disabled &&
-            createBorderStyles({
-              style: variant === 'raised' ? 'window' : 'button',
-              invert: true
-            })}
-          }
-          &:focus:after,
-          &:active:after {
-            ${!disabled && focusOutline}
-            outline-offset: -8px;
-          }
-          &:active:focus:after,
-          &:active:after {
-            top: ${active ? '0' : '1px'};
-          }
-        `}
+              }
+            }
+            &:focus:after,
+            &:active:after {
+              ${!disabled && focusOutline}
+              outline-offset: -8px;
+            }
+            &:active:focus:after,
+            &:active:after {
+              top: ${active ? '0' : '1px'};
+            }
+          `}
   ${commonButtonStyles}
 `;
 

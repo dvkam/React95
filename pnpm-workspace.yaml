@@ -5,19 +5,3 @@ allowBuilds:
   re2: false
 minimumReleaseAgeExclude:
   - vite@8.4.6
-packageExtensions:
-  '@typescript-eslint/eslint-plugin':
-    dependencies:
-      typescript: 5.1.6
-  '@typescript-eslint/parser':
-    dependencies:
-      typescript: 5.1.6
-  '@typescript-eslint/type-utils':
-    dependencies:
-      typescript: 5.1.6
-  '@typescript-eslint/typescript-estree':
-    dependencies:
-      typescript: 5.1.6
-  tsutils:
-    dependencies:
-      typescript: 5.1.6

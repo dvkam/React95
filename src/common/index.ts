@@ -48,7 +48,9 @@ export const createHatchedBackground = ({
   ].join(',')};
   background-color: ${secondaryColor};
   background-size: ${`${pixelSize * 2}px ${pixelSize * 2}px`};
-  background-position: 0 0, ${`${pixelSize}px ${pixelSize}px`};
+  background-position:
+    0 0,
+    ${`${pixelSize}px ${pixelSize}px`};
 `;
 
 export const createFlatBoxStyles = () => css<CommonThemeProps>`
@@ -223,10 +225,12 @@ export const createScrollbars = (variant = 'default') => css`
   }
   ::-webkit-scrollbar-thumb {
     ${createBoxStyles()}
-    ${variant === 'flat'
-      ? createFlatBoxStyles()
-      : createBorderStyles({ style: 'window' })}
-      outline-offset: -2px;
+    ${
+      variant === 'flat'
+        ? createFlatBoxStyles()
+        : createBorderStyles({ style: 'window' })
+    }
+    outline-offset: -2px;
   }
 
   ::-webkit-scrollbar-corner {
@@ -234,10 +238,12 @@ export const createScrollbars = (variant = 'default') => css`
   }
   ::-webkit-scrollbar-button {
     ${createBoxStyles()}
-    ${variant === 'flat'
-      ? createFlatBoxStyles()
-      : createBorderStyles({ style: 'window' })}
-      display: block;
+    ${
+      variant === 'flat'
+        ? createFlatBoxStyles()
+        : createBorderStyles({ style: 'window' })
+    }
+    display: block;
     outline-offset: -2px;
     height: 26px;
     width: 26px;
@@ -248,9 +254,11 @@ export const createScrollbars = (variant = 'default') => css`
   ::-webkit-scrollbar-button:active,
   ::-webkit-scrollbar-button:active {
     background-position: 0 1px;
-    ${variant === 'default'
-      ? createBorderStyles({ style: 'window', invert: true })
-      : ''}
+    ${
+      variant === 'default'
+        ? createBorderStyles({ style: 'window', invert: true })
+        : ''
+    }
   }
 
   ::-webkit-scrollbar-button:horizontal:increment:start,

@@ -91,11 +91,7 @@ function findClosest(values: number[], currentValue: number) {
     } | null>((acc, value, index) => {
       const distance = Math.abs(currentValue - value);
 
-      if (
-        acc === null ||
-        distance < acc.distance ||
-        distance === acc.distance
-      ) {
+      if (acc === null || distance <= acc.distance) {
         return {
           distance,
           index
@@ -227,7 +223,7 @@ const Thumb = styled.span<StyledSliderProps>`
             outline: none;
           }
         `}
-    ${({ $disabled, theme }) =>
+  ${({ $disabled, theme }) =>
     $disabled &&
     createHatchedBackground({
       mainColor: theme.material,
@@ -257,7 +253,7 @@ const Tick = styled.span<StyledSliderProps>`
           border-right: 1px solid ${({ theme }) => theme.materialText};
         `}
 
-  color:  ${({ theme }) => theme.materialText};
+  color: ${({ theme }) => theme.materialText};
   ${({ $disabled, theme }) =>
     $disabled &&
     css`
@@ -332,7 +328,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
     );
 
     const handleBlur = useEventCallback(() => {
-      if (focusVisible !== false) {
+      if (focusVisible) {
         setFocusVisible(false);
         onBlurVisible();
       }
@@ -350,8 +346,8 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
               })
             )
           : Array.isArray(marksProp)
-          ? marksProp
-          : [],
+            ? marksProp
+            : [],
       [marksProp, max, min, step]
     );
 
@@ -465,6 +461,10 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       }
     );
 
+    const handleTouchEndRef = useRef<
+      ((event: MouseEvent | TouchEvent) => void) | null
+    >(null);
+
     const handleTouchEnd = useEventCallback(
       (event: MouseEvent | TouchEvent) => {
         const finger = trackFinger(event, touchId.current);
@@ -481,11 +481,17 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
 
         const doc = ownerDocument(sliderRef.current);
         doc.removeEventListener('mousemove', handleTouchMove);
-        doc.removeEventListener('mouseup', handleTouchEnd);
+        if (handleTouchEndRef.current) {
+          doc.removeEventListener('mouseup', handleTouchEndRef.current);
+          doc.removeEventListener('touchend', handleTouchEndRef.current);
+        }
         doc.removeEventListener('touchmove', handleTouchMove);
-        doc.removeEventListener('touchend', handleTouchEnd);
       }
     );
+
+    useEffect(() => {
+      handleTouchEndRef.current = handleTouchEnd;
+    }, [handleTouchEnd]);
 
     const handleMouseDown = useEventCallback(
       (event: React.MouseEvent<HTMLDivElement>) => {

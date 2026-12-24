@@ -9,7 +9,7 @@ export default function useControlledOrUncontrolled<T>({
   valuePropName = 'value'
 }: {
   defaultValue: T;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   onChange?: (...args: any[]) => void;
   onChangePropName?: string;
   readOnly?: boolean;
@@ -37,7 +37,7 @@ export default function useControlledOrUncontrolled<T>({
         : `This breaks the component state. You must provide an \`${onChangePropName}\` function that updates \`${valuePropName}\`.`
     }`;
 
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.warn(message);
   }
 

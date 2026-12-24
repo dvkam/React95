@@ -15,10 +15,10 @@ export type CommonStyledProps = {
    * "as" polymorphic prop allows to render a different HTML element or React component
    * @see {@link https://styled-components.com/docs/api#as-polymorphic-prop}
    */
-  as?: string | ComponentType<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  as?: string | ComponentType<any>; // oxlint-disable-line typescript/no-explicit-any
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type HTMLDataAttributes = Record<`data-${string}`, any>;
 
 export type CommonThemeProps = {

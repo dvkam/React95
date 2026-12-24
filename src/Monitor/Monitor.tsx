@@ -101,7 +101,8 @@ const Stand = styled.div`
     background: ${({ theme }) => theme.material};
     border: 2px solid ${({ theme }) => theme.borderDark};
     border-bottom: none;
-    box-shadow: inset 1px 1px 0px 1px ${({ theme }) => theme.borderLightest},
+    box-shadow:
+      inset 1px 1px 0px 1px ${({ theme }) => theme.borderLightest},
       1px 1px 0 1px ${({ theme }) => theme.borderDarkest};
   }
 `;

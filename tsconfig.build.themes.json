@@ -8,10 +8,6 @@
     "outDir": "./dist/themes",
     "rootDir": "./src/common/themes"
   },
-  "include": [
-    "src/common/themes/*.ts"
-  ],
-  "exclude": [
-    "src/common/themes/monochrome.ts"
-  ]
+  "include": ["src/common/themes/*.ts"],
+  "exclude": ["src/common/themes/monochrome.ts"]
 }

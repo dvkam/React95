@@ -63,11 +63,17 @@ export const useSelectState = <T>({
   });
 
   // Exposed selected option
-  const selectedOption = useMemo(() => {
+  const { selectedOption, computedSelectedIndex } = useMemo(() => {
     const index = options.findIndex(option => option.value === value);
-    selectedIndex.current = clamp(index, 0, null);
-    return options[index];
+    return {
+      selectedOption: options[index],
+      computedSelectedIndex: clamp(index, 0, null)
+    };
   }, [options, value]);
+
+  useEffect(() => {
+    selectedIndex.current = computedSelectedIndex;
+  }, [computedSelectedIndex]);
 
   // Exposed active option
   const [activeOption, setActiveOption] = useState(options[0]);
@@ -285,7 +291,7 @@ export const useSelectState = <T>({
         }
         case 'cycleFirstLetter': {
           const currentOptionIndex = select
-            ? selectedIndex.current ?? -1
+            ? (selectedIndex.current ?? -1)
             : activeIndex.current;
           let foundOptionIndex = options.findIndex(
             (option, index) =>

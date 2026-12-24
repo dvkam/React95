@@ -39,6 +39,7 @@ describe('<Select />', () => {
 
   it('should accept null child', () => {
     renderWithTheme(<Select defaultValue={10} options={[...options, null]} />);
+    expect(screen.getByRole('button')).toBeInTheDocument();
   });
 
   it('should have an input with [type="hidden"] and string value by default', () => {
@@ -78,7 +79,7 @@ describe('<Select />', () => {
         defaultValue=''
         onMouseDown={event => {
           // simulating certain platforms that focus on mousedown
-          if (event.defaultPrevented === false) {
+          if (!event.defaultPrevented) {
             event.currentTarget.focus();
           }
         }}
@@ -405,7 +406,7 @@ describe('<Select />', () => {
         const onClose = vi.fn();
         const onKeyDown = vi.fn();
         renderWithTheme(
-          // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+          // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
           <div onKeyDown={onKeyDown}>
             <Select defaultValue={10} options={options} onClose={onClose} />
           </div>
@@ -437,7 +438,7 @@ describe('<Select />', () => {
     it('passes through Enter, Escape, Tab and Shift + Tab when closed', () => {
       const onKeyDown = vi.fn();
       renderWithTheme(
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
         <div onKeyDown={onKeyDown}>
           <Select defaultValue={10} options={options} />
         </div>
@@ -462,7 +463,7 @@ describe('<Select />', () => {
     it('passes through keyDown events when modifier keys are pressed', () => {
       const onKeyDown = vi.fn();
       renderWithTheme(
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
         <div onKeyDown={onKeyDown}>
           <Select defaultValue={10} options={options} />
         </div>
@@ -685,7 +686,7 @@ describe('<Select />', () => {
       );
     });
 
-    it('it will fallback to its content for the accessible name when it has no name', () => {
+    it('will fallback to its content for the accessible name when it has no name', () => {
       renderWithTheme(<Select defaultValue='' />);
       expect(screen.getByRole('button')).not.toHaveAttribute('aria-labelledby');
     });

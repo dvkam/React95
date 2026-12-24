@@ -61,7 +61,7 @@ describe('useForkRef', () => {
       const { children } = props;
 
       // TODO: Fix this test as reading ref from children is not allowed so not available on React types
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // oxlint-disable-next-line typescript/ban-ts-comment
       // @ts-ignore
       const handleRef = useForkRef(children?.ref, ref);
       setRef(handleRef);
