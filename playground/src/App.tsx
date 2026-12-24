@@ -84,6 +84,15 @@ export function App() {
   const activeTheme = useMemo(() => getThemeByKey(themeKey), [themeKey]);
 
   useEffect(() => {
+    document.documentElement.dataset.reducedMotion = reducedMotion
+      ? 'true'
+      : 'false';
+    return () => {
+      delete document.documentElement.dataset.reducedMotion;
+    };
+  }, [reducedMotion]);
+
+  useEffect(() => {
     const id = window.setInterval(() => setClock(formatClock(new Date())), 30000);
     return () => window.clearInterval(id);
   }, []);
