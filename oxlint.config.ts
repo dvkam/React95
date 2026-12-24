@@ -23,11 +23,6 @@ export default defineConfig({
     browser: true,
     es2026: true
   },
-  settings: {
-    react: {
-      version: '17.0.2'
-    }
-  },
   ignorePatterns: [
     'coverage',
     'dist',
