@@ -1,4 +1,4 @@
-import React from 'react';
+import { forwardRef } from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
 import {
@@ -12,8 +12,6 @@ import {
 import { blockSizes } from '../common/system';
 import { noOp } from '../common/utils';
 import type { CommonStyledProps, Sizes } from '../types';
-
-const { forwardRef } = React;
 
 type ButtonProps = {
   active?: boolean;

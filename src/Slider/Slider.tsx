@@ -1,5 +1,12 @@
 // helper functions and event handling basically copied from Material UI (https://github.com/mui-org/material-ui) Slider component
-import React from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
 
@@ -17,8 +24,6 @@ import { useIsFocusVisible } from '../common/hooks/useIsFocusVisible';
 import { clamp, getSize, roundValueToStep } from '../common/utils';
 import { StyledScrollView } from '../ScrollView/ScrollView';
 import type { CommonStyledProps } from '../types';
-
-const { forwardRef, useCallback, useEffect, useMemo, useRef, useState } = React;
 
 export type SliderOnChangeHandler = (value: number) => void;
 

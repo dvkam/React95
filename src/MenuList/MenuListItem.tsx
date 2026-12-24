@@ -1,11 +1,9 @@
-import React from 'react';
+import { forwardRef } from 'react';
 
 import styled from '../common/styled';
 import { createDisabledTextStyles } from '../common';
 import { blockSizes } from '../common/system';
 import type { CommonStyledProps, Sizes } from '../types';
-
-const { forwardRef } = React;
 
 type MenuListItemProps = {
   disabled?: boolean;

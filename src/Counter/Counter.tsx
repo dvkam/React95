@@ -1,11 +1,9 @@
-import React from 'react';
+import { forwardRef, useMemo } from 'react';
 import styled from '../common/styled';
 
 import { createBorderStyles } from '../common';
 import type { CommonStyledProps, Sizes } from '../types';
 import { Digit } from './Digit';
-
-const { forwardRef, useMemo } = React;
 
 type CounterProps = {
   minLength?: number;

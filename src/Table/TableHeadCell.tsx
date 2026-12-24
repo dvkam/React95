@@ -1,11 +1,9 @@
-import React from 'react';
+import { forwardRef } from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
 import { createBorderStyles, createDisabledTextStyles } from '../common';
 import { noOp } from '../common/utils';
 import type { CommonStyledProps } from '../types';
-
-const { forwardRef } = React;
 
 type TableHeadCellProps = {
   children?: React.ReactNode;
