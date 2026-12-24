@@ -1,77 +1,89 @@
 name: Release
 
 on:
-  push:
-    branches:
-      - master
-      - next
-      - beta
-      - alpha
-      - '*.x' # maintenance releases
+  workflow_dispatch:
+    inputs:
+      publish_npm:
+        description: Publish library to npm using semantic-release
+        type: boolean
+        default: false
+      deploy_storybook:
+        description: Deploy Storybook to Firebase Hosting
+        type: boolean
+        default: false
+      firebase_project:
+        description: Firebase project ID for Storybook deploy
+        type: string
+        default: ''
+
+permissions:
+  contents: read
 
 jobs:
   release-library:
     runs-on: ubuntu-latest
     steps:
       - name: Git Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
 
-      - name: Cache packages
-        uses: actions/cache@v3
-        with:
-          key: node_modules-v4-${{ hashFiles('yarn.lock') }}
-          path: |-
-            node_modules
-            */node_modules
-          restore-keys: 'node_modules-v4-'
-
-      - name: Yarn install
-        run: yarn install --ignore-optional --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Build library
-        run: yarn run build
+        run: pnpm run build
 
       - name: Deploy library
-        run: yarn run semantic-release || true
+        if: ${{ inputs.publish_npm == true }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "NPM_TOKEN is not set" >&2
+            exit 1
+          fi
+          pnpm run semantic-release
 
   release-storybook:
     needs:
       - release-library
-    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - name: Git Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 16
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
 
-      - name: Cache packages
-        uses: actions/cache@v3
-        with:
-          key: node_modules-v4-${{ hashFiles('yarn.lock') }}
-          path: |-
-            node_modules
-            */node_modules
-          restore-keys: 'node_modules-v4-'
-
-      - name: Yarn install
-        run: yarn install --ignore-optional --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Build Storybook
-        run: yarn run build:storybook
+        run: pnpm run build:storybook
 
       - name: Deploy Storybook
-        run: ./node_modules/.bin/firebase deploy --token=$FIREBASE_TOKEN
+        if: ${{ inputs.deploy_storybook == true && inputs.firebase_project != '' && inputs.firebase_project != 'react95-storybook' }}
         env:
+          FIREBASE_PROJECT: ${{ inputs.firebase_project }}
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          if [ -z "$FIREBASE_TOKEN" ]; then
+            echo "FIREBASE_TOKEN is not set" >&2
+            exit 1
+          fi
+          pnpm exec firebase deploy --project "$FIREBASE_PROJECT" --token "$FIREBASE_TOKEN"
