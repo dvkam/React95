@@ -1,6 +1,6 @@
 import styled, { css } from 'styled-components';
 
-import { StyledButton as Button } from '../Button/Button';
+import { Button } from '../Button/Button';
 import {
   createDisabledTextStyles,
   createFlatBoxStyles,
@@ -15,7 +15,7 @@ import type { SelectVariants } from './Select.types';
 
 type CommonSelectStyleProps = {
   $disabled?: boolean;
-  native?: boolean;
+  $native?: boolean;
   variant?: SelectVariants;
 } & CommonThemeProps;
 
@@ -122,8 +122,8 @@ export const StyledDropdownButton = styled(Button).attrs(() => ({
       : css`
           height: 100%;
         `}
-  ${({ native = false, variant = 'default' }) =>
-    native &&
+  ${({ $native = false, variant = 'default' }) =>
+    $native &&
     (variant === 'flat'
       ? `
       position: absolute;
@@ -136,8 +136,8 @@ export const StyledDropdownButton = styled(Button).attrs(() => ({
     right: 2px;
     height: calc(100% - 4px);
     `)}
-    pointer-events: ${({ $disabled = false, native = false }) =>
-    $disabled || native ? 'none' : 'auto'}
+    pointer-events: ${({ $disabled = false, $native = false }) =>
+    $disabled || $native ? 'none' : 'auto'}
 `;
 
 export const StyledDropdownIcon = styled.span<CommonSelectStyleProps>`

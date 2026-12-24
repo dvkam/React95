@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
 import styled, { css } from 'styled-components';
-import { StyledButton } from '../Button/Button';
+import { BUTTON_CLASS_NAME } from '../Button/Button';
 import type { CommonStyledProps } from '../types';
 
 type WindowHeaderProps = {
@@ -27,7 +27,7 @@ const StyledWindowHeader = styled.div<Pick<WindowHeaderProps, 'active'>>`
           color: ${({ theme }) => theme.headerText};
         `}
 
-  ${StyledButton} {
+  .${BUTTON_CLASS_NAME} {
     padding-left: 0;
     padding-right: 0;
     height: 27px;

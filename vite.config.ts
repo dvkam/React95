@@ -27,14 +27,20 @@ function copyStaticAssets(): Plugin {
     closeBundle() {
       const fontsDest = resolve(rootDir, 'dist/fonts');
       const imagesDest = resolve(rootDir, 'dist/images');
+      const buttonDest = resolve(rootDir, 'dist/Button');
       mkdirSync(fontsDest, { recursive: true });
       mkdirSync(imagesDest, { recursive: true });
+      mkdirSync(buttonDest, { recursive: true });
       cpSync(resolve(rootDir, 'src/assets/fonts/dist'), fontsDest, {
         recursive: true
       });
       cpSync(resolve(rootDir, 'src/assets/images'), imagesDest, {
         recursive: true
       });
+      cpSync(
+        resolve(rootDir, 'src/Button/Button.css'),
+        resolve(buttonDest, 'Button.css')
+      );
     }
   };
 }
