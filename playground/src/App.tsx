@@ -1,0 +1,619 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ThemeProvider } from 'styled-components';
+import {
+  AppBar,
+  Button,
+  Frame,
+  TextInput,
+  Toolbar,
+  TreeLeaf,
+  TreeView,
+  Window,
+  WindowHeader
+} from 'react95';
+import {
+  CommandPalette,
+  EdgeDrawer,
+  ModalDialog,
+  StartMenuPopover,
+  TrayAlertStack
+} from './components/Overlays';
+import { PlaygroundGlobalStyles } from './styles';
+import {
+  FEATURED_THEME_KEYS,
+  getThemeByKey,
+  THEME_ENTRIES,
+  ThemeKey
+} from './themes';
+import {
+  AlertKind,
+  DrawerState,
+  ModalConfig,
+  TrayAlert,
+  ViewId,
+  WorkbenchComponentId
+} from './types';
+import { CatalogView } from './views/CatalogView';
+import { DocsView } from './views/DocsView';
+import { ExamplesView } from './views/ExamplesView';
+import { ThemesView } from './views/ThemesView';
+import { WorkbenchView } from './views/WorkbenchView';
+
+function formatClock(date: Date): string {
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+const ALERT_MESSAGES: Record<AlertKind, { title: string; body: string }> = {
+  info: {
+    title: 'System notice',
+    body: 'Theme tokens updated through ThemeProvider.'
+  },
+  success: {
+    title: 'Build complete',
+    body: 'Playground components rendered with active React95 theme.'
+  },
+  warning: {
+    title: 'Contrast check',
+    body: 'Open Theme studio to verify WCAG 2.1 contrast ratios.'
+  },
+  error: {
+    title: 'Action required',
+    body: 'Dismiss this alert by clicking x or swiping right.'
+  }
+};
+
+export function App() {
+  const [themeKey, setThemeKey] = useState<ThemeKey>('original');
+  const [activeView, setActiveView] = useState<ViewId>('workbench');
+  const [activeComponent, setActiveComponent] =
+    useState<WorkbenchComponentId>('button');
+  const [sidebarFilter, setSidebarFilter] = useState('');
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [statusText, setStatusText] = useState(
+    'Ready. Press Ctrl+K to open Run / Command.'
+  );
+  const [startOpen, setStartOpen] = useState(false);
+  const [cmdkOpen, setCmdkOpen] = useState(false);
+  const [cmdkInitialQuery, setCmdkInitialQuery] = useState('');
+  const [modal, setModal] = useState<ModalConfig | null>(null);
+  const [drawer, setDrawer] = useState<DrawerState>({ open: false });
+  const [alerts, setAlerts] = useState<TrayAlert[]>([]);
+  const [clock, setClock] = useState(() => formatClock(new Date()));
+  const nextAlertId = useRef(1);
+
+  const activeTheme = useMemo(() => getThemeByKey(themeKey), [themeKey]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setClock(formatClock(new Date())), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdkInitialQuery('');
+        setCmdkOpen(v => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleSelectTheme = useCallback((key: ThemeKey) => {
+    setThemeKey(key);
+    setStatusText(`Theme switched to ${key}.`);
+  }, []);
+
+  const handleNavigate = useCallback((view: ViewId) => {
+    setActiveView(view);
+    setStartOpen(false);
+    setStatusText(`Viewing ${view}.`);
+  }, []);
+
+  const handleDismissAlert = useCallback((id: number) => {
+    setAlerts(prev =>
+      prev.map(item => (item.id === id ? { ...item, closing: true } : item))
+    );
+    window.setTimeout(() => {
+      setAlerts(prev => prev.filter(item => item.id !== id));
+    }, 220);
+  }, []);
+
+  const handleFireAlert = useCallback(
+    (kind: AlertKind) => {
+      const id = nextAlertId.current++;
+      const copy = ALERT_MESSAGES[kind];
+      setAlerts(prev => [...prev.slice(-2), { id, kind, ...copy }]);
+      setStatusText(`Tray alert sent (${kind}).`);
+      window.setTimeout(() => handleDismissAlert(id), 5000);
+    },
+    [handleDismissAlert]
+  );
+
+  const handleReset = useCallback(() => {
+    setThemeKey('original');
+    setActiveView('workbench');
+    setActiveComponent('button');
+    setReducedMotion(false);
+    setSidebarFilter('');
+    setAlerts([]);
+    setModal(null);
+    setDrawer({ open: false });
+    setStartOpen(false);
+    setCmdkOpen(false);
+    setStatusText('Playground state reset.');
+  }, []);
+
+  const navTree = useMemo<TreeLeaf<string>[]>(() => {
+    const q = sidebarFilter.trim().toLowerCase();
+    const views: TreeLeaf<string>[] = [
+      { id: 'workbench', label: 'Component workbench' },
+      { id: 'examples', label: 'Working examples' },
+      { id: 'catalog', label: 'Component catalog' },
+      { id: 'themes', label: 'Theme studio' },
+      { id: 'docs', label: 'Docs and setup' }
+    ].filter(item => !q || (item.label || '').toLowerCase().includes(q));
+
+    const components: TreeLeaf<string>[] = [
+      { id: 'comp:button', label: 'Button' },
+      { id: 'comp:textInput', label: 'TextInput' },
+      { id: 'comp:select', label: 'Select' },
+      { id: 'comp:progressBar', label: 'ProgressBar' },
+      { id: 'comp:tabs', label: 'Tabs' },
+      { id: 'comp:choice', label: 'Checkbox / Radio' }
+    ].filter(item => !q || (item.label || '').toLowerCase().includes(q));
+
+    const branches: TreeLeaf<string>[] = [];
+    if (views.length > 0) {
+      branches.push({ id: 'group-views', label: 'Playground', items: views });
+    }
+    if (components.length > 0) {
+      branches.push({
+        id: 'group-components',
+        label: 'Workbench controls',
+        items: components
+      });
+    }
+    return branches;
+  }, [sidebarFilter]);
+
+  const handleSelectNavNode = useCallback((id: string) => {
+    if (id.startsWith('comp:')) {
+      const compId = id.slice(5) as WorkbenchComponentId;
+      setActiveComponent(compId);
+      setActiveView('workbench');
+      setStatusText(`Workbench switched to ${compId}.`);
+      return;
+    }
+    if (
+      id === 'workbench' ||
+      id === 'examples' ||
+      id === 'catalog' ||
+      id === 'themes' ||
+      id === 'docs'
+    ) {
+      setActiveView(id);
+      setStatusText(`Viewing ${id}.`);
+    }
+  }, []);
+
+  const featuredThemes = useMemo(
+    () => THEME_ENTRIES.filter(t => FEATURED_THEME_KEYS.includes(t.key)),
+    []
+  );
+
+  return (
+    <ThemeProvider theme={activeTheme}>
+      <PlaygroundGlobalStyles />
+      <div
+        className='pg-desktop'
+        data-reduced-motion={reducedMotion ? 'true' : 'false'}
+        onClick={() => {
+          if (startOpen) setStartOpen(false);
+        }}
+      >
+        <Window
+          className='pg-app-window'
+          role='application'
+          aria-label='React95 component playground'
+        >
+          <WindowHeader className='pg-window-header'>
+            <div className='pg-window-title'>
+              <svg
+                width='16'
+                height='16'
+                viewBox='0 0 16 16'
+                aria-hidden='true'
+                style={{ flexShrink: 0 }}
+              >
+                <rect
+                  x='1'
+                  y='2'
+                  width='14'
+                  height='12'
+                  fill='#c6c6c6'
+                  stroke='#000'
+                  strokeWidth='1'
+                />
+                <rect x='2' y='3' width='12' height='3' fill='#060084' />
+                <rect x='3' y='8' width='4' height='4' fill='#008080' />
+                <rect x='8' y='8' width='5' height='2' fill='#848584' />
+                <rect x='8' y='11' width='5' height='1' fill='#000' />
+              </svg>
+              <span>React95 Playground</span>
+            </div>
+            <div className='pg-window-actions'>
+              <Button
+                size='sm'
+                square
+                aria-label='Reset playground state'
+                title='Reset playground state'
+                onClick={handleReset}
+              >
+                x
+              </Button>
+            </div>
+          </WindowHeader>
+
+          <div className='pg-menubar' role='menubar' aria-label='Playground menu'>
+            <div className='pg-menubar-items'>
+              <Button
+                variant='thin'
+                size='sm'
+                onClick={() => {
+                  setCmdkInitialQuery('');
+                  setCmdkOpen(true);
+                }}
+              >
+                Command
+              </Button>
+              <Button
+                variant='thin'
+                size='sm'
+                active={activeView === 'workbench'}
+                onClick={() => handleNavigate('workbench')}
+              >
+                Workbench
+              </Button>
+              <Button
+                variant='thin'
+                size='sm'
+                active={activeView === 'examples'}
+                onClick={() => handleNavigate('examples')}
+              >
+                Examples
+              </Button>
+              <Button
+                variant='thin'
+                size='sm'
+                active={activeView === 'catalog'}
+                onClick={() => handleNavigate('catalog')}
+              >
+                Catalog
+              </Button>
+              <Button
+                variant='thin'
+                size='sm'
+                active={activeView === 'themes'}
+                onClick={() => handleNavigate('themes')}
+              >
+                Themes
+              </Button>
+              <Button
+                variant='thin'
+                size='sm'
+                active={activeView === 'docs'}
+                onClick={() => handleNavigate('docs')}
+              >
+                Docs
+              </Button>
+            </div>
+            <Frame
+              variant='status'
+              style={{ padding: '2px 8px', fontSize: 12 }}
+            >
+              react95 live
+            </Frame>
+          </div>
+
+          <div
+            className='pg-toolbar-row'
+            role='toolbar'
+            aria-label='Playground quick controls'
+          >
+            <div className='pg-toolbar-group'>
+              <Button
+                size='sm'
+                className='pg-mobile-nav-btn'
+                aria-label='Open navigation menu'
+                onClick={() => setDrawer({ open: true, mode: 'mobile-nav' })}
+              >
+                Menu
+              </Button>
+              <Button
+                size='sm'
+                onClick={() => {
+                  setCmdkInitialQuery('');
+                  setCmdkOpen(true);
+                }}
+              >
+                <span className='pg-hide-sm'>Run / Command</span>
+                <kbd className='pg-kbd'>Ctrl+K</kbd>
+              </Button>
+              <Button size='sm' onClick={() => handleFireAlert('info')}>
+                Alert
+              </Button>
+              <Button
+                size='sm'
+                className='pg-hide-sm'
+                onClick={() => setDrawer({ open: true, mode: 'inspector' })}
+              >
+                Inspector
+              </Button>
+            </div>
+
+            <div className='pg-toolbar-group pg-toolbar-theme'>
+              <label
+                htmlFor='pg-quick-theme'
+                className='pg-hide-sm'
+                style={{ fontSize: 12, fontWeight: 700 }}
+              >
+                Theme
+              </label>
+              <select
+                id='pg-quick-theme'
+                className='pg-native-select'
+                aria-label='Select theme'
+                value={themeKey}
+                onChange={e => handleSelectTheme(e.target.value as ThemeKey)}
+              >
+                {featuredThemes.map(entry => (
+                  <option key={entry.key} value={entry.key}>
+                    {entry.label}
+                  </option>
+                ))}
+                {!FEATURED_THEME_KEYS.includes(themeKey) && (
+                  <option value={themeKey}>{themeKey}</option>
+                )}
+              </select>
+              <Button
+                size='sm'
+                className='pg-hide-sm'
+                active={reducedMotion}
+                aria-pressed={reducedMotion}
+                onClick={() => {
+                  setReducedMotion(v => !v);
+                  setStatusText(
+                    reducedMotion
+                      ? 'Standard motion restored.'
+                      : 'Reduced motion enabled.'
+                  );
+                }}
+              >
+                Reduced motion
+              </Button>
+            </div>
+          </div>
+
+          <div className='pg-workspace'>
+            <aside className='pg-sidebar' aria-label='Playground navigation'>
+              <TextInput
+                fullWidth
+                value={sidebarFilter}
+                placeholder='Filter sections...'
+                aria-label='Filter playground sections'
+                onChange={e => setSidebarFilter(e.target.value)}
+              />
+              <Frame variant='field' className='pg-sidebar-tree'>
+                <TreeView
+                  tree={navTree}
+                  defaultExpanded={['group-views', 'group-components']}
+                  selected={activeView}
+                  onNodeSelect={(_e, id) => handleSelectNavNode(id)}
+                />
+              </Frame>
+            </aside>
+
+            <main className='pg-main'>
+              {activeView === 'workbench' && (
+                <WorkbenchView
+                  activeComponent={activeComponent}
+                  onSelectComponent={setActiveComponent}
+                  themeKey={themeKey}
+                  onStatus={setStatusText}
+                />
+              )}
+              {activeView === 'examples' && (
+                <ExamplesView
+                  onOpenCmdk={q => {
+                    setCmdkInitialQuery(q || '');
+                    setCmdkOpen(true);
+                  }}
+                  onFireAlert={handleFireAlert}
+                  onOpenModal={setModal}
+                  onOpenInspector={() =>
+                    setDrawer({ open: true, mode: 'inspector' })
+                  }
+                  onStatus={setStatusText}
+                />
+              )}
+              {activeView === 'catalog' && (
+                <CatalogView
+                  onOpenWorkbench={id => {
+                    setActiveComponent(id);
+                    setActiveView('workbench');
+                  }}
+                  onInspectComponent={name =>
+                    setDrawer({
+                      open: true,
+                      mode: 'inspector',
+                      focusComponent: name
+                    })
+                  }
+                  onOpenCmdk={() => {
+                    setCmdkInitialQuery('');
+                    setCmdkOpen(true);
+                  }}
+                />
+              )}
+              {activeView === 'themes' && (
+                <ThemesView
+                  themeKey={themeKey}
+                  activeTheme={activeTheme}
+                  onSelectTheme={handleSelectTheme}
+                />
+              )}
+              {activeView === 'docs' && <DocsView themeKey={themeKey} />}
+            </main>
+          </div>
+
+          <div className='pg-statusbar' role='status' aria-live='polite'>
+            <Frame
+              variant='status'
+              className='pg-status-grow'
+              style={{ padding: '2px 8px' }}
+            >
+              {statusText}
+            </Frame>
+            <Frame
+              variant='status'
+              className='pg-tabular'
+              style={{ padding: '2px 8px' }}
+            >
+              Theme: {themeKey}
+            </Frame>
+            <Frame
+              variant='status'
+              className='pg-tabular pg-hide-sm'
+              style={{ padding: '2px 8px' }}
+            >
+              Motion: {reducedMotion ? 'reduced' : 'standard'}
+            </Frame>
+          </div>
+        </Window>
+      </div>
+
+      <AppBar
+        position='fixed'
+        style={{
+          top: 'auto',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 25
+        }}
+      >
+        <Toolbar
+          style={{
+            justifyContent: 'space-between',
+            minHeight: 42,
+            padding: '2px 6px'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Button
+              size='sm'
+              active={startOpen}
+              aria-haspopup='menu'
+              aria-expanded={startOpen}
+              style={{ fontWeight: 700 }}
+              onClick={e => {
+                e.stopPropagation();
+                setStartOpen(v => !v);
+              }}
+            >
+              Start
+            </Button>
+            <Button size='sm' active>
+              React95 Playground
+            </Button>
+            <Button
+              size='sm'
+              className='pg-hide-sm'
+              onClick={() => {
+                setCmdkInitialQuery('');
+                setCmdkOpen(true);
+              }}
+            >
+              Ctrl+K
+            </Button>
+          </div>
+          <Frame
+            variant='status'
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 10,
+              padding: '3px 10px',
+              fontSize: 12
+            }}
+          >
+            <button
+              type='button'
+              aria-label='Trigger tray alert'
+              onClick={() => handleFireAlert('info')}
+              className='pg-tabular'
+              style={{
+                background: 'transparent',
+                border: 0,
+                padding: 0,
+                color: 'inherit',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                fontSize: 12
+              }}
+            >
+              Alerts: {alerts.length}
+            </button>
+            <span className='pg-tabular'>{clock}</span>
+          </Frame>
+        </Toolbar>
+      </AppBar>
+
+      <StartMenuPopover
+        open={startOpen}
+        onClose={() => setStartOpen(false)}
+        onNavigate={handleNavigate}
+        onOpenCmdk={() => {
+          setCmdkInitialQuery('');
+          setCmdkOpen(true);
+        }}
+        onFireAlert={handleFireAlert}
+      />
+
+      <CommandPalette
+        open={cmdkOpen}
+        initialQuery={cmdkInitialQuery}
+        onClose={() => setCmdkOpen(false)}
+        onNavigate={handleNavigate}
+        onSelectComponent={setActiveComponent}
+        onSelectTheme={handleSelectTheme}
+        onFireAlert={handleFireAlert}
+      />
+
+      <ModalDialog
+        modal={modal}
+        onClose={() => setModal(null)}
+        onConfirm={() => {
+          setStatusText(`Confirmed: ${modal?.title || 'Dialog'}.`);
+          setModal(null);
+        }}
+      />
+
+      <EdgeDrawer
+        drawer={drawer}
+        themeKey={themeKey}
+        theme={activeTheme}
+        navTree={navTree}
+        activeView={activeView}
+        onClose={() => setDrawer({ open: false })}
+        onSelectNav={handleSelectNavNode}
+        onOpenInspector={() => setDrawer({ open: true, mode: 'inspector' })}
+        onFireAlert={handleFireAlert}
+      />
+
+      <TrayAlertStack alerts={alerts} onDismiss={handleDismissAlert} />
+    </ThemeProvider>
+  );
+}

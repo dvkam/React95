@@ -20,6 +20,9 @@
 /storybook
 /.firebase
 
+# playground build
+/playground-dist
+
 # misc
 .DS_Store
 .env.local
