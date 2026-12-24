@@ -6,13 +6,12 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(currentDir, '..');
 const themesDistDir = path.join(rootDir, 'dist', 'themes');
 
-const themesModule = await import(
+const { default: themes } = await import(
   pathToFileURL(path.join(themesDistDir, 'index.js')).href
 );
-const themes = themesModule.default?.default ?? themesModule.default;
 
 const { themeToCss, themesToCss } = await import(
-  pathToFileURL(path.join(themesDistDir, 'css.mjs')).href
+  pathToFileURL(path.join(themesDistDir, 'css.js')).href
 );
 
 const themeEntries = Object.entries(themes).sort(([a], [b]) =>

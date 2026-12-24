@@ -1,4 +1,4 @@
-import { WindowsTheme } from '../../types';
+import type { WindowsTheme } from '../../types';
 
 export const noOp = () => {};
 
@@ -87,11 +87,11 @@ export function mapFromWindowsTheme(
 // helper functions below are from Material UI (https://github.com/mui-org/material-ui)
 export function getDecimalPrecision(num: number) {
   if (Math.abs(num) < 1) {
-    const parts = num.toExponential().split('e-');
-    const matissaDecimalPart = parts[0].split('.')[1];
+    const [mantissa = '', exponent = '0'] = num.toExponential().split('e-');
+    const matissaDecimalPart = mantissa.split('.')[1];
     return (
       (matissaDecimalPart ? matissaDecimalPart.length : 0) +
-      parseInt(parts[1], 10)
+      parseInt(exponent, 10)
     );
   }
 

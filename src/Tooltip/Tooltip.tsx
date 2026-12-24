@@ -3,7 +3,7 @@ import styled from 'styled-components';
 
 import { shadow } from '../common';
 import { isReactFocusEvent, isReactMouseEvent } from '../common/utils/events';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type TooltipPosition = 'top' | 'bottom' | 'left' | 'right';
 
@@ -194,4 +194,4 @@ const Tooltip = forwardRef<HTMLSpanElement, TooltipProps>(
 
 Tooltip.displayName = 'Tooltip';
 
-export { Tooltip, TooltipProps };
+export { Tooltip, type TooltipProps };

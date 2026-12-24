@@ -3,7 +3,7 @@ import React, { forwardRef } from 'react';
 import styled from 'styled-components';
 import { createDisabledTextStyles } from '../common';
 import { blockSizes } from '../common/system';
-import { CommonStyledProps, Sizes } from '../types';
+import type { CommonStyledProps, Sizes } from '../types';
 
 type MenuListItemProps = {
   disabled?: boolean;
@@ -89,4 +89,4 @@ const MenuListItem = forwardRef<HTMLLIElement, MenuListItemProps>(
 
 MenuListItem.displayName = 'MenuListItem';
 
-export { MenuListItem, MenuListItemProps };
+export { MenuListItem, type MenuListItemProps };

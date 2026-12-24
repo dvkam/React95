@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { renderWithTheme } from '../../test/utils';
 import { Checkbox } from './Checkbox';
 
@@ -16,7 +14,7 @@ describe('<Checkbox />', () => {
 
   describe('prop: onChange', () => {
     it('should call onChange when uncontrolled', () => {
-      const handleChange = jest.fn(event => event.target.checked);
+      const handleChange = vi.fn(event => event.target.checked);
       const { getByRole } = renderWithTheme(
         <Checkbox onChange={handleChange} />
       );
@@ -25,12 +23,12 @@ describe('<Checkbox />', () => {
 
       expect(handleChange).toHaveBeenCalledTimes(1);
       // event.target.check is true
-      expect(handleChange.mock.results[0].value).toBe(true);
+      expect(handleChange.mock.results[0]?.value).toBe(true);
     });
 
     it('should call onChange when controlled', () => {
       const checked = true;
-      const handleChange = jest.fn(event => event.target.checked);
+      const handleChange = vi.fn(event => event.target.checked);
 
       const { getByRole } = renderWithTheme(
         <Checkbox onChange={handleChange} checked={checked} />
@@ -40,13 +38,13 @@ describe('<Checkbox />', () => {
 
       expect(handleChange).toHaveBeenCalledTimes(1);
 
-      expect(handleChange.mock.results[0].value).toBe(!checked);
+      expect(handleChange.mock.results[0]?.value).toBe(!checked);
     });
   });
 
   describe('prop: disabled', () => {
     it('should disable checkbox', () => {
-      const handleChange = jest.fn();
+      const handleChange = vi.fn();
 
       const { getByRole } = renderWithTheme(
         <Checkbox disabled onChange={handleChange} />

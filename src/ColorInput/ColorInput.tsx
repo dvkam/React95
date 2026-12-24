@@ -5,7 +5,7 @@ import { focusOutline } from '../common';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { noOp } from '../common/utils';
 import { Separator } from '../Separator/Separator';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type ColorInputProps = {
   defaultValue?: string;
@@ -167,4 +167,4 @@ const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
 
 ColorInput.displayName = 'ColorInput';
 
-export { ColorInput, ColorInputProps };
+export { ColorInput, type ColorInputProps };

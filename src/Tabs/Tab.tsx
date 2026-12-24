@@ -3,7 +3,7 @@ import styled from 'styled-components';
 
 import { createBorderStyles, createBoxStyles, focusOutline } from '../common';
 import { blockSizes } from '../common/system';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type TabProps = {
   children?: React.ReactNode;
@@ -90,4 +90,4 @@ const Tab = forwardRef<HTMLButtonElement, TabProps>(
 
 Tab.displayName = 'Tab';
 
-export { Tab, TabProps };
+export { Tab, type TabProps };

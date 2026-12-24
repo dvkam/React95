@@ -1,5 +1,4 @@
 import { fireEvent } from '@testing-library/react';
-import React from 'react';
 
 import { Tab } from '..';
 import { renderWithTheme } from '../../test/utils';
@@ -51,7 +50,7 @@ describe('<Tabs />', () => {
   });
   describe('prop: onChange', () => {
     it('should call onChange when clicking', () => {
-      const handleChange = jest.fn();
+      const handleChange = vi.fn();
       const { getAllByRole } = renderWithTheme(
         <Tabs value={0} onChange={handleChange}>
           <Tab value={0} />
@@ -59,9 +58,13 @@ describe('<Tabs />', () => {
         </Tabs>
       );
 
-      fireEvent.click(getAllByRole('tab')[1]);
+      const [, secondTab] = getAllByRole('tab');
+      if (!secondTab) {
+        throw new Error('Expected second tab');
+      }
+      fireEvent.click(secondTab);
       expect(handleChange).toBeCalledTimes(1);
-      expect(handleChange.mock.calls[0][0]).toBe(1);
+      expect(handleChange.mock.calls[0]?.[0]).toBe(1);
     });
   });
 

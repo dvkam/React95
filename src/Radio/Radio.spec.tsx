@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { renderWithTheme } from '../../test/utils';
 import { Radio } from './Radio';
 
@@ -14,7 +12,7 @@ describe('<Radio />', () => {
 
   describe('prop: onChange', () => {
     it('should be called when Radio is clicked', () => {
-      const handleChange = jest.fn(event => event.target.checked);
+      const handleChange = vi.fn(event => event.target.checked);
 
       const { getByRole } = renderWithTheme(
         <Radio onChange={handleChange} value='swag' />
@@ -28,7 +26,7 @@ describe('<Radio />', () => {
 
   describe('prop: disabled', () => {
     it('should disable radio', () => {
-      const handleChange = jest.fn();
+      const handleChange = vi.fn();
 
       const { getByRole } = renderWithTheme(<Radio disabled />);
       const checkbox = getByRole('radio');

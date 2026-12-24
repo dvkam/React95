@@ -1,5 +1,5 @@
-import { ComponentMeta } from '@storybook/react';
-import React, { useState } from 'react';
+import type { ComponentMeta } from '@storybook/react';
+import { useState } from 'react';
 import {
   AppBar,
   Button,

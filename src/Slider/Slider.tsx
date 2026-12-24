@@ -22,7 +22,7 @@ import useForkRef from '../common/hooks/useForkRef';
 import { useIsFocusVisible } from '../common/hooks/useIsFocusVisible';
 import { clamp, getSize, roundValueToStep } from '../common/utils';
 import { StyledScrollView } from '../ScrollView/ScrollView';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 export type SliderOnChangeHandler = (value: number) => void;
 
@@ -58,7 +58,7 @@ function trackFinger(
   if (touchId !== undefined && 'changedTouches' in event) {
     for (let i = 0; i < event.changedTouches.length; i += 1) {
       const touch = event.changedTouches[i];
-      if (touch.identifier === touchId) {
+      if (touch && touch.identifier === touchId) {
         return {
           x: touch.clientX,
           y: touch.clientY
@@ -385,8 +385,9 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
               newValue = valueDerived + step;
             } else {
               newValue =
-                marksValues[marksIndex + 1] ||
-                marksValues[marksValues.length - 1];
+                marksValues[marksIndex + 1] ??
+                marksValues[marksValues.length - 1] ??
+                valueDerived;
             }
             break;
           case 'ArrowLeft':
@@ -394,7 +395,8 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
             if (step) {
               newValue = valueDerived - step;
             } else {
-              newValue = marksValues[marksIndex - 1] || marksValues[0];
+              newValue =
+                marksValues[marksIndex - 1] ?? marksValues[0] ?? valueDerived;
             }
             break;
           default:
@@ -438,7 +440,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
         } else {
           const marksValues = marks.map(mark => mark.value);
           const closestIndex = findClosest(marksValues, newValue);
-          newValue = marksValues[closestIndex];
+          newValue = marksValues[closestIndex] ?? newValue;
         }
         newValue = clamp(newValue, min, max);
         return newValue;
@@ -612,4 +614,4 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
 
 Slider.displayName = 'Slider';
 
-export { Slider, SliderProps };
+export { Slider, type SliderProps };

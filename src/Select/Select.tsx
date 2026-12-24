@@ -7,7 +7,7 @@ import React, {
 } from 'react';
 
 import { useId } from '../common/hooks/useId';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 import {
   StyledDropdownMenu,
@@ -15,7 +15,7 @@ import {
   StyledInner,
   StyledSelectContent
 } from './Select.styles';
-import { SelectOption, SelectInnerProps, SelectRef } from './Select.types';
+import type { SelectOption, SelectInnerProps, SelectRef } from './Select.types';
 import { useSelectCommon } from './useSelectCommon';
 import { useSelectState } from './useSelectState';
 
@@ -288,4 +288,4 @@ Select.displayName = 'Select';
 
 export * from './SelectNative';
 
-export { Select, SelectProps };
+export { Select, type SelectProps };

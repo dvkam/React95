@@ -2,7 +2,7 @@ import React from 'react';
 
 import styled from 'styled-components';
 import { createBorderStyles, createBoxStyles } from '../common';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type MenuListProps = React.HTMLAttributes<HTMLUListElement> & {
   fullWidth?: boolean;
@@ -33,4 +33,4 @@ MenuList.displayName = 'MenuList';
 
 export * from './MenuListItem';
 
-export { MenuList, MenuListProps };
+export { MenuList, type MenuListProps };

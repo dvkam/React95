@@ -1,4 +1,4 @@
-import { Color, Theme } from './types';
+import type { Color, Theme } from './types';
 
 export const THEME_CSS_VAR_PREFIX = '--react95-';
 export const THEME_ATTRIBUTE = 'data-react95-theme';
@@ -149,10 +149,15 @@ export const themesToCss = (
     : themeNames;
 
   return orderedNames
-    .map(name =>
-      themeToCss(themes[name], {
+    .map(name => {
+      const theme = themes[name];
+      if (!theme) {
+        return '';
+      }
+      return themeToCss(theme, {
         includeRoot: hasDefault && name === defaultTheme
-      })
-    )
+      });
+    })
+    .filter(Boolean)
     .join('\n');
 };

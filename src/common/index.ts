@@ -1,5 +1,5 @@
 import { css } from 'styled-components';
-import { Color, CommonThemeProps, Theme } from '../types';
+import type { Color, CommonThemeProps, Theme } from '../types';
 
 export const shadow = '4px 4px 10px 0 rgba(0, 0, 0, 0.35)';
 export const insetShadow = 'inset 2px 2px 3px rgba(0,0,0,0.2)';

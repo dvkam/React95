@@ -7,7 +7,7 @@ import {
   StyledSelectWrapper
 } from './Select.styles';
 
-import { SelectCommonProps, SelectOption } from './Select.types';
+import type { SelectCommonProps, SelectOption } from './Select.types';
 
 const emptyArray: [] = [];
 

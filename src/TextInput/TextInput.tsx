@@ -8,7 +8,7 @@ import {
 import { blockSizes } from '../common/system';
 import { noOp } from '../common/utils';
 import { StyledScrollView } from '../ScrollView/ScrollView';
-import { CommonStyledProps, CommonThemeProps } from '../types';
+import type { CommonStyledProps, CommonThemeProps } from '../types';
 
 type TextInputInputProps = {
   multiline?: false | undefined;
@@ -155,4 +155,4 @@ const TextInput = forwardRef<
 
 TextInput.displayName = 'TextInput';
 
-export { TextInput, TextInputProps };
+export { TextInput, type TextInputProps };

@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 import styled, { css } from 'styled-components';
 import { createBorderStyles, createBoxStyles } from '../common';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type WindowProps = {
   children?: React.ReactNode;
@@ -69,4 +69,4 @@ export * from './WindowContent';
 
 export * from './WindowHeader';
 
-export { Window, WindowProps };
+export { Window, type WindowProps };

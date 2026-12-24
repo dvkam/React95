@@ -1,4 +1,9 @@
-import { EventType, fireEvent, render, screen } from '@testing-library/react';
+import {
+  type EventType,
+  fireEvent,
+  render,
+  screen
+} from '@testing-library/react';
 import React, { forwardRef } from 'react';
 import {
   isReactFocusEvent,
@@ -19,7 +24,7 @@ const keyboardEventTypesMap: FireEventMap = {
 const mouseEventTypesMap: FireEventMap = {
   click: 'click',
   contextmenu: 'contextMenu',
-  doubleclick: 'doubleClick',
+  dblclick: 'doubleClick',
   drag: 'drag',
   dragend: 'dragEnd',
   dragenter: 'dragEnter',
@@ -74,7 +79,8 @@ const OnEverything = forwardRef<
 });
 
 const renderEventTester = async () => {
-  const callback = jest.fn<void, [React.SyntheticEvent<HTMLInputElement>]>();
+  const callback =
+    vi.fn<(event: React.SyntheticEvent<HTMLInputElement>) => void>();
   render(<OnEverything callback={callback} />);
   const input = await screen.findByRole('textbox');
 
@@ -84,6 +90,11 @@ const renderEventTester = async () => {
       fireEvent[fireEventFunctionName](input, init);
       const callbackCall =
         callback.mock.calls[callback.mock.calls.length - 1]?.[0];
+      if (!callbackCall) {
+        throw new Error(
+          `Expected callback to be called for ${fireEventFunctionName}`
+        );
+      }
       return callbackCall;
     }
   };
@@ -92,17 +103,17 @@ const renderEventTester = async () => {
 describe(isReactFocusEvent, () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
-    init?: EventInit
+    init?: EventInit | KeyboardEventInit
   ) => React.SyntheticEvent<HTMLInputElement, Event>;
-  beforeAll(async () => {
+  beforeEach(async () => {
     ({ emit } = await renderEventTester());
   });
 
-  it.each(Object.keys(focusEventTypesMap))(
+  it.each(Object.entries(focusEventTypesMap))(
     'returns correct results for %s',
-    focusEventType => {
+    (focusEventType, fireEventName) => {
       expect(isReactFocusEvent(new Event(focusEventType))).toBeFalsy();
-      const event = emit(focusEventTypesMap[focusEventType]);
+      const event = emit(fireEventName);
       expect(isReactFocusEvent(event)).toBeTruthy();
     }
   );
@@ -111,17 +122,22 @@ describe(isReactFocusEvent, () => {
 describe(isReactKeyboardEvent, () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
-    init?: EventInit
+    init?: EventInit | KeyboardEventInit
   ) => React.SyntheticEvent<HTMLInputElement, Event>;
-  beforeAll(async () => {
+  beforeEach(async () => {
     ({ emit } = await renderEventTester());
   });
 
-  it.each(Object.keys(keyboardEventTypesMap))(
+  it.each(Object.entries(keyboardEventTypesMap))(
     'returns correct results for %s',
-    focusEventType => {
-      expect(isReactKeyboardEvent(new Event(focusEventType))).toBeFalsy();
-      const event = emit(keyboardEventTypesMap[focusEventType]);
+    (keyboardEventType, fireEventName) => {
+      expect(isReactKeyboardEvent(new Event(keyboardEventType))).toBeFalsy();
+      const event = emit(
+        fireEventName,
+        keyboardEventType === 'keypress'
+          ? { key: 'a', charCode: 97 }
+          : undefined
+      );
       expect(isReactKeyboardEvent(event)).toBeTruthy();
     }
   );
@@ -130,17 +146,17 @@ describe(isReactKeyboardEvent, () => {
 describe(isReactMouseEvent, () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
-    init?: EventInit
+    init?: EventInit | KeyboardEventInit
   ) => React.SyntheticEvent<HTMLInputElement, Event>;
-  beforeAll(async () => {
+  beforeEach(async () => {
     ({ emit } = await renderEventTester());
   });
 
-  it.each(Object.keys(mouseEventTypesMap))(
+  it.each(Object.entries(mouseEventTypesMap))(
     'returns correct results for %s',
-    focusEventType => {
-      expect(isReactMouseEvent(new Event(focusEventType))).toBeFalsy();
-      const event = emit(mouseEventTypesMap[focusEventType]);
+    (mouseEventType, fireEventName) => {
+      expect(isReactMouseEvent(new Event(mouseEventType))).toBeFalsy();
+      const event = emit(fireEventName);
       expect(isReactMouseEvent(event)).toBeTruthy();
     }
   );

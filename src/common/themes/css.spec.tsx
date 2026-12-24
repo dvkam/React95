@@ -1,4 +1,3 @@
-import React from 'react';
 import { ThemeProvider } from 'styled-components';
 import { render } from '@testing-library/react';
 
@@ -16,7 +15,7 @@ import {
 } from './css';
 import { Button } from '../../Button/Button';
 import { ScrollView } from '../../ScrollView/ScrollView';
-import { Theme } from './types';
+import type { Theme } from './types';
 
 const parseCssBlocks = (cssText: string): Map<string, Map<string, string>> => {
   const blocks = new Map<string, Map<string, string>>();
@@ -24,8 +23,8 @@ const parseCssBlocks = (cssText: string): Map<string, Map<string, string>> => {
   let match = blockPattern.exec(cssText);
 
   while (match !== null) {
-    const selector = match[1].trim();
-    const body = match[2];
+    const selector = (match[1] ?? '').trim();
+    const body = match[2] ?? '';
     const declarations = new Map<string, string>();
 
     body

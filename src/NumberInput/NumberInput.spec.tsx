@@ -1,5 +1,4 @@
 import { fireEvent } from '@testing-library/react';
-import React from 'react';
 
 import { renderWithTheme } from '../../test/utils';
 import { NumberInput } from './NumberInput';
@@ -7,7 +6,7 @@ import { NumberInput } from './NumberInput';
 // TODO: should we pass number or string to callbacks?
 describe('<NumberInput />', () => {
   it('should call onChange on spin buttons click', () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
 
     const { getByTestId } = renderWithTheme(
       <NumberInput onChange={handleChange} defaultValue={2} />
@@ -19,7 +18,7 @@ describe('<NumberInput />', () => {
   });
 
   it('should call onChange on blur after keyboard input', () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const { container } = renderWithTheme(
       <NumberInput onChange={handleChange} defaultValue={0} />
     );
@@ -36,7 +35,7 @@ describe('<NumberInput />', () => {
 
   // TODO: this test passes even tho it fails in real-life
   it('should not call onChange on blur, when clicked element is one of the spin buttons', () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
 
     const { getByTestId, container } = renderWithTheme(
       <NumberInput onChange={handleChange} value={0} />
@@ -53,7 +52,7 @@ describe('<NumberInput />', () => {
   });
 
   it('should give correct result after user changes input value and then clicks increment button', () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const { container, getByTestId } = renderWithTheme(
       <NumberInput onChange={handleChange} defaultValue={0} />
     );

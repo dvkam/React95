@@ -1,2 +1,3 @@
-import '@testing-library/jest-dom';
-import 'jest-styled-components';
+/// <reference types="vitest/globals" />
+import '@testing-library/jest-dom/vitest';
+import 'jest-styled-components/vitest';

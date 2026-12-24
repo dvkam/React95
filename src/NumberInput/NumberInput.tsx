@@ -6,7 +6,7 @@ import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontro
 import { blockSizes } from '../common/system';
 import { clamp, getSize } from '../common/utils';
 import { TextInput } from '../TextInput/TextInput';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type NumberInputProps = {
   className?: string;
@@ -199,4 +199,4 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
 NumberInput.displayName = 'NumberInput';
 
-export { NumberInput, NumberInputProps };
+export { NumberInput, type NumberInputProps };

@@ -9,8 +9,7 @@ module.exports = {
   plugins: ['react', 'prettier'],
   env: {
     browser: true,
-    es6: true,
-    jest: true
+    es6: true
   },
   rules: {
     '@typescript-eslint/explicit-module-boundary-types': 'off',
@@ -43,6 +42,7 @@ module.exports = {
     'react/jsx-props-no-spreading': 'off',
     'react/no-array-index-key': 'off',
     'react/prop-types': 'off',
+    'react/react-in-jsx-scope': 'off',
     'react/require-default-props': 'off',
     'react/static-property-placement': ['error', 'static public field']
   },
