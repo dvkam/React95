@@ -18,7 +18,6 @@
 
 # storybook
 /storybook
-/.firebase
 
 # playground build
 /playground-dist
