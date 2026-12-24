@@ -43,9 +43,10 @@
   "scripts": {
     "start": "cross-env STORYBOOK_DISPLAY_WARNING=true DISPLAY_WARNING=true start-storybook -p 9009 --no-open",
     "build:storybook": "cross-env STORYBOOK_DISPLAY_WARNING=true DISPLAY_WARNING=true build-storybook -o ./storybook",
-    "build": "rm -rf dist && pnpm run build:prod",
+    "build": "rm -rf dist && pnpm run build:prod && pnpm run build:themes-css",
     "build:dev": "cross-env NODE_ENV=development rollup -c",
     "build:prod": "cross-env NODE_ENV=production rollup -c",
+    "build:themes-css": "node scripts/build-theme-css.mjs",
     "test": "jest ./src",
     "test:ci": "jest ./src --maxWorkers=2",
     "test:watch": "jest ./src --watch",

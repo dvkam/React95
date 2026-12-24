@@ -9,5 +9,9 @@
   "include": [
     "src/common/themes/*.ts",
     "src/common/themes/*.tsx"
+  ],
+  "exclude": [
+    "**/*.spec.ts",
+    "**/*.spec.tsx"
   ]
 }

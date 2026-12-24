@@ -70,5 +70,23 @@ export default [
         declarationDir: 'dist/themes'
       })
     ]
+  },
+  {
+    ...baseBundle,
+    input: './src/common/themes/css.ts',
+    output: [
+      {
+        dir: 'dist/themes',
+        entryFileNames: '[name].js',
+        exports: 'named',
+        format: 'cjs'
+      },
+      {
+        dir: 'dist/themes',
+        entryFileNames: '[name].mjs',
+        exports: 'named',
+        format: 'es'
+      }
+    ]
   }
 ];
