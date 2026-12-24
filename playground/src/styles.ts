@@ -266,7 +266,9 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     justify-content: center;
     background: ${({ theme }) => theme.canvas};
     color: ${({ theme }) => theme.canvasText};
-    overflow: auto;
+    overflow: visible;
+    position: relative;
+    z-index: 2;
   }
 
   .pg-stage-inner {
