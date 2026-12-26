@@ -23,7 +23,7 @@ export type {
 export * from './Anchor/Anchor';
 export * from './AppBar/AppBar';
 export * from './Avatar/Avatar';
-export * from './Button/Button';
+export * from './Button/StyledButton';
 export * from './Checkbox/Checkbox';
 export * from './ColorInput/ColorInput';
 export * from './Counter/Counter';

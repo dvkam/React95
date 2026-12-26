@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useMemo, useState } from 'react';
 import styled from '../common/styled';
 
-import { Button } from '../Button/Button';
+import { Button } from '../Button/StyledButton';
 import { NumberInput } from '../NumberInput/NumberInput';
 import { ScrollView } from '../ScrollView/ScrollView';
 import { Select } from '../Select/Select';

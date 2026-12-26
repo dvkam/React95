@@ -100,6 +100,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
+import {
+  BUTTON_CLASS_NAME as standaloneButtonClassName,
+  Button as StandaloneButton,
+  StyledButton as StandaloneStyledButton
+} from 'react95/button';
 import themes from 'react95/themes';
 import {
   THEME_ATTRIBUTE,
@@ -144,7 +149,16 @@ assert.deepEqual(originalJs, themes.original);
 assert.deepEqual(originalDist, themes.original);
 assert.deepEqual(originalDistJs, themes.original);
 
+assert.equal(standaloneButtonClassName, 'react95-button');
+assert.equal(react95.BUTTON_CLASS_NAME, 'react95-button');
+assert.equal(StandaloneStyledButton, StandaloneButton);
+assert.equal(react95.StyledButton, react95.Button);
+assert.notEqual(react95.Button, StandaloneButton);
+
 for (const asset of [
+  'react95/button.css',
+  'react95/Button/Button.css',
+  'react95/dist/Button/Button.css',
   'react95/fonts/ms_sans_serif.woff2',
   'react95/dist/fonts/ms_sans_serif.woff2',
   'react95/images/logo.png',
@@ -228,7 +242,7 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/button.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -244,9 +258,73 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
     .join('\n');
   assert.ok(
     bundledCss.includes('--react95-material') &&
-      bundledCss.includes('data-react95-theme'),
-    'Bundled Vite CSS missing expected --react95-* tokens'
+      bundledCss.includes('data-react95-theme') &&
+      bundledCss.includes('react95-button'),
+    'Bundled Vite CSS missing expected --react95-* tokens or button styles'
   );
+
+  // Standalone react95/button consumer (React + react-dom only, NO styled-components)
+  const standaloneButtonDir = join(workDir, 'consumer-standalone-button');
+  const standaloneNodeModules = join(standaloneButtonDir, 'node_modules');
+  mkdirSync(join(standaloneButtonDir, 'src'), { recursive: true });
+  mkdirSync(standaloneNodeModules, { recursive: true });
+  const standalonePkgDir = join(standaloneNodeModules, 'react95');
+  mkdirSync(standalonePkgDir, { recursive: true });
+  execFileSync(
+    'tar',
+    [
+      '-xzf',
+      join(workDir, tgzFile),
+      '--strip-components=1',
+      '-C',
+      standalonePkgDir
+    ],
+    { cwd: workDir }
+  );
+  for (const dep of ['react', 'react-dom']) {
+    symlinkSync(
+      join(rootDir, 'node_modules', dep),
+      join(standaloneNodeModules, dep),
+      'dir'
+    );
+  }
+  assert.ok(
+    !existsSync(join(standaloneNodeModules, 'styled-components')),
+    'Standalone button consumer unexpectedly has styled-components'
+  );
+  writeFileSync(
+    join(standaloneButtonDir, 'package.json'),
+    JSON.stringify(
+      { name: 'react95-standalone-button-consumer', type: 'module' },
+      null,
+      2
+    )
+  );
+  writeFileSync(
+    join(standaloneButtonDir, 'src/button-check.mjs'),
+    `import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { BUTTON_CLASS_NAME, Button, StyledButton } from 'react95/button';
+
+assert.equal(BUTTON_CLASS_NAME, 'react95-button');
+assert.equal(StyledButton, Button);
+const html = renderToStaticMarkup(
+  React.createElement(Button, { active: true, variant: 'raised' }, 'Standalone')
+);
+assert.ok(
+  html.includes('class="react95-button"') &&
+    html.includes('data-active=""') &&
+    html.includes('data-variant="raised"') &&
+    html.includes('Standalone'),
+  html
+);
+`
+  );
+  execFileSync(process.execPath, ['src/button-check.mjs'], {
+    cwd: standaloneButtonDir,
+    stdio: 'inherit'
+  });
 
   // Fresh default npm install in a CSS-only consumer (no React, react-dom, or styled-components)
   const cssOnlyDir = join(workDir, 'consumer-css-only');
@@ -363,8 +441,10 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
     `import { ThemeProvider } from 'styled-components';
 import {
   Anchor,
+  BUTTON_CLASS_NAME,
   Button,
   type ButtonProps,
+  StyledButton,
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
   THEME_CSS_VAR_PREFIX,
@@ -381,6 +461,12 @@ import {
   themesToCss
 } from 'react95';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
+import {
+  BUTTON_CLASS_NAME as standaloneButtonClassName,
+  Button as StandaloneButton,
+  type ButtonProps as StandaloneButtonProps,
+  StyledButton as StandaloneStyledButton
+} from 'react95/button';
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
 import themes from 'react95/themes';
@@ -427,14 +513,25 @@ const cssText: string =
   subKey +
   themeToCssVariables(t1)[varName];
 const props: ButtonProps = { primary: true };
+const standaloneProps: StandaloneButtonProps = { primary: true };
+const buttonClass: string = BUTTON_CLASS_NAME + standaloneButtonClassName;
 type _W = WindowsTheme;
 
 export function App() {
   return (
     <ThemeProvider theme={t1 || t2 || t3 || t4}>
-      <Window data-color={color} data-css-len={cssText.length}>
+      <Window
+        data-button-class={buttonClass}
+        data-color={color}
+        data-css-len={cssText.length}
+      >
         <Anchor href='#'>Link</Anchor>
         <Button {...props}>OK</Button>
+        <StyledButton {...props}>Styled</StyledButton>
+        <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
+        <StandaloneStyledButton {...standaloneProps}>
+          Standalone Styled
+        </StandaloneStyledButton>
       </Window>
     </ThemeProvider>
   );

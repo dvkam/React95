@@ -55,6 +55,13 @@
     "./dist/types": {
       "types": "./dist/types.d.ts"
     },
+    "./button": {
+      "types": "./dist/Button/Button.d.ts",
+      "import": "./dist/Button/Button.js"
+    },
+    "./button.css": "./dist/Button/Button.css",
+    "./Button/Button.css": "./dist/Button/Button.css",
+    "./dist/Button/Button.css": "./dist/Button/Button.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
