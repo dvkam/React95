@@ -309,9 +309,14 @@ describe('React95 Playground regressions', () => {
   it('renders distinct Tabs worst-case copy, human-readable sidebar status labels, and Show all 59 aria-pressed semantics', () => {
     render(<App />);
 
-    // Tabs Demo vs Worst case must differ
+    // Tabs Demo vs Worst case must differ, and live .pg-stage Tab keeps native theme styling (not playground selected override)
     fireEvent.click(screen.getByRole('radio', { name: 'Tabs' }));
-    expect(screen.getByText('General')).toBeInTheDocument();
+    const generalTab = screen.getByRole('tab', { name: 'General' });
+    expect(generalTab).toBeInTheDocument();
+    expect(generalTab.closest('.pg-stage')).not.toBeNull();
+    expect(getComputedStyle(generalTab).backgroundColor).not.toBe(
+      'rgb(6, 0, 132)'
+    );
     fireEvent.click(screen.getByRole('radio', { name: 'Worst case' }));
     expect(
       screen.getByText('General workstation settings')

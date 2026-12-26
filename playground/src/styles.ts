@@ -66,11 +66,11 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     color: inherit;
   }
 
-  .pg-desktop button[aria-current='page'],
-  .pg-desktop button[aria-checked='true'],
-  .pg-desktop button[aria-selected='true'],
-  .pg-desktop button[aria-pressed='true'],
-  .pg-desktop button[aria-expanded='true'],
+  .pg-desktop button[aria-current='page']:not(.pg-stage *),
+  .pg-desktop button[aria-checked='true']:not(.pg-stage *),
+  .pg-desktop button[aria-selected='true']:not(.pg-stage *),
+  .pg-desktop button[aria-pressed='true']:not(.pg-stage *),
+  .pg-desktop button[aria-expanded='true']:not(.pg-stage *),
   .pg-taskbar-active {
     background: ${({ theme }) => getReadableSelectedColors(theme).bg} !important;
     background-image: none !important;
