@@ -435,6 +435,26 @@ describe('<NumberInput />', () => {
       }
     });
 
+    it('preserves input and spin buttons when rendering root NumberInput with a custom as root', () => {
+      const { container, getByRole, getByTestId } = render(
+        <ThemeProvider theme={themes.original}>
+          <RootNumberInput as='section' defaultValue={3} step={1.5} />
+        </ThemeProvider>
+      );
+
+      const root = container.querySelector(
+        `.${NUMBER_INPUT_CLASS_NAME}`
+      ) as HTMLElement;
+      expect(root).toBeTruthy();
+      expect(root.tagName).toBe('SECTION');
+      const input = getByRole('spinbutton') as HTMLInputElement;
+      expect(input.value).toBe('3');
+      fireEvent.click(getByTestId('increment'));
+      expect(input.value).toBe('4.5');
+      fireEvent.click(getByTestId('decrement'));
+      expect(input.value).toBe('3');
+    });
+
     it('keeps legacy NumberField alias pointing to root NumberInput', () => {
       expect(NumberField).toBe(RootNumberInput);
     });

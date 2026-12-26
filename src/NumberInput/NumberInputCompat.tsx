@@ -49,12 +49,16 @@ const StyledNumberInputBridge = styled(BaseNumberInput)`
 `;
 
 const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
-  (props, ref) => (
+  ({ as, ...props }, ref) => (
     <>
       <style href='react95-number-input' precedence='default'>
         {numberInputCss}
       </style>
-      <StyledNumberInputBridge {...props} ref={ref} />
+      <StyledNumberInputBridge
+        {...props}
+        {...(as ? { forwardedAs: as } : {})}
+        ref={ref}
+      />
     </>
   )
 );
