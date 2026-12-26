@@ -8,10 +8,12 @@ import * as React from 'react';
 import * as jsxRuntime from 'react/jsx-runtime';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as react95 from 'react95';
-import { ThemeProvider } from 'styled-components';
+import { renderToString } from 'react-dom/server';
+import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import { transformWithOxc } from 'vite';
 import original from '../../src/common/themes/original';
 import { App } from './App';
+import { PlaygroundGlobalStyles } from './styles';
 import {
   buildAppSetupSnippet,
   buildComponentJsxSnippet,
@@ -1111,5 +1113,57 @@ describe('React95 Playground regressions', () => {
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();
     unmountChoice();
+  });
+
+  it('uses concise search hints and narrow-screen wrapping styles for modal and embedded command palettes', async () => {
+    render(<App />);
+
+    // Modal command palette
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    await act(async () => {
+      await flushRaf();
+    });
+    const modalDialog = screen.getByRole('dialog');
+    const modalInput = within(modalDialog).getByRole('combobox', {
+      name: 'Filter commands'
+    }) as HTMLInputElement;
+    expect(modalInput.placeholder).toBe(
+      'Filter views, components, or themes...'
+    );
+    expect(modalDialog.querySelector('.pg-cmdk-content')).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    // Embedded command palette in Examples view
+    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    const embeddedInput = screen.getByRole('combobox', {
+      name: 'Filter workspace commands'
+    }) as HTMLInputElement;
+    expect(embeddedInput.placeholder).toBe(
+      'Filter files or utilities (e.g. dfrg)...'
+    );
+    expect(
+      document.querySelector('.pg-cmdk-embedded .pg-cmdk-content')
+    ).not.toBeNull();
+
+    // Narrow-screen CSS wraps option rows and labels instead of clipping them
+    const sheet = new ServerStyleSheet();
+    try {
+      renderToString(
+        sheet.collectStyles(
+          <ThemeProvider theme={original}>
+            <PlaygroundGlobalStyles />
+          </ThemeProvider>
+        )
+      );
+      const styleText = sheet.getStyleTags();
+      expect(styleText).toMatch(
+        /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-cmdk-option\s*\{[^}]*flex-wrap:\s*wrap/
+      );
+      expect(styleText).toMatch(
+        /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-cmdk-option-label\s*\{[^}]*white-space:\s*normal/
+      );
+    } finally {
+      sheet.seal();
+    }
   });
 });
