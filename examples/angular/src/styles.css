@@ -1,0 +1,95 @@
+@import 'react95/reset.css';
+@import 'react95/themes/all.css';
+@import 'react95/anchor.css';
+@import 'react95/button.css';
+@import 'react95/checkbox.css';
+@import 'react95/groupbox.css';
+@import 'react95/tabs.css';
+
+@font-face {
+  font-family: 'ms_sans_serif';
+  src: url('react95/fonts/ms_sans_serif.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ms_sans_serif';
+  src: url('react95/fonts/ms_sans_serif_bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+body {
+  margin: 0;
+  font-family: 'ms_sans_serif', sans-serif;
+  background: var(--react95-desktop-background, #008080);
+  color: var(--react95-material-text, #0a0a0a);
+}
+
+.desktop {
+  min-height: 100vh;
+  padding: 24px;
+  box-sizing: border-box;
+  background: var(--react95-desktop-background, #008080);
+  color: var(--react95-material-text, #0a0a0a);
+}
+
+.panel {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--react95-material, #c6c6c6);
+  color: var(--react95-material-text, #0a0a0a);
+  border: 2px solid var(--react95-border-darkest, #0a0a0a);
+  border-top-color: var(--react95-border-lightest, #fefefe);
+  border-left-color: var(--react95-border-lightest, #fefefe);
+  box-shadow:
+    inset 1px 1px 0 1px var(--react95-border-light, #dfdfdf),
+    inset -1px -1px 0 1px var(--react95-border-dark, #848584);
+}
+
+.title-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  margin-bottom: 16px;
+  background: var(--react95-header-background, #060084);
+  color: var(--react95-header-text, #fefefe);
+  font-weight: 700;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkbox-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.flat-surface {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--react95-canvas, #ffffff);
+}
+
+.status-line {
+  margin-top: 12px;
+  font-size: 0.9rem;
+}

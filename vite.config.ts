@@ -83,6 +83,10 @@ function copyStaticAssets(): Plugin {
       cpSync(resolve(rootDir, 'src/assets/images'), imagesDest, {
         recursive: true
       });
+      cpSync(
+        resolve(rootDir, 'src/common/styles.css'),
+        resolve(rootDir, 'dist/common.css')
+      );
       for (const { src, dest } of standaloneCssCopies) {
         mkdirSync(dirname(dest), { recursive: true });
         cpSync(src, dest);
