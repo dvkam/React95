@@ -51,6 +51,13 @@
     "./dist/types": {
       "types": "./dist/types.d.ts"
     },
+    "./groupbox": {
+      "types": "./dist/GroupBox/GroupBox.d.ts",
+      "import": "./dist/GroupBox/GroupBox.js"
+    },
+    "./groupbox.css": "./dist/GroupBox/GroupBox.css",
+    "./GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
+    "./dist/GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"

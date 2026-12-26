@@ -1,10 +1,10 @@
 import React from 'react';
-import { css } from 'styled-components';
-import styled from '../common/styled';
-import { createDisabledTextStyles } from '../common';
 import type { CommonStyledProps } from '../types';
 
 const { forwardRef } = React;
+
+export const GROUP_BOX_CLASS_NAME = 'react95-groupbox';
+export const GROUP_BOX_LEGEND_CLASS_NAME = 'react95-groupbox-legend';
 
 type GroupBoxProps = {
   label?: React.ReactNode;
@@ -14,55 +14,40 @@ type GroupBoxProps = {
 } & React.FieldsetHTMLAttributes<HTMLFieldSetElement> &
   CommonStyledProps;
 
-const StyledFieldset = styled.fieldset<
-  Pick<GroupBoxProps, 'variant'> & { $disabled: boolean }
->`
-  position: relative;
-  border: 2px solid
-    ${({ theme, variant }) =>
-      variant === 'flat' ? theme.flatDark : theme.borderLightest};
-  padding: 16px;
-  margin-top: 8px;
-  font-size: 1rem;
-  color: ${({ theme }) => theme.materialText};
-  ${({ variant }) =>
-    variant !== 'flat' &&
-    css`
-      box-shadow: -1px -1px 0 1px ${({ theme }) => theme.borderDark},
-        inset -1px -1px 0 1px ${({ theme }) => theme.borderDark};
-    `}
-  ${props => props.$disabled && createDisabledTextStyles()}
-`;
-
-const StyledLegend = styled.legend<Pick<GroupBoxProps, 'variant'>>`
-  display: flex;
-  position: absolute;
-  top: 0;
-  left: 8px;
-  transform: translateY(calc(-50% - 2px));
-  padding: 0 8px;
-
-  font-size: 1rem;
-  background: ${({ theme, variant }) =>
-    variant === 'flat' ? theme.canvas : theme.material};
-`;
-
 const GroupBox = forwardRef<HTMLFieldSetElement, GroupBoxProps>(
   (
-    { label, disabled = false, variant = 'default', children, ...otherProps },
+    {
+      as = 'fieldset',
+      children,
+      className,
+      disabled = false,
+      label,
+      variant = 'default',
+      ...otherProps
+    },
     ref
   ) => {
+    const Component = as as React.ElementType;
+    const mergedClassName = className
+      ? `${GROUP_BOX_CLASS_NAME} ${className}`
+      : GROUP_BOX_CLASS_NAME;
+    const hasLabel =
+      label !== undefined && label !== null && label !== false && label !== '';
+
     return (
-      <StyledFieldset
-        aria-disabled={disabled}
-        $disabled={disabled}
-        variant={variant}
-        ref={ref}
+      <Component
         {...otherProps}
+        aria-disabled={disabled}
+        className={mergedClassName}
+        data-disabled={disabled ? '' : undefined}
+        data-variant={variant}
+        ref={ref}
       >
-        {label && <StyledLegend variant={variant}>{label}</StyledLegend>}
+        {hasLabel ? (
+          <legend className={GROUP_BOX_LEGEND_CLASS_NAME}>{label}</legend>
+        ) : null}
         {children}
-      </StyledFieldset>
+      </Component>
     );
   }
 );

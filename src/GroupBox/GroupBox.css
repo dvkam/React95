@@ -1,0 +1,41 @@
+.react95-groupbox {
+  position: relative;
+  box-sizing: border-box;
+  margin: 8px 0 0;
+  padding: 16px;
+  border: 2px solid var(--react95-border-lightest, #fefefe);
+  box-shadow: -1px -1px 0 1px var(--react95-border-dark, #848584),
+    inset -1px -1px 0 1px var(--react95-border-dark, #848584);
+  font-size: 1rem;
+  color: var(--react95-material-text, #0a0a0a);
+}
+
+.react95-groupbox:where([data-variant='flat']) {
+  border-color: var(--react95-flat-dark, #9e9e9e);
+  box-shadow: none;
+}
+
+.react95-groupbox:where(:disabled, [data-disabled], [aria-disabled='true']) {
+  -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
+  color: var(--react95-material-text-disabled, #848584);
+  text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
+}
+
+.react95-groupbox-legend,
+.react95-groupbox > :where(legend) {
+  display: flex;
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  left: 8px;
+  transform: translateY(calc(-50% - 2px));
+  padding: 0 8px;
+  border: 0;
+  font-size: 1rem;
+  background: var(--react95-material, #c6c6c6);
+}
+
+.react95-groupbox:where([data-variant='flat'])
+  > :where(legend, .react95-groupbox-legend) {
+  background: var(--react95-canvas, #ffffff);
+}
