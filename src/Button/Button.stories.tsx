@@ -24,7 +24,9 @@ const Wrapper = styled.div`
   #cutout {
     background: ${({ theme }) => theme.canvas};
     padding: 1rem;
-    width: 300px;
+    width: 100%;
+    max-width: 300px;
+    box-sizing: border-box;
   }
 `;
 
@@ -106,7 +108,7 @@ Raised.story = {
 
 export function Flat() {
   return (
-    <Window>
+    <Window style={{ maxWidth: '100%' }}>
       <WindowContent>
         <ScrollView id='cutout'>
           <p style={{ lineHeight: 1.3 }}>
@@ -118,7 +120,7 @@ export function Flat() {
               marginTop: '1.5rem'
             }}
           >
-            <Toolbar>
+            <Toolbar style={{ flexWrap: 'wrap', rowGap: '0.5rem' }}>
               <Button variant='flat' primary style={{ marginRight: '0.5rem' }}>
                 Primary
               </Button>

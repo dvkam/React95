@@ -16,6 +16,9 @@ const Wrapper = styled.div`
   }
   .wrapper {
     padding: 1rem;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
   }
 `;
 
