@@ -1,4 +1,4 @@
-import { tabsCss } from '../dist/Tabs/styles.js';
+import { tabsStyles } from '../dist/Tabs/styles.js';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -20,7 +20,7 @@ const themeEntries = Object.entries(themes).sort(([a], [b]) =>
 );
 
 await Promise.all([
-  writeFile(path.join(rootDir, 'dist', 'tabs.css'), tabsCss, 'utf8'),
+  writeFile(path.join(rootDir, 'dist', 'tabs.css'), tabsStyles.all, 'utf8'),
   ...themeEntries.map(([name, theme]) =>
     writeFile(
       path.join(themesDistDir, `${name}.css`),

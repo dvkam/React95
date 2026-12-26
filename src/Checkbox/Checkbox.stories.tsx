@@ -11,7 +11,9 @@ const Wrapper = styled.div`
   #cutout {
     background: ${({ theme }) => theme.canvas};
     padding: 1rem;
-    width: 250px;
+    width: 100%;
+    max-width: 250px;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: space-around;
