@@ -1,8 +1,13 @@
 import { forwardRef } from 'react';
 import { css } from 'styled-components';
 
+import {
+  createScopedCompat,
+  scopeClassCss,
+  themeToCssVarDeclarations
+} from '../common/compat';
 import styled from '../common/styled';
-import { themeCssVars, type ThemeColorKey } from '../common/themes/css';
+import type { ThemeColorKey } from '../common/themes/css';
 import type { Theme } from '../types';
 import {
   SCROLL_VIEW_CLASS_NAME,
@@ -25,48 +30,6 @@ const SCROLL_VIEW_THEME_KEYS: readonly ThemeColorKey[] = [
   'materialText'
 ];
 
-const contentRuleIndex =
-  typeof scrollViewCss === 'string'
-    ? scrollViewCss.indexOf('.react95-scrollview-content')
-    : -1;
-
-const scopedScrollViewCss =
-  typeof scrollViewCss === 'string'
-    ? scrollViewCss.replace(/\.react95-scrollview(?![\w-])/g, '&')
-    : '';
-
-const scopedScrollViewFrameCss =
-  typeof scrollViewCss === 'string'
-    ? (contentRuleIndex === -1
-        ? scrollViewCss
-        : scrollViewCss.slice(0, contentRuleIndex)
-      ).replace(/\.react95-scrollview(?![\w-])/g, '&')
-    : '';
-
-function referencesCssVar(value: string, cssVar: string): boolean {
-  const escaped = cssVar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`var\\(\\s*${escaped}(?:\\s*[,)])`).test(value);
-}
-
-function themeToScrollViewVars(
-  theme: Partial<Theme> | undefined,
-  keys: readonly ThemeColorKey[]
-): string {
-  if (!theme) {
-    return '';
-  }
-
-  return keys
-    .flatMap(key => {
-      const cssVar = themeCssVars[key];
-      const value = theme[key];
-      return typeof value === 'string' && !referencesCssVar(value, cssVar)
-        ? [`${cssVar}: ${value};`]
-        : [];
-    })
-    .join('\n');
-}
-
 function mergeScrollViewClassName(className: string | undefined): string {
   if (!className) {
     return SCROLL_VIEW_CLASS_NAME;
@@ -77,92 +40,78 @@ function mergeScrollViewClassName(className: string | undefined): string {
     : `${SCROLL_VIEW_CLASS_NAME} ${className}`;
 }
 
-const BaseStyledScrollViewFrame = styled.div`
-  ${scopedScrollViewFrameCss}
-`;
+function createStyledScrollViewFrame() {
+  const rawFrameCss =
+    typeof scrollViewCss === 'string'
+      ? (() => {
+          const contentRuleIndex = scrollViewCss.indexOf(
+            '.react95-scrollview-content'
+          );
+          return contentRuleIndex === -1
+            ? scrollViewCss
+            : scrollViewCss.slice(0, contentRuleIndex);
+        })()
+      : '';
+  const scopedFrameCss = scopeClassCss(rawFrameCss, SCROLL_VIEW_CLASS_NAME);
 
-// Non-styled boundary keeps BaseStyledScrollViewFrame rules injected once
-// globally instead of duplicating them for every ThemeProvider theme.
-const UnstyledScrollViewFrameBoundary = forwardRef<
+  const BaseStyledFrame = styled.div`
+    ${scopedFrameCss}
+  `;
+
+  // Non-styled boundary keeps BaseStyledFrame rules injected once globally
+  // instead of duplicating them for every ThemeProvider theme.
+  const UnstyledFrameBoundary = forwardRef<HTMLDivElement, ScrollViewProps>(
+    ({ as, className, shadow, ...props }, ref) => (
+      <BaseStyledFrame
+        {...props}
+        as={as as React.ElementType | undefined}
+        className={mergeScrollViewClassName(className)}
+        data-shadow={shadow ? undefined : 'false'}
+        ref={ref}
+      />
+    )
+  );
+
+  const StyledFrameBridge = styled(UnstyledFrameBoundary)`
+    ${({ theme }) => {
+      const declarations = themeToCssVarDeclarations(
+        theme as Partial<Theme>,
+        SCROLL_VIEW_FRAME_THEME_KEYS
+      );
+      return declarations
+        ? css`
+            ${declarations}
+          `
+        : '';
+    }}
+  `;
+
+  const Component = forwardRef<HTMLDivElement, ScrollViewProps>(
+    ({ as, ...props }, ref) => (
+      <StyledFrameBridge
+        {...props}
+        forwardedAs={as as React.ElementType | undefined}
+        ref={ref}
+      />
+    )
+  );
+
+  Component.displayName = 'StyledScrollView';
+  return Component;
+}
+
+const StyledScrollView = /* @__PURE__ */ createStyledScrollViewFrame();
+
+const ScrollView = /* @__PURE__ */ createScopedCompat<
   HTMLDivElement,
   ScrollViewProps
->(({ as, className, shadow, ...props }, ref) => (
-  <BaseStyledScrollViewFrame
-    {...props}
-    as={as as React.ElementType | undefined}
-    className={mergeScrollViewClassName(className)}
-    data-shadow={shadow ? undefined : 'false'}
-    ref={ref}
-  />
-));
-
-const StyledScrollViewFrameBridge = styled(UnstyledScrollViewFrameBoundary)`
-  ${({ theme }) => {
-    const declarations = themeToScrollViewVars(
-      theme as Partial<Theme>,
-      SCROLL_VIEW_FRAME_THEME_KEYS
-    );
-    return declarations
-      ? css`
-          ${declarations}
-        `
-      : '';
-  }}
-`;
-
-const StyledScrollView = forwardRef<HTMLDivElement, ScrollViewProps>(
-  ({ as, ...props }, ref) => (
-    <StyledScrollViewFrameBridge
-      {...props}
-      forwardedAs={as as React.ElementType | undefined}
-      ref={ref}
-    />
-  )
-);
-
-StyledScrollView.displayName = 'StyledScrollView';
-
-const BaseStyledScrollView = styled(BaseScrollView)`
-  ${scopedScrollViewCss}
-`;
-
-// Non-styled boundary keeps BaseStyledScrollView rules injected once globally
-// instead of duplicating them for every ThemeProvider theme.
-const UnstyledScrollViewBoundary = forwardRef<HTMLDivElement, ScrollViewProps>(
-  ({ as, ...props }, ref) => (
-    <BaseStyledScrollView
-      {...props}
-      forwardedAs={as as React.ElementType | undefined}
-      ref={ref}
-    />
-  )
-);
-
-const StyledScrollViewBridge = styled(UnstyledScrollViewBoundary)`
-  ${({ theme }) => {
-    const declarations = themeToScrollViewVars(
-      theme as Partial<Theme>,
-      SCROLL_VIEW_THEME_KEYS
-    );
-    return declarations
-      ? css`
-          ${declarations}
-        `
-      : '';
-  }}
-`;
-
-const ScrollView = forwardRef<HTMLDivElement, ScrollViewProps>(
-  ({ as, ...props }, ref) => (
-    <StyledScrollViewBridge
-      {...props}
-      forwardedAs={as as React.ElementType | undefined}
-      ref={ref}
-    />
-  )
-);
-
-ScrollView.displayName = 'ScrollView';
+>({
+  Component: BaseScrollView,
+  rawCss: scrollViewCss,
+  className: SCROLL_VIEW_CLASS_NAME,
+  themeKeys: SCROLL_VIEW_THEME_KEYS,
+  displayName: 'ScrollView'
+});
 
 export {
   SCROLL_VIEW_CLASS_NAME,
