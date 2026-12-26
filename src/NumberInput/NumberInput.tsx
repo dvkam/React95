@@ -2,7 +2,7 @@ import { forwardRef, useCallback } from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
 
-import { Button } from '../Button/Button';
+import { Button } from '../Button/StyledButton';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { blockSizes } from '../common/system';
 import { clamp, getSize } from '../common/utils';

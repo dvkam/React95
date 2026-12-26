@@ -49,10 +49,11 @@ export const useSelectCommon = <T,>({
   const DropdownButton = useMemo(
     () => (
       <StyledDropdownButton
-        as='div'
+        forwardedAs='div'
         data-testid='select-button'
+        disabled={disabled}
         $disabled={disabled}
-        native={native}
+        $native={native}
         tabIndex={-1}
         variant={variant === 'flat' ? 'flat' : 'raised'}
       >
