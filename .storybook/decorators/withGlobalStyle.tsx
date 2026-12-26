@@ -29,15 +29,16 @@ const GlobalStyle = createGlobalStyle`
   body {
     font-family: 'ms_sans_serif', 'sans-serif';
   }
-  .sbdocs-content {
-    max-width: 100%;
-    min-width: 0;
-  }
-  .sbdocs div:has(> table.docblock-argstable),
-  .sbdocs div:has(> button.tabbutton) {
-    overflow-x: auto;
-    max-width: 100%;
-    -webkit-overflow-scrolling: touch;
+  @media (max-width: 768px) {
+    .sbdocs-content {
+      min-width: 0;
+    }
+    .sbdocs div:has(> table.docblock-argstable),
+    .sbdocs div:has(> button.tabbutton) {
+      overflow-x: auto;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+    }
   }
   @media (max-width: 600px) {
     #storybook-root > *,

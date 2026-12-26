@@ -32,9 +32,15 @@ const Wrapper = styled.div`
   #default-selects {
     width: 200px;
   }
+  #cutout {
+    width: 100%;
+    max-width: 250px;
+    box-sizing: border-box;
+  }
   #cutout > div {
-    width: 250px;
+    width: 100%;
     padding: 1rem;
+    box-sizing: border-box;
     background: ${({ theme }) => theme.canvas};
     & > p {
       margin-bottom: 2rem;
@@ -104,7 +110,7 @@ Default.story = {
 
 export function Flat() {
   return (
-    <Window>
+    <Window style={{ maxWidth: '100%' }}>
       <WindowContent>
         <ScrollView id='cutout'>
           <p>
