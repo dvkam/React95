@@ -26,6 +26,7 @@ export default defineConfig({
   ignorePatterns: [
     'coverage',
     'dist',
+    'examples/*/.angular',
     'examples/*/dist',
     'examples/*/node_modules',
     'playground-dist',

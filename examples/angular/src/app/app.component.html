@@ -1,0 +1,285 @@
+<div class="desktop" [attr.data-react95-theme]="theme()">
+  <main class="panel">
+    <header class="title-bar">
+      <span>System Properties (Angular 22)</span>
+      <span>Theme: {{ theme() }}</span>
+    </header>
+
+    <div class="stack">
+      <fieldset class="react95-groupbox">
+        <legend>Theme</legend>
+        <div class="row">
+          @for (item of themes; track item.id) {
+            <button
+              type="button"
+              class="react95-button"
+              [attr.data-active]="theme() === item.id ? '' : null"
+              [attr.aria-pressed]="theme() === item.id"
+              (click)="setTheme(item.id)"
+            >
+              {{ item.label }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <section aria-label="Settings tabs">
+        <div
+          class="react95-tabs"
+          role="tablist"
+          aria-label="System settings"
+          data-multi-row="true"
+          (keydown)="onTabKeyDown($event)"
+        >
+          @for (row of orderedRows(); track row.index) {
+            <div class="react95-tab-row" [attr.data-row-index]="row.index">
+              @for (tab of row.tabs; track tab.id) {
+                <button
+                  type="button"
+                  class="react95-tab"
+                  role="tab"
+                  [id]="'tab-' + tab.id"
+                  aria-controls="settings-panel"
+                  [attr.aria-selected]="activeTab() === tab.id"
+                  [attr.tabindex]="activeTab() === tab.id ? 0 : -1"
+                  [disabled]="tab.disabled ?? false"
+                  (click)="selectTab(tab.id)"
+                >
+                  {{ tab.label }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <div
+          id="settings-panel"
+          class="react95-tab-body"
+          role="tabpanel"
+          [attr.aria-labelledby]="'tab-' + activeTab()"
+          tabindex="0"
+        >
+          @switch (activeTab()) {
+            @case ('display') {
+              <div class="stack">
+                <fieldset class="react95-groupbox">
+                  <legend>Buttons</legend>
+                  <div class="row">
+                    <button
+                      type="button"
+                      class="react95-button"
+                      data-primary=""
+                      (click)="incrementClicks()"
+                    >
+                      Apply ({{ clickCount() }})
+                    </button>
+                    <button
+                      type="button"
+                      class="react95-button"
+                      data-variant="raised"
+                      [attr.data-active]="pressed() ? '' : null"
+                      [attr.aria-pressed]="pressed()"
+                      (click)="togglePressed()"
+                    >
+                      {{ pressed() ? 'Pressed' : 'Toggle' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="react95-button"
+                      data-variant="thin"
+                    >
+                      Toolbar
+                    </button>
+                    <button
+                      type="button"
+                      class="react95-button"
+                      data-size="sm"
+                      data-square=""
+                      aria-label="Help"
+                    >
+                      ?
+                    </button>
+                    <button type="button" class="react95-button" disabled>
+                      Disabled
+                    </button>
+                  </div>
+                </fieldset>
+
+                <fieldset class="react95-groupbox">
+                  <legend>Checkboxes</legend>
+                  <div class="checkbox-list">
+                    <label class="react95-checkbox">
+                      <input
+                        type="checkbox"
+                        class="react95-checkbox__input"
+                        [checked]="allChecked()"
+                        [indeterminate]="someChecked()"
+                        [attr.data-indeterminate]="
+                          someChecked() ? 'true' : null
+                        "
+                        (change)="toggleAll($event)"
+                      />
+                      <span
+                        class="react95-checkbox__box"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="react95-checkbox__label">All options</span>
+                    </label>
+
+                    <label class="react95-checkbox">
+                      <input
+                        type="checkbox"
+                        class="react95-checkbox__input"
+                        [checked]="options().grid"
+                        (change)="toggleOption('grid', $event)"
+                      />
+                      <span
+                        class="react95-checkbox__box"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="react95-checkbox__label">Snap to grid</span>
+                    </label>
+
+                    <label class="react95-checkbox">
+                      <input
+                        type="checkbox"
+                        class="react95-checkbox__input"
+                        [checked]="options().sound"
+                        (change)="toggleOption('sound', $event)"
+                      />
+                      <span
+                        class="react95-checkbox__box"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="react95-checkbox__label"
+                        >Play startup chime</span
+                      >
+                    </label>
+
+                    <label class="react95-checkbox">
+                      <input
+                        type="checkbox"
+                        class="react95-checkbox__input"
+                        [checked]="options().tooltips"
+                        (change)="toggleOption('tooltips', $event)"
+                      />
+                      <span
+                        class="react95-checkbox__box"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="react95-checkbox__label">Show tooltips</span>
+                    </label>
+
+                    <label class="react95-checkbox" data-disabled="">
+                      <input
+                        type="checkbox"
+                        class="react95-checkbox__input"
+                        checked
+                        disabled
+                      />
+                      <span
+                        class="react95-checkbox__box"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="react95-checkbox__label"
+                        >Read-only setting</span
+                      >
+                    </label>
+                  </div>
+                </fieldset>
+              </div>
+            }
+
+            @case ('mouse') {
+              <div class="stack">
+                <p>
+                  Flat variants render on light surfaces using the same CSS
+                  tokens.
+                </p>
+                <div class="flat-surface">
+                  <fieldset class="react95-groupbox" data-variant="flat">
+                    <legend>Pointer options</legend>
+                    <div class="row">
+                      <button
+                        type="button"
+                        class="react95-button"
+                        data-variant="flat"
+                        data-primary=""
+                        (click)="incrementClicks()"
+                      >
+                        Test ({{ clickCount() }})
+                      </button>
+                      <button
+                        type="button"
+                        class="react95-button"
+                        data-variant="flat"
+                        disabled
+                      >
+                        Locked
+                      </button>
+                      <label class="react95-checkbox" data-variant="flat">
+                        <input
+                          type="checkbox"
+                          class="react95-checkbox__input"
+                          [checked]="pointerTrails()"
+                          (change)="togglePointerTrails($event)"
+                        />
+                        <span
+                          class="react95-checkbox__box"
+                          aria-hidden="true"
+                        ></span>
+                        <span class="react95-checkbox__label"
+                          >Pointer trails</span
+                        >
+                      </label>
+                    </div>
+                  </fieldset>
+                </div>
+              </div>
+            }
+
+            @case ('sound') {
+              <div class="stack">
+                <p>
+                  Use arrow keys, Home, and End on the tab list to switch tabs
+                  across rows with <code>handleTabKeyDown</code>.
+                </p>
+                <fieldset class="react95-groupbox" disabled>
+                  <legend>Disabled group</legend>
+                  <p>
+                    Controls inside a disabled fieldset inherit disabled
+                    styling.
+                  </p>
+                </fieldset>
+                <div class="row">
+                  <a
+                    class="react95-anchor"
+                    href="https://github.com/dvkam/React95"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    React95 fork repository
+                  </a>
+                  <a
+                    class="react95-anchor"
+                    data-underline="false"
+                    href="https://angular.dev"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Angular documentation (no underline)
+                  </a>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </section>
+
+      <p class="status-line">
+        Active tab: <strong>{{ activeTab() }}</strong>, button clicks:
+        <strong>{{ clickCount() }}</strong>
+      </p>
+    </div>
+  </main>
+</div>

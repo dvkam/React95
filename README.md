@@ -61,9 +61,10 @@ In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 
 ### Vue example and standalone styles
 
-Vue 3 and other non-React apps can import the standalone component stylesheets and keyboard helper directly without installing `react`, `react-dom`, or `styled-components`:
+Vue 3 and other non-React apps can import the opt-in reset, standalone component stylesheets, and keyboard helper directly without installing `react`, `react-dom`, or `styled-components`:
 
 ```js
+import 'react95/reset.css'; // optional
 import 'react95/themes/all.css';
 import 'react95/anchor.css';
 import 'react95/button.css';
@@ -74,6 +75,22 @@ import { handleTabKeyDown } from 'react95/tabs/keyboard';
 ```
 
 See [`examples/vue`](./examples/vue/README.md) for a working Vue 3.5 and Vite 8 app that switches themes with `data-react95-theme` and wires `handleTabKeyDown` to multi-row tabs.
+
+### Angular standalone CSS example
+
+Angular 22 apps can import the opt-in reset, themes, standalone component stylesheets, fonts, and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
+
+```css
+@import 'react95/reset.css'; /* optional */
+@import 'react95/themes/all.css';
+@import 'react95/anchor.css';
+@import 'react95/button.css';
+@import 'react95/checkbox.css';
+@import 'react95/groupbox.css';
+@import 'react95/tabs.css';
+```
+
+See [`examples/angular`](./examples/angular/README.md) for a working Angular 22 zoneless standalone app that switches themes with `data-react95-theme` and wires `handleTabKeyDown` from `react95/tabs/keyboard` to multi-row tabs.
 
 ### Tabs in this fork
 
