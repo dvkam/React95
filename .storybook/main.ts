@@ -13,6 +13,24 @@ const storybookConfig: StorybookConfig = {
     options: {}
   },
   staticDirs: ['./public'],
+  storySorts: [
+    {
+      order: [
+        'Docs',
+        [
+          'Welcome to React95',
+          'Getting Started',
+          'Contributing',
+          'Submit your Project'
+        ],
+        'Controls',
+        'Environment',
+        'Layout',
+        'Typography',
+        'Other'
+      ]
+    }
+  ],
   typescript: {
     reactDocgen: 'react-docgen'
   },

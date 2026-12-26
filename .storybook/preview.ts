@@ -9,25 +9,7 @@ const preview: Preview = {
     theme: 'original'
   },
   parameters: {
-    layout: 'fullscreen',
-    options: {
-      storySort: {
-        order: [
-          'Docs',
-          [
-            'Welcome to React95',
-            'Getting Started',
-            'Contributing',
-            'Submit your Project'
-          ],
-          'Controls',
-          'Environment',
-          'Layout',
-          'Typography',
-          'Other'
-        ]
-      }
-    }
+    layout: 'fullscreen'
   }
 };
 

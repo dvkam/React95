@@ -10,6 +10,7 @@ const Wrapper = styled.div`
 export default {
   title: 'DatePicker__UNSTABLE',
   component: DatePicker__UNSTABLE,
+  tags: ['!dev', '!autodocs'],
   decorators: [story => <Wrapper>{story()}</Wrapper>]
 } as Meta<typeof DatePicker__UNSTABLE>;
 
