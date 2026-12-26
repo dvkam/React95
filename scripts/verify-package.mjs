@@ -110,6 +110,15 @@ import {
   StyledButton as StandaloneStyledButton
 } from 'react95/button';
 import {
+  WINDOW_CLASS_NAME as standaloneWindowClassName,
+  WINDOW_CONTENT_CLASS_NAME as standaloneWindowContentClassName,
+  WINDOW_HEADER_CLASS_NAME as standaloneWindowHeaderClassName,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME as standaloneWindowResizeHandleClassName,
+  Window as StandaloneWindow,
+  WindowContent as StandaloneWindowContent,
+  WindowHeader as StandaloneWindowHeader
+} from 'react95/window';
+import {
   GROUP_BOX_CLASS_NAME as standaloneGroupBoxClassName,
   GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
   GroupBox as StandaloneGroupBox
@@ -229,6 +238,20 @@ assert.equal(react95.SCROLL_VIEW_CLASS_NAME, 'react95-scrollview');
 assert.equal(react95.SCROLL_VIEW_CONTENT_CLASS_NAME, 'react95-scrollview-content');
 assert.notEqual(react95.ScrollView, StandaloneScrollView);
 
+assert.equal(standaloneWindowClassName, 'react95-window');
+assert.equal(standaloneWindowHeaderClassName, 'react95-window-header');
+assert.equal(standaloneWindowContentClassName, 'react95-window-content');
+assert.equal(
+  standaloneWindowResizeHandleClassName,
+  'react95-window-resize-handle'
+);
+assert.equal(react95.WINDOW_CLASS_NAME, 'react95-window');
+assert.equal(react95.WINDOW_HEADER_CLASS_NAME, 'react95-window-header');
+assert.equal(react95.WINDOW_CONTENT_CLASS_NAME, 'react95-window-content');
+assert.notEqual(react95.Window, StandaloneWindow);
+assert.notEqual(react95.WindowHeader, StandaloneWindowHeader);
+assert.notEqual(react95.WindowContent, StandaloneWindowContent);
+
 for (const asset of [
   'react95/reset.css',
   'react95/dist/reset.css',
@@ -238,6 +261,9 @@ for (const asset of [
   'react95/button.css',
   'react95/Button/Button.css',
   'react95/dist/Button/Button.css',
+  'react95/window.css',
+  'react95/Window/Window.css',
+  'react95/dist/Window/Window.css',
   'react95/groupbox.css',
   'react95/GroupBox/GroupBox.css',
   'react95/dist/GroupBox/GroupBox.css',
@@ -317,11 +343,80 @@ assert.ok(
   html.includes('Title') &&
     html.includes('Link') &&
     html.includes('Click') &&
+    html.includes('react95-window') &&
+    html.includes('react95-window-header') &&
+    html.includes('react95-window-content') &&
+    !html.includes('<style') &&
     html.includes('react95-groupbox') &&
     html.includes('react95-scrollview') &&
     html.includes('Scrolled') &&
     html.includes('Inside')
 );
+
+const StyledOverrideWindow = styled(react95.Window)\`
+  padding: 20px;
+  border: 6px solid rgb(1, 2, 3);
+  background: rgb(10, 20, 30);
+  box-shadow: none;
+\`;
+const StyledOverrideWindowHeader = styled(react95.WindowHeader)\`
+  height: 42px;
+  background: rgb(40, 50, 60);
+  color: rgb(250, 251, 252);
+\`;
+const StyledOverrideWindowContent = styled(react95.WindowContent)\`
+  padding: 32px;
+\`;
+const windowSheet = new ServerStyleSheet();
+try {
+  const windowSsrHtml = renderToStaticMarkup(
+    windowSheet.collectStyles(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          ThemeProvider,
+          { theme: original },
+          React.createElement(
+            react95.Window,
+            null,
+            React.createElement(react95.WindowHeader, null, 'Light'),
+            React.createElement(react95.WindowContent, null, 'Body A')
+          )
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: themes.tokyoDark },
+          React.createElement(
+            StyledOverrideWindow,
+            null,
+            React.createElement(StyledOverrideWindowHeader, null, 'Dark'),
+            React.createElement(StyledOverrideWindowContent, null, 'Body B')
+          )
+        )
+      )
+    )
+  );
+  assert.ok(!windowSsrHtml.includes('<style'));
+  const windowStyleTags = windowSheet.getStyleTags();
+  assert.equal((windowStyleTags.match(/padding:4px;/g) ?? []).length, 1);
+  assert.equal((windowStyleTags.match(/line-height:33px;/g) ?? []).length, 1);
+  assert.equal((windowStyleTags.match(/padding:16px;/g) ?? []).length, 1);
+  assert.ok(
+    windowStyleTags.indexOf('padding:20px;') >
+      windowStyleTags.indexOf('padding:4px;')
+  );
+  assert.ok(
+    windowStyleTags.indexOf('height:42px;') >
+      windowStyleTags.indexOf('line-height:33px;')
+  );
+  assert.ok(
+    windowStyleTags.indexOf('padding:32px;') >
+      windowStyleTags.indexOf('padding:16px;')
+  );
+} finally {
+  windowSheet.seal();
+}
 
 const groupBoxSheet = new ServerStyleSheet();
 try {
@@ -390,7 +485,7 @@ try {
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/groupbox.css';\nimport 'react95/scrollview.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\nimport 'react95/groupbox.css';\nimport 'react95/scrollview.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -410,6 +505,7 @@ try {
       bundledCss.includes('data-react95-theme') &&
       bundledCss.includes('react95-anchor') &&
       bundledCss.includes('react95-button') &&
+      bundledCss.includes('react95-window-header') &&
       bundledCss.includes('react95-groupbox') &&
       bundledCss.includes('react95-scrollview'),
     'Bundled Vite CSS missing expected reset, --react95-* tokens, or component styles'
@@ -459,6 +555,15 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ANCHOR_CLASS_NAME, Anchor } from 'react95/anchor';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from 'react95/button';
+import {
+  WINDOW_CLASS_NAME,
+  WINDOW_CONTENT_CLASS_NAME,
+  WINDOW_HEADER_CLASS_NAME,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME,
+  Window,
+  WindowContent,
+  WindowHeader
+} from 'react95/window';
 
 assert.equal(ANCHOR_CLASS_NAME, 'react95-anchor');
 const anchorHtml = renderToStaticMarkup(
@@ -486,6 +591,29 @@ assert.ok(
     html.includes('data-variant="raised"') &&
     html.includes('Standalone'),
   html
+);
+
+assert.equal(WINDOW_CLASS_NAME, 'react95-window');
+assert.equal(WINDOW_HEADER_CLASS_NAME, 'react95-window-header');
+assert.equal(WINDOW_CONTENT_CLASS_NAME, 'react95-window-content');
+assert.equal(WINDOW_RESIZE_HANDLE_CLASS_NAME, 'react95-window-resize-handle');
+const windowHtml = renderToStaticMarkup(
+  React.createElement(
+    Window,
+    { resizable: true, shadow: false },
+    React.createElement(WindowHeader, { active: false }, 'store.exe'),
+    React.createElement(WindowContent, null, 'Body')
+  )
+);
+assert.ok(
+  windowHtml.includes('class="react95-window"') &&
+    windowHtml.includes('data-shadow="false"') &&
+    windowHtml.includes('class="react95-window-header"') &&
+    windowHtml.includes('data-active="false"') &&
+    windowHtml.includes('class="react95-window-content"') &&
+    windowHtml.includes('class="react95-window-resize-handle"') &&
+    !windowHtml.includes('<style'),
+  windowHtml
 );
 `
   );
@@ -518,9 +646,32 @@ assert.ok(
     html.includes('class="react95-groupbox-legend"') &&
     html.includes('data-variant="flat"') &&
     html.includes('aria-disabled="true"') &&
+    !/<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(html) &&
     html.includes('Standalone Box') &&
     html.includes('Body'),
   html
+);
+const disabledHtml = renderToStaticMarkup(
+  React.createElement(GroupBox, { label: 'Disabled Box', disabled: true }, 'Body')
+);
+assert.ok(
+  /<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(disabledHtml) &&
+    disabledHtml.includes('aria-disabled="true"') &&
+    disabledHtml.includes('data-disabled=""'),
+  disabledHtml
+);
+const disabledDivHtml = renderToStaticMarkup(
+  React.createElement(
+    GroupBox,
+    { as: 'div', label: 'Div Box', disabled: true },
+    'Body'
+  )
+);
+assert.ok(
+  !/<div\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(disabledDivHtml) &&
+    disabledDivHtml.includes('aria-disabled="true"') &&
+    disabledDivHtml.includes('data-disabled=""'),
+  disabledDivHtml
 );
 `
   );
@@ -644,7 +795,7 @@ assert.equal(
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/anchor.css';\nimport 'react95/scrollview.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/anchor.css';\nimport 'react95/scrollview.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
@@ -676,6 +827,12 @@ assert.equal(
       cssOnlyBundled.includes('.react95-tab-body[hidden]'),
     'Vite dropped Tabs CSS'
   );
+  assert.ok(
+    cssOnlyBundled.includes('.react95-window') &&
+      cssOnlyBundled.includes('.react95-window-header') &&
+      cssOnlyBundled.includes('.react95-window-content'),
+    'Vite dropped Window CSS'
+  );
   const globalResetTableRule =
     /(?:^|[}\s])table\{border-collapse:collapse;border-spacing:0\}/;
   const globalResetQuotesRule = /(?:^|[}\s])blockquote,q\{quotes:none\}/;
@@ -687,7 +844,7 @@ assert.equal(
 
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
     cwd: cssOnlyDir,
@@ -704,8 +861,10 @@ assert.equal(
     .join('\n');
   assert.ok(
     globalResetTableRule.test(cssOnlyBundledWithReset) &&
-      globalResetQuotesRule.test(cssOnlyBundledWithReset),
-    'Vite dropped opt-in react95/reset.css'
+      globalResetQuotesRule.test(cssOnlyBundledWithReset) &&
+      cssOnlyBundledWithReset.includes('.react95-tab-body') &&
+      cssOnlyBundledWithReset.includes('.react95-window-header'),
+    'Vite dropped opt-in react95/reset.css, Tabs CSS, or Window CSS'
   );
 
   // The Tabs entry needs React but not styled-components.
@@ -755,6 +914,15 @@ import {
   type ThemeToCssOptions,
   type ThemesToCssOptions,
   Window,
+  WINDOW_CLASS_NAME,
+  WINDOW_CONTENT_CLASS_NAME,
+  WINDOW_HEADER_CLASS_NAME,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME,
+  WindowContent,
+  WindowHeader,
+  type WindowContentProps,
+  type WindowHeaderProps,
+  type WindowProps,
   cssVarTheme,
   themeCssVars,
   themeToCss,
@@ -774,6 +942,18 @@ import {
   type ButtonProps as StandaloneButtonProps,
   StyledButton as StandaloneStyledButton
 } from 'react95/button';
+import {
+  WINDOW_CLASS_NAME as standaloneWindowClassName,
+  WINDOW_CONTENT_CLASS_NAME as standaloneWindowContentClassName,
+  WINDOW_HEADER_CLASS_NAME as standaloneWindowHeaderClassName,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME as standaloneWindowResizeHandleClassName,
+  Window as StandaloneWindow,
+  WindowContent as StandaloneWindowContent,
+  WindowHeader as StandaloneWindowHeader,
+  type WindowContentProps as StandaloneWindowContentProps,
+  type WindowHeaderProps as StandaloneWindowHeaderProps,
+  type WindowProps as StandaloneWindowProps
+} from 'react95/window';
 import {
   GROUP_BOX_CLASS_NAME as standaloneGroupBoxClassName,
   GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
@@ -837,6 +1017,23 @@ const standaloneAnchorProps: StandaloneAnchorProps = { underline: true };
 const anchorClass: string = ANCHOR_CLASS_NAME + standaloneAnchorClassName;
 const props: ButtonProps = { primary: true };
 const standaloneProps: StandaloneButtonProps = { primary: true };
+const windowProps: WindowProps = { resizable: true, shadow: false };
+const standaloneWindowProps: StandaloneWindowProps = { resizable: true };
+const windowHeaderProps: WindowHeaderProps = { active: false };
+const standaloneWindowHeaderProps: StandaloneWindowHeaderProps = {
+  active: true
+};
+const windowContentProps: WindowContentProps = {};
+const standaloneWindowContentProps: StandaloneWindowContentProps = {};
+const windowClasses: string =
+  WINDOW_CLASS_NAME +
+  WINDOW_HEADER_CLASS_NAME +
+  WINDOW_CONTENT_CLASS_NAME +
+  WINDOW_RESIZE_HANDLE_CLASS_NAME +
+  standaloneWindowClassName +
+  standaloneWindowHeaderClassName +
+  standaloneWindowContentClassName +
+  standaloneWindowResizeHandleClassName;
 const groupBoxProps: GroupBoxProps = { label: 'Box', variant: 'flat' };
 const standaloneGroupBoxProps: StandaloneGroupBoxProps = {
   label: 'Standalone Box'
@@ -860,32 +1057,47 @@ export function App() {
   return (
     <ThemeProvider theme={t1 || t2 || t3 || t4}>
       <Window
+        {...windowProps}
         data-anchor-class={anchorClass}
         data-button-class={buttonClass}
+        data-window-classes={windowClasses}
         data-color={color}
         data-css-len={cssText.length}
       >
-        <Anchor href='#' {...anchorProps}>Link</Anchor>
-        <StandaloneAnchor href='#' {...standaloneAnchorProps}>
-          Standalone Link
-        </StandaloneAnchor>
-        <Button {...props}>OK</Button>
-        <StyledButton {...props}>Styled</StyledButton>
-        <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
-        <StandaloneStyledButton {...standaloneProps}>
-          Standalone Styled
-        </StandaloneStyledButton>
-        <GroupBox {...groupBoxProps}>Root Box</GroupBox>
-        <Fieldset label='Legacy'>Legacy Box</Fieldset>
-        <StandaloneGroupBox {...standaloneGroupBoxProps}>
-          Standalone Box
-        </StandaloneGroupBox>
-        <ScrollView {...scrollViewProps}>Root Scroll</ScrollView>
-        <StyledScrollView shadow>Root Frame</StyledScrollView>
-        <Cutout>Legacy Cutout</Cutout>
-        <StandaloneScrollView {...standaloneScrollViewProps}>
-          Standalone Scroll
-        </StandaloneScrollView>
+        <WindowHeader {...windowHeaderProps}>Title</WindowHeader>
+        <WindowContent {...windowContentProps}>
+          <Anchor href='#' {...anchorProps}>
+            Link
+          </Anchor>
+          <StandaloneAnchor href='#' {...standaloneAnchorProps}>
+            Standalone Link
+          </StandaloneAnchor>
+          <Button {...props}>OK</Button>
+          <StyledButton {...props}>Styled</StyledButton>
+          <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
+          <StandaloneStyledButton {...standaloneProps}>
+            Standalone Styled
+          </StandaloneStyledButton>
+          <StandaloneWindow {...standaloneWindowProps}>
+            <StandaloneWindowHeader {...standaloneWindowHeaderProps}>
+              Standalone
+            </StandaloneWindowHeader>
+            <StandaloneWindowContent {...standaloneWindowContentProps}>
+              Body
+            </StandaloneWindowContent>
+          </StandaloneWindow>
+          <GroupBox {...groupBoxProps}>Root Box</GroupBox>
+          <Fieldset label='Legacy'>Legacy Box</Fieldset>
+          <StandaloneGroupBox {...standaloneGroupBoxProps}>
+            Standalone Box
+          </StandaloneGroupBox>
+          <ScrollView {...scrollViewProps}>Root Scroll</ScrollView>
+          <StyledScrollView shadow>Root Frame</StyledScrollView>
+          <Cutout>Legacy Cutout</Cutout>
+          <StandaloneScrollView {...standaloneScrollViewProps}>
+            Standalone Scroll
+          </StandaloneScrollView>
+        </WindowContent>
       </Window>
     </ThemeProvider>
   );
