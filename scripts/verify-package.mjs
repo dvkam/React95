@@ -99,6 +99,10 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
+import {
+  ANCHOR_CLASS_NAME as standaloneAnchorClassName,
+  Anchor as StandaloneAnchor
+} from 'react95/anchor';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
 import {
   BUTTON_CLASS_NAME as standaloneButtonClassName,
@@ -154,6 +158,9 @@ assert.deepEqual(originalJs, themes.original);
 assert.deepEqual(originalDist, themes.original);
 assert.deepEqual(originalDistJs, themes.original);
 
+assert.equal(standaloneAnchorClassName, 'react95-anchor');
+assert.equal(react95.ANCHOR_CLASS_NAME, 'react95-anchor');
+assert.notEqual(react95.Anchor, StandaloneAnchor);
 assert.equal(standaloneButtonClassName, 'react95-button');
 assert.equal(react95.BUTTON_CLASS_NAME, 'react95-button');
 assert.equal(StandaloneStyledButton, StandaloneButton);
@@ -168,6 +175,9 @@ assert.notEqual(react95.GroupBox, StandaloneGroupBox);
 for (const asset of [
   'react95/reset.css',
   'react95/dist/reset.css',
+  'react95/anchor.css',
+  'react95/Anchor/Anchor.css',
+  'react95/dist/Anchor/Anchor.css',
   'react95/button.css',
   'react95/Button/Button.css',
   'react95/dist/Button/Button.css',
@@ -317,7 +327,7 @@ try {
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/button.css';\nimport 'react95/groupbox.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/groupbox.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -335,6 +345,7 @@ try {
     bundledCss.includes('border-collapse:collapse') &&
       bundledCss.includes('--react95-material') &&
       bundledCss.includes('data-react95-theme') &&
+      bundledCss.includes('react95-anchor') &&
       bundledCss.includes('react95-button') &&
       bundledCss.includes('react95-groupbox'),
     'Bundled Vite CSS missing expected reset, --react95-* tokens, or component styles'
@@ -382,8 +393,24 @@ try {
     `import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ANCHOR_CLASS_NAME, Anchor } from 'react95/anchor';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from 'react95/button';
 
+assert.equal(ANCHOR_CLASS_NAME, 'react95-anchor');
+const anchorHtml = renderToStaticMarkup(
+  React.createElement(
+    Anchor,
+    { href: 'https://example.com', underline: false },
+    'Standalone link'
+  )
+);
+assert.ok(
+  anchorHtml.includes('class="react95-anchor"') &&
+    anchorHtml.includes('data-underline="false"') &&
+    anchorHtml.includes('href="https://example.com"') &&
+    anchorHtml.includes('Standalone link'),
+  anchorHtml
+);
 assert.equal(BUTTON_CLASS_NAME, 'react95-button');
 assert.equal(StyledButton, Button);
 const html = renderToStaticMarkup(
@@ -524,7 +551,7 @@ assert.equal(
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/tabs.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/anchor.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
@@ -541,6 +568,10 @@ assert.equal(
     'CSS-only Vite client build missing expected --react95-* tokens'
   );
 
+  assert.ok(
+    cssOnlyBundled.includes('.react95-anchor'),
+    'Vite dropped Anchor CSS'
+  );
   assert.ok(
     cssOnlyBundled.includes('.react95-tab-body'),
     'Vite dropped Tabs CSS'
@@ -597,7 +628,9 @@ assert.equal(
     join(consumerDir, 'src/types-check.tsx'),
     `import { ThemeProvider } from 'styled-components';
 import {
+  ANCHOR_CLASS_NAME,
   Anchor,
+  type AnchorProps,
   BUTTON_CLASS_NAME,
   Button,
   type ButtonProps,
@@ -623,6 +656,11 @@ import {
   themeTokenToCssVar,
   themesToCss
 } from 'react95';
+import {
+  ANCHOR_CLASS_NAME as standaloneAnchorClassName,
+  Anchor as StandaloneAnchor,
+  type AnchorProps as StandaloneAnchorProps
+} from 'react95/anchor';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
 import {
   BUTTON_CLASS_NAME as standaloneButtonClassName,
@@ -682,6 +720,9 @@ const cssText: string =
   subVarName +
   subKey +
   themeToCssVariables(t1)[varName];
+const anchorProps: AnchorProps = { underline: false };
+const standaloneAnchorProps: StandaloneAnchorProps = { underline: true };
+const anchorClass: string = ANCHOR_CLASS_NAME + standaloneAnchorClassName;
 const props: ButtonProps = { primary: true };
 const standaloneProps: StandaloneButtonProps = { primary: true };
 const groupBoxProps: GroupBoxProps = { label: 'Box', variant: 'flat' };
@@ -701,11 +742,15 @@ export function App() {
   return (
     <ThemeProvider theme={t1 || t2 || t3 || t4}>
       <Window
+        data-anchor-class={anchorClass}
         data-button-class={buttonClass}
         data-color={color}
         data-css-len={cssText.length}
       >
-        <Anchor href='#'>Link</Anchor>
+        <Anchor href='#' {...anchorProps}>Link</Anchor>
+        <StandaloneAnchor href='#' {...standaloneAnchorProps}>
+          Standalone Link
+        </StandaloneAnchor>
         <Button {...props}>OK</Button>
         <StyledButton {...props}>Styled</StyledButton>
         <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>

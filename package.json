@@ -42,6 +42,13 @@
     },
     "./reset.css": "./dist/reset.css",
     "./dist/reset.css": "./dist/reset.css",
+    "./anchor": {
+      "types": "./dist/Anchor/Anchor.d.ts",
+      "import": "./dist/Anchor/Anchor.js"
+    },
+    "./anchor.css": "./dist/Anchor/Anchor.css",
+    "./Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
+    "./dist/Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
     "./tabs": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
