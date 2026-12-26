@@ -22,7 +22,11 @@ const themeEntries = Object.entries(themes).sort(([a], [b]) =>
 await Promise.all([
   writeFile(path.join(rootDir, 'dist', 'tabs.css'), tabsCss, 'utf8'),
   ...themeEntries.map(([name, theme]) =>
-    writeFile(path.join(themesDistDir, `${name}.css`), themeToCss(theme), 'utf8')
+    writeFile(
+      path.join(themesDistDir, `${name}.css`),
+      themeToCss(theme),
+      'utf8'
+    )
   ),
   writeFile(path.join(themesDistDir, 'all.css'), themesToCss(themes), 'utf8')
 ]);

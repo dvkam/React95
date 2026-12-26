@@ -86,23 +86,25 @@ export const themeTokenToCssVar = <K extends ThemeColorKey>(
   key: K
 ): ThemeCssVarName<K> => themeCssVars[key];
 
-export const cssVarTheme: Readonly<Theme> = Object.freeze(
-  THEME_COLOR_KEYS.reduce(
-    (acc, key) => {
-      acc[key] = `var(${themeCssVars[key]})`;
-      return acc;
-    },
-    { name: 'cssVars' } as Theme
-  )
-);
+const buildCssVarTheme = (): Readonly<Theme> => {
+  const result = { name: 'cssVars' } as Theme;
+  for (const key of THEME_COLOR_KEYS) {
+    result[key] = `var(${themeCssVars[key]})`;
+  }
+  return Object.freeze(result);
+};
+
+export const cssVarTheme: Readonly<Theme> = buildCssVarTheme();
 
 export const themeToCssVariables = (
   theme: Theme
-): Record<ThemeCssVarName, Color> =>
-  THEME_COLOR_KEYS.reduce((acc, key) => {
-    acc[themeCssVars[key]] = theme[key];
-    return acc;
-  }, {} as Record<ThemeCssVarName, Color>);
+): Record<ThemeCssVarName, Color> => {
+  const result = {} as Record<ThemeCssVarName, Color>;
+  for (const key of THEME_COLOR_KEYS) {
+    result[themeCssVars[key]] = theme[key];
+  }
+  return result;
+};
 
 export type ThemeToCssOptions = {
   includeRoot?: boolean;

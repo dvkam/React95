@@ -26,7 +26,9 @@ describe('<MenuListItem />', () => {
   });
 
   it('should render with custom role', () => {
-    const { getByRole } = renderWithTheme(<MenuListItem role='option' />);
+    const { getByRole } = renderWithTheme(
+      <MenuListItem role='option' aria-selected={false} />
+    );
     const menuListItem = getByRole('option');
     expect(menuListItem).toHaveAttribute('role', 'option');
   });
@@ -47,7 +49,7 @@ describe('<MenuListItem />', () => {
       expect(clickHandler).not.toBeCalled();
       expect(menuListItem).toHaveAttribute('aria-disabled', 'true');
     });
-    it('renders with disabled styles ', () => {
+    it('renders with disabled styles', () => {
       const { getByRole } = renderWithTheme(<MenuListItem disabled />);
       const menuListItem = getByRole('menuitem');
       expect(menuListItem).toHaveStyleRule('pointer-events', 'none');

@@ -100,7 +100,7 @@ const renderEventTester = async () => {
   };
 };
 
-describe(isReactFocusEvent, () => {
+describe('isReactFocusEvent', () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
     init?: EventInit | KeyboardEventInit
@@ -119,7 +119,7 @@ describe(isReactFocusEvent, () => {
   );
 });
 
-describe(isReactKeyboardEvent, () => {
+describe('isReactKeyboardEvent', () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
     init?: EventInit | KeyboardEventInit
@@ -143,7 +143,7 @@ describe(isReactKeyboardEvent, () => {
   );
 });
 
-describe(isReactMouseEvent, () => {
+describe('isReactMouseEvent', () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
     init?: EventInit | KeyboardEventInit
