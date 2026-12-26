@@ -40,6 +40,13 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./number-input": {
+      "types": "./dist/NumberInput/NumberInput.d.ts",
+      "import": "./dist/NumberInput/NumberInput.js"
+    },
+    "./number-input.css": "./dist/NumberInput/NumberInput.css",
+    "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
+    "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./tabs": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
@@ -69,13 +76,13 @@
     "./checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./dist/Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
-    "./number-input": {
-      "types": "./dist/NumberInput/NumberInput.d.ts",
-      "import": "./dist/NumberInput/NumberInput.js"
+    "./groupbox": {
+      "types": "./dist/GroupBox/GroupBox.standalone.d.ts",
+      "import": "./dist/GroupBox/GroupBox.standalone.js"
     },
-    "./number-input.css": "./dist/NumberInput/NumberInput.css",
-    "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
-    "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
+    "./groupbox.css": "./dist/GroupBox/GroupBox.css",
+    "./GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
+    "./dist/GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"

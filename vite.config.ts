@@ -25,16 +25,22 @@ function copyStaticAssets(): Plugin {
   return {
     name: 'copy-static-assets',
     closeBundle() {
+      const numberInputDest = resolve(rootDir, 'dist/NumberInput');
       const fontsDest = resolve(rootDir, 'dist/fonts');
       const imagesDest = resolve(rootDir, 'dist/images');
       const buttonDest = resolve(rootDir, 'dist/Button');
       const checkboxDest = resolve(rootDir, 'dist/Checkbox');
-      const numberInputDest = resolve(rootDir, 'dist/NumberInput');
+      const groupBoxDest = resolve(rootDir, 'dist/GroupBox');
+      mkdirSync(numberInputDest, { recursive: true });
       mkdirSync(fontsDest, { recursive: true });
       mkdirSync(imagesDest, { recursive: true });
       mkdirSync(buttonDest, { recursive: true });
       mkdirSync(checkboxDest, { recursive: true });
-      mkdirSync(numberInputDest, { recursive: true });
+      mkdirSync(groupBoxDest, { recursive: true });
+      cpSync(
+        resolve(rootDir, 'src/NumberInput/NumberInput.css'),
+        resolve(numberInputDest, 'NumberInput.css')
+      );
       cpSync(resolve(rootDir, 'src/assets/fonts/dist'), fontsDest, {
         recursive: true
       });
@@ -50,8 +56,8 @@ function copyStaticAssets(): Plugin {
         resolve(checkboxDest, 'Checkbox.css')
       );
       cpSync(
-        resolve(rootDir, 'src/NumberInput/NumberInput.css'),
-        resolve(numberInputDest, 'NumberInput.css')
+        resolve(rootDir, 'src/GroupBox/GroupBox.css'),
+        resolve(groupBoxDest, 'GroupBox.css')
       );
     }
   };
@@ -66,11 +72,11 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(rootDir, 'src/index.ts'),
-        'Button/Button': resolve(rootDir, 'src/Button/Button.tsx'),
         'NumberInput/NumberInput': resolve(
           rootDir,
           'src/NumberInput/NumberInput.tsx'
         ),
+        'Button/Button': resolve(rootDir, 'src/Button/Button.tsx'),
         ...themeEntries
       },
       formats: ['es']
