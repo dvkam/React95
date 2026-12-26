@@ -46,6 +46,13 @@
     "./dist/types": {
       "types": "./dist/types.d.ts"
     },
+    "./button": {
+      "types": "./dist/Button/Button.d.ts",
+      "import": "./dist/Button/Button.js"
+    },
+    "./button.css": "./dist/Button/Button.css",
+    "./Button/Button.css": "./dist/Button/Button.css",
+    "./dist/Button/Button.css": "./dist/Button/Button.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
@@ -84,6 +91,9 @@
   "scripts": {
     "start": "storybook dev -p 9009",
     "build:storybook": "storybook build -o ./storybook",
+    "playground": "vite --config playground/vite.config.mjs",
+    "build:playground": "vite build --config playground/vite.config.mjs",
+    "preview:playground": "vite preview --config playground/vite.config.mjs",
     "build": "rm -rf dist && pnpm run build:lib && pnpm run build:types && pnpm run build:themes-css",
     "build:lib": "vite build",
     "build:types": "node scripts/build-types.mjs",
@@ -109,6 +119,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/styled-components": "^5.1.25",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "commitizen": "^4.2.5",
     "cz-conventional-changelog": "^3.3.0",
