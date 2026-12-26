@@ -28,10 +28,12 @@ function copyStaticAssets(): Plugin {
       const fontsDest = resolve(rootDir, 'dist/fonts');
       const imagesDest = resolve(rootDir, 'dist/images');
       const buttonDest = resolve(rootDir, 'dist/Button');
+      const checkboxDest = resolve(rootDir, 'dist/Checkbox');
       const groupBoxDest = resolve(rootDir, 'dist/GroupBox');
       mkdirSync(fontsDest, { recursive: true });
       mkdirSync(imagesDest, { recursive: true });
       mkdirSync(buttonDest, { recursive: true });
+      mkdirSync(checkboxDest, { recursive: true });
       mkdirSync(groupBoxDest, { recursive: true });
       cpSync(resolve(rootDir, 'src/assets/fonts/dist'), fontsDest, {
         recursive: true
@@ -42,6 +44,10 @@ function copyStaticAssets(): Plugin {
       cpSync(
         resolve(rootDir, 'src/Button/Button.css'),
         resolve(buttonDest, 'Button.css')
+      );
+      cpSync(
+        resolve(rootDir, 'src/Checkbox/Checkbox.css'),
+        resolve(checkboxDest, 'Checkbox.css')
       );
       cpSync(
         resolve(rootDir, 'src/GroupBox/GroupBox.css'),

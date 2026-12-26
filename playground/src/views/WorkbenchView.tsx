@@ -570,7 +570,7 @@ export function App() {
                       : ['General', 'Display', 'Network', 'Sounds']
                     ).map((label, index) => (
                       <Tab key={index} value={index} title={label}>
-                        <span className='pg-tab-label'>{label}</span>
+                        {label}
                       </Tab>
                     ))}
                   </Tabs>

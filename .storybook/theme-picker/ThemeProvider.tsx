@@ -1,17 +1,19 @@
-import { useAddonState } from '@storybook/client-api';
-import { DecoratorFn } from '@storybook/react';
-import React from 'react';
+import type { Decorator } from '@storybook/react-vite';
 import { ThemeProvider } from 'styled-components';
 
 import themes from '../../src/common/themes/index';
-import { THEMES_ID } from './constants';
+import { DEFAULT_THEME_NAME } from './constants';
 
-export const withThemesProvider: DecoratorFn = story => {
-  const [themeName] = useAddonState(THEMES_ID, 'original');
+export const withThemesProvider: Decorator = (Story, context) => {
+  const requestedTheme =
+    typeof context.globals.theme === 'string'
+      ? context.globals.theme
+      : DEFAULT_THEME_NAME;
+  const theme = themes[requestedTheme] ?? themes.original;
 
   return (
-    <ThemeProvider theme={themes[themeName] ?? themes.original}>
-      {story()}
+    <ThemeProvider theme={theme}>
+      <Story />
     </ThemeProvider>
   );
 };

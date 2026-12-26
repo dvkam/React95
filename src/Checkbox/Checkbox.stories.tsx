@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import { Checkbox, GroupBox, ScrollView } from 'react95';
 
 const Wrapper = styled.div`
@@ -22,7 +22,7 @@ export default {
   title: 'Controls/Checkbox',
   component: Checkbox,
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof Checkbox>;
+} as Meta<typeof Checkbox>;
 
 export function Default() {
   const [state, setState] = useState({

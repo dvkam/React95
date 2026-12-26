@@ -1,4 +1,4 @@
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import { useState } from 'react';
 import {
   AppBar,
@@ -21,7 +21,7 @@ export default {
   title: 'Environment/AppBar',
   component: AppBar,
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof AppBar>;
+} as Meta<typeof AppBar>;
 
 export function Default() {
   const [open, setOpen] = useState(false);

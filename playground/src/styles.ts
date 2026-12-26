@@ -358,26 +358,6 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     min-width: 0;
   }
 
-  .pg-tabs-demo [role='tablist'] {
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .pg-tabs-demo [role='tab'] {
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-  }
-
-  .pg-tab-label {
-    display: block;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .pg-code-header {
     display: flex;
     align-items: center;

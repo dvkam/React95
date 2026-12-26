@@ -1,4 +1,4 @@
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { GroupBox, Radio, ScrollView, Window, WindowContent } from 'react95';
 import styled from 'styled-components';
@@ -21,7 +21,7 @@ export default {
   title: 'Controls/Radio',
   component: Radio,
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof Radio>;
+} as Meta<typeof Radio>;
 
 export function Default() {
   const [state, setState] = useState('Pear');
