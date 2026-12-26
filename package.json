@@ -86,7 +86,7 @@
     "access": "public"
   },
   "scripts": {
-    "start": "storybook dev -p 9009 --no-open",
+    "start": "storybook dev -p 9009",
     "build:storybook": "storybook build -o ./storybook",
     "build": "rm -rf dist && pnpm run build:lib && pnpm run build:types",
     "build:lib": "vite build",

@@ -1,7 +1,30 @@
-import { useCallback } from 'react';
-import { ThemeProvider } from 'styled-components';
-import { Button } from '../../src/Button/Button';
+import React, { useCallback } from 'react';
+import styled, { ThemeProvider } from 'styled-components';
 import type { Theme } from '../../src/types';
+
+const SwatchButton = styled.button<{ $active: boolean; theme: Theme }>`
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  color: ${({ theme }) => theme.materialText};
+  background: ${({ theme }) => theme.material};
+  border: 2px solid;
+  border-color: ${({ $active, theme }) =>
+    $active
+      ? `${theme.borderDarkest} ${theme.borderLightest} ${theme.borderLightest} ${theme.borderDarkest}`
+      : `${theme.borderLightest} ${theme.borderDarkest} ${theme.borderDarkest} ${theme.borderLightest}`};
+  box-shadow: ${({ $active, theme }) =>
+    $active
+      ? `inset 1px 1px 0 ${theme.borderDark}, inset -1px -1px 0 ${theme.borderLight}`
+      : `inset 1px 1px 0 ${theme.borderLight}, inset -1px -1px 0 ${theme.borderDark}`};
+  font-weight: ${({ $active }) => ($active ? 'bold' : 'normal')};
+`;
 
 export function ThemeButton({
   active,
@@ -18,9 +41,9 @@ export function ThemeButton({
 
   return (
     <ThemeProvider theme={theme}>
-      <Button active={active} onClick={handleClick}>
+      <SwatchButton $active={active} onClick={handleClick} type='button'>
         {theme.name}
-      </Button>
+      </SwatchButton>
     </ThemeProvider>
   );
 }
