@@ -25,7 +25,9 @@ import {
   getBorderClassName,
   type BorderStyles
 } from './styles';
+import { THEME_ATTRIBUTE, themeToCss } from './themes/css';
 import original from './themes/original';
+import tokyoDark from './themes/tokyoDark';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const stylesCss = readFileSync(resolve(currentDir, 'styles.css'), 'utf8');
@@ -157,5 +159,82 @@ describe('common static CSS styles', () => {
     expect(stylesCss).toContain(
       `var(--react95-border-darkest, ${original.borderDarkest})`
     );
+  });
+
+  it('applies disabled text computed color over box classes under default and non-default themes', () => {
+    const disabledIndex = stylesCss.indexOf(`.${DISABLED_TEXT_CLASS_NAME}`);
+    expect(disabledIndex).toBeGreaterThan(
+      stylesCss.indexOf(`.${BOX_CLASS_NAME}`)
+    );
+    expect(disabledIndex).toBeGreaterThan(
+      stylesCss.indexOf(`.${BOX_CANVAS_CLASS_NAME}`)
+    );
+    expect(disabledIndex).toBeGreaterThan(
+      stylesCss.indexOf(`.${FLAT_BOX_CLASS_NAME}`)
+    );
+
+    const commonStyleTag = document.createElement('style');
+    commonStyleTag.textContent = stylesCss;
+    const themeStyleTag = document.createElement('style');
+    themeStyleTag.textContent = themeToCss(tokyoDark, { includeRoot: false });
+    document.head.append(commonStyleTag, themeStyleTag);
+
+    const defaultRoot = document.createElement('div');
+    const tokyoRoot = document.createElement('div');
+    tokyoRoot.setAttribute(THEME_ATTRIBUTE, tokyoDark.name);
+    document.body.append(defaultRoot, tokyoRoot);
+
+    const hexToRgb = (hex: string) => {
+      const normalized = hex.replace('#', '');
+      const r = Number.parseInt(normalized.slice(0, 2), 16);
+      const g = Number.parseInt(normalized.slice(2, 4), 16);
+      const b = Number.parseInt(normalized.slice(4, 6), 16);
+      return `rgb(${r}, ${g}, ${b})`;
+    };
+
+    try {
+      const boxClasses = [
+        BOX_CLASS_NAME,
+        BOX_CANVAS_CLASS_NAME,
+        FLAT_BOX_CLASS_NAME
+      ];
+
+      for (const boxClass of boxClasses) {
+        const defaultEl = document.createElement('div');
+        defaultEl.className = `${boxClass} ${DISABLED_TEXT_CLASS_NAME}`;
+        defaultRoot.appendChild(defaultEl);
+
+        const defaultColor = window.getComputedStyle(defaultEl).color;
+        expect([
+          hexToRgb(original.materialTextDisabled),
+          `var(--react95-material-text-disabled, ${original.materialTextDisabled})`
+        ]).toContain(defaultColor);
+        expect(defaultColor).not.toBe(hexToRgb(original.materialText));
+        expect(defaultColor).not.toContain('--react95-material-text,');
+        expect(defaultColor).not.toContain('--react95-canvas-text,');
+
+        const tokyoEl = document.createElement('div');
+        tokyoEl.className = `${boxClass} ${DISABLED_TEXT_CLASS_NAME}`;
+        tokyoRoot.appendChild(tokyoEl);
+
+        const tokyoColor = window.getComputedStyle(tokyoEl).color;
+        expect([
+          hexToRgb(tokyoDark.materialTextDisabled),
+          `var(--react95-material-text-disabled, ${original.materialTextDisabled})`
+        ]).toContain(tokyoColor);
+        expect(tokyoColor).not.toBe(hexToRgb(tokyoDark.materialText));
+        expect(
+          window
+            .getComputedStyle(tokyoEl)
+            .getPropertyValue('--react95-material-text-disabled')
+            .trim()
+        ).toBe(tokyoDark.materialTextDisabled);
+      }
+    } finally {
+      defaultRoot.remove();
+      tokyoRoot.remove();
+      commonStyleTag.remove();
+      themeStyleTag.remove();
+    }
   });
 });

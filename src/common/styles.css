@@ -6,12 +6,6 @@
   box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.2);
 }
 
-.react95-disabled-text {
-  -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
-  color: var(--react95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
-}
-
 .react95-box {
   box-sizing: border-box;
   display: inline-block;
@@ -39,6 +33,12 @@
 
 .react95-flat-box:where(:disabled, [data-disabled], [aria-disabled='true']) {
   background: var(--react95-flat-light, #d8d8d8);
+}
+
+.react95-disabled-text {
+  -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
+  color: var(--react95-material-text-disabled, #848584);
+  text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
 }
 
 .react95-focus-outline {
