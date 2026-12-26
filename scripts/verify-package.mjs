@@ -118,6 +118,10 @@ import {
   ANCHOR_CLASS_NAME as standaloneAnchorClassName,
   Anchor as StandaloneAnchor
 } from 'react95/anchor';
+import {
+  NUMBER_INPUT_CLASS_NAME as standaloneNumberInputClassName,
+  NumberInput as StandaloneNumberInput
+} from 'react95/number-input';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
 import {
   BUTTON_CLASS_NAME as standaloneButtonClassName,
@@ -138,6 +142,11 @@ import {
   GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
   GroupBox as StandaloneGroupBox
 } from 'react95/groupbox';
+import {
+  SCROLL_VIEW_CLASS_NAME as standaloneScrollViewClassName,
+  SCROLL_VIEW_CONTENT_CLASS_NAME as standaloneScrollViewContentClassName,
+  ScrollView as StandaloneScrollView
+} from 'react95/scrollview';
 import themes from 'react95/themes';
 import {
   THEME_ATTRIBUTE,
@@ -242,6 +251,88 @@ assert.equal(standaloneGroupBoxLegendClassName, 'react95-groupbox-legend');
 assert.equal(react95.GROUP_BOX_CLASS_NAME, 'react95-groupbox');
 assert.equal(react95.GROUP_BOX_LEGEND_CLASS_NAME, 'react95-groupbox-legend');
 assert.notEqual(react95.GroupBox, StandaloneGroupBox);
+assert.equal(standaloneScrollViewClassName, 'react95-scrollview');
+assert.equal(standaloneScrollViewContentClassName, 'react95-scrollview-content');
+assert.equal(react95.SCROLL_VIEW_CLASS_NAME, 'react95-scrollview');
+assert.equal(react95.SCROLL_VIEW_CONTENT_CLASS_NAME, 'react95-scrollview-content');
+assert.notEqual(react95.ScrollView, StandaloneScrollView);
+
+assert.equal(standaloneNumberInputClassName, 'react95-number-input');
+assert.equal(react95.NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
+assert.notEqual(react95.NumberInput, StandaloneNumberInput);
+const numberInputSheet = new ServerStyleSheet();
+try {
+  const CustomNumberInput = styled(react95.NumberInput)\`
+    display: flex;
+    align-items: flex-start;
+    margin-top: 12px;
+  \`;
+  const customTheme = {
+    ...themes.tokyoDark,
+    material: 'var(--react95-material-dark)',
+    borderDark: 'var(--react95-border-darkest)'
+  };
+  const rootNumberInputHtml = renderToStaticMarkup(
+    numberInputSheet.collectStyles(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          ThemeProvider,
+          { theme: original },
+          React.createElement(CustomNumberInput, {
+            'aria-label': 'Quantity',
+            defaultValue: 3,
+            id: 'root-qty',
+            min: 0,
+            max: 6,
+            step: 1.5,
+            width: 130
+          })
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: themes.tokyoDark },
+          React.createElement(react95.NumberInput, { defaultValue: 4, width: 130 })
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: customTheme },
+          React.createElement(react95.NumberInput, { defaultValue: 5, width: 130 })
+        )
+      )
+    )
+  );
+  assert.ok(rootNumberInputHtml.includes('react95-number-input'));
+  assert.ok(rootNumberInputHtml.includes('aria-label="Increment"'));
+  assert.ok(rootNumberInputHtml.includes('aria-label="Decrement"'));
+  assert.ok(
+    /<input[^>]*aria-label="Quantity"[^>]*id="root-qty"|<input[^>]*id="root-qty"[^>]*aria-label="Quantity"/.test(
+      rootNumberInputHtml
+    )
+  );
+  assert.ok(
+    rootNumberInputHtml.includes('min="0"') &&
+      rootNumberInputHtml.includes('max="6"') &&
+      rootNumberInputHtml.includes('step="1.5"')
+  );
+  assert.ok(!rootNumberInputHtml.includes('<style'));
+  const styleTags = numberInputSheet.getStyleTags();
+  assert.equal((styleTags.match(/min-height:\\s*36px/g) ?? []).length, 1);
+  assert.ok(styleTags.includes(themes.tokyoDark.material));
+  assert.ok(styleTags.includes('var(--react95-material-dark)'));
+  assert.ok(styleTags.includes('var(--react95-border-darkest)'));
+  assert.ok(
+    styleTags.indexOf('display:flex') > styleTags.indexOf('display:inline-flex')
+  );
+} finally {
+  numberInputSheet.seal();
+}
+const standaloneNumberInputHtml = renderToStaticMarkup(
+  React.createElement(StandaloneNumberInput, { defaultValue: 3, width: 130 })
+);
+assert.ok(standaloneNumberInputHtml.includes('react95-number-input'));
+assert.ok(!standaloneNumberInputHtml.includes('<style'));
 
 assert.equal(standaloneWindowClassName, 'react95-window');
 assert.equal(standaloneWindowHeaderClassName, 'react95-window-header');
@@ -263,6 +354,9 @@ for (const asset of [
   'react95/anchor.css',
   'react95/Anchor/Anchor.css',
   'react95/dist/Anchor/Anchor.css',
+  'react95/number-input.css',
+  'react95/NumberInput/NumberInput.css',
+  'react95/dist/NumberInput/NumberInput.css',
   'react95/button.css',
   'react95/Button/Button.css',
   'react95/dist/Button/Button.css',
@@ -272,6 +366,9 @@ for (const asset of [
   'react95/groupbox.css',
   'react95/GroupBox/GroupBox.css',
   'react95/dist/GroupBox/GroupBox.css',
+  'react95/scrollview.css',
+  'react95/ScrollView/ScrollView.css',
+  'react95/dist/ScrollView/ScrollView.css',
   'react95/fonts/ms_sans_serif.woff2',
   'react95/dist/fonts/ms_sans_serif.woff2',
   'react95/images/logo.png',
@@ -335,6 +432,7 @@ const html = renderToStaticMarkup(
         React.createElement(react95.Anchor, { href: 'https://example.com' }, 'Link'),
         React.createElement(react95.Button, null, 'Click'),
         React.createElement(react95.GroupBox, { label: 'Box' }, 'Inside'),
+        React.createElement(react95.ScrollView, null, 'Scrolled'),
         React.createElement(react95.Slider, { defaultValue: 50 })
       )
     )
@@ -349,6 +447,8 @@ assert.ok(
     html.includes('react95-window-content') &&
     !html.includes('<style') &&
     html.includes('react95-groupbox') &&
+    html.includes('react95-scrollview') &&
+    html.includes('Scrolled') &&
     html.includes('Inside')
 );
 
@@ -456,6 +556,45 @@ try {
 } finally {
   groupBoxSheet.seal();
 }
+
+const scrollViewSheet = new ServerStyleSheet();
+try {
+  const scrollViewHtml = renderToStaticMarkup(
+    scrollViewSheet.collectStyles(
+      React.createElement(
+        ThemeProvider,
+        { theme: themes.tokyoDark },
+        React.createElement(
+          react95.StyledScrollView,
+          { as: 'section', shadow: true },
+          'Packed Frame'
+        ),
+        React.createElement(
+          react95.ScrollView,
+          { as: 'article', shadow: false },
+          'Packed View'
+        )
+      )
+    )
+  );
+  assert.ok(
+    scrollViewHtml.includes('<section ') &&
+      scrollViewHtml.includes('Packed Frame') &&
+      scrollViewHtml.includes('<article ') &&
+      scrollViewHtml.includes('data-shadow="false"') &&
+      scrollViewHtml.includes('Packed View') &&
+      !scrollViewHtml.includes(' as='),
+    scrollViewHtml
+  );
+  const scrollViewStyles = scrollViewSheet.getStyleTags();
+  assert.ok(
+    scrollViewStyles.includes('var(--react95-border-dark,#848584)') &&
+      scrollViewStyles.includes(themes.tokyoDark.borderDark),
+    scrollViewStyles
+  );
+} finally {
+  scrollViewSheet.seal();
+}
 `
   );
 
@@ -484,7 +623,7 @@ try {
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\nimport 'react95/groupbox.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\nimport 'react95/groupbox.css';\nimport 'react95/scrollview.css';\n"
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -500,12 +639,14 @@ try {
     .join('\n');
   assert.ok(
     bundledCss.includes('border-collapse:collapse') &&
+      bundledCss.includes('react95-number-input') &&
       bundledCss.includes('--react95-material') &&
       bundledCss.includes('data-react95-theme') &&
       bundledCss.includes('react95-anchor') &&
       bundledCss.includes('react95-button') &&
       bundledCss.includes('react95-window-header') &&
-      bundledCss.includes('react95-groupbox'),
+      bundledCss.includes('react95-groupbox') &&
+      bundledCss.includes('react95-scrollview'),
     'Bundled Vite CSS missing expected reset, --react95-* tokens, or component styles'
   );
 
@@ -644,6 +785,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ANCHOR_CLASS_NAME, Anchor } from 'react95/anchor';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from 'react95/button';
+import { NUMBER_INPUT_CLASS_NAME, NumberInput } from 'react95/number-input';
 import {
   WINDOW_CLASS_NAME,
   WINDOW_CONTENT_CLASS_NAME,
@@ -680,6 +822,34 @@ assert.ok(
     html.includes('data-variant="raised"') &&
     html.includes('Standalone'),
   html
+);
+assert.equal(NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
+const numberInputHtml = renderToStaticMarkup(
+  React.createElement(NumberInput, {
+    'aria-label': 'Quantity',
+    defaultValue: 3,
+    id: 'standalone-qty',
+    min: 0,
+    max: 6,
+    step: 1.5,
+    variant: 'flat',
+    width: 130
+  })
+);
+assert.ok(
+  numberInputHtml.includes('class="react95-number-input"') &&
+    numberInputHtml.includes('data-variant="flat"') &&
+    numberInputHtml.includes('value="3"') &&
+    numberInputHtml.includes('min="0"') &&
+    numberInputHtml.includes('max="6"') &&
+    numberInputHtml.includes('step="1.5"') &&
+    numberInputHtml.includes('aria-label="Increment"') &&
+    numberInputHtml.includes('aria-label="Decrement"') &&
+    /<input[^>]*aria-label="Quantity"[^>]*id="standalone-qty"|<input[^>]*id="standalone-qty"[^>]*aria-label="Quantity"/.test(
+      numberInputHtml
+    ) &&
+    !numberInputHtml.includes('<style'),
+  numberInputHtml
 );
 
 assert.equal(WINDOW_CLASS_NAME, 'react95-window');
@@ -765,6 +935,35 @@ assert.ok(
 `
   );
   execFileSync(process.execPath, ['src/groupbox-check.mjs'], {
+    cwd: standaloneButtonDir,
+    stdio: 'inherit'
+  });
+  writeFileSync(
+    join(standaloneButtonDir, 'src/scrollview-check.mjs'),
+    `import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  SCROLL_VIEW_CLASS_NAME,
+  SCROLL_VIEW_CONTENT_CLASS_NAME,
+  ScrollView
+} from 'react95/scrollview';
+
+assert.equal(SCROLL_VIEW_CLASS_NAME, 'react95-scrollview');
+assert.equal(SCROLL_VIEW_CONTENT_CLASS_NAME, 'react95-scrollview-content');
+const html = renderToStaticMarkup(
+  React.createElement(ScrollView, { shadow: false }, 'Standalone Scroll')
+);
+assert.ok(
+  html.includes('class="react95-scrollview"') &&
+    html.includes('class="react95-scrollview-content"') &&
+    html.includes('data-shadow="false"') &&
+    html.includes('Standalone Scroll'),
+  html
+);
+`
+  );
+  execFileSync(process.execPath, ['src/scrollview-check.mjs'], {
     cwd: standaloneButtonDir,
     stdio: 'inherit'
   });
@@ -855,7 +1054,7 @@ assert.equal(
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/anchor.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/scrollview.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
@@ -877,10 +1076,19 @@ assert.equal(
     'Vite dropped Anchor CSS'
   );
   assert.ok(
+    cssOnlyBundled.includes('.react95-scrollview') &&
+      cssOnlyBundled.includes('.react95-scrollview-content'),
+    'Vite dropped ScrollView CSS'
+  );
+  assert.ok(
     cssOnlyBundled.includes('.react95-tab-body') &&
       cssOnlyBundled.includes('.react95-tab[hidden]') &&
       cssOnlyBundled.includes('.react95-tab-body[hidden]'),
     'Vite dropped Tabs CSS'
+  );
+  assert.ok(
+    cssOnlyBundled.includes('.react95-number-input__field'),
+    'Vite dropped NumberInput CSS'
   );
   assert.ok(
     cssOnlyBundled.includes('.react95-window') &&
@@ -899,7 +1107,7 @@ assert.equal(
 
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/number-input.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\n"
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
     cwd: cssOnlyDir,
@@ -947,12 +1155,21 @@ import {
   BUTTON_CLASS_NAME,
   Button,
   type ButtonProps,
+  Cutout,
   Fieldset,
   GROUP_BOX_CLASS_NAME,
   GROUP_BOX_LEGEND_CLASS_NAME,
   GroupBox,
   type GroupBoxProps,
+  NUMBER_INPUT_CLASS_NAME,
+  NumberInput,
+  type NumberInputProps,
+  SCROLL_VIEW_CLASS_NAME,
+  SCROLL_VIEW_CONTENT_CLASS_NAME,
+  ScrollView,
+  type ScrollViewProps,
   StyledButton,
+  StyledScrollView,
   styleReset,
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
@@ -983,6 +1200,11 @@ import {
   Anchor as StandaloneAnchor,
   type AnchorProps as StandaloneAnchorProps
 } from 'react95/anchor';
+import {
+  NUMBER_INPUT_CLASS_NAME as standaloneNumberInputClassName,
+  NumberInput as StandaloneNumberInput,
+  type NumberInputProps as StandaloneNumberInputProps
+} from 'react95/number-input';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
 import {
   BUTTON_CLASS_NAME as standaloneButtonClassName,
@@ -1008,6 +1230,12 @@ import {
   GroupBox as StandaloneGroupBox,
   type GroupBoxProps as StandaloneGroupBoxProps
 } from 'react95/groupbox';
+import {
+  SCROLL_VIEW_CLASS_NAME as standaloneScrollViewClassName,
+  SCROLL_VIEW_CONTENT_CLASS_NAME as standaloneScrollViewContentClassName,
+  ScrollView as StandaloneScrollView,
+  type ScrollViewProps as StandaloneScrollViewProps
+} from 'react95/scrollview';
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
 import themes from 'react95/themes';
@@ -1059,6 +1287,13 @@ const standaloneAnchorProps: StandaloneAnchorProps = { underline: true };
 const anchorClass: string = ANCHOR_CLASS_NAME + standaloneAnchorClassName;
 const props: ButtonProps = { primary: true };
 const standaloneProps: StandaloneButtonProps = { primary: true };
+const numberInputProps: NumberInputProps = { defaultValue: 3, width: 130 };
+const standaloneNumberInputProps: StandaloneNumberInputProps = {
+  defaultValue: 3,
+  variant: 'flat'
+};
+const numberInputClass: string =
+  NUMBER_INPUT_CLASS_NAME + standaloneNumberInputClassName;
 const windowProps: WindowProps = { resizable: true, shadow: false };
 const standaloneWindowProps: StandaloneWindowProps = { resizable: true };
 const windowHeaderProps: WindowHeaderProps = { active: false };
@@ -1080,13 +1315,19 @@ const groupBoxProps: GroupBoxProps = { label: 'Box', variant: 'flat' };
 const standaloneGroupBoxProps: StandaloneGroupBoxProps = {
   label: 'Standalone Box'
 };
+const scrollViewProps: ScrollViewProps = { shadow: false };
+const standaloneScrollViewProps: StandaloneScrollViewProps = { shadow: true };
 const buttonClass: string =
   BUTTON_CLASS_NAME +
   standaloneButtonClassName +
   GROUP_BOX_CLASS_NAME +
   GROUP_BOX_LEGEND_CLASS_NAME +
   standaloneGroupBoxClassName +
-  standaloneGroupBoxLegendClassName;
+  standaloneGroupBoxLegendClassName +
+  SCROLL_VIEW_CLASS_NAME +
+  SCROLL_VIEW_CONTENT_CLASS_NAME +
+  standaloneScrollViewClassName +
+  standaloneScrollViewContentClassName;
 type _W = WindowsTheme;
 
 export function App() {
@@ -1096,6 +1337,7 @@ export function App() {
         {...windowProps}
         data-anchor-class={anchorClass}
         data-button-class={buttonClass}
+        data-number-input-class={numberInputClass}
         data-window-classes={windowClasses}
         data-color={color}
         data-css-len={cssText.length}
@@ -1108,6 +1350,8 @@ export function App() {
           <StandaloneAnchor href='#' {...standaloneAnchorProps}>
             Standalone Link
           </StandaloneAnchor>
+          <NumberInput {...numberInputProps} />
+          <StandaloneNumberInput {...standaloneNumberInputProps} />
           <Button {...props}>OK</Button>
           <StyledButton {...props}>Styled</StyledButton>
           <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
@@ -1127,6 +1371,12 @@ export function App() {
           <StandaloneGroupBox {...standaloneGroupBoxProps}>
             Standalone Box
           </StandaloneGroupBox>
+          <ScrollView {...scrollViewProps}>Root Scroll</ScrollView>
+          <StyledScrollView shadow>Root Frame</StyledScrollView>
+          <Cutout>Legacy Cutout</Cutout>
+          <StandaloneScrollView {...standaloneScrollViewProps}>
+            Standalone Scroll
+          </StandaloneScrollView>
         </WindowContent>
       </Window>
     </ThemeProvider>

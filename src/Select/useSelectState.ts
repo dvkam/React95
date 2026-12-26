@@ -33,10 +33,27 @@ export const useSelectState = <T>({
   // Element references for scrolling to the active option
   const dropdownRef = useRef<HTMLUListElement | null>(null);
   const optionElementsRef = useRef<(HTMLLIElement | null)[]>([]);
+  const hadDropdownFocusRef = useRef(false);
+  const prevOptionsRef = useRef(options);
+
+  // Exposed selected option
+  const { selectedOption, computedSelectedIndex } = useMemo(() => {
+    const index = options.findIndex(option => option.value === value);
+    return {
+      selectedOption: index >= 0 ? options[index] : undefined,
+      computedSelectedIndex: index
+    };
+  }, [options, value]);
 
   // State references so callbacks are not reset on every change
-  const selectedIndexRef = useRef<number>(0);
-  const activeIndexRef = useRef(0);
+  const selectedIndexRef = useRef<number>(computedSelectedIndex);
+  const initialActiveIndex =
+    options.length === 0
+      ? -1
+      : computedSelectedIndex >= 0
+        ? computedSelectedIndex
+        : 0;
+  const activeIndexRef = useRef<number>(initialActiveIndex);
 
   // Buffer to focus option after it is rendered and the reference becomes known
   const focusIndexWhenSetRef = useRef<number | undefined>(undefined);
@@ -58,21 +75,39 @@ export const useSelectState = <T>({
     valuePropName: 'open'
   });
 
-  // Exposed selected option
-  const { selectedOption, computedSelectedIndex } = useMemo(() => {
-    const index = options.findIndex(option => option.value === value);
-    return {
-      selectedOption: options[index],
-      computedSelectedIndex: clamp(index, 0, null)
-    };
-  }, [options, value]);
-
-  useEffect(() => {
-    selectedIndexRef.current = computedSelectedIndex;
-  });
-
   // Exposed active option
-  const [activeOption, setActiveOption] = useState(options[0]);
+  const [rawActiveOption, setActiveOption] = useState<
+    SelectOption<T> | undefined
+  >(() => (initialActiveIndex >= 0 ? options[initialActiveIndex] : undefined));
+
+  const { activeOption, computedActiveIndex } = useMemo(() => {
+    if (options.length === 0) {
+      return {
+        activeOption: undefined,
+        computedActiveIndex: -1
+      };
+    }
+
+    const matchedIndex =
+      rawActiveOption !== undefined
+        ? options.findIndex(
+            option =>
+              option === rawActiveOption ||
+              option.value === rawActiveOption.value
+          )
+        : -1;
+    const nextIndex =
+      matchedIndex >= 0
+        ? matchedIndex
+        : computedSelectedIndex >= 0
+          ? computedSelectedIndex
+          : 0;
+
+    return {
+      activeOption: options[nextIndex],
+      computedActiveIndex: nextIndex
+    };
+  }, [computedSelectedIndex, options, rawActiveOption]);
 
   // Focuses and scrolls to the option, pinning it to the top or bottom of the
   // scroll area. The default focus behavior scrolls inconsistently.
@@ -99,10 +134,51 @@ export const useSelectState = <T>({
       if (optionBottom > dropdownScrollEnd) {
         dropdownEl.scrollTo(0, optionTop - dropdownHeight + optionHeight);
       }
+      hadDropdownFocusRef.current = true;
       optionEl.focus({ preventScroll: true });
     },
     [dropdownRef]
   );
+
+  useEffect(() => {
+    const optionsChanged = prevOptionsRef.current !== options;
+    prevOptionsRef.current = options;
+
+    selectedIndexRef.current = computedSelectedIndex;
+    activeIndexRef.current = computedActiveIndex;
+    optionElementsRef.current.length = options.length;
+    if (options.length === 0) {
+      focusIndexWhenSetRef.current = undefined;
+    }
+
+    if (!open || !optionsChanged) {
+      return;
+    }
+
+    const dropdownEl = dropdownRef.current;
+    if (!dropdownEl) {
+      return;
+    }
+
+    const activeEl = document.activeElement;
+    const dropdownHasFocus = activeEl !== null && dropdownEl.contains(activeEl);
+    const lostFocusToDocument =
+      hadDropdownFocusRef.current &&
+      (activeEl === null || activeEl === document.body);
+
+    if (!dropdownHasFocus && !lostFocusToDocument) {
+      return;
+    }
+
+    if (computedActiveIndex >= 0) {
+      const targetOptionEl = optionElementsRef.current[computedActiveIndex];
+      if (activeEl !== targetOptionEl) {
+        focusOption(computedActiveIndex);
+      }
+    } else if (lostFocusToDocument) {
+      dropdownEl.focus();
+    }
+  });
 
   // Activates an option relatively or absolutely
   const activateOption = useCallback(
@@ -116,6 +192,13 @@ export const useSelectState = <T>({
         | 'selected',
       { scroll }: { scroll?: boolean } = {}
     ) => {
+      if (options.length === 0) {
+        activeIndexRef.current = -1;
+        focusIndexWhenSetRef.current = undefined;
+        setActiveOption(undefined);
+        return;
+      }
+
       const lastIndex = options.length - 1;
       let index;
       switch (indexOrOption) {
@@ -136,11 +219,13 @@ export const useSelectState = <T>({
           break;
         }
         case 'selected': {
-          index = clamp(selectedIndexRef.current ?? 0, 0, lastIndex);
+          const fallbackIndex =
+            selectedIndexRef.current >= 0 ? selectedIndexRef.current : 0;
+          index = clamp(fallbackIndex, 0, lastIndex);
           break;
         }
         default:
-          index = indexOrOption;
+          index = clamp(indexOrOption, 0, lastIndex);
       }
 
       activeIndexRef.current = index;
@@ -150,7 +235,7 @@ export const useSelectState = <T>({
         focusOption(index);
       }
     },
-    [activeIndexRef, options, focusOption]
+    [options, focusOption]
   );
 
   // Opens the dropdown and activates the selected option
@@ -181,6 +266,8 @@ export const useSelectState = <T>({
     }) => {
       onClose?.({ fromEvent });
       setOpen(false);
+      hadDropdownFocusRef.current = false;
+      activeIndexRef.current = options.length > 0 ? 0 : -1;
       setActiveOption(options[0]);
       clearSearchFromTyping();
       focusIndexWhenSetRef.current = undefined;
@@ -209,7 +296,13 @@ export const useSelectState = <T>({
       optionIndex: number,
       { fromEvent }: { fromEvent: Event | React.SyntheticEvent }
     ) => {
-      if (selectedIndexRef.current === optionIndex) {
+      if (optionIndex < 0 || optionIndex >= options.length) {
+        return;
+      }
+      if (
+        selectedIndexRef.current >= 0 &&
+        selectedIndexRef.current === optionIndex
+      ) {
         return;
       }
 
@@ -218,7 +311,6 @@ export const useSelectState = <T>({
         return;
       }
 
-      selectedIndexRef.current = optionIndex;
       setValue(option.value);
       onChange?.(option, { fromEvent });
     },
@@ -288,7 +380,7 @@ export const useSelectState = <T>({
         }
         case 'cycleFirstLetter': {
           const currentOptionIndex = select
-            ? (selectedIndexRef.current ?? -1)
+            ? selectedIndexRef.current
             : activeIndexRef.current;
           let foundOptionIndex = options.findIndex(
             (option, index) =>
@@ -344,10 +436,15 @@ export const useSelectState = <T>({
 
   // Click handler for every option
   const handleOptionClick = useCallback(
-    (event: React.MouseEvent<HTMLLIElement>) => {
+    (event: React.MouseEvent<HTMLLIElement>, index?: number) => {
+      if (index !== undefined) {
+        selectOptionIndex(index, { fromEvent: event });
+        closeDropdown({ focusSelect: true, fromEvent: event });
+        return;
+      }
       selectActiveOptionAndClose({ focusSelect: true, fromEvent: event });
     },
-    [selectActiveOptionAndClose]
+    [closeDropdown, selectActiveOptionAndClose, selectOptionIndex]
   );
 
   // KeyDown handler for select button and dropdown menu, implementing
@@ -523,6 +620,20 @@ export const useSelectState = <T>({
     [clearSearchFromTyping, onFocus]
   );
 
+  const handleDropdownFocus = useCallback(() => {
+    hadDropdownFocusRef.current = true;
+  }, []);
+
+  const handleDropdownBlur = useCallback(
+    (event: React.FocusEvent<HTMLUListElement>) => {
+      const nextTarget = event.relatedTarget as Node | null;
+      if (nextTarget && !dropdownRef.current?.contains(nextTarget)) {
+        hadDropdownFocusRef.current = false;
+      }
+    },
+    []
+  );
+
   // Handles setting the dropdown ref and focusing the active option
   const handleSetDropdownRef = useCallback(
     (ref: HTMLUListElement | null) => {
@@ -572,6 +683,8 @@ export const useSelectState = <T>({
       handleActivateOptionIndex,
       handleBlur,
       handleButtonKeyDown,
+      handleDropdownBlur,
+      handleDropdownFocus,
       handleDropdownKeyDown: handleKeyDown,
       handleFocus,
       handleMouseDown,
@@ -586,6 +699,8 @@ export const useSelectState = <T>({
       handleActivateOptionIndex,
       handleBlur,
       handleButtonKeyDown,
+      handleDropdownBlur,
+      handleDropdownFocus,
       handleFocus,
       handleKeyDown,
       handleMouseDown,

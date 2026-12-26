@@ -49,6 +49,13 @@
     "./anchor.css": "./dist/Anchor/Anchor.css",
     "./Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
     "./dist/Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
+    "./number-input": {
+      "types": "./dist/NumberInput/NumberInput.d.ts",
+      "import": "./dist/NumberInput/NumberInput.js"
+    },
+    "./number-input.css": "./dist/NumberInput/NumberInput.css",
+    "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
+    "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./tabs": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
@@ -92,6 +99,13 @@
     "./groupbox.css": "./dist/GroupBox/GroupBox.css",
     "./GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
     "./dist/GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
+    "./scrollview": {
+      "types": "./dist/ScrollView/ScrollView.d.ts",
+      "import": "./dist/ScrollView/ScrollView.js"
+    },
+    "./scrollview.css": "./dist/ScrollView/ScrollView.css",
+    "./ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
+    "./dist/ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"

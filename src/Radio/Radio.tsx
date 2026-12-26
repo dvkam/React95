@@ -13,7 +13,7 @@ import {
   type SwitchLabelProps
 } from '../common/SwitchBase';
 import switchBaseCss from '../common/SwitchBase.css?raw';
-import { StyledScrollView } from '../ScrollView/ScrollView';
+import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonStyledProps, Theme } from '../types';
 
 type RadioVariant = 'default' | 'flat';

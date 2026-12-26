@@ -59,6 +59,22 @@ import 'react95/reset.css';
 
 In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 
+### Vue example and standalone styles
+
+Vue 3 and other non-React apps can import the standalone component stylesheets and keyboard helper directly without installing `react`, `react-dom`, or `styled-components`:
+
+```js
+import 'react95/themes/all.css';
+import 'react95/anchor.css';
+import 'react95/button.css';
+import 'react95/checkbox.css';
+import 'react95/groupbox.css';
+import 'react95/tabs.css';
+import { handleTabKeyDown } from 'react95/tabs/keyboard';
+```
+
+See [`examples/vue`](./examples/vue/README.md) for a working Vue 3.5 and Vite 8 app that switches themes with `data-react95-theme` and wires `handleTabKeyDown` to multi-row tabs.
+
 ### Tabs in this fork
 
 Existing imports from `react95` still use `ThemeProvider`. React 19 adds the shared stylesheet once, so these consumers need no CSS imports.
