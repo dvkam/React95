@@ -56,6 +56,7 @@ export class AppComponent {
   readonly theme = signal<ThemeId>('original');
   readonly activeTab = signal<TabId>('display');
   readonly pressed = signal(false);
+  readonly pointerTrails = signal(true);
   readonly clickCount = signal(0);
   readonly options = signal({
     grid: true,
@@ -116,5 +117,10 @@ export class AppComponent {
   toggleOption(key: 'grid' | 'sound' | 'tooltips', event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     this.options.update(current => ({ ...current, [key]: checked }));
+  }
+
+  togglePointerTrails(event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.pointerTrails.set(checked);
   }
 }

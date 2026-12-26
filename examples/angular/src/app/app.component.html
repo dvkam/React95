@@ -221,8 +221,8 @@
                         <input
                           type="checkbox"
                           class="react95-checkbox__input"
-                          [checked]="options().tooltips"
-                          (change)="toggleOption('tooltips', $event)"
+                          [checked]="pointerTrails()"
+                          (change)="togglePointerTrails($event)"
                         />
                         <span
                           class="react95-checkbox__box"
