@@ -31,7 +31,7 @@ const AppBar = forwardRef<HTMLElement, AppBarProps>(
     return (
       <StyledAppBar
         fixed={fixed}
-        position={fixed !== false ? position : undefined}
+        position={fixed ? position : undefined}
         ref={ref}
         {...otherProps}
       >

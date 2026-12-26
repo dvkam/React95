@@ -13,9 +13,9 @@ import {
 const hasConcreteTheme = (theme: Theme | undefined): theme is Theme =>
   Boolean(
     theme &&
-      theme.name !== 'cssVars' &&
-      typeof theme.material === 'string' &&
-      !theme.material.startsWith('var(')
+    theme.name !== 'cssVars' &&
+    typeof theme.material === 'string' &&
+    !theme.material.startsWith('var(')
   );
 
 const StyledGroupBox = styled(StandaloneGroupBox)`
@@ -38,7 +38,8 @@ const StyledGroupBox = styled(StandaloneGroupBox)`
     margin: 8px 0 0;
     padding: 16px;
     border: 2px solid var(--react95-border-lightest, #fefefe);
-    box-shadow: -1px -1px 0 1px var(--react95-border-dark, #848584),
+    box-shadow:
+      -1px -1px 0 1px var(--react95-border-dark, #848584),
       inset -1px -1px 0 1px var(--react95-border-dark, #848584);
     font-size: 1rem;
     color: var(--react95-material-text, #0a0a0a);
@@ -69,7 +70,7 @@ const StyledGroupBox = styled(StandaloneGroupBox)`
   }
 
   &:where([data-variant='flat'])
-    > :where(legend, .${GROUP_BOX_LEGEND_CLASS_NAME}) {
+  > :where(legend, .${GROUP_BOX_LEGEND_CLASS_NAME}) {
     background: var(--react95-canvas, #ffffff);
   }
 `;

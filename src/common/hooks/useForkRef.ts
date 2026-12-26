@@ -9,7 +9,7 @@ function setRef<T>(
   if (typeof ref === 'function') {
     ref(value);
   } else if (ref) {
-    // eslint-disable-next-line no-param-reassign
+    // oxlint-disable-next-line no-param-reassign
     ref.current = value;
   }
 }

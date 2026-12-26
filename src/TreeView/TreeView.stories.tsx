@@ -88,7 +88,6 @@ const allIds: string[] = [];
 
 function getIds(item: TreeLeaf<string>) {
   allIds.push(item.id);
-  // eslint-disable-next-line no-unused-expressions
   item.items?.forEach(getIds);
 }
 
