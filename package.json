@@ -42,6 +42,8 @@
     },
     "./reset.css": "./dist/reset.css",
     "./dist/reset.css": "./dist/reset.css",
+    "./common.css": "./dist/common.css",
+    "./dist/common.css": "./dist/common.css",
     "./anchor": {
       "types": "./dist/Anchor/Anchor.d.ts",
       "import": "./dist/Anchor/Anchor.js"

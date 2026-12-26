@@ -1,0 +1,502 @@
+.react95-shadow {
+  box-shadow: 4px 4px 10px 0 rgba(0, 0, 0, 0.35);
+}
+
+.react95-inset-shadow {
+  box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.2);
+}
+
+.react95-disabled-text {
+  -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
+  color: var(--react95-material-text-disabled, #848584);
+  text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
+}
+
+.react95-box {
+  box-sizing: border-box;
+  display: inline-block;
+  background: var(--react95-material, #c6c6c6);
+  color: var(--react95-material-text, #0a0a0a);
+}
+
+.react95-box-canvas {
+  box-sizing: border-box;
+  display: inline-block;
+  background: var(--react95-canvas, #ffffff);
+  color: var(--react95-canvas-text, #0a0a0a);
+}
+
+.react95-flat-box {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-block;
+  color: var(--react95-material-text, #0a0a0a);
+  background: var(--react95-canvas, #ffffff);
+  border: 2px solid var(--react95-canvas, #ffffff);
+  outline: 2px solid var(--react95-flat-dark, #9e9e9e);
+  outline-offset: -4px;
+}
+
+.react95-flat-box:where(:disabled, [data-disabled], [aria-disabled='true']) {
+  background: var(--react95-flat-light, #d8d8d8);
+}
+
+.react95-focus-outline {
+  outline: 2px dotted var(--react95-material-text, #0a0a0a);
+}
+
+.react95-focus-visible:where(:focus-visible) {
+  outline: 2px dotted var(--react95-material-text, #0a0a0a);
+}
+
+.react95-hatched {
+  background-image:
+    linear-gradient(
+      45deg,
+      var(--react95-hatch-main, black) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--react95-hatch-main, black) 75%
+    ),
+    linear-gradient(
+      45deg,
+      var(--react95-hatch-main, black) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--react95-hatch-main, black) 75%
+    );
+  background-color: var(--react95-hatch-secondary, transparent);
+  background-size: calc(var(--react95-hatch-size, 2px) * 2)
+    calc(var(--react95-hatch-size, 2px) * 2);
+  background-position:
+    0 0,
+    var(--react95-hatch-size, 2px) var(--react95-hatch-size, 2px);
+}
+
+.react95-border-button {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-lightest, #fefefe);
+  border-top-color: var(--react95-border-lightest, #fefefe);
+  border-right-color: var(--react95-border-darkest, #0a0a0a);
+  border-bottom-color: var(--react95-border-darkest, #0a0a0a);
+  --react95-border-inner-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-light, #dfdfdf),
+    inset -1px -1px 0 1px var(--react95-border-dark, #848584);
+  box-shadow: var(--react95-border-inner-shadow);
+}
+
+.react95-border-button-pressed {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-darkest, #0a0a0a);
+  border-top-color: var(--react95-border-darkest, #0a0a0a);
+  border-right-color: var(--react95-border-lightest, #fefefe);
+  border-bottom-color: var(--react95-border-lightest, #fefefe);
+  --react95-border-inner-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-dark, #848584),
+    inset -1px -1px 0 1px var(--react95-border-light, #dfdfdf);
+  box-shadow: var(--react95-border-inner-shadow);
+}
+
+.react95-border-button-thin {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-lightest, #fefefe);
+  border-top-color: var(--react95-border-lightest, #fefefe);
+  border-right-color: var(--react95-border-dark, #848584);
+  border-bottom-color: var(--react95-border-dark, #848584);
+}
+
+.react95-border-button-thin-pressed {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-dark, #848584);
+  border-top-color: var(--react95-border-dark, #848584);
+  border-right-color: var(--react95-border-lightest, #fefefe);
+  border-bottom-color: var(--react95-border-lightest, #fefefe);
+}
+
+.react95-border-field {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-dark, #848584);
+  border-top-color: var(--react95-border-dark, #848584);
+  border-right-color: var(--react95-border-lightest, #fefefe);
+  border-bottom-color: var(--react95-border-lightest, #fefefe);
+  --react95-border-inner-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-darkest, #0a0a0a),
+    inset -1px -1px 0 1px var(--react95-border-light, #dfdfdf);
+  box-shadow: var(--react95-border-inner-shadow);
+}
+
+.react95-border-field-inverted {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-lightest, #fefefe);
+  border-top-color: var(--react95-border-lightest, #fefefe);
+  border-right-color: var(--react95-border-dark, #848584);
+  border-bottom-color: var(--react95-border-dark, #848584);
+  --react95-border-inner-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-light, #dfdfdf),
+    inset -1px -1px 0 1px var(--react95-border-darkest, #0a0a0a);
+  box-shadow: var(--react95-border-inner-shadow);
+}
+
+.react95-border-grouping {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-dark, #848584);
+  border-top-color: var(--react95-border-dark, #848584);
+  border-right-color: var(--react95-border-lightest, #fefefe);
+  border-bottom-color: var(--react95-border-lightest, #fefefe);
+  --react95-border-inner-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-lightest, #fefefe),
+    inset -1px -1px 0 1px var(--react95-border-dark, #848584);
+  box-shadow: var(--react95-border-inner-shadow);
+}
+
+.react95-border-grouping-inverted {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-lightest, #fefefe);
+  border-top-color: var(--react95-border-lightest, #fefefe);
+  border-right-color: var(--react95-border-dark, #848584);
+  border-bottom-color: var(--react95-border-dark, #848584);
+  --react95-border-inner-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-dark, #848584),
+    inset -1px -1px 0 1px var(--react95-border-lightest, #fefefe);
+  box-shadow: var(--react95-border-inner-shadow);
+}
+
+.react95-border-status {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-dark, #848584);
+  border-top-color: var(--react95-border-dark, #848584);
+  border-right-color: var(--react95-border-lightest, #fefefe);
+  border-bottom-color: var(--react95-border-lightest, #fefefe);
+}
+
+.react95-border-status-inverted {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-lightest, #fefefe);
+  border-top-color: var(--react95-border-lightest, #fefefe);
+  border-right-color: var(--react95-border-dark, #848584);
+  border-bottom-color: var(--react95-border-dark, #848584);
+}
+
+.react95-border-window {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-light, #dfdfdf);
+  border-top-color: var(--react95-border-light, #dfdfdf);
+  border-right-color: var(--react95-border-darkest, #0a0a0a);
+  border-bottom-color: var(--react95-border-darkest, #0a0a0a);
+  --react95-border-inner-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-lightest, #fefefe),
+    inset -1px -1px 0 1px var(--react95-border-dark, #848584);
+  box-shadow: var(--react95-border-inner-shadow);
+}
+
+.react95-border-window-inverted {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-darkest, #0a0a0a);
+  border-top-color: var(--react95-border-darkest, #0a0a0a);
+  border-right-color: var(--react95-border-light, #dfdfdf);
+  border-bottom-color: var(--react95-border-light, #dfdfdf);
+  --react95-border-inner-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-dark, #848584),
+    inset -1px -1px 0 1px var(--react95-border-lightest, #fefefe);
+  box-shadow: var(--react95-border-inner-shadow);
+}
+
+.react95-border-button:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+),
+.react95-border-button-pressed:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+),
+.react95-border-field:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+),
+.react95-border-field-inverted:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+),
+.react95-border-grouping:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+),
+.react95-border-grouping-inverted:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+),
+.react95-border-window:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+),
+.react95-border-window-inverted:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+) {
+  box-shadow:
+    4px 4px 10px 0 rgba(0, 0, 0, 0.35),
+    var(--react95-border-inner-shadow);
+}
+
+.react95-border-button-thin:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+),
+.react95-border-button-thin-pressed:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+),
+.react95-border-status:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+),
+.react95-border-status-inverted:where(
+  .react95-shadow,
+  [data-shadow=''],
+  [data-shadow='true']
+) {
+  box-shadow: 4px 4px 10px 0 rgba(0, 0, 0, 0.35);
+}
+
+.react95-scrollbars::-webkit-scrollbar {
+  width: 26px;
+  height: 26px;
+}
+
+.react95-scrollbars::-webkit-scrollbar-track {
+  background-image:
+    linear-gradient(
+      45deg,
+      var(--react95-material, #c6c6c6) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--react95-material, #c6c6c6) 75%
+    ),
+    linear-gradient(
+      45deg,
+      var(--react95-material, #c6c6c6) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--react95-material, #c6c6c6) 75%
+    );
+  background-color: var(--react95-border-lightest, #fefefe);
+  background-size: 4px 4px;
+  background-position:
+    0 0,
+    2px 2px;
+}
+
+.react95-scrollbars:where(
+    [data-variant='flat'],
+    .react95-scrollbars-flat
+  )::-webkit-scrollbar-track {
+  background-image:
+    linear-gradient(
+      45deg,
+      var(--react95-flat-light, #d8d8d8) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--react95-flat-light, #d8d8d8) 75%
+    ),
+    linear-gradient(
+      45deg,
+      var(--react95-flat-light, #d8d8d8) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--react95-flat-light, #d8d8d8) 75%
+    );
+  background-color: var(--react95-canvas, #ffffff);
+}
+
+.react95-scrollbars::-webkit-scrollbar-thumb {
+  box-sizing: border-box;
+  display: inline-block;
+  background: var(--react95-material, #c6c6c6);
+  color: var(--react95-material-text, #0a0a0a);
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-light, #dfdfdf);
+  border-top-color: var(--react95-border-light, #dfdfdf);
+  border-right-color: var(--react95-border-darkest, #0a0a0a);
+  border-bottom-color: var(--react95-border-darkest, #0a0a0a);
+  box-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-lightest, #fefefe),
+    inset -1px -1px 0 1px var(--react95-border-dark, #848584);
+  outline-offset: -2px;
+}
+
+.react95-scrollbars:where(
+    [data-variant='flat'],
+    .react95-scrollbars-flat
+  )::-webkit-scrollbar-thumb {
+  position: relative;
+  background-color: var(--react95-canvas, #ffffff);
+  border: 2px solid var(--react95-canvas, #ffffff);
+  box-shadow: none;
+  outline: 2px solid var(--react95-flat-dark, #9e9e9e);
+  outline-offset: -2px;
+}
+
+.react95-scrollbars::-webkit-scrollbar-corner {
+  background-color: var(--react95-material, #c6c6c6);
+}
+
+.react95-scrollbars::-webkit-scrollbar-button {
+  box-sizing: border-box;
+  display: block;
+  background: var(--react95-material, #c6c6c6);
+  color: var(--react95-material-text, #0a0a0a);
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-light, #dfdfdf);
+  border-top-color: var(--react95-border-light, #dfdfdf);
+  border-right-color: var(--react95-border-darkest, #0a0a0a);
+  border-bottom-color: var(--react95-border-darkest, #0a0a0a);
+  box-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-lightest, #fefefe),
+    inset -1px -1px 0 1px var(--react95-border-dark, #848584);
+  outline-offset: -2px;
+  height: 26px;
+  width: 26px;
+  background-repeat: no-repeat;
+}
+
+.react95-scrollbars:where(
+    [data-variant='flat'],
+    .react95-scrollbars-flat
+  )::-webkit-scrollbar-button {
+  position: relative;
+  background-color: var(--react95-canvas, #ffffff);
+  border: 2px solid var(--react95-canvas, #ffffff);
+  box-shadow: none;
+  outline: 2px solid var(--react95-flat-dark, #9e9e9e);
+  outline-offset: -2px;
+}
+
+.react95-scrollbars::-webkit-scrollbar-button:active {
+  --react95-scrollbar-arrow-offset: 1px;
+}
+
+.react95-scrollbars:where(
+    :not([data-variant='flat']):not(.react95-scrollbars-flat)
+  )::-webkit-scrollbar-button:active {
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-darkest, #0a0a0a);
+  border-top-color: var(--react95-border-darkest, #0a0a0a);
+  border-right-color: var(--react95-border-light, #dfdfdf);
+  border-bottom-color: var(--react95-border-light, #dfdfdf);
+  box-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-dark, #848584),
+    inset -1px -1px 0 1px var(--react95-border-lightest, #fefefe);
+}
+
+.react95-scrollbars::-webkit-scrollbar-button:horizontal:increment:start,
+.react95-scrollbars::-webkit-scrollbar-button:horizontal:decrement:end,
+.react95-scrollbars::-webkit-scrollbar-button:vertical:increment:start,
+.react95-scrollbars::-webkit-scrollbar-button:vertical:decrement:end {
+  display: none;
+}
+
+.react95-scrollbars::-webkit-scrollbar-button:horizontal:decrement {
+  background-image:
+    linear-gradient(
+      to bottom right,
+      transparent 50%,
+      var(--react95-material-text, #0a0a0a) 50%
+    ),
+    linear-gradient(
+      to top right,
+      transparent 50%,
+      var(--react95-material-text, #0a0a0a) 50%
+    );
+  background-size:
+    6px 6px,
+    6px 6px;
+  background-position:
+    8px calc(5px + var(--react95-scrollbar-arrow-offset, 0px)),
+    8px calc(11px + var(--react95-scrollbar-arrow-offset, 0px));
+}
+
+.react95-scrollbars::-webkit-scrollbar-button:horizontal:increment {
+  background-image:
+    linear-gradient(
+      to bottom left,
+      transparent 50%,
+      var(--react95-material-text, #0a0a0a) 50%
+    ),
+    linear-gradient(
+      to top left,
+      transparent 50%,
+      var(--react95-material-text, #0a0a0a) 50%
+    );
+  background-size:
+    6px 6px,
+    6px 6px;
+  background-position:
+    8px calc(5px + var(--react95-scrollbar-arrow-offset, 0px)),
+    8px calc(11px + var(--react95-scrollbar-arrow-offset, 0px));
+}
+
+.react95-scrollbars::-webkit-scrollbar-button:vertical:decrement {
+  background-image:
+    linear-gradient(
+      to bottom right,
+      transparent 50%,
+      var(--react95-material-text, #0a0a0a) 50%
+    ),
+    linear-gradient(
+      to bottom left,
+      transparent 50%,
+      var(--react95-material-text, #0a0a0a) 50%
+    );
+  background-size:
+    6px 6px,
+    6px 6px;
+  background-position:
+    5px calc(8px + var(--react95-scrollbar-arrow-offset, 0px)),
+    11px calc(8px + var(--react95-scrollbar-arrow-offset, 0px));
+}
+
+.react95-scrollbars::-webkit-scrollbar-button:vertical:increment {
+  background-image:
+    linear-gradient(
+      to top right,
+      transparent 50%,
+      var(--react95-material-text, #0a0a0a) 50%
+    ),
+    linear-gradient(
+      to top left,
+      transparent 50%,
+      var(--react95-material-text, #0a0a0a) 50%
+    );
+  background-size:
+    6px 6px,
+    6px 6px;
+  background-position:
+    5px calc(8px + var(--react95-scrollbar-arrow-offset, 0px)),
+    11px calc(8px + var(--react95-scrollbar-arrow-offset, 0px));
+}

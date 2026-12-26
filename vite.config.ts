@@ -44,6 +44,10 @@ function copyStaticAssets(): Plugin {
         recursive: true
       });
       cpSync(
+        resolve(rootDir, 'src/common/styles.css'),
+        resolve(rootDir, 'dist/common.css')
+      );
+      cpSync(
         resolve(rootDir, 'src/Anchor/Anchor.css'),
         resolve(anchorDest, 'Anchor.css')
       );

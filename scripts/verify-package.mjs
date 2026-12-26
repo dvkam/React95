@@ -222,6 +222,8 @@ assert.notEqual(react95.GroupBox, StandaloneGroupBox);
 for (const asset of [
   'react95/reset.css',
   'react95/dist/reset.css',
+  'react95/common.css',
+  'react95/dist/common.css',
   'react95/anchor.css',
   'react95/Anchor/Anchor.css',
   'react95/dist/Anchor/Anchor.css',
@@ -374,7 +376,7 @@ try {
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/groupbox.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/common.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/groupbox.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -390,6 +392,10 @@ try {
     .join('\n');
   assert.ok(
     bundledCss.includes('border-collapse:collapse') &&
+      bundledCss.includes('react95-border-window') &&
+      bundledCss.includes('react95-disabled-text') &&
+      bundledCss.includes('react95-focus-outline') &&
+      bundledCss.includes('react95-scrollbars') &&
       bundledCss.includes('--react95-material') &&
       bundledCss.includes('data-react95-theme') &&
       bundledCss.includes('react95-anchor') &&
@@ -585,6 +591,24 @@ assert.equal(
   readFileSync(fileURLToPath(import.meta.resolve('react95/dist/reset.css')), 'utf8'),
   resetCss,
   'react95/dist/reset.css does not match react95/reset.css'
+);
+const commonCss = readFileSync(
+  fileURLToPath(import.meta.resolve('react95/common.css')),
+  'utf8'
+);
+assert.ok(
+  commonCss.includes('.react95-border-window') &&
+    commonCss.includes('.react95-disabled-text') &&
+    commonCss.includes('.react95-focus-outline') &&
+    commonCss.includes('.react95-flat-box') &&
+    commonCss.includes('.react95-hatched') &&
+    commonCss.includes('.react95-scrollbars'),
+  'react95/common.css missing expected shared rules'
+);
+assert.equal(
+  readFileSync(fileURLToPath(import.meta.resolve('react95/dist/common.css')), 'utf8'),
+  commonCss,
+  'react95/dist/common.css does not match react95/common.css'
 );
 `
   );
