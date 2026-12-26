@@ -199,14 +199,63 @@ export const focusOutline = () => css`
   outline: 2px dotted ${({ theme }) => theme.materialText};
 `;
 
-const createTriangleSVG = (color: Color, angle = 0) => {
-  const svg = `<svg height="26" width="26" viewBox="0 0 26 26" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-    <g transform="rotate(${angle} 13 13)">
-      <polygon fill="${color}" points="6,10 20,10 13,17"/>
-    </g>
-  </svg>`;
-  const encoded = btoa(svg);
-  return `url(data:image/svg+xml;base64,${encoded})`;
+const createTriangleArrowStyles = (
+  color: Color,
+  direction: 'down' | 'left' | 'right' | 'up'
+) => {
+  const arrowOffset = 'var(--react95-scrollbar-arrow-offset, 0px)';
+
+  switch (direction) {
+    case 'up':
+      return css`
+        background-image: linear-gradient(
+            to bottom right,
+            transparent 50%,
+            ${color} 50%
+          ),
+          linear-gradient(to bottom left, transparent 50%, ${color} 50%);
+        background-size: 6px 6px, 6px 6px;
+        background-position: 5px calc(8px + ${arrowOffset}),
+          11px calc(8px + ${arrowOffset});
+      `;
+    case 'left':
+      return css`
+        background-image: linear-gradient(
+            to bottom right,
+            transparent 50%,
+            ${color} 50%
+          ),
+          linear-gradient(to top right, transparent 50%, ${color} 50%);
+        background-size: 6px 6px, 6px 6px;
+        background-position: 8px calc(5px + ${arrowOffset}),
+          8px calc(11px + ${arrowOffset});
+      `;
+    case 'right':
+      return css`
+        background-image: linear-gradient(
+            to bottom left,
+            transparent 50%,
+            ${color} 50%
+          ),
+          linear-gradient(to top left, transparent 50%, ${color} 50%);
+        background-size: 6px 6px, 6px 6px;
+        background-position: 8px calc(5px + ${arrowOffset}),
+          8px calc(11px + ${arrowOffset});
+      `;
+    case 'down':
+    default:
+      return css`
+        background-image: linear-gradient(
+            to top right,
+            transparent 50%,
+            ${color} 50%
+          ),
+          linear-gradient(to top left, transparent 50%, ${color} 50%);
+        background-size: 6px 6px, 6px 6px;
+        background-position: 5px calc(8px + ${arrowOffset}),
+          11px calc(8px + ${arrowOffset});
+      `;
+  }
 };
 
 export const createScrollbars = (variant = 'default') => css`
@@ -242,12 +291,9 @@ export const createScrollbars = (variant = 'default') => css`
     height: 26px;
     width: 26px;
     background-repeat: no-repeat;
-    background-size: 100%;
-    background-position: 0 0;
   }
-  ::-webkit-scrollbar-button:active,
   ::-webkit-scrollbar-button:active {
-    background-position: 0 1px;
+    --react95-scrollbar-arrow-offset: 1px;
     ${variant === 'default'
       ? createBorderStyles({ style: 'window', invert: true })
       : ''}
@@ -261,22 +307,18 @@ export const createScrollbars = (variant = 'default') => css`
   }
 
   ::-webkit-scrollbar-button:horizontal:decrement {
-    background-image: ${({ theme }) =>
-      createTriangleSVG(theme.materialText, 90)};
+    ${({ theme }) => createTriangleArrowStyles(theme.materialText, 'left')}
   }
 
   ::-webkit-scrollbar-button:horizontal:increment {
-    background-image: ${({ theme }) =>
-      createTriangleSVG(theme.materialText, 270)};
+    ${({ theme }) => createTriangleArrowStyles(theme.materialText, 'right')}
   }
 
   ::-webkit-scrollbar-button:vertical:decrement {
-    background-image: ${({ theme }) =>
-      createTriangleSVG(theme.materialText, 180)};
+    ${({ theme }) => createTriangleArrowStyles(theme.materialText, 'up')}
   }
 
   ::-webkit-scrollbar-button:vertical:increment {
-    background-image: ${({ theme }) =>
-      createTriangleSVG(theme.materialText, 0)};
+    ${({ theme }) => createTriangleArrowStyles(theme.materialText, 'down')}
   }
 `;
