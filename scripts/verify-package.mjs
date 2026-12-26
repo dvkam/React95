@@ -337,14 +337,25 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
     'CSS-only Vite client build missing expected --react95-* tokens'
   );
 
-  assert.ok(cssOnlyBundled.includes('.react95-tab-body'), 'Vite dropped Tabs CSS');
+  assert.ok(
+    cssOnlyBundled.includes('.react95-tab-body'),
+    'Vite dropped Tabs CSS'
+  );
 
   // The Tabs entry needs React but not styled-components.
-  symlinkSync(join(rootDir, 'node_modules/react'), join(cssOnlyNodeModules, 'react'), 'dir');
-  execFileSync(process.execPath, ['--input-type=module', '-e', "import 'react95/tabs'"], {
-    cwd: cssOnlyDir,
-    stdio: 'inherit'
-  });
+  symlinkSync(
+    join(rootDir, 'node_modules/react'),
+    join(cssOnlyNodeModules, 'react'),
+    'dir'
+  );
+  execFileSync(
+    process.execPath,
+    ['--input-type=module', '-e', "import 'react95/tabs'"],
+    {
+      cwd: cssOnlyDir,
+      stdio: 'inherit'
+    }
+  );
 
   // TypeScript 7.1 checks (nodenext + bundler, including react95/dist/types and CSS helpers)
   writeFileSync(
