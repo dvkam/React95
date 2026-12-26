@@ -1,22 +1,18 @@
 import { forwardRef } from 'react';
 import { noOp } from '../common/utils';
-import type { CommonStyledProps, Sizes } from '../types';
+import type { Sizes } from '../types';
 
 export const BUTTON_CLASS_NAME = 'react95-button';
 
-const preventDisabledClick: React.MouseEventHandler<
-  HTMLButtonElement
-> = event => {
+const preventDisabledClick: React.MouseEventHandler<HTMLElement> = event => {
   event.preventDefault();
 };
 
-type ButtonProps = {
+type ButtonOwnProps = {
   active?: boolean;
   children?: React.ReactNode;
   disabled?: boolean;
   fullWidth?: boolean;
-  onClick?: React.ButtonHTMLAttributes<HTMLButtonElement>['onClick'];
-  onTouchStart?: React.ButtonHTMLAttributes<HTMLButtonElement>['onTouchStart'];
   primary?: boolean;
   size?: Sizes;
   square?: boolean;
@@ -29,14 +25,32 @@ type ButtonProps = {
       /** @deprecated Use `thin` */
       variant?: 'menu';
     }
-) &
-  Omit<
-    React.ButtonHTMLAttributes<HTMLButtonElement>,
-    'disabled' | 'onClick' | 'onTouchStart' | 'type'
-  > &
-  CommonStyledProps;
+);
 
-const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+type ButtonProps<C extends React.ElementType = 'button'> = ButtonOwnProps & {
+  /**
+   * "as" polymorphic prop allows to render a different HTML element or React component
+   * @see {@link https://styled-components.com/docs/api#as-polymorphic-prop}
+   */
+  as?: C;
+} & Omit<React.ComponentPropsWithRef<C>, keyof ButtonOwnProps | 'as'>;
+
+type ButtonComponent = (<C extends React.ElementType = 'button'>(
+  props: ButtonProps<C>
+) => React.ReactElement | null) & {
+  displayName?: string;
+};
+
+type InternalButtonProps = ButtonOwnProps & {
+  as?: React.ElementType;
+  className?: string;
+  onClick?: React.MouseEventHandler<HTMLElement>;
+  onTouchStart?: React.TouchEventHandler<HTMLElement>;
+  'aria-disabled'?: React.AriaAttributes['aria-disabled'];
+  [key: string]: unknown;
+};
+
+const ButtonImpl = forwardRef<HTMLElement, InternalButtonProps>(
   (
     {
       active = false,
@@ -58,12 +72,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const Component = as as React.ElementType;
     const isNativeButtonElement = as === 'button';
-    const isAnchorElement = as === 'a';
     const isNonButtonIntrinsicElement =
       typeof as === 'string' && !isNativeButtonElement;
     const { 'aria-disabled': ariaDisabled, ...restProps } = otherProps;
     const elementProps =
-      isAnchorElement && disabled && 'href' in restProps
+      disabled && 'href' in restProps
         ? Object.fromEntries(
             Object.entries(restProps).filter(([key]) => key !== 'href')
           )
@@ -71,11 +84,12 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const hasButtonClass =
       typeof className === 'string' &&
       className.split(/\s+/).includes(BUTTON_CLASS_NAME);
-    const mergedClassName = className
-      ? hasButtonClass
-        ? className
-        : `${BUTTON_CLASS_NAME} ${className}`
-      : BUTTON_CLASS_NAME;
+    const mergedClassName =
+      typeof className === 'string' && className
+        ? hasButtonClass
+          ? className
+          : `${BUTTON_CLASS_NAME} ${className}`
+        : BUTTON_CLASS_NAME;
 
     return (
       <Component
@@ -103,9 +117,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   }
 );
 
-Button.displayName = 'Button';
+ButtonImpl.displayName = 'Button';
+
+const Button = ButtonImpl as ButtonComponent;
 
 /** @deprecated Use `Button` */
 export const StyledButton = Button;
 
-export { Button, type ButtonProps };
+export { Button, type ButtonOwnProps, type ButtonProps };

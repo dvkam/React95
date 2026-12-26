@@ -418,11 +418,6 @@ const html = renderToStaticMarkup(
         null,
         React.createElement(react95.Anchor, { href: 'https://example.com' }, 'Link'),
         React.createElement(react95.Button, null, 'Click'),
-        React.createElement(
-          react95.Button,
-          { as: 'div', disabled: true },
-          'Disabled div'
-        ),
         React.createElement(react95.GroupBox, { label: 'Box' }, 'Inside'),
         React.createElement(react95.Slider, { defaultValue: 50 })
       )
@@ -433,14 +428,31 @@ assert.ok(
   html.includes('Title') &&
     html.includes('Link') &&
     html.includes('Click') &&
-    html.includes('aria-disabled="true"') &&
-    !html.includes('<div disabled=""') &&
     html.includes('react95-window') &&
     html.includes('react95-window-header') &&
     html.includes('react95-window-content') &&
     !html.includes('<style') &&
     html.includes('react95-groupbox') &&
     html.includes('Inside')
+);
+
+const rootDisabledDivHtml = renderToStaticMarkup(
+  React.createElement(
+    ThemeProvider,
+    { theme: original },
+    React.createElement(
+      react95.Button,
+      { as: 'div', disabled: true },
+      'Disabled div'
+    )
+  )
+);
+assert.ok(
+  /^<div\\b[^>]*>/.test(rootDisabledDivHtml) &&
+    rootDisabledDivHtml.includes('aria-disabled="true"') &&
+    rootDisabledDivHtml.includes('data-disabled=""') &&
+    !/^<div\\b[^>]*\\sdisabled(?:=|\\s|>)/.test(rootDisabledDivHtml),
+  rootDisabledDivHtml
 );
 
 const StyledOverrideWindow = styled(react95.Window)\`
@@ -671,6 +683,10 @@ assert.ok(
     html.includes('Standalone'),
   html
 );
+const CustomAnchor = React.forwardRef((props, ref) => {
+  const { disabled: _1, type: _2, ...rest } = props;
+  return React.createElement('a', { ...rest, ref });
+});
 const disabledLinkHtml = renderToStaticMarkup(
   React.createElement(
     Button,
@@ -679,12 +695,40 @@ const disabledLinkHtml = renderToStaticMarkup(
   )
 );
 assert.ok(
-  disabledLinkHtml.includes('aria-disabled="true"') &&
+  /^<a\\b[^>]*>/.test(disabledLinkHtml) &&
+    disabledLinkHtml.includes('aria-disabled="true"') &&
     disabledLinkHtml.includes('data-disabled=""') &&
-    !disabledLinkHtml.includes('href=') &&
-    !disabledLinkHtml.includes(' disabled=""') &&
+    !/^<a\\b[^>]*\\shref(?:=|\\s|>)/.test(disabledLinkHtml) &&
+    !/^<a\\b[^>]*\\sdisabled(?:=|\\s|>)/.test(disabledLinkHtml) &&
     !disabledLinkHtml.includes('type="button"'),
   disabledLinkHtml
+);
+const disabledCustomLinkHtml = renderToStaticMarkup(
+  React.createElement(
+    Button,
+    { as: CustomAnchor, disabled: true, href: '#disabled-custom' },
+    'Disabled custom link'
+  )
+);
+assert.ok(
+  /^<a\\b[^>]*>/.test(disabledCustomLinkHtml) &&
+    disabledCustomLinkHtml.includes('aria-disabled="true"') &&
+    disabledCustomLinkHtml.includes('data-disabled=""') &&
+    !/^<a\\b[^>]*\\shref(?:=|\\s|>)/.test(disabledCustomLinkHtml) &&
+    !/^<a\\b[^>]*\\sdisabled(?:=|\\s|>)/.test(disabledCustomLinkHtml),
+  disabledCustomLinkHtml
+);
+const enabledCustomLinkHtml = renderToStaticMarkup(
+  React.createElement(
+    Button,
+    { as: CustomAnchor, href: '#enabled-custom' },
+    'Enabled custom link'
+  )
+);
+assert.ok(
+  enabledCustomLinkHtml.includes('href="#enabled-custom"') &&
+    !enabledCustomLinkHtml.includes('aria-disabled="true"'),
+  enabledCustomLinkHtml
 );
 assert.equal(NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
 const numberInputHtml = renderToStaticMarkup(
@@ -1141,6 +1185,16 @@ const buttonClass: string =
   standaloneGroupBoxLegendClassName;
 type _W = WindowsTheme;
 
+const CustomAnchor = React.forwardRef<
+  HTMLAnchorElement,
+  React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    disabled?: boolean;
+    type?: string;
+  }
+>(({ disabled: _1, type: _2, ...rest }, ref) => <a ref={ref} {...rest} />);
+const anchorRef = React.createRef<HTMLAnchorElement>();
+const divRef = React.createRef<HTMLDivElement>();
+
 export function App() {
   return (
     <ThemeProvider theme={t1 || t2 || t3 || t4}>
@@ -1164,8 +1218,31 @@ export function App() {
           <NumberInput {...numberInputProps} />
           <StandaloneNumberInput {...standaloneNumberInputProps} />
           <Button {...props}>OK</Button>
+          <Button as='a' href='#root' ref={anchorRef} disabled>
+            Root Anchor
+          </Button>
+          <Button as='div' ref={divRef} disabled>
+            Root Div
+          </Button>
+          <Button as={CustomAnchor} href='#root-custom' ref={anchorRef} disabled>
+            Root Custom Anchor
+          </Button>
           <StyledButton {...props}>Styled</StyledButton>
           <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
+          <StandaloneButton as='a' href='#standalone' ref={anchorRef} disabled>
+            Standalone Anchor
+          </StandaloneButton>
+          <StandaloneButton as='div' ref={divRef} disabled>
+            Standalone Div
+          </StandaloneButton>
+          <StandaloneButton
+            as={CustomAnchor}
+            href='#standalone-custom'
+            ref={anchorRef}
+            disabled
+          >
+            Standalone Custom Anchor
+          </StandaloneButton>
           <StandaloneStyledButton {...standaloneProps}>
             Standalone Styled
           </StandaloneStyledButton>

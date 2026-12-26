@@ -5,6 +5,7 @@ import type { Theme } from '../common/themes/types';
 import {
   BUTTON_CLASS_NAME,
   Button as BaseButton,
+  type ButtonOwnProps,
   type ButtonProps
 } from './Button';
 import buttonCss from './Button.css?raw';
@@ -57,22 +58,28 @@ const getThemeCssVarOverrides = (theme?: Partial<Theme>) => {
   }, '');
 };
 
-type StyledButtonAttrProps = ButtonProps & {
+type StyledButtonBaseProps = Omit<ButtonProps<'button'>, 'as'>;
+
+type StyledButtonAttrProps = ButtonOwnProps & {
   $as?: React.ElementType;
-  forwardedAs?: ButtonProps['as'];
+  as?: React.ElementType;
+  forwardedAs?: React.ElementType;
 };
+
+const StyledBaseButton =
+  BaseButton as React.ForwardRefExoticComponent<StyledButtonBaseProps>;
 
 // Keep BaseButton as the rendered styled target when consumers pass `as` or
 // `forwardedAs` so disabled activation guards, accessible attributes, and the
 // default `type="button"` run consistently for root and extended buttons.
 // Set both `$as` (styled-components v5) and `as` (styled-components v5/v6).
-const StyledButton = styled(BaseButton).attrs<StyledButtonAttrProps>(
+const StyledButton = styled(StyledBaseButton).attrs<StyledButtonAttrProps>(
   ({ as, forwardedAs }) => ({
     $as: BaseButton,
     as: BaseButton,
     forwardedAs: forwardedAs ?? as
   })
-)<ButtonProps>`
+)<ButtonOwnProps>`
   ${({ theme }) => {
     const overrides = getThemeCssVarOverrides(theme as Partial<Theme>);
     return overrides
