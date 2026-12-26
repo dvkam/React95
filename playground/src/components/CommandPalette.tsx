@@ -255,6 +255,7 @@ export function CommandPaletteDialog({
       : ['root']
   );
   const [activeIndex, setActiveIndex] = useState(0);
+  const [pinnedItemId, setPinnedItemId] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -275,6 +276,7 @@ export function CommandPaletteDialog({
         : ['root']
     );
     setActiveIndex(0);
+    setPinnedItemId(null);
   } else if (!open && prevOpen) {
     setPrevOpen(false);
   }
@@ -409,10 +411,16 @@ export function CommandPaletteDialog({
 
   const safeActiveIndex = useMemo(() => {
     if (flatItems.length === 0) return 0;
+    if (pinnedItemId) {
+      const pinnedIdx = flatItems.findIndex(
+        item => item.id === pinnedItemId && !item.disabled
+      );
+      if (pinnedIdx !== -1) return pinnedIdx;
+    }
     const clamped = Math.min(activeIndex, flatItems.length - 1);
     if (!flatItems[clamped]?.disabled) return clamped;
     return enabledIndices[0] ?? 0;
-  }, [activeIndex, enabledIndices, flatItems]);
+  }, [activeIndex, enabledIndices, flatItems, pinnedItemId]);
 
   useEffect(() => {
     if (!open || flatItems.length === 0) return;
@@ -424,25 +432,30 @@ export function CommandPaletteDialog({
     [theme]
   );
 
+  const selectIndex = useCallback((idx: number) => {
+    setPinnedItemId(null);
+    setActiveIndex(idx);
+  }, []);
+
   const popPage = useCallback(() => {
     setPageStack(prev => (prev.length > 1 ? prev.slice(0, -1) : prev));
     setQuery('');
-    setActiveIndex(0);
+    selectIndex(0);
     inputRef.current?.focus();
-  }, []);
+  }, [selectIndex]);
 
   const moveSelection = useCallback(
     (delta: number) => {
       if (enabledIndices.length === 0) return;
-      setActiveIndex(prev => {
-        const currentPos = enabledIndices.indexOf(prev);
-        if (currentPos === -1) return enabledIndices[0] ?? 0;
-        const nextPos =
-          (currentPos + delta + enabledIndices.length) % enabledIndices.length;
-        return enabledIndices[nextPos] ?? 0;
-      });
+      const currentPos = enabledIndices.indexOf(safeActiveIndex);
+      const nextPos =
+        currentPos === -1
+          ? 0
+          : (currentPos + delta + enabledIndices.length) %
+            enabledIndices.length;
+      selectIndex(enabledIndices[nextPos] ?? 0);
     },
-    [enabledIndices]
+    [enabledIndices, safeActiveIndex, selectIndex]
   );
 
   const runItem = useCallback(
@@ -451,9 +464,12 @@ export function CommandPaletteDialog({
       if (item.targetPageId) {
         setPageStack(prev => [...prev, item.targetPageId as string]);
         setQuery('');
-        setActiveIndex(0);
+        selectIndex(0);
         inputRef.current?.focus();
         return;
+      }
+      if (embedded) {
+        setPinnedItemId(item.id);
       }
       item.run?.();
       onExecute?.(item);
@@ -461,7 +477,7 @@ export function CommandPaletteDialog({
         onClose();
       }
     },
-    [embedded, onClose, onExecute]
+    [embedded, onClose, onExecute, selectIndex]
   );
 
   const pathDisplay = useMemo(() => {
@@ -574,7 +590,7 @@ export function CommandPaletteDialog({
             aria-label={inputAriaLabel}
             onChange={e => {
               setQuery(e.target.value);
-              setActiveIndex(0);
+              selectIndex(0);
             }}
             onKeyDown={e => {
               if (e.key === 'ArrowDown') {
@@ -586,13 +602,13 @@ export function CommandPaletteDialog({
               } else if (e.key === 'Home') {
                 e.preventDefault();
                 if (enabledIndices[0] !== undefined) {
-                  setActiveIndex(enabledIndices[0]);
+                  selectIndex(enabledIndices[0]);
                 }
               } else if (e.key === 'End') {
                 e.preventDefault();
                 const last = enabledIndices[enabledIndices.length - 1];
                 if (last !== undefined) {
-                  setActiveIndex(last);
+                  selectIndex(last);
                 }
               } else if (e.key === 'PageDown') {
                 e.preventDefault();
@@ -605,7 +621,7 @@ export function CommandPaletteDialog({
                     enabledIndices.length - 1,
                     pos + PAGE_JUMP_STEP
                   );
-                  setActiveIndex(enabledIndices[next] ?? 0);
+                  selectIndex(enabledIndices[next] ?? 0);
                 }
               } else if (e.key === 'PageUp') {
                 e.preventDefault();
@@ -615,7 +631,7 @@ export function CommandPaletteDialog({
                     enabledIndices.indexOf(safeActiveIndex)
                   );
                   const next = Math.max(0, pos - PAGE_JUMP_STEP);
-                  setActiveIndex(enabledIndices[next] ?? 0);
+                  selectIndex(enabledIndices[next] ?? 0);
                 }
               } else if (e.key === 'Enter') {
                 e.preventDefault();
@@ -636,7 +652,7 @@ export function CommandPaletteDialog({
               aria-label='Clear filter'
               onClick={() => {
                 setQuery('');
-                setActiveIndex(0);
+                selectIndex(0);
                 inputRef.current?.focus();
               }}
             >
@@ -663,7 +679,7 @@ export function CommandPaletteDialog({
                 size='sm'
                 onClick={() => {
                   setQuery('');
-                  setActiveIndex(0);
+                  selectIndex(0);
                   inputRef.current?.focus();
                 }}
               >
@@ -749,8 +765,8 @@ export function CommandPaletteDialog({
                               x: e.clientX,
                               y: e.clientY
                             };
-                            if (!item.disabled && activeIndex !== idx) {
-                              setActiveIndex(idx);
+                            if (!item.disabled && safeActiveIndex !== idx) {
+                              selectIndex(idx);
                             }
                           }}
                           onClick={() => runItem(item)}
