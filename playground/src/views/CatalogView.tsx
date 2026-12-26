@@ -11,7 +11,7 @@ import {
 } from 'react95';
 import type { CatalogItem, WorkbenchComponentId } from '../types';
 
-const CATALOG_ITEMS: CatalogItem[] = [
+export const CATALOG_ITEMS: CatalogItem[] = [
   {
     name: 'Button',
     group: 'Inputs',

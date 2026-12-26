@@ -478,12 +478,176 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
 
   .pg-cmdk-window {
     width: 100%;
-    max-width: 520px;
+    max-width: 560px;
     max-height: calc(100vh - 16px);
     max-height: calc(100dvh - 16px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+
+  .pg-cmdk-embedded {
+    max-width: 100%;
+    max-height: none;
+  }
+
+  .pg-cmdk-pathbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pg-cmdk-path {
+    flex: 1;
+    min-width: 0;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pg-cmdk-input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pg-cmdk-group + .pg-cmdk-group {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid ${({ theme }) => theme.borderDark};
+  }
+
+  .pg-cmdk-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: ${({ theme }) => theme.canvasText};
+    opacity: 0.78;
+    user-select: none;
+  }
+
+  .pg-cmdk-group-meta {
+    font-size: 11px;
+    font-weight: 400;
+  }
+
+  .pg-cmdk-inline-btn {
+    background: transparent;
+    border: 0;
+    padding: 0 2px;
+    color: inherit;
+    font-family: inherit;
+    font-size: 11px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .pg-cmdk-option {
+    height: auto !important;
+    min-height: 30px;
+    padding: 5px 8px !important;
+    line-height: 1.3 !important;
+    text-align: left !important;
+    justify-content: space-between !important;
+  }
+
+  .pg-cmdk-option[data-active='false']:hover {
+    background: transparent !important;
+    color: inherit !important;
+  }
+
+  .pg-cmdk-option-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+    text-align: left;
+  }
+
+  .pg-cmdk-swatch {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    border: 1px solid ${({ theme }) => theme.borderDarkest};
+    display: inline-block;
+  }
+
+  .pg-cmdk-option-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 0;
+    flex: 1;
+    text-align: left;
+  }
+
+  .pg-cmdk-option-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pg-cmdk-option-desc {
+    max-width: 100%;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pg-cmdk-option-right {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 4px;
+  }
+
+  .pg-cmdk-hint {
+    font-size: 11px;
+    font-weight: 400;
+  }
+
+  .pg-cmdk-mark {
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    padding: 0;
+  }
+
+  .pg-cmdk-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 10px;
+    font-size: 13px;
+  }
+
+  .pg-cmdk-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pg-cmdk-footer-keys {
+    opacity: 0.85;
+    font-size: 11px;
   }
 
   .pg-drawer-backdrop {
