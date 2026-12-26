@@ -273,21 +273,28 @@ describe('<Anchor />', () => {
       }
     });
 
-    it('emits shared stylesheet and theme variables during SSR', () => {
+    it('emits shared stylesheet and theme variables in ServerStyleSheet before styled(Anchor) overrides', () => {
+      const CustomAnchor = styled(RootAnchor)`
+        color: rgb(220, 20, 60);
+      `;
       const sheet = new ServerStyleSheet();
       try {
         const html = renderToStaticMarkup(
           sheet.collectStyles(
-            <ThemeProvider theme={themes.rainyDay}>
-              <RootAnchor href='https://example.com'>SSR Link</RootAnchor>
+            <ThemeProvider theme={themes.redWine}>
+              <CustomAnchor href='https://example.com'>SSR Link</CustomAnchor>
             </ThemeProvider>
           )
         );
         const styles = sheet.getStyleTags();
         expect(html).toContain('react95-anchor');
-        expect(html).toContain('.react95-anchor');
-        expect(styles).toContain(themes.rainyDay.anchor);
-        expect(styles).toContain(themes.rainyDay.anchorVisited);
+        expect(html).not.toContain('<style');
+        expect(styles).toContain('var(--react95-anchor,#1034a6)');
+        expect(styles).toContain('--react95-anchor:rgb(255,0,0)');
+        expect(styles).toContain('--react95-anchor-visited:rgb(255,0,0)');
+        expect(styles.indexOf('var(--react95-anchor,#1034a6)')).toBeLessThan(
+          styles.indexOf('color:rgb(220,20,60)')
+        );
       } finally {
         sheet.seal();
       }
