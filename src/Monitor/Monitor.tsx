@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import styled from '../common/styled';
 
-import { StyledScrollView } from '../ScrollView/ScrollView';
+import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 
 type MonitorProps = {
   backgroundStyles?: React.CSSProperties;
