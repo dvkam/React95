@@ -1,0 +1,397 @@
+import {
+  TABS_CLASS_NAMES,
+  createTabsController,
+  createTabsState,
+  getTabAttributes,
+  getTabPanelAttributes,
+  getTabRowAttributes,
+  getTabsListAttributes,
+  handleTabKeyDown,
+  isTabDisabled,
+  isTabEnabled,
+  resolveNextTab
+} from './core';
+
+function requireEl(parent: ParentNode, selector: string): HTMLElement {
+  const el = parent.querySelector<HTMLElement>(selector);
+  if (!el) {
+    throw new Error(`Expected element matching ${selector}`);
+  }
+  return el;
+}
+
+describe('Tabs headless core', () => {
+  describe('createTabsState', () => {
+    it('chunks items into logical rows, moves selected row to bottom, and sets roving tabIndex', () => {
+      const items = [
+        { value: 'a' },
+        { value: 'b', disabled: true },
+        { value: 'c' },
+        { value: 'd' },
+        { value: 'e', ariaDisabled: 'true' as const },
+        { value: 'f' }
+      ];
+
+      const state = createTabsState({ items, value: 'a', rows: 2 });
+
+      expect(state.isMultiRow).toBe(true);
+      expect(state.rowCount).toBe(2);
+      expect(state.logicalRows.map(row => row.index)).toEqual([0, 1]);
+      expect(state.logicalRows[0]?.tabs.map(tab => tab.value)).toEqual([
+        'a',
+        'b',
+        'c'
+      ]);
+      expect(state.logicalRows[1]?.tabs.map(tab => tab.value)).toEqual([
+        'd',
+        'e',
+        'f'
+      ]);
+
+      // Selected tab 'a' is in row 0, so row 0 moves to the bottom visually.
+      expect(state.orderedRows.map(row => row.index)).toEqual([1, 0]);
+      expect(state.selectedTab?.value).toBe('a');
+      expect(state.focusableTab?.value).toBe('a');
+      expect(
+        state.tabs.filter(tab => tab.tabIndex === 0).map(tab => tab.value)
+      ).toEqual(['a']);
+      expect(state.tabs.find(tab => tab.value === 'b')?.enabled).toBe(false);
+      expect(state.tabs.find(tab => tab.value === 'e')?.enabled).toBe(false);
+    });
+
+    it('falls back roving tabIndex to first enabled tab and handles all-disabled lists', () => {
+      const fallback = createTabsState({
+        items: [
+          { value: 'a', disabled: true },
+          { value: 'b', hidden: true },
+          { value: 'c' }
+        ],
+        value: 'a'
+      });
+      expect(fallback.focusableTab?.value).toBe('c');
+      expect(fallback.tabs.map(tab => tab.tabIndex)).toEqual([-1, -1, 0]);
+
+      const allDisabled = createTabsState({
+        items: [
+          { value: 'a', disabled: true },
+          { value: 'b', ariaDisabled: true }
+        ],
+        value: 'a'
+      });
+      expect(allDisabled.focusableTab).toBeUndefined();
+      expect(allDisabled.tabs.map(tab => tab.tabIndex)).toEqual([-1, -1]);
+    });
+
+    it('generates linked tab and panel IDs when idPrefix is provided', () => {
+      const state = createTabsState({
+        items: [{ value: 'one' }, { value: 'two' }],
+        value: 'one',
+        idPrefix: 'settings'
+      });
+      const first = state.tabs[0];
+      const second = state.tabs[1];
+      const firstRow = state.orderedRows[0];
+      if (!first || !second || !firstRow) {
+        throw new Error('Expected two tabs and one row');
+      }
+
+      expect(getTabsListAttributes(state)).toEqual({ role: 'tablist' });
+      expect(getTabsListAttributes(state, { styled: true })).toEqual({
+        role: 'tablist',
+        class: TABS_CLASS_NAMES.list
+      });
+      expect(getTabRowAttributes(firstRow)).toEqual({
+        'data-row-index': '0'
+      });
+      expect(getTabAttributes(first)).toEqual({
+        role: 'tab',
+        id: 'settings-tab-0',
+        type: 'button',
+        'aria-selected': 'true',
+        'aria-controls': 'settings-panel-0',
+        tabindex: 0
+      });
+      expect(getTabPanelAttributes(first)).toEqual({
+        role: 'tabpanel',
+        id: 'settings-panel-0',
+        'aria-labelledby': 'settings-tab-0'
+      });
+      expect(getTabPanelAttributes(second)).toEqual({
+        role: 'tabpanel',
+        id: 'settings-panel-1',
+        'aria-labelledby': 'settings-tab-1',
+        hidden: true
+      });
+    });
+
+    it('supports disabled and enabled predicates consistently', () => {
+      expect(isTabDisabled({ disabled: true })).toBe(true);
+      expect(isTabDisabled({ ariaDisabled: 'true' })).toBe(true);
+      expect(isTabDisabled({ ariaDisabled: true })).toBe(true);
+      expect(isTabDisabled({ ariaDisabled: 'false' })).toBe(false);
+      expect(isTabEnabled({ hidden: true })).toBe(false);
+      expect(isTabEnabled({})).toBe(true);
+    });
+  });
+
+  describe('resolveNextTab', () => {
+    it('navigates across logical rows, RTL direction, and skips disabled tabs', () => {
+      const state = createTabsState({
+        items: [
+          { value: 'A' },
+          { value: 'B', disabled: true },
+          { value: 'C' },
+          { value: 'D' },
+          { value: 'E', ariaDisabled: 'true' as const },
+          { value: 'F' }
+        ],
+        value: 'A',
+        rows: 2
+      });
+
+      expect(resolveNextTab(state, 'A', 'ArrowRight')?.value).toBe('C');
+      expect(resolveNextTab(state, 'C', 'ArrowRight')?.value).toBe('D');
+      expect(resolveNextTab(state, 'D', 'ArrowUp')?.value).toBe('A');
+      expect(resolveNextTab(state, 'A', 'ArrowLeft')?.value).toBe('F');
+      expect(
+        resolveNextTab(state, 'A', 'ArrowLeft', { direction: 'rtl' })?.value
+      ).toBe('C');
+      expect(resolveNextTab(state, 'F', 'ArrowDown')?.value).toBe('C');
+      expect(resolveNextTab(state, 'D', 'Home')?.value).toBe('A');
+      expect(resolveNextTab(state, 'A', 'End')?.value).toBe('F');
+    });
+
+    it('ignores vertical arrows on single-row horizontal tabs and allows them when vertical', () => {
+      const horizontal = createTabsState({
+        items: [{ value: 'a' }, { value: 'b' }],
+        value: 'a'
+      });
+      expect(resolveNextTab(horizontal, 'a', 'ArrowDown')).toBeUndefined();
+
+      const vertical = createTabsState({
+        items: [{ value: 'a' }, { value: 'b' }],
+        value: 'a',
+        orientation: 'vertical'
+      });
+      expect(resolveNextTab(vertical, 'a', 'ArrowDown')?.value).toBe('b');
+      expect(resolveNextTab(vertical, 'a', 'ArrowUp')?.value).toBe('b');
+    });
+  });
+
+  describe('handleTabKeyDown DOM resilience', () => {
+    it('navigates flat role=tab children without .react95-tab-row wrappers', () => {
+      const container = document.createElement('div');
+      container.innerHTML = `
+        <div role="tablist">
+          <button role="tab" tabindex="0">One</button>
+          <button role="tab" disabled tabindex="-1">Disabled</button>
+          <button role="tab" tabindex="-1">Two</button>
+          <button role="tab" tabindex="-1">Three</button>
+        </div>
+      `;
+      document.body.appendChild(container);
+      const list = requireEl(container, '[role="tablist"]');
+      const tabs = Array.from(
+        container.querySelectorAll<HTMLElement>('[role="tab"]')
+      );
+      const [one, , two, three] = tabs;
+      if (!one || !two || !three) {
+        throw new Error('Expected flat tabs');
+      }
+      const clicked: string[] = [];
+      for (const tab of tabs) {
+        tab.addEventListener('click', () =>
+          clicked.push(tab.textContent ?? '')
+        );
+      }
+      list.addEventListener('keydown', handleTabKeyDown);
+
+      one.focus();
+      one.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      );
+      expect(two).toHaveFocus();
+      expect(clicked).toEqual(['Two']);
+
+      two.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'End', bubbles: true })
+      );
+      expect(three).toHaveFocus();
+      expect(clicked).toEqual(['Two', 'Three']);
+
+      container.remove();
+    });
+
+    it('navigates headless [data-row-index] rows without .react95-tab-row and isolates nested tablists', () => {
+      const container = document.createElement('div');
+      container.innerHTML = `
+        <div role="tablist" id="outer">
+          <div data-row-index="1">
+            <button role="tab" id="r1c0" tabindex="-1">R1C0</button>
+          </div>
+          <div data-row-index="0">
+            <button role="tab" id="r0c0" tabindex="0">R0C0</button>
+            <div role="tablist" id="inner">
+              <button role="tab" id="inner0" tabindex="0">Inner0</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(container);
+      const outer = requireEl(container, '#outer');
+      const r0c0 = requireEl(container, '#r0c0');
+      const r1c0 = requireEl(container, '#r1c0');
+      outer.addEventListener('keydown', handleTabKeyDown);
+
+      r0c0.focus();
+      r0c0.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
+      expect(r1c0).toHaveFocus();
+
+      container.remove();
+    });
+
+    it('restores focus and supports repeated ArrowDown after microtask keyed row reordering drops focus to body', async () => {
+      const container = document.createElement('div');
+      container.innerHTML = `
+        <div role="tablist">
+          <div data-row-index="1">
+            <button role="tab" data-tab-value="c" tabindex="-1">C</button>
+          </div>
+          <div data-row-index="0">
+            <button role="tab" data-tab-value="a" aria-selected="true" tabindex="0">A</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(container);
+      const list = requireEl(container, '[role="tablist"]');
+      const row0 = requireEl(list, '[data-row-index="0"]');
+      const row1 = requireEl(list, '[data-row-index="1"]');
+      const tabA = requireEl(list, '[data-tab-value="a"]');
+      const tabC = requireEl(list, '[data-tab-value="c"]');
+
+      const reorderLikeSvelteKeyedEach = (selectedRow: HTMLElement) => {
+        // Simulate Svelte 5 microtask keyed row reorder + Chromium blur-to-body on insertBefore.
+        queueMicrotask(() => {
+          const active = document.activeElement;
+          list.appendChild(selectedRow);
+          if (active instanceof HTMLElement && selectedRow.contains(active)) {
+            active.blur();
+          }
+        });
+      };
+
+      tabA.addEventListener('click', () => {
+        tabA.setAttribute('aria-selected', 'true');
+        tabC.setAttribute('aria-selected', 'false');
+        reorderLikeSvelteKeyedEach(row0);
+      });
+      tabC.addEventListener('click', () => {
+        tabC.setAttribute('aria-selected', 'true');
+        tabA.setAttribute('aria-selected', 'false');
+        reorderLikeSvelteKeyedEach(row1);
+      });
+      list.addEventListener('keydown', handleTabKeyDown);
+
+      tabA.focus();
+      tabA.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(tabC).toHaveFocus();
+      expect(list.lastElementChild).toBe(row1);
+
+      // Repeated ArrowDown must still work from tabC back to tabA.
+      tabC.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(tabA).toHaveFocus();
+      expect(list.lastElementChild).toBe(row0);
+
+      container.remove();
+    });
+  });
+
+  describe('createTabsController (plain HTML)', () => {
+    it('manages selection, ARIA state, multi-row reordering, panels, and cleanup without any framework', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div id="list" role="tablist">
+          <button id="t-gen" role="tab" data-tab-value="general">General</button>
+          <button id="t-disp" role="tab" data-tab-value="display">Display</button>
+          <button id="t-snd" role="tab" data-tab-value="sound">Sound</button>
+          <div id="t-prt" role="tab" data-tab-value="printer" data-disabled>Printer</div>
+        </div>
+        <div id="p-gen" data-tab-panel="general">General panel</div>
+        <div id="p-disp" data-tab-panel="display">Display panel</div>
+        <div id="p-snd" data-tab-panel="sound">Sound panel</div>
+        <div id="p-prt" data-tab-panel="printer">Printer panel</div>
+      `;
+      document.body.appendChild(root);
+
+      const list = requireEl(root, '#list');
+      const onChange = vi.fn();
+      const controller = createTabsController(list, {
+        rows: 2,
+        onChange
+      });
+
+      const tabGen = requireEl(root, '#t-gen');
+      const tabSnd = requireEl(root, '#t-snd');
+      const tabPrt = requireEl(root, '#t-prt');
+      const panelGen = requireEl(root, '#p-gen');
+      const panelSnd = requireEl(root, '#p-snd');
+
+      expect(controller.getValue()).toBe('general');
+      expect(list).toHaveAttribute('data-multi-row', 'true');
+      expect(tabGen).toHaveAttribute('aria-selected', 'true');
+      expect(tabGen.tabIndex).toBe(0);
+      expect(tabGen).toHaveAttribute('aria-controls', 'p-gen');
+      expect(panelGen.hidden).toBe(false);
+      expect(panelGen).toHaveAttribute('aria-labelledby', 't-gen');
+      expect(panelSnd.hidden).toBe(true);
+      // Row 0 contains 'general', so row 0 is at the bottom.
+      expect(list.lastElementChild).toHaveAttribute('data-row-index', '0');
+
+      // Disabled non-button tab blocks mousedown and click.
+      const mousedown = new MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true
+      });
+      tabPrt.dispatchEvent(mousedown);
+      expect(mousedown.defaultPrevented).toBe(true);
+      tabPrt.click();
+      expect(onChange).not.toHaveBeenCalled();
+      expect(controller.getValue()).toBe('general');
+
+      // Keyboard ArrowDown moves to row 1 ('sound'), reorders row 1 to bottom, and syncs panels.
+      tabGen.focus();
+      tabGen.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
+      expect(controller.getValue()).toBe('sound');
+      expect(tabSnd).toHaveFocus();
+      expect(tabSnd).toHaveAttribute('aria-selected', 'true');
+      expect(tabSnd.tabIndex).toBe(0);
+      expect(tabGen.tabIndex).toBe(-1);
+      expect(panelGen.hidden).toBe(true);
+      expect(panelSnd.hidden).toBe(false);
+      expect(list.lastElementChild).toHaveAttribute('data-row-index', '1');
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0]?.[0]).toBe('sound');
+
+      // Programmatic select & destroy.
+      expect(controller.select('printer')).toBe(false);
+      expect(controller.select('display', { focus: true })).toBe(true);
+      expect(controller.getValue()).toBe('display');
+
+      controller.destroy();
+      tabGen.click();
+      expect(controller.getValue()).toBe('display');
+
+      root.remove();
+    });
+  });
+});

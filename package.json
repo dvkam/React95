@@ -94,6 +94,10 @@
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
     },
+    "./tabs/core": {
+      "types": "./dist/Tabs/core.d.ts",
+      "import": "./dist/Tabs/core.js"
+    },
     "./tabs/keyboard": {
       "types": "./dist/Tabs/keyboard.d.ts",
       "import": "./dist/Tabs/keyboard.js"
