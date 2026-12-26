@@ -16,5 +16,11 @@ export default defineConfig({
   tabWidth: 2,
   trailingComma: 'none',
   useTabs: false,
-  ignorePatterns: ['coverage', 'dist', 'storybook', 'pnpm-lock.yaml']
+  ignorePatterns: [
+    'coverage',
+    'dist',
+    'playground-dist',
+    'storybook',
+    'pnpm-lock.yaml'
+  ]
 });
