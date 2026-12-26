@@ -184,8 +184,9 @@ for (const asset of [
 
 const expectedResetCss = \`\${react95.styleReset.trim()}\\n\`;
 for (const specifier of ['react95/reset.css', 'react95/dist/reset.css']) {
-  const resolvedPath = fileURLToPath(import.meta.resolve(specifier));
-  assert.ok(resolvedPath.endsWith('/dist/reset.css'), specifier);
+  const resolvedUrl = new URL(import.meta.resolve(specifier));
+  const resolvedPath = fileURLToPath(resolvedUrl);
+  assert.ok(resolvedUrl.pathname.endsWith('/dist/reset.css'), specifier);
   assert.equal(readFileSync(resolvedPath, 'utf8'), expectedResetCss, specifier);
 }
 
@@ -196,8 +197,12 @@ for (const name of themeNames) {
     \`react95/themes/\${name}.css\`,
     \`react95/dist/themes/\${name}.css\`
   ]) {
-    const resolvedPath = fileURLToPath(import.meta.resolve(specifier));
-    assert.ok(resolvedPath.endsWith(\`/dist/themes/\${name}.css\`), specifier);
+    const resolvedUrl = new URL(import.meta.resolve(specifier));
+    const resolvedPath = fileURLToPath(resolvedUrl);
+    assert.ok(
+      resolvedUrl.pathname.endsWith(\`/dist/themes/\${name}.css\`),
+      specifier
+    );
     assert.ok(existsSync(resolvedPath), \`Missing stylesheet for \${specifier}\`);
     assert.equal(readFileSync(resolvedPath, 'utf8'), expectedCss, specifier);
     verifiedStylesheets.add(resolvedPath);
@@ -209,8 +214,9 @@ for (const specifier of [
   'react95/themes/all.css',
   'react95/dist/themes/all.css'
 ]) {
-  const resolvedPath = fileURLToPath(import.meta.resolve(specifier));
-  assert.ok(resolvedPath.endsWith('/dist/themes/all.css'), specifier);
+  const resolvedUrl = new URL(import.meta.resolve(specifier));
+  const resolvedPath = fileURLToPath(resolvedUrl);
+  assert.ok(resolvedUrl.pathname.endsWith('/dist/themes/all.css'), specifier);
   assert.ok(existsSync(resolvedPath), \`Missing stylesheet for \${specifier}\`);
   assert.equal(readFileSync(resolvedPath, 'utf8'), expectedAllCss, specifier);
   verifiedStylesheets.add(resolvedPath);
@@ -539,9 +545,12 @@ assert.equal(
     cssOnlyBundled.includes('.react95-tab-body'),
     'Vite dropped Tabs CSS'
   );
+  const globalResetTableRule =
+    /(?:^|[}\s])table\{border-collapse:collapse;border-spacing:0\}/;
+  const globalResetQuotesRule = /(?:^|[}\s])blockquote,q\{quotes:none\}/;
   assert.ok(
-    !cssOnlyBundled.includes('border-collapse:collapse') &&
-      !cssOnlyBundled.includes('-moz-appearance:textfield'),
+    !globalResetTableRule.test(cssOnlyBundled) &&
+      !globalResetQuotesRule.test(cssOnlyBundled),
     'Reset CSS should remain opt-in when react95/reset.css is not imported'
   );
 
@@ -563,8 +572,8 @@ assert.equal(
     .map(file => readFileSync(join(cssOnlyResetAssetsDir, file), 'utf8'))
     .join('\n');
   assert.ok(
-    cssOnlyBundledWithReset.includes('border-collapse:collapse') &&
-      cssOnlyBundledWithReset.includes('-moz-appearance:textfield'),
+    globalResetTableRule.test(cssOnlyBundledWithReset) &&
+      globalResetQuotesRule.test(cssOnlyBundledWithReset),
     'Vite dropped opt-in react95/reset.css'
   );
 
