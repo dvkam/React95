@@ -204,8 +204,27 @@ describe('<ScrollView />', () => {
 
       expect(el).not.toBeNull();
       expect(el.tagName).toBe('SECTION');
+      expect(el).not.toHaveAttribute('as');
       expect(el).toHaveAttribute('style', 'background-color: papayawhip;');
       expect(el).toHaveAttribute('data-shadow', 'false');
+    });
+
+    it('supports polymorphic as prop on StyledScrollView without leaking as attribute', () => {
+      const { container } = render(
+        <ThemeProvider theme={themes.original}>
+          <RootStyledScrollView as='section' shadow>
+            Polymorphic frame
+          </RootStyledScrollView>
+        </ThemeProvider>
+      );
+      const el = container.querySelector(
+        `.${SCROLL_VIEW_CLASS_NAME}`
+      ) as HTMLElement;
+
+      expect(el).not.toBeNull();
+      expect(el.tagName).toBe('SECTION');
+      expect(el).not.toHaveAttribute('as');
+      expect(el).not.toHaveAttribute('data-shadow');
     });
 
     it('supports styled(ScrollView) wrapping', () => {

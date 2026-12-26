@@ -89,9 +89,9 @@ const UnstyledScrollViewFrameBoundary = forwardRef<
 >(({ as, className, shadow, ...props }, ref) => (
   <BaseStyledScrollViewFrame
     {...props}
+    as={as as React.ElementType | undefined}
     className={mergeScrollViewClassName(className)}
     data-shadow={shadow ? undefined : 'false'}
-    forwardedAs={as as React.ElementType | undefined}
     ref={ref}
   />
 ));
