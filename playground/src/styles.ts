@@ -551,6 +551,9 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
   }
 
   .pg-cmdk-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     height: auto !important;
     min-height: 30px;
     padding: 5px 8px !important;
@@ -613,6 +616,11 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     align-items: center;
     flex-shrink: 0;
     gap: 4px;
+    max-width: 100%;
+  }
+
+  .pg-cmdk-option-right .pg-kbd {
+    margin-left: 0;
   }
 
   .pg-cmdk-hint {
@@ -907,6 +915,34 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
       max-height: 74vh;
       margin-bottom: var(--r95-taskbar-h);
       animation: pg-toast-in var(--r95-dur-drawer) var(--r95-ease-drawer) both;
+    }
+
+    .pg-cmdk-content {
+      padding: 8px !important;
+    }
+
+    .pg-cmdk-option {
+      flex-wrap: wrap;
+      row-gap: 2px;
+      column-gap: 8px;
+      padding: 5px 6px !important;
+      white-space: normal !important;
+    }
+
+    .pg-cmdk-option-main {
+      flex: 1 1 auto;
+      max-width: 100%;
+    }
+
+    .pg-cmdk-option-label {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: break-word;
+    }
+
+    .pg-cmdk-option-right {
+      margin-left: auto;
     }
   }
 `;
