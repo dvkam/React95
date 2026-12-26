@@ -1,5 +1,3 @@
-/* eslint-disable no-console */
-
 import type { Meta } from '@storybook/react-vite';
 import React from 'react';
 import {

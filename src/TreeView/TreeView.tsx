@@ -228,7 +228,7 @@ function TreeBranch<T>({
   select,
   selected,
   style,
-  tree = []
+  tree
 }: TreeBranchProps<T>) {
   const isRootLevel = level === 0;
 
@@ -317,7 +317,7 @@ function TreeInner<T>(
     onNodeToggle,
     selected,
     style,
-    tree = []
+    tree
   }: TreeViewProps<T>,
   ref: React.ForwardedRef<HTMLUListElement>
 ) {
@@ -388,14 +388,11 @@ function TreeInner<T>(
   );
 }
 
-/* eslint-disable no-use-before-define */
 const TreeView = forwardRef(TreeInner) as <T>(
-  // eslint-disable-next-line no-use-before-define
   props: TreeViewProps<T> & { ref?: React.ForwardedRef<HTMLUListElement> }
 ) => ReturnType<typeof TreeInner<T>>;
-/* eslint-enable no-use-before-define */
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore
 TreeView.displayName = 'TreeView';
 

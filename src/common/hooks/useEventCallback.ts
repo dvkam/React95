@@ -16,7 +16,7 @@ export default function useEventCallback<Args extends unknown[], Return>(
   return React.useCallback(
     (...args: Args) =>
       // @ts-expect-error hide `this`
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line typescript/no-non-null-assertion
       (0, ref.current!)(...args),
     []
   );

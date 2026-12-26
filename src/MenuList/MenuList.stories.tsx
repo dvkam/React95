@@ -27,7 +27,7 @@ export function Default() {
         <MenuListItem
           as='a'
           // TODO: Come up with a more elegant way to allow props when `as` is used
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+          // oxlint-disable-next-line typescript/ban-ts-comment
           // @ts-ignore
           href='https://expensive.toys'
           target='_blank'

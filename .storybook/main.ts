@@ -23,7 +23,9 @@ const storybookConfig: StorybookConfig = {
     const alias = Array.isArray(existingAliases)
       ? [...existingAliases, { find: 'react95', replacement: react95Entry }]
       : {
-          ...existingAliases,
+          ...(existingAliases && !Array.isArray(existingAliases)
+            ? (existingAliases as Record<string, string>)
+            : {}),
           react95: react95Entry
         };
 
@@ -36,8 +38,11 @@ const storybookConfig: StorybookConfig = {
 
     const nextBuild = config.build ? { ...config.build } : undefined;
     if (nextBuild?.rolldownOptions) {
-      const { external: _external, output: _output, ...restRolldown } =
-        nextBuild.rolldownOptions;
+      const {
+        external: _external,
+        output: _output,
+        ...restRolldown
+      } = nextBuild.rolldownOptions;
       nextBuild.rolldownOptions = restRolldown;
     }
 

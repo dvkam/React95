@@ -39,6 +39,7 @@ describe('<Select />', () => {
 
   it('should accept null child', () => {
     renderWithTheme(<Select defaultValue={10} options={[...options, null]} />);
+    expect(screen.getByRole('button')).toBeInTheDocument();
   });
 
   it('should have an input with [type="hidden"] and string value by default', () => {
@@ -78,7 +79,7 @@ describe('<Select />', () => {
         defaultValue=''
         onMouseDown={event => {
           // simulating certain platforms that focus on mousedown
-          if (event.defaultPrevented === false) {
+          if (!event.defaultPrevented) {
             event.currentTarget.focus();
           }
         }}
@@ -405,7 +406,7 @@ describe('<Select />', () => {
         const onClose = vi.fn();
         const onKeyDown = vi.fn();
         renderWithTheme(
-          // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+          // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
           <div onKeyDown={onKeyDown}>
             <Select defaultValue={10} options={options} onClose={onClose} />
           </div>
@@ -437,7 +438,7 @@ describe('<Select />', () => {
     it('passes through Enter, Escape, Tab and Shift + Tab when closed', () => {
       const onKeyDown = vi.fn();
       renderWithTheme(
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
         <div onKeyDown={onKeyDown}>
           <Select defaultValue={10} options={options} />
         </div>
@@ -462,7 +463,7 @@ describe('<Select />', () => {
     it('passes through keyDown events when modifier keys are pressed', () => {
       const onKeyDown = vi.fn();
       renderWithTheme(
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
         <div onKeyDown={onKeyDown}>
           <Select defaultValue={10} options={options} />
         </div>
@@ -685,7 +686,7 @@ describe('<Select />', () => {
       );
     });
 
-    it('it will fallback to its content for the accessible name when it has no name', () => {
+    it('will fallback to its content for the accessible name when it has no name', () => {
       renderWithTheme(<Select defaultValue='' />);
       expect(screen.getByRole('button')).not.toHaveAttribute('aria-labelledby');
     });
@@ -713,5 +714,51 @@ describe('<Select />', () => {
       expect(triggers[0]).toHaveAttribute('aria-labelledby', 'select-1-label');
       expect(triggers[1]).toHaveAttribute('aria-labelledby', 'select-2-label');
     });
+  });
+
+  it('allows selecting the option moved into the previously selected index after reordering', () => {
+    function ReorderingSelect() {
+      const [currentOptions, setCurrentOptions] =
+        React.useState<SelectOption<number>[]>(options);
+      const [value, setValue] = React.useState<number>(10);
+
+      return (
+        <Select
+          value={value}
+          options={currentOptions}
+          onChange={selected => {
+            setValue(selected.value);
+            setCurrentOptions(prev => [
+              selected,
+              ...prev.filter(option => option.value !== selected.value)
+            ]);
+          }}
+        />
+      );
+    }
+
+    renderWithTheme(<ReorderingSelect />);
+
+    const trigger = screen.getByRole('button');
+    expect(trigger).toHaveTextContent('ten');
+
+    fireEvent.mouseDown(trigger);
+    const secondOption = screen.getAllByRole('option')[1];
+    if (!secondOption) {
+      throw new Error('Expected second option');
+    }
+    fireEvent.mouseEnter(secondOption);
+    fireEvent.click(secondOption);
+    expect(trigger).toHaveTextContent('twenty');
+
+    fireEvent.mouseDown(trigger);
+    const reorderedSecondOption = screen.getAllByRole('option')[1];
+    if (!reorderedSecondOption) {
+      throw new Error('Expected reordered second option');
+    }
+    expect(reorderedSecondOption).toHaveTextContent('ten');
+    fireEvent.mouseEnter(reorderedSecondOption);
+    fireEvent.click(reorderedSecondOption);
+    expect(trigger).toHaveTextContent('ten');
   });
 });
