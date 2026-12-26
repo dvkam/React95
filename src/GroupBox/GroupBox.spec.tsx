@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createRef, forwardRef, useState, type HTMLAttributes } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { fireEvent, render } from '@testing-library/react';
-import styled, { ThemeProvider } from 'styled-components';
+import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
 import { renderWithTheme } from '../../test/utils';
 import { Checkbox } from '../Checkbox/Checkbox';
@@ -99,10 +99,12 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     expect(groupBox).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('supports variable-backed custom themes without dropping theme tokens', () => {
+  it('supports variable-backed custom themes including shared-prefix var() overrides', () => {
     const customTheme = {
       ...themes.tokyoDark,
-      material: 'var(--app-surface)'
+      material: 'var(--react95-material-dark)',
+      borderDark: 'var(--react95-border-darkest)',
+      canvas: 'var(--app-surface)'
     };
     const { container } = render(
       <ThemeProvider theme={customTheme}>
@@ -113,16 +115,21 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
 
     expect(groupBox).toHaveStyleRule(
       '--react95-material',
-      'var(--app-surface)'
+      'var(--react95-material-dark)'
     );
+    expect(groupBox).toHaveStyleRule(
+      '--react95-border-dark',
+      'var(--react95-border-darkest)'
+    );
+    expect(groupBox).toHaveStyleRule('--react95-canvas', 'var(--app-surface)');
     expect(groupBox).toHaveStyleRule(
       '--react95-material-text',
       themes.tokyoDark.materialText
     );
   });
 
-  it('avoids custom property cycles when used with ThemeProvider cssVarTheme', () => {
-    const { container } = render(
+  it('avoids custom property cycles for cssVarTheme while allowing overrides', () => {
+    const { container, rerender } = render(
       <ThemeProvider theme={cssVarTheme}>
         <GroupBox label='CSS vars'>Content</GroupBox>
       </ThemeProvider>
@@ -133,6 +140,58 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
       '--react95-material',
       'var(--react95-material)'
     );
+
+    rerender(
+      <ThemeProvider theme={{ ...cssVarTheme, material: '#123456' }}>
+        <GroupBox label='CSS vars override'>Content</GroupBox>
+      </ThemeProvider>
+    );
+    expect(groupBox).toHaveStyleRule('--react95-material', '#123456');
+    expect(groupBox).not.toHaveStyleRule(
+      '--react95-border-dark',
+      'var(--react95-border-dark)'
+    );
+  });
+
+  it('emits shared base GroupBox styles once across multiple ThemeProvider themes', () => {
+    const sheet = new ServerStyleSheet();
+    try {
+      renderToString(
+        sheet.collectStyles(
+          <div>
+            <ThemeProvider theme={themes.original}>
+              <GroupBox label='Original'>One</GroupBox>
+            </ThemeProvider>
+            <ThemeProvider theme={themes.tokyoDark}>
+              <GroupBox label='Tokyo Dark'>Two</GroupBox>
+            </ThemeProvider>
+            <ThemeProvider theme={themes.highContrast}>
+              <GroupBox label='High Contrast'>Three</GroupBox>
+            </ThemeProvider>
+          </div>
+        )
+      );
+      const styleTags = sheet.getStyleTags();
+      const baseRuleMatches = styleTags.match(/margin-top:\s*8px/g);
+
+      expect(baseRuleMatches).toHaveLength(1);
+      expect(styleTags).toContain(themes.original.material);
+      expect(styleTags).toContain(themes.tokyoDark.material);
+      expect(styleTags).toContain(themes.highContrast.material);
+    } finally {
+      sheet.seal();
+    }
+  });
+
+  it('preserves default box-sizing when rendered without styleReset', () => {
+    const { container } = renderWithTheme(
+      <GroupBox style={{ width: '300px' }} label='Sized'>
+        Content
+      </GroupBox>
+    );
+    const groupBox = container.firstChild as HTMLFieldSetElement;
+
+    expect(getComputedStyle(groupBox).boxSizing).not.toBe('border-box');
   });
 
   it('preserves legend and children with polymorphic as prop and styled(GroupBox)', () => {
