@@ -332,6 +332,10 @@ describe('<Checkbox />', () => {
 
     it('uses CSS custom properties and preserves dark and high-contrast theme tokens', () => {
       expect(checkboxCss).toContain('--react95-checkbox-mark-color');
+      expect(checkboxCss).not.toContain(':empty::after');
+      expect(checkboxCss).toContain(
+        ':not(\n    :has(.react95-checkbox__checkmark, .react95-checkbox__indeterminate)\n  )::after'
+      );
       expect(checkboxCss).toContain('var(--react95-checkmark, #0a0a0a)');
       expect(checkboxCss).toContain(
         'var(--react95-checkmark-disabled, #848584)'

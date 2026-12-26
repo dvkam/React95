@@ -128,7 +128,10 @@
 }
 
 .react95-checkbox__checkmark::after,
-.react95-checkbox__input:checked + .react95-checkbox__box:empty::after {
+.react95-checkbox__input:checked
+  + .react95-checkbox__box:not(
+    :has(.react95-checkbox__checkmark, .react95-checkbox__indeterminate)
+  )::after {
   box-sizing: content-box;
   content: '';
   display: block;
@@ -144,9 +147,14 @@
 }
 
 .react95-checkbox__indeterminate::after,
-.react95-checkbox__input:indeterminate + .react95-checkbox__box:empty::after,
+.react95-checkbox__input:indeterminate
+  + .react95-checkbox__box:not(
+    :has(.react95-checkbox__checkmark, .react95-checkbox__indeterminate)
+  )::after,
 .react95-checkbox__input[data-indeterminate='true']
-  + .react95-checkbox__box:empty::after {
+  + .react95-checkbox__box:not(
+    :has(.react95-checkbox__checkmark, .react95-checkbox__indeterminate)
+  )::after {
   content: '';
   display: block;
   position: static;
