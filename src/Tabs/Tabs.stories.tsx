@@ -1,4 +1,4 @@
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import {
   Anchor,
@@ -24,7 +24,7 @@ export default {
   component: Tabs,
   subcomponents: { Tab, TabBody },
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof Tabs>;
+} as Meta<typeof Tabs>;
 
 export function Default() {
   const [state, setState] = useState({

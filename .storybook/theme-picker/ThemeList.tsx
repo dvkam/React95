@@ -1,10 +1,10 @@
-import { useAddonState } from '@storybook/api';
 import React, { useCallback } from 'react';
+import { useGlobals } from 'storybook/manager-api';
 import styled from 'styled-components';
 
 import themes from '../../src/common/themes';
-import { Theme } from '../../src/types';
-import { THEMES_ID } from './constants';
+import type { Theme } from '../../src/types';
+import { DEFAULT_THEME_NAME, THEMES_ID } from './constants';
 import { ThemeButton } from './ThemeButton';
 
 const {
@@ -49,17 +49,19 @@ const Wrapper = styled.div<{ theme: Theme }>`
 `;
 
 export function ThemeList({ active }: ThemesProps) {
-  const [themeName, setThemeName] = useAddonState(THEMES_ID, 'original');
+  const [globals, updateGlobals] = useGlobals();
+  const themeName =
+    typeof globals.theme === 'string' ? globals.theme : DEFAULT_THEME_NAME;
 
   const handleChoose = useCallback(
     (newThemeName: string) => {
-      setThemeName(newThemeName);
+      updateGlobals({ theme: newThemeName });
     },
-    [setThemeName]
+    [updateGlobals]
   );
 
   if (!active) {
-    return <></>;
+    return null;
   }
 
   return (

@@ -1,4 +1,4 @@
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import { DatePicker__UNSTABLE } from 'react95';
 import styled from 'styled-components';
 
@@ -10,8 +10,9 @@ const Wrapper = styled.div`
 export default {
   title: 'DatePicker__UNSTABLE',
   component: DatePicker__UNSTABLE,
+  tags: ['!dev', '!autodocs'],
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof DatePicker__UNSTABLE>;
+} as Meta<typeof DatePicker__UNSTABLE>;
 
 export function Default() {
   return <DatePicker__UNSTABLE onAccept={date => console.log(date)} />;

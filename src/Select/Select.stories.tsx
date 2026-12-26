@@ -1,4 +1,4 @@
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import React from 'react';
 import {
   GroupBox,
@@ -51,7 +51,7 @@ export default {
   title: 'Controls/Select',
   component: Select,
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof Select>;
+} as Meta<typeof Select>;
 
 export function Default() {
   return (

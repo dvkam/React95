@@ -28,7 +28,6 @@ export default defineConfig({
     'dist',
     'playground-dist',
     'storybook',
-    '.storybook',
     'src/common/themes/monochrome.ts'
   ],
   rules: {

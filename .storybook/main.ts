@@ -1,52 +1,79 @@
-import type { StorybookConfig } from '@storybook/react/types';
-import type { PropItem } from 'react-docgen-typescript';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { StorybookConfig } from '@storybook/react-vite';
 
-const path = require('path');
+const currentDir = dirname(fileURLToPath(import.meta.url));
+const rootDir = resolve(currentDir, '..');
 
 const storybookConfig: StorybookConfig = {
-  stories: ['../@(docs|src)/**/*.stories.@(tsx|mdx)'],
-  addons: [
+  stories: ['../docs/**/*.mdx', '../src/**/*.stories.tsx'],
+  addons: ['@storybook/addon-docs'],
+  framework: {
+    name: '@storybook/react-vite',
+    options: {}
+  },
+  staticDirs: ['./public'],
+  storySorts: [
     {
-      name: '@storybook/addon-docs',
-      options: {
-        sourceLoaderOptions: {
-          injectStoryParameters: false
-        }
-      }
-    },
-    '@storybook/addon-storysource',
-    './theme-picker/register.ts'
-  ],
-  core: {
-    builder: 'webpack5'
-  },
-  features: {
-    babelModeV7: true,
-    storyStoreV7: true,
-    modernInlineRender: true,
-    postcss: false
-  },
-  typescript: {
-    check: false,
-    checkOptions: {},
-    reactDocgen: 'react-docgen-typescript',
-    reactDocgenTypescriptOptions: {
-      shouldExtractLiteralValuesFromEnum: true,
-      propFilter: (prop: PropItem) =>
-        prop.parent ? !/node_modules/.test(prop.parent.fileName) : true
+      order: [
+        'Docs',
+        [
+          'Welcome to React95',
+          'Getting Started',
+          'Contributing',
+          'Submit your Project'
+        ],
+        'Controls',
+        'Environment',
+        'Layout',
+        'Typography',
+        'Other'
+      ]
     }
+  ],
+  typescript: {
+    reactDocgen: 'react-docgen'
   },
-  webpackFinal: config => {
-    config.resolve = {
-      ...config.resolve,
-      alias: {
-        ...config.resolve?.alias,
-        react95: path.resolve(__dirname, '../src/index')
-      }
-    };
+  viteFinal: config => {
+    const existingAliases = config.resolve?.alias;
+    const react95Entry = resolve(rootDir, 'src/index.ts');
 
-    return config;
+    const alias = Array.isArray(existingAliases)
+      ? [...existingAliases, { find: 'react95', replacement: react95Entry }]
+      : {
+          ...(existingAliases && !Array.isArray(existingAliases)
+            ? (existingAliases as Record<string, string>)
+            : {}),
+          react95: react95Entry
+        };
+
+    const plugins = (config.plugins ?? []).filter(plugin => {
+      if (!plugin || Array.isArray(plugin)) {
+        return true;
+      }
+      return 'name' in plugin ? plugin.name !== 'copy-static-assets' : true;
+    });
+
+    const nextBuild = config.build ? { ...config.build } : undefined;
+    if (nextBuild?.rolldownOptions) {
+      const {
+        external: _external,
+        output: _output,
+        ...restRolldown
+      } = nextBuild.rolldownOptions;
+      nextBuild.rolldownOptions = restRolldown;
+    }
+
+    return {
+      ...config,
+      plugins,
+      resolve: {
+        ...config.resolve,
+        alias
+      },
+      ...(nextBuild ? { build: nextBuild } : {})
+    };
   }
 };
 
-module.exports = storybookConfig;
+export default storybookConfig;

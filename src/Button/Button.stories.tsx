@@ -1,4 +1,4 @@
-import type { ComponentMeta } from '@storybook/react';
+import type { Meta } from '@storybook/react-vite';
 import { useState } from 'react';
 import {
   Button,
@@ -32,7 +32,7 @@ export default {
   title: 'Controls/Button',
   component: Button,
   decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as ComponentMeta<typeof Button>;
+} as Meta<typeof Button>;
 
 export function Default() {
   return (
