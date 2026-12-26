@@ -1166,7 +1166,17 @@ describe('React95 Playground regressions', () => {
     const trigger = screen.getByRole('button', { name: 'Trigger' });
     trigger.focus();
 
-    // Blocking alertdialog suppresses Ctrl+K
+    // Hidden alertdialog and closed <dialog role="alertdialog"> do not block Ctrl+K
+    const hiddenAlert = document.createElement('div');
+    hiddenAlert.setAttribute('role', 'alertdialog');
+    hiddenAlert.hidden = true;
+    document.body.appendChild(hiddenAlert);
+
+    const closedDialogAlert = document.createElement('dialog');
+    closedDialogAlert.setAttribute('role', 'alertdialog');
+    document.body.appendChild(closedDialogAlert);
+
+    // Visible blocking alertdialog suppresses Ctrl+K
     const alertEl = document.createElement('div');
     alertEl.setAttribute('role', 'alertdialog');
     document.body.appendChild(alertEl);
@@ -1174,13 +1184,15 @@ describe('React95 Playground regressions', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     alertEl.remove();
 
-    // Ctrl+K opens dialog in 0ms and moves focus to combobox
+    // Ctrl+K opens dialog in 0ms while hidden/closed alerts remain mounted
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     const dialog = screen.getByRole('dialog');
     const input = within(dialog).getByRole('combobox', {
       name: 'Filter commands'
     });
     expect(document.activeElement).toBe(input);
+    hiddenAlert.remove();
+    closedDialogAlert.remove();
 
     // Grouped listbox and visible active selection
     const listbox = within(dialog).getByRole('listbox', { name: 'Commands' });
@@ -1249,7 +1261,38 @@ describe('React95 Playground regressions', () => {
     expect(status).toHaveTextContent('0 commands. No matching commands.');
     fireEvent.change(input, { target: { value: '' } });
 
+    // Alert opened over active palette keeps Tab focus and receives Escape without closing palette
+    const overlayAlert = document.createElement('div');
+    overlayAlert.setAttribute('role', 'alertdialog');
+    const alertBtn = document.createElement('button');
+    alertBtn.type = 'button';
+    alertBtn.textContent = 'Confirm alert';
+    overlayAlert.appendChild(alertBtn);
+    document.body.appendChild(overlayAlert);
+
+    let alertEscapes = 0;
+    overlayAlert.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        alertEscapes += 1;
+      }
+    });
+    alertBtn.focus();
+    const tabEvent = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true
+    });
+    alertBtn.dispatchEvent(tabEvent);
+    expect(tabEvent.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(alertBtn);
+
+    fireEvent.keyDown(alertBtn, { key: 'Escape' });
+    expect(alertEscapes).toBe(1);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    overlayAlert.remove();
+
     // Tab traps inside dialog and Escape from Close button closes and restores focus to trigger
+    input.focus();
     const closeBtn = within(dialog).getByRole('button', { name: 'Close' });
     fireEvent.keyDown(window, { key: 'Tab' });
     expect(document.activeElement).toBe(closeBtn);

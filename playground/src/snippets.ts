@@ -372,6 +372,23 @@ const PAGE_STEP = 4;
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+function hasBlockingAlertDialog(): boolean {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>('[role="alertdialog"]')
+  ).some(el => {
+    if (
+      el.hidden ||
+      el.getAttribute('aria-hidden') === 'true' ||
+      el.closest('[hidden], [aria-hidden="true"], dialog:not([open])')
+    ) {
+      return false;
+    }
+    if (el.tagName === 'DIALOG' && !el.hasAttribute('open')) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+  });
+}
+
 const COMMANDS: CommandItem[] = [
   { id: 'open-workbench', label: 'Open Workbench', group: 'Views' },
   { id: 'open-catalog', label: 'Open Component catalog', group: 'Views' },
@@ -436,7 +453,7 @@ export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        if (document.querySelector('[role="alertdialog"]')) return;
+        if (hasBlockingAlertDialog()) return;
         e.preventDefault();
         setOpen(prev => {
           if (!prev) {
@@ -478,6 +495,7 @@ export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing || e.key === 'Process') return;
+      if (hasBlockingAlertDialog()) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
