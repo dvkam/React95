@@ -206,6 +206,34 @@ type CommandGroupBucket = {
 
 const PAGE_JUMP_STEP = 6;
 
+function matchesShortcut(
+  e: {
+    key: string;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    altKey: boolean;
+    shiftKey: boolean;
+  },
+  shortcut: string
+): boolean {
+  const parts = shortcut
+    .split('+')
+    .map(part => part.trim().toLowerCase())
+    .filter(Boolean);
+  if (parts.length === 0) return false;
+  const key = parts[parts.length - 1];
+  const modifiers = new Set(parts.slice(0, -1));
+  const needsCtrl = modifiers.has('ctrl') || modifiers.has('control');
+  const needsMeta = modifiers.has('cmd') || modifiers.has('meta');
+  const needsAlt = modifiers.has('alt');
+  const needsShift = modifiers.has('shift');
+  if (needsCtrl !== e.ctrlKey) return false;
+  if (needsMeta !== e.metaKey) return false;
+  if (needsAlt !== e.altKey) return false;
+  if (needsShift !== e.shiftKey) return false;
+  return e.key.toLowerCase() === key;
+}
+
 export function CommandPaletteDialog({
   open,
   isActive,
@@ -643,6 +671,17 @@ export function CommandPaletteDialog({
               ) {
                 e.preventDefault();
                 popPage();
+              } else if (e.ctrlKey || e.metaKey || e.altKey) {
+                const shortcutMatch = flatItems.find(
+                  item =>
+                    !item.disabled &&
+                    item.shortcut &&
+                    matchesShortcut(e, item.shortcut)
+                );
+                if (shortcutMatch) {
+                  e.preventDefault();
+                  runItem(shortcutMatch);
+                }
               }
             }}
           />
