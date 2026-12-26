@@ -287,6 +287,7 @@ export function CommandPaletteDialog({
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const listFrameRef = useRef<HTMLDivElement | null>(null);
   const optionRefs = useRef<Array<HTMLLIElement | null>>([]);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -452,8 +453,23 @@ export function CommandPaletteDialog({
 
   useEffect(() => {
     if (!open || flatItems.length === 0) return;
-    optionRefs.current[safeActiveIndex]?.scrollIntoView?.({ block: 'nearest' });
-  }, [open, safeActiveIndex, flatItems.length]);
+    const option = optionRefs.current[safeActiveIndex];
+    if (!option) return;
+    if (!embedded) {
+      option.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
+    if (document.activeElement !== inputRef.current) return;
+    const container = listFrameRef.current;
+    if (!container) return;
+    const containerRect = container.getBoundingClientRect();
+    const optionRect = option.getBoundingClientRect();
+    if (optionRect.top < containerRect.top) {
+      container.scrollTop -= containerRect.top - optionRect.top;
+    } else if (optionRect.bottom > containerRect.bottom) {
+      container.scrollTop += optionRect.bottom - containerRect.bottom;
+    }
+  }, [embedded, open, safeActiveIndex, flatItems.length]);
 
   const selectedColors = useMemo(
     () => getReadableSelectedColors(theme),
@@ -702,6 +718,7 @@ export function CommandPaletteDialog({
         </div>
 
         <Frame
+          ref={listFrameRef}
           variant='field'
           className='pg-cmdk-list-frame'
           style={{
@@ -712,9 +729,153 @@ export function CommandPaletteDialog({
             padding: 4
           }}
         >
-          {flatItems.length === 0 ? (
+          <div
+            id={listboxId}
+            role='listbox'
+            aria-label={listboxAriaLabel}
+            style={{ margin: 0, padding: 0 }}
+          >
+            {groups.map((bucket, groupIdx) => {
+              const groupHeaderId = `${idPrefix}-group-${groupIdx}`;
+              return (
+                <div
+                  key={bucket.name}
+                  role='group'
+                  aria-labelledby={groupHeaderId}
+                  className='pg-cmdk-group'
+                >
+                  <div className='pg-cmdk-group-head'>
+                    <span id={groupHeaderId}>{bucket.name}</span>
+                    <span
+                      className='pg-cmdk-group-meta pg-tabular'
+                      aria-hidden='true'
+                    >
+                      {bucket.items.length}
+                    </span>
+                  </div>
+                  {bucket.items.map((item, itemIdx) => {
+                    const idx = bucket.startIndex + itemIdx;
+                    const isSelected =
+                      idx === safeActiveIndex && !item.disabled;
+                    const segments = getHighlightSegments(item.label, query);
+                    return (
+                      <MenuListItem
+                        key={item.id}
+                        id={`${idPrefix}-option-${item.id}`}
+                        ref={(el: HTMLLIElement | null) => {
+                          optionRefs.current[idx] = el;
+                        }}
+                        role='option'
+                        aria-selected={isSelected}
+                        aria-disabled={item.disabled ? 'true' : undefined}
+                        disabled={item.disabled}
+                        data-active={isSelected ? 'true' : 'false'}
+                        size='sm'
+                        className='pg-cmdk-option'
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 8,
+                          fontWeight: isSelected ? 700 : 400,
+                          background: isSelected
+                            ? selectedColors.bg
+                            : undefined,
+                          color: isSelected ? selectedColors.fg : undefined
+                        }}
+                        onMouseMove={e => {
+                          const prev = lastPointerRef.current;
+                          if (
+                            prev &&
+                            prev.x === e.clientX &&
+                            prev.y === e.clientY
+                          ) {
+                            return;
+                          }
+                          lastPointerRef.current = {
+                            x: e.clientX,
+                            y: e.clientY
+                          };
+                          if (!item.disabled && safeActiveIndex !== idx) {
+                            selectIndex(idx);
+                          }
+                        }}
+                        onClick={() => runItem(item)}
+                      >
+                        <span className='pg-cmdk-option-main'>
+                          {item.swatch && (
+                            <span
+                              className='pg-cmdk-swatch'
+                              aria-hidden='true'
+                              style={{
+                                background: item.swatch.material,
+                                boxShadow: `inset 0 4px 0 ${item.swatch.header}, inset 0 -3px 0 ${item.swatch.desktop}`
+                              }}
+                            />
+                          )}
+                          <span className='pg-cmdk-option-text'>
+                            <span className='pg-cmdk-option-label'>
+                              {segments.map((seg, segIdx) =>
+                                seg.matched ? (
+                                  <mark
+                                    key={segIdx}
+                                    className='pg-cmdk-mark'
+                                    data-selected={
+                                      isSelected ? 'true' : 'false'
+                                    }
+                                  >
+                                    {seg.text}
+                                  </mark>
+                                ) : (
+                                  <React.Fragment key={segIdx}>
+                                    {seg.text}
+                                  </React.Fragment>
+                                )
+                              )}
+                            </span>
+                            {item.description && (
+                              <span
+                                className='pg-cmdk-option-desc pg-hide-sm'
+                                style={{
+                                  opacity: isSelected ? 0.92 : 0.72
+                                }}
+                              >
+                                {item.description}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                        <span className='pg-cmdk-option-right'>
+                          {item.shortcut ? (
+                            <kbd className='pg-kbd'>{item.shortcut}</kbd>
+                          ) : item.targetPageId ? (
+                            <span
+                              className='pg-cmdk-hint'
+                              style={{ opacity: isSelected ? 0.95 : 0.75 }}
+                            >
+                              {item.hint ? `${item.hint} >` : '>'}
+                            </span>
+                          ) : (
+                            <span
+                              className='pg-cmdk-hint'
+                              style={{ opacity: isSelected ? 0.95 : 0.75 }}
+                            >
+                              {item.hint || item.group}
+                            </span>
+                          )}
+                        </span>
+                      </MenuListItem>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+          {flatItems.length === 0 && (
             <div className='pg-cmdk-empty'>
-              <div>No matching commands for &quot;{query.trim()}&quot;.</div>
+              <div role='status'>
+                No matching commands for &quot;{query.trim()}&quot;.
+              </div>
               <Button
                 size='sm'
                 onClick={() => {
@@ -726,160 +887,6 @@ export function CommandPaletteDialog({
                 Reset filter
               </Button>
             </div>
-          ) : (
-            <div
-              id={listboxId}
-              role='listbox'
-              aria-label={listboxAriaLabel}
-              style={{ margin: 0, padding: 0 }}
-            >
-              {groups.map((bucket, groupIdx) => {
-                const groupHeaderId = `${idPrefix}-group-${groupIdx}`;
-                return (
-                  <div
-                    key={bucket.name}
-                    role='group'
-                    aria-labelledby={groupHeaderId}
-                    className='pg-cmdk-group'
-                  >
-                    <div id={groupHeaderId} className='pg-cmdk-group-head'>
-                      <span>{bucket.name}</span>
-                      <span className='pg-cmdk-group-meta pg-tabular'>
-                        {bucket.name === 'Recent' && onClearRecent ? (
-                          <button
-                            type='button'
-                            className='pg-cmdk-inline-btn'
-                            onClick={e => {
-                              e.stopPropagation();
-                              onClearRecent();
-                              inputRef.current?.focus();
-                            }}
-                          >
-                            Clear
-                          </button>
-                        ) : (
-                          bucket.items.length
-                        )}
-                      </span>
-                    </div>
-                    {bucket.items.map((item, itemIdx) => {
-                      const idx = bucket.startIndex + itemIdx;
-                      const isSelected =
-                        idx === safeActiveIndex && !item.disabled;
-                      const segments = getHighlightSegments(item.label, query);
-                      return (
-                        <MenuListItem
-                          key={item.id}
-                          id={`${idPrefix}-option-${item.id}`}
-                          ref={(el: HTMLLIElement | null) => {
-                            optionRefs.current[idx] = el;
-                          }}
-                          role='option'
-                          aria-selected={isSelected}
-                          aria-disabled={item.disabled ? 'true' : undefined}
-                          disabled={item.disabled}
-                          data-active={isSelected ? 'true' : 'false'}
-                          size='sm'
-                          className='pg-cmdk-option'
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 8,
-                            fontWeight: isSelected ? 700 : 400,
-                            background: isSelected
-                              ? selectedColors.bg
-                              : undefined,
-                            color: isSelected ? selectedColors.fg : undefined
-                          }}
-                          onMouseMove={e => {
-                            const prev = lastPointerRef.current;
-                            if (
-                              prev &&
-                              prev.x === e.clientX &&
-                              prev.y === e.clientY
-                            ) {
-                              return;
-                            }
-                            lastPointerRef.current = {
-                              x: e.clientX,
-                              y: e.clientY
-                            };
-                            if (!item.disabled && safeActiveIndex !== idx) {
-                              selectIndex(idx);
-                            }
-                          }}
-                          onClick={() => runItem(item)}
-                        >
-                          <span className='pg-cmdk-option-main'>
-                            {item.swatch && (
-                              <span
-                                className='pg-cmdk-swatch'
-                                aria-hidden='true'
-                                style={{
-                                  background: item.swatch.material,
-                                  boxShadow: `inset 0 4px 0 ${item.swatch.header}, inset 0 -3px 0 ${item.swatch.desktop}`
-                                }}
-                              />
-                            )}
-                            <span className='pg-cmdk-option-text'>
-                              <span className='pg-cmdk-option-label'>
-                                {segments.map((seg, segIdx) =>
-                                  seg.matched ? (
-                                    <mark
-                                      key={segIdx}
-                                      className='pg-cmdk-mark'
-                                      data-selected={
-                                        isSelected ? 'true' : 'false'
-                                      }
-                                    >
-                                      {seg.text}
-                                    </mark>
-                                  ) : (
-                                    <React.Fragment key={segIdx}>
-                                      {seg.text}
-                                    </React.Fragment>
-                                  )
-                                )}
-                              </span>
-                              {item.description && (
-                                <span
-                                  className='pg-cmdk-option-desc pg-hide-sm'
-                                  style={{
-                                    opacity: isSelected ? 0.92 : 0.72
-                                  }}
-                                >
-                                  {item.description}
-                                </span>
-                              )}
-                            </span>
-                          </span>
-                          <span className='pg-cmdk-option-right'>
-                            {item.shortcut ? (
-                              <kbd className='pg-kbd'>{item.shortcut}</kbd>
-                            ) : item.targetPageId ? (
-                              <span
-                                className='pg-cmdk-hint'
-                                style={{ opacity: isSelected ? 0.95 : 0.75 }}
-                              >
-                                {item.hint ? `${item.hint} >` : '>'}
-                              </span>
-                            ) : (
-                              <span
-                                className='pg-cmdk-hint'
-                                style={{ opacity: isSelected ? 0.95 : 0.75 }}
-                              >
-                                {item.hint || item.group}
-                              </span>
-                            )}
-                          </span>
-                        </MenuListItem>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-            </div>
           )}
         </Frame>
 
@@ -888,8 +895,26 @@ export function CommandPaletteDialog({
           className='pg-cmdk-footer'
           style={{ padding: '4px 8px', fontSize: 12 }}
         >
-          <span className='pg-tabular'>
-            {flatItems.length} {flatItems.length === 1 ? 'command' : 'commands'}
+          <span
+            className='pg-tabular'
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+          >
+            <span>
+              {flatItems.length}{' '}
+              {flatItems.length === 1 ? 'command' : 'commands'}
+            </span>
+            {groups.some(b => b.name === 'Recent') && onClearRecent && (
+              <button
+                type='button'
+                className='pg-cmdk-inline-btn'
+                onClick={() => {
+                  onClearRecent();
+                  inputRef.current?.focus();
+                }}
+              >
+                Clear recent
+              </button>
+            )}
           </span>
           <span className='pg-cmdk-footer-keys pg-hide-sm'>
             Up/Down, Enter{pageStack.length > 1 ? ', Backspace' : ''}

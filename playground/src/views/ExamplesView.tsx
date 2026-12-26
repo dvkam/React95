@@ -62,7 +62,7 @@ export function ExamplesView({
         label: 'Open AUTOEXEC.BAT',
         group: 'Files',
         description: 'Startup batch configuration file',
-        shortcut: 'Ctrl+1',
+        shortcut: 'Alt+Shift+A',
         keywords: ['boot', 'config', 'dos', 'startup'],
         run: () => {
           setDemoLastCommand('Opened AUTOEXEC.BAT in read-only buffer.');
@@ -74,7 +74,7 @@ export function ExamplesView({
         label: 'Open WIN.INI',
         group: 'Files',
         description: 'Windows desktop settings',
-        shortcut: 'Ctrl+2',
+        shortcut: 'Alt+Shift+W',
         keywords: ['settings', 'ini', 'desktop'],
         run: () => {
           setDemoLastCommand('Opened WIN.INI.');

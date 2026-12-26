@@ -413,18 +413,49 @@ describe('React95 Playground regressions', () => {
       name: 'Available commands'
     });
     const recentGroup = within(reopenedListbox).getByRole('group', {
-      name: /Recent/i
+      name: 'Recent'
     });
     expect(
       within(recentGroup).getByRole('option', {
         name: /Switch theme: Violet Dark/i
       })
     ).toBeInTheDocument();
-
-    fireEvent.click(within(recentGroup).getByRole('button', { name: 'Clear' }));
+    // No button inside listbox; group accessible names exclude counts/Clear
+    expect(within(reopenedListbox).queryByRole('button')).toBeNull();
     expect(
-      within(reopenedListbox).queryByRole('group', { name: /Recent/i })
+      within(reopenedListbox).getByRole('group', { name: 'Views' })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear recent' }));
+    expect(
+      within(reopenedListbox).queryByRole('group', { name: 'Recent' })
     ).toBeNull();
+
+    // Zero-match filter keeps listbox mounted so aria-controls/aria-expanded remain valid
+    const reopenedInput = screen.getByRole('combobox', {
+      name: 'Filter commands'
+    });
+    const controlledId = reopenedInput.getAttribute('aria-controls');
+    expect(controlledId).toBeTruthy();
+    fireEvent.change(reopenedInput, { target: { value: 'zzzz-no-match' } });
+    expect(reopenedInput).toHaveAttribute('aria-expanded', 'true');
+    expect(reopenedInput.getAttribute('aria-activedescendant')).toBeNull();
+    const emptyListbox = document.getElementById(controlledId as string);
+    expect(emptyListbox).not.toBeNull();
+    expect(emptyListbox).toHaveAttribute('role', 'listbox');
+    expect(
+      within(emptyListbox as HTMLElement).queryAllByRole('option')
+    ).toEqual([]);
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'No matching commands for "zzzz-no-match".'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filter' }));
+    expect(
+      within(emptyListbox as HTMLElement).getAllByRole('option').length
+    ).toBeGreaterThan(0);
+    expect(reopenedInput.getAttribute('aria-activedescendant')).toBeTruthy();
   });
 
   it('runs custom scoped commands and nested pages in the embedded ExamplesView command palette', () => {
@@ -482,12 +513,16 @@ describe('React95 Playground regressions', () => {
     expect(screen.getByText('Theme: Tokyo Dark')).toBeInTheDocument();
     expect(screen.getByText('Workbench settings reset.')).toBeInTheDocument();
 
-    // Embedded palette: Ctrl+2 shortcut runs WIN.INI and active selection stays pinned to it
+    // Embedded palette: Alt+Shift+W shortcut runs WIN.INI and active selection stays pinned to it
     fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
     const embeddedInput = screen.getByRole('combobox', {
       name: 'Filter workspace commands'
     });
-    fireEvent.keyDown(embeddedInput, { key: '2', ctrlKey: true });
+    fireEvent.keyDown(embeddedInput, {
+      key: 'W',
+      altKey: true,
+      shiftKey: true
+    });
     expect(screen.getByText('Opened WIN.INI.')).toBeInTheDocument();
 
     // Pressing Enter again keeps executing WIN.INI instead of jumping to another command

@@ -687,35 +687,29 @@ export function App() {
         onFireAlert={handleFireAlert}
         onOpenInspector={() => setDrawer({ open: true, mode: 'inspector' })}
         onToggleReducedMotion={() => {
-          setReducedMotion(v => {
-            const next = !v;
-            setStatusText(
-              next ? 'Reduced motion enabled.' : 'Standard motion restored.'
-            );
-            return next;
-          });
+          const next = !reducedMotion;
+          setReducedMotion(next);
+          setStatusText(
+            next ? 'Reduced motion enabled.' : 'Standard motion restored.'
+          );
         }}
         onToggleRtl={() => {
-          setWorkbenchRtl(v => {
-            const next = !v;
-            setStatusText(
-              next
-                ? 'Workbench direction set to RTL.'
-                : 'Workbench direction set to LTR.'
-            );
-            return next;
-          });
+          const next = !workbenchRtl;
+          setWorkbenchRtl(next);
+          setStatusText(
+            next
+              ? 'Workbench direction set to RTL.'
+              : 'Workbench direction set to LTR.'
+          );
         }}
         onToggleZoom200={() => {
-          setWorkbenchZoom200(v => {
-            const next = !v;
-            setStatusText(
-              next
-                ? 'Workbench stage zoom set to 200%.'
-                : 'Workbench stage zoom reset to 100%.'
-            );
-            return next;
-          });
+          const next = !workbenchZoom200;
+          setWorkbenchZoom200(next);
+          setStatusText(
+            next
+              ? 'Workbench stage zoom set to 200%.'
+              : 'Workbench stage zoom reset to 100%.'
+          );
         }}
         onChangeStress={mode => {
           setWorkbenchStress(mode);
