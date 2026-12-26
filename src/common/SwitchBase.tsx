@@ -7,7 +7,7 @@ import {
 } from 'react';
 
 import { themeCssVars, type ThemeColorKey } from './themes/css';
-import type { Theme } from '../types';
+import type { CommonStyledProps, Theme } from '../types';
 
 export const size = 20;
 
@@ -60,22 +60,23 @@ export function getSwitchBaseThemeVars(
   }).join('\n');
 }
 
-export type SwitchInputProps = Omit<
-  InputHTMLAttributes<HTMLInputElement>,
-  'value'
-> & {
+export type SwitchInputProps = {
   value?: InputHTMLAttributes<HTMLInputElement>['value'] | boolean;
-};
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'value'> &
+  Pick<CommonStyledProps, 'as'>;
 
 export const StyledInput = forwardRef<HTMLInputElement, SwitchInputProps>(
-  ({ className, value, ...otherProps }, ref) => (
-    <input
-      {...otherProps}
-      className={mergeClassName(SWITCH_INPUT_CLASS_NAME, className)}
-      ref={ref}
-      value={typeof value === 'boolean' ? String(value) : value}
-    />
-  )
+  ({ as = 'input', className, value, ...otherProps }, ref) => {
+    const Component = as as ElementType;
+    return (
+      <Component
+        {...otherProps}
+        className={mergeClassName(SWITCH_INPUT_CLASS_NAME, className)}
+        ref={ref}
+        value={typeof value === 'boolean' ? String(value) : value}
+      />
+    );
+  }
 );
 
 StyledInput.displayName = 'StyledInput';

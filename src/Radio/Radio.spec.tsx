@@ -109,6 +109,20 @@ describe('<Radio />', () => {
       ).toBeInTheDocument();
     });
 
+    it('mounts custom input components passed via the as prop', () => {
+      const CustomInput = (
+        props: React.InputHTMLAttributes<HTMLInputElement>
+      ) => <input data-custom-input='true' {...props} />;
+      const { getByRole } = renderWithTheme(
+        <Radio as={CustomInput} label='Custom Input' />
+      );
+
+      const radioEl = getByRole('radio');
+      expect(radioEl).toHaveAttribute('data-custom-input', 'true');
+      expect(radioEl).toHaveClass('react95-switch__input');
+      expect(radioEl).not.toHaveAttribute('as');
+    });
+
     it('bridges ThemeProvider tokens, skips cssVarTheme overrides, and lets styled(Radio) win in SSR', () => {
       const CustomRadio = styled(Radio)`
         margin: 24px;
