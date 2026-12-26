@@ -10,27 +10,40 @@ import {
   type GroupBoxProps
 } from './GroupBox.standalone';
 
-const hasConcreteTheme = (theme: Theme | undefined): theme is Theme =>
-  Boolean(
-    theme &&
-    theme.name !== 'cssVars' &&
-    typeof theme.material === 'string' &&
-    !theme.material.startsWith('var(')
-  );
+const THEME_CSS_VARS = [
+  ['--react95-border-lightest', 'borderLightest'],
+  ['--react95-border-dark', 'borderDark'],
+  ['--react95-flat-dark', 'flatDark'],
+  ['--react95-material', 'material'],
+  ['--react95-canvas', 'canvas'],
+  ['--react95-material-text', 'materialText'],
+  ['--react95-material-text-disabled', 'materialTextDisabled'],
+  ['--react95-material-text-disabled-shadow', 'materialTextDisabledShadow']
+] as const;
+
+const getThemeCssVars = (theme: Theme | undefined) => {
+  if (!theme || theme.name === 'cssVars') {
+    return '';
+  }
+
+  return THEME_CSS_VARS.flatMap(([cssVar, token]) => {
+    const value = theme[token];
+    if (typeof value !== 'string' || value.includes(`var(${cssVar}`)) {
+      return [];
+    }
+    return [`${cssVar}: ${value};`];
+  }).join('\n');
+};
 
 const StyledGroupBox = styled(StandaloneGroupBox)`
-  ${({ theme }) =>
-    hasConcreteTheme(theme) &&
-    css`
-      --react95-border-lightest: ${theme.borderLightest};
-      --react95-border-dark: ${theme.borderDark};
-      --react95-flat-dark: ${theme.flatDark};
-      --react95-material: ${theme.material};
-      --react95-canvas: ${theme.canvas};
-      --react95-material-text: ${theme.materialText};
-      --react95-material-text-disabled: ${theme.materialTextDisabled};
-      --react95-material-text-disabled-shadow: ${theme.materialTextDisabledShadow};
-    `}
+  ${({ theme }) => {
+    const declarations = getThemeCssVars(theme);
+    return declarations
+      ? css`
+          ${declarations}
+        `
+      : '';
+  }}
 
   &:where(.${GROUP_BOX_CLASS_NAME}) {
     position: relative;

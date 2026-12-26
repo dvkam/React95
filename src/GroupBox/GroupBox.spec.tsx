@@ -88,6 +88,39 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     );
   });
 
+  it('preserves explicit aria-disabled when disabled prop is omitted', () => {
+    const { container } = renderWithTheme(
+      <GroupBox aria-disabled='true' label='Explicit disabled'>
+        Content
+      </GroupBox>
+    );
+    const groupBox = container.firstChild as HTMLFieldSetElement;
+
+    expect(groupBox).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('supports variable-backed custom themes without dropping theme tokens', () => {
+    const customTheme = {
+      ...themes.tokyoDark,
+      material: 'var(--app-surface)'
+    };
+    const { container } = render(
+      <ThemeProvider theme={customTheme}>
+        <GroupBox label='Custom var theme'>Content</GroupBox>
+      </ThemeProvider>
+    );
+    const groupBox = container.firstChild as HTMLFieldSetElement;
+
+    expect(groupBox).toHaveStyleRule(
+      '--react95-material',
+      'var(--app-surface)'
+    );
+    expect(groupBox).toHaveStyleRule(
+      '--react95-material-text',
+      themes.tokyoDark.materialText
+    );
+  });
+
   it('avoids custom property cycles when used with ThemeProvider cssVarTheme', () => {
     const { container } = render(
       <ThemeProvider theme={cssVarTheme}>
