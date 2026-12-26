@@ -1,9 +1,7 @@
-import React from 'react';
+import { forwardRef } from 'react';
 import styled from '../common/styled';
 import { insetShadow, createScrollbars } from '../common';
 import type { CommonStyledProps } from '../types';
-
-const { forwardRef } = React;
 
 type ScrollViewProps = {
   children?: React.ReactNode;

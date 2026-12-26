@@ -1,9 +1,13 @@
-import React from 'react';
+import { forwardRef, useCallback } from 'react';
+import type {
+  ChangeEvent,
+  ChangeEventHandler,
+  CSSProperties,
+  InputHTMLAttributes
+} from 'react';
 
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { noOp } from '../common/utils';
-
-const { forwardRef, useCallback } = React;
 
 export const CHECKBOX_CLASS_NAME = 'react95-checkbox';
 
@@ -15,12 +19,12 @@ type CheckboxProps = {
   indeterminate?: boolean;
   label?: number | string;
   name?: string;
-  onChange?: React.ChangeEventHandler<HTMLInputElement>;
-  style?: React.CSSProperties;
+  onChange?: ChangeEventHandler<HTMLInputElement>;
+  style?: CSSProperties;
   value?: number | string;
   variant?: 'default' | 'flat';
 } & Omit<
-  React.InputHTMLAttributes<HTMLInputElement>,
+  InputHTMLAttributes<HTMLInputElement>,
   | 'checked'
   | 'className'
   | 'defaultChecked'
@@ -57,7 +61,7 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     });
 
     const handleChange = useCallback(
-      (e: React.ChangeEvent<HTMLInputElement>) => {
+      (e: ChangeEvent<HTMLInputElement>) => {
         const newState = e.target.checked;
         setState(newState);
         onChange(e);

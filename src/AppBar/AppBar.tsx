@@ -1,11 +1,9 @@
-import React from 'react';
+import { forwardRef } from 'react';
 import { type CSSProperties } from 'styled-components';
 import styled from '../common/styled';
 
 import { createBorderStyles, createBoxStyles } from '../common';
 import type { CommonStyledProps } from '../types';
-
-const { forwardRef } = React;
 
 type AppBarProps = {
   children: React.ReactNode;

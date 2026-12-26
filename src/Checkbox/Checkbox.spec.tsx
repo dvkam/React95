@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fireEvent, render } from '@testing-library/react';
-import React, { createRef } from 'react';
+import { createRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import styled, { ThemeProvider } from 'styled-components';
+import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
 import { renderWithTheme, theme } from '../../test/utils';
 import themes from '../common/themes';
 import { cssVarTheme, themesToCss, themeToCss } from '../common/themes/css';
+import { Checkbox as RootCheckbox } from '../index';
 import { MenuList, MenuListItem } from '../MenuList/MenuList';
 import { CHECKBOX_CLASS_NAME, Checkbox } from './Checkbox';
 
@@ -246,16 +247,19 @@ describe('<Checkbox />', () => {
     });
 
     it('forwards callback refs on mount and unmount', () => {
-      const refCallback = vi.fn();
+      const refCalls: Array<HTMLInputElement | null> = [];
+      const refCallback = (node: HTMLInputElement | null) => {
+        refCalls.push(node);
+      };
       const { getByRole, unmount } = render(
         <Checkbox ref={refCallback} label='Callback ref' />
       );
       const input = getByRole('checkbox');
 
-      expect(refCallback).toHaveBeenCalledWith(input);
+      expect(refCalls).toEqual([input]);
 
       unmount();
-      expect(refCallback).toHaveBeenLastCalledWith(null);
+      expect(refCalls).toEqual([input, null]);
     });
   });
 
@@ -407,5 +411,75 @@ describe('<Checkbox />', () => {
       expect(getComputedStyle(label).marginTop).toBe('0px');
       expect(getComputedStyle(label).height).toBe('100%');
     });
+  });
+});
+
+describe('root Checkbox compatibility export', () => {
+  it('injects Checkbox styles and applies ThemeProvider tokens without manual CSS imports', () => {
+    const { getByRole } = render(
+      <ThemeProvider theme={themes.tokyoDark}>
+        <MenuList>
+          <MenuListItem>
+            <RootCheckbox label='Root themed' defaultChecked />
+          </MenuListItem>
+        </MenuList>
+      </ThemeProvider>
+    );
+
+    const input = getByRole('checkbox', { name: 'Root themed' });
+    const label = input.closest('label') as HTMLElement;
+    const box = getByRole('presentation');
+
+    expect(label).toHaveClass(CHECKBOX_CLASS_NAME);
+    expect(getComputedStyle(label).marginTop).toBe('0px');
+    expect(getComputedStyle(box).width).toBe('20px');
+    expect(
+      getComputedStyle(label).getPropertyValue('--react95-checkmark').trim()
+    ).toBe(themes.tokyoDark.checkmark);
+    expect(
+      getComputedStyle(label).getPropertyValue('--react95-canvas').trim()
+    ).toBe(themes.tokyoDark.canvas);
+  });
+
+  it('skips theme variable overrides when ThemeProvider uses cssVarTheme', () => {
+    const sheet = new ServerStyleSheet();
+    try {
+      const html = renderToString(
+        sheet.collectStyles(
+          <ThemeProvider theme={cssVarTheme}>
+            <RootCheckbox label='CSS var theme' checked readOnly />
+          </ThemeProvider>
+        )
+      );
+      const styleTags = sheet.getStyleTags();
+      expect(html).toContain('data-href="react95-checkbox"');
+      expect(html).toContain('.react95-checkbox');
+      expect(styleTags).not.toContain(
+        '--react95-checkmark:var(--react95-checkmark)'
+      );
+    } finally {
+      sheet.seal();
+    }
+  });
+
+  it('emits Checkbox styles and ThemeProvider variables during ServerStyleSheet SSR', () => {
+    const sheet = new ServerStyleSheet();
+    try {
+      const html = renderToString(
+        sheet.collectStyles(
+          <ThemeProvider theme={themes.highContrast}>
+            <RootCheckbox label='SSR themed' checked readOnly />
+          </ThemeProvider>
+        )
+      );
+      const styleTags = sheet.getStyleTags();
+      expect(html).toContain(CHECKBOX_CLASS_NAME);
+      expect(html).toContain('data-href="react95-checkbox"');
+      expect(html).toContain('.react95-checkbox__box');
+      expect(styleTags).toContain('--react95-canvas:#353535;');
+      expect(styleTags).toContain('--react95-checkmark:#ffffff;');
+    } finally {
+      sheet.seal();
+    }
   });
 });
