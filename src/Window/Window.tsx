@@ -1,65 +1,57 @@
-import { forwardRef } from 'react';
-import { css } from 'styled-components';
-import styled from '../common/styled';
-import { createBorderStyles, createBoxStyles } from '../common';
+import {
+  forwardRef,
+  type ElementType,
+  type HTMLAttributes,
+  type ReactNode,
+  type Ref
+} from 'react';
 import type { CommonStyledProps } from '../types';
 
+export const WINDOW_CLASS_NAME = 'react95-window';
+export const WINDOW_RESIZE_HANDLE_CLASS_NAME = 'react95-window-resize-handle';
+
 type WindowProps = {
-  children?: React.ReactNode;
+  children?: ReactNode;
   resizable?: boolean;
-  resizeRef?: React.Ref<HTMLSpanElement>;
+  resizeRef?: Ref<HTMLSpanElement>;
   shadow?: boolean;
-} & React.HTMLAttributes<HTMLDivElement> &
+} & HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
-
-const StyledWindow = styled.div`
-  position: relative;
-  padding: 4px;
-  font-size: 1rem;
-  ${createBorderStyles({ style: 'window' })}
-  ${createBoxStyles()}
-`;
-
-const ResizeHandle = styled.span`
-  ${({ theme }) => css`
-    display: inline-block;
-    position: absolute;
-    bottom: 10px;
-    right: 10px;
-    width: 25px;
-    height: 25px;
-    background-image: linear-gradient(
-      135deg,
-      ${theme.borderLightest} 16.67%,
-      ${theme.material} 16.67%,
-      ${theme.material} 33.33%,
-      ${theme.borderDark} 33.33%,
-      ${theme.borderDark} 50%,
-      ${theme.borderLightest} 50%,
-      ${theme.borderLightest} 66.67%,
-      ${theme.material} 66.67%,
-      ${theme.material} 83.33%,
-      ${theme.borderDark} 83.33%,
-      ${theme.borderDark} 100%
-    );
-    background-size: 8.49px 8.49px;
-    clip-path: polygon(100% 0px, 0px 100%, 100% 100%);
-    cursor: nwse-resize;
-  `}
-`;
 
 const Window = forwardRef<HTMLDivElement, WindowProps>(
   (
-    { children, resizable = false, resizeRef, shadow = true, ...otherProps },
+    {
+      as,
+      children,
+      className = '',
+      resizable = false,
+      resizeRef,
+      shadow = true,
+      ...otherProps
+    },
     ref
   ) => {
+    const Component = (as ?? 'div') as ElementType;
+    const mergedClassName = className
+      ? `${WINDOW_CLASS_NAME} ${className}`
+      : WINDOW_CLASS_NAME;
+
     return (
-      <StyledWindow ref={ref} shadow={shadow} {...otherProps}>
+      <Component
+        ref={ref}
+        className={mergedClassName}
+        data-shadow={shadow ? 'true' : 'false'}
+        {...otherProps}
+      >
         {children}
         {resizable && (
-          <ResizeHandle data-testid='resizeHandle' ref={resizeRef} />
+          <span
+            className={WINDOW_RESIZE_HANDLE_CLASS_NAME}
+            data-testid='resizeHandle'
+            ref={resizeRef}
+          />
         )}
-      </StyledWindow>
+      </Component>
     );
   }
 );

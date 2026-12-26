@@ -14,9 +14,9 @@ import { cssVarTheme } from './themes/css';
 
 describe('compat helpers', () => {
   it('skips self-referencing vars without dropping prefix-matching custom vars', () => {
-    expect(
-      themeToCssVarDeclarations(cssVarTheme, ['material', 'anchor'])
-    ).toBe('');
+    expect(themeToCssVarDeclarations(cssVarTheme, ['material', 'anchor'])).toBe(
+      ''
+    );
 
     expect(
       themeToCssVarDeclarations(

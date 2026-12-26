@@ -1,16 +1,16 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execNodeCli, resolvePackageBin } from './portable.mjs';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const tscBin = resolve(rootDir, 'node_modules/.bin/tsc');
+const tscBin = resolvePackageBin('typescript', 'tsc');
 
-execFileSync(tscBin, ['-p', 'tsconfig.build.index.json'], {
+execNodeCli(tscBin, ['-p', 'tsconfig.build.index.json'], {
   cwd: rootDir,
   stdio: 'inherit'
 });
-execFileSync(tscBin, ['-p', 'tsconfig.build.themes.json'], {
+execNodeCli(tscBin, ['-p', 'tsconfig.build.themes.json'], {
   cwd: rootDir,
   stdio: 'inherit'
 });

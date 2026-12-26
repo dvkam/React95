@@ -4,13 +4,17 @@ import styled from '../common/styled';
 
 import { createFlatBoxStyles } from '../common';
 import {
+  getSwitchBaseThemeVars,
   LabelText,
+  scopeSwitchBaseCss,
   size,
   StyledInput,
-  StyledLabel
+  StyledLabel,
+  type SwitchLabelProps
 } from '../common/SwitchBase';
+import switchBaseCss from '../common/SwitchBase.css?raw';
 import { StyledScrollView } from '../ScrollView/ScrollView';
-import type { CommonStyledProps } from '../types';
+import type { CommonStyledProps, Theme } from '../types';
 
 type RadioVariant = 'default' | 'flat';
 
@@ -101,6 +105,29 @@ const Icon = styled.span.attrs(() => ({
     p.$disabled ? p.theme.checkmarkDisabled : p.theme.checkmark};
 `;
 
+const scopedSwitchBaseCss = scopeSwitchBaseCss(switchBaseCss);
+
+const BaseStyledRadioLabel = styled(StyledLabel)`
+  ${scopedSwitchBaseCss}
+`;
+
+// Non-styled boundary keeps BaseStyledRadioLabel rules injected once globally
+// instead of duplicating them for every ThemeProvider theme.
+const UnstyledRadioLabelBoundary = forwardRef<HTMLElement, SwitchLabelProps>(
+  (props, ref) => <BaseStyledRadioLabel {...props} ref={ref} />
+);
+
+const RadioLabel = styled(UnstyledRadioLabelBoundary)`
+  ${({ theme }) => {
+    const declarations = getSwitchBaseThemeVars(theme as Partial<Theme>);
+    return declarations
+      ? css`
+          ${declarations}
+        `
+      : '';
+  }}
+`;
+
 const CheckboxComponents = {
   flat: StyledFlatCheckbox,
   default: StyledCheckbox
@@ -123,7 +150,7 @@ const Radio = forwardRef<HTMLInputElement, RadioProps>(
     const CheckboxComponent = CheckboxComponents[variant];
 
     return (
-      <StyledLabel $disabled={disabled} className={className} style={style}>
+      <RadioLabel disabled={disabled} className={className} style={style}>
         <CheckboxComponent $disabled={disabled} role='presentation'>
           {checked && <Icon $disabled={disabled} variant={variant} />}
         </CheckboxComponent>
@@ -137,7 +164,7 @@ const Radio = forwardRef<HTMLInputElement, RadioProps>(
           {...otherProps}
         />
         {label && <LabelText>{label}</LabelText>}
-      </StyledLabel>
+      </RadioLabel>
     );
   }
 );

@@ -129,5 +129,129 @@ describe('useForkRef', () => {
       expect(firstRightRef.current).toBe(null);
       expect(secondRightRef.current?.id).toBe('test');
     });
+
+    it('runs React 19 callback ref cleanups on replacement and unmount without calling them with null', () => {
+      const cleanupFirst = vi.fn();
+      const cleanupSecond = vi.fn();
+      const firstCallback = vi.fn((_: HTMLDivElement | null) => {
+        return cleanupFirst;
+      });
+      const secondCallback = vi.fn((_: HTMLDivElement | null) => {
+        return cleanupSecond;
+      });
+      const objectRef = React.createRef<HTMLDivElement>();
+
+      const { rerender, unmount } = render(
+        <Div leftRef={objectRef} rightRef={firstCallback} id='test' />
+      );
+
+      const node = objectRef.current;
+      expect(node).toBeInstanceOf(HTMLDivElement);
+      expect(firstCallback).toHaveBeenCalledTimes(1);
+      expect(firstCallback).toHaveBeenCalledWith(node);
+      expect(cleanupFirst).not.toHaveBeenCalled();
+
+      rerender(<Div leftRef={objectRef} rightRef={secondCallback} id='test' />);
+
+      expect(cleanupFirst).toHaveBeenCalledTimes(1);
+      expect(firstCallback).toHaveBeenCalledTimes(1);
+      expect(secondCallback).toHaveBeenCalledTimes(1);
+      expect(secondCallback).toHaveBeenCalledWith(node);
+      expect(objectRef.current).toBe(node);
+      expect(cleanupSecond).not.toHaveBeenCalled();
+
+      unmount();
+
+      expect(cleanupFirst).toHaveBeenCalledTimes(1);
+      expect(cleanupSecond).toHaveBeenCalledTimes(1);
+      expect(secondCallback).toHaveBeenCalledTimes(1);
+      expect(objectRef.current).toBe(null);
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('preserves legacy callback null calls and object ref clearing alongside cleanup callbacks', () => {
+      const cleanup = vi.fn();
+      const cleanupCallback = vi.fn((_: HTMLDivElement | null) => cleanup);
+      const legacyCallback = vi.fn((_: HTMLDivElement | null) => {
+        return undefined;
+      });
+      const objectRef = React.createRef<HTMLDivElement>();
+
+      const { rerender, unmount } = render(
+        <Div leftRef={cleanupCallback} rightRef={legacyCallback} id='test' />
+      );
+
+      const attachedNode = legacyCallback.mock.calls[0]?.[0];
+      expect(attachedNode).toBeInstanceOf(HTMLDivElement);
+      expect(cleanupCallback).toHaveBeenCalledTimes(1);
+      expect(cleanupCallback).toHaveBeenCalledWith(attachedNode);
+
+      rerender(
+        <Div leftRef={cleanupCallback} rightRef={objectRef} id='test' />
+      );
+
+      expect(cleanup).toHaveBeenCalledTimes(1);
+      expect(legacyCallback).toHaveBeenCalledTimes(2);
+      expect(legacyCallback).toHaveBeenLastCalledWith(null);
+      expect(cleanupCallback).toHaveBeenCalledTimes(2);
+      expect(objectRef.current).toBe(attachedNode);
+
+      unmount();
+
+      expect(cleanup).toHaveBeenCalledTimes(2);
+      expect(cleanupCallback).toHaveBeenCalledTimes(2);
+      expect(objectRef.current).toBe(null);
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('preserves cleanups across nested useForkRef calls', () => {
+      function NestedDiv({
+        outerRef,
+        innerObjectRef
+      }: {
+        outerRef: React.Ref<HTMLDivElement>;
+        innerObjectRef: React.RefObject<HTMLDivElement | null>;
+      }) {
+        const innerCallback = useCallback((_: HTMLDivElement | null) => {
+          return undefined;
+        }, []);
+        const innerFork = useForkRef(innerCallback, innerObjectRef);
+        const outerFork = useForkRef(outerRef, innerFork);
+        return <div id='nested' ref={outerFork} />;
+      }
+
+      const cleanupFirst = vi.fn();
+      const cleanupSecond = vi.fn();
+      const firstRef = vi.fn((_: HTMLDivElement | null) => cleanupFirst);
+      const secondRef = vi.fn((_: HTMLDivElement | null) => cleanupSecond);
+      const innerObjectRef = React.createRef<HTMLDivElement>();
+
+      const { rerender, unmount } = render(
+        <NestedDiv outerRef={firstRef} innerObjectRef={innerObjectRef} />
+      );
+
+      const node = innerObjectRef.current;
+      expect(node).toBeInstanceOf(HTMLDivElement);
+      expect(firstRef).toHaveBeenCalledTimes(1);
+      expect(firstRef).toHaveBeenCalledWith(node);
+
+      rerender(
+        <NestedDiv outerRef={secondRef} innerObjectRef={innerObjectRef} />
+      );
+
+      expect(cleanupFirst).toHaveBeenCalledTimes(1);
+      expect(firstRef).toHaveBeenCalledTimes(1);
+      expect(secondRef).toHaveBeenCalledTimes(1);
+      expect(secondRef).toHaveBeenCalledWith(node);
+      expect(innerObjectRef.current).toBe(node);
+
+      unmount();
+
+      expect(cleanupFirst).toHaveBeenCalledTimes(1);
+      expect(cleanupSecond).toHaveBeenCalledTimes(1);
+      expect(secondRef).toHaveBeenCalledTimes(1);
+      expect(innerObjectRef.current).toBe(null);
+      expect(console.error).not.toHaveBeenCalled();
+    });
   });
 });

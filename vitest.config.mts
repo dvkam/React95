@@ -12,7 +12,11 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     pool: 'vmThreads',
-    include: ['src/**/*.spec.{ts,tsx}', 'playground/src/**/*.spec.{ts,tsx}'],
+    include: [
+      'src/**/*.spec.{ts,tsx}',
+      'playground/src/**/*.spec.{ts,tsx}',
+      'scripts/**/*.spec.mjs'
+    ],
     setupFiles: ['./test/setup-test.ts'],
     coverage: {
       provider: 'v8',

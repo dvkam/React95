@@ -1,7 +1,7 @@
 import { forwardRef, type ComponentType, type ElementType } from 'react';
 import { css } from 'styled-components';
 
-import type { CommonStyledProps, Theme } from '../types';
+import type { Theme } from '../types';
 import styled from './styled';
 import { themeCssVars, type ThemeColorKey } from './themes/css';
 
@@ -39,7 +39,7 @@ export function scopeClassCss(rawCss: unknown, className: string): string {
   return rawCss.replace(new RegExp(`\\.${escaped}(?![\\w-])`, 'g'), '&');
 }
 
-export function createScopedCompat<TElement, TProps extends CommonStyledProps>({
+export function createScopedCompat<TElement, TProps extends object>({
   Component,
   rawCss,
   className,
@@ -54,23 +54,24 @@ export function createScopedCompat<TElement, TProps extends CommonStyledProps>({
 }) {
   const scopedCss = scopeClassCss(rawCss, className);
 
-  const BaseStyled = styled(Component)`
+  const BaseStyled = styled(
+    Component as ComponentType<Record<string, unknown>>
+  )`
     ${scopedCss}
   `;
 
   // Non-styled boundary keeps BaseStyled rules injected once globally
   // instead of duplicating them for every ThemeProvider theme.
-  const UnstyledBoundary = forwardRef<TElement, TProps>(
-    ({ as, ...props }, ref) => (
-      <BaseStyled
-        {...(props as unknown as TProps)}
-        forwardedAs={as as ElementType | undefined}
-        ref={ref}
-      />
-    )
-  );
+  const UnstyledBoundary = forwardRef<TElement, TProps>((rawProps, ref) => {
+    const { as, ...props } = rawProps as Record<string, unknown> & {
+      as?: ElementType;
+    };
+    return <BaseStyled {...props} forwardedAs={as} ref={ref} />;
+  });
 
-  const StyledBridge = styled(UnstyledBoundary)`
+  const StyledBridge = styled(
+    UnstyledBoundary as unknown as ComponentType<Record<string, unknown>>
+  )`
     ${({ theme }) => {
       const declarations = themeToCssVarDeclarations(
         theme as Partial<Theme>,
@@ -84,15 +85,12 @@ export function createScopedCompat<TElement, TProps extends CommonStyledProps>({
     }}
   `;
 
-  const CompatComponent = forwardRef<TElement, TProps>(
-    ({ as, ...props }, ref) => (
-      <StyledBridge
-        {...(props as unknown as TProps)}
-        forwardedAs={as as ElementType | undefined}
-        ref={ref}
-      />
-    )
-  );
+  const CompatComponent = forwardRef<TElement, TProps>((rawProps, ref) => {
+    const { as, ...props } = rawProps as Record<string, unknown> & {
+      as?: ElementType;
+    };
+    return <StyledBridge {...props} forwardedAs={as} ref={ref} />;
+  });
 
   CompatComponent.displayName = displayName;
   return CompatComponent;

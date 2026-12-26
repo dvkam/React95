@@ -1,6 +1,12 @@
-import { cpSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync
+} from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, resolve } from 'node:path';
+import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -62,12 +68,14 @@ function copyStaticAssets(): Plugin {
       const imagesDest = resolve(rootDir, 'dist/images');
       const anchorDest = resolve(rootDir, 'dist/Anchor');
       const buttonDest = resolve(rootDir, 'dist/Button');
+      const windowDest = resolve(rootDir, 'dist/Window');
       const checkboxDest = resolve(rootDir, 'dist/Checkbox');
       const groupBoxDest = resolve(rootDir, 'dist/GroupBox');
       mkdirSync(fontsDest, { recursive: true });
       mkdirSync(imagesDest, { recursive: true });
       mkdirSync(anchorDest, { recursive: true });
       mkdirSync(buttonDest, { recursive: true });
+      mkdirSync(windowDest, { recursive: true });
       mkdirSync(checkboxDest, { recursive: true });
       mkdirSync(groupBoxDest, { recursive: true });
       cpSync(resolve(rootDir, 'src/assets/fonts/dist'), fontsDest, {
@@ -83,6 +91,10 @@ function copyStaticAssets(): Plugin {
       cpSync(
         resolve(rootDir, 'src/Button/Button.css'),
         resolve(buttonDest, 'Button.css')
+      );
+      cpSync(
+        resolve(rootDir, 'src/Window/Window.css'),
+        resolve(windowDest, 'Window.css')
       );
       cpSync(
         resolve(rootDir, 'src/Checkbox/Checkbox.css'),
@@ -106,20 +118,23 @@ export default defineConfig({
       entry: {
         index: resolve(rootDir, 'src/index.ts'),
         'Button/Button': resolve(rootDir, 'src/Button/Button.tsx'),
+        'Window/Window': resolve(rootDir, 'src/Window/Window.tsx'),
         ...themeEntries
       },
       formats: ['es']
     },
     rolldownOptions: {
       external: id =>
-        !id.startsWith('.') && !id.startsWith('/') && !id.startsWith('\0'),
+        !id.startsWith('.') && !isAbsolute(id) && !id.startsWith('\0'),
       output: {
         preserveModules: true,
         preserveModulesRoot: 'src',
-        entryFileNames: chunkInfo =>
-          chunkInfo.name.startsWith('common/themes/')
-            ? `${chunkInfo.name.slice('common/'.length)}.js`
-            : '[name].js'
+        entryFileNames: chunkInfo => {
+          const normalizedName = chunkInfo.name.replaceAll('\\', '/');
+          return normalizedName.startsWith('common/themes/')
+            ? `${normalizedName.slice('common/'.length)}.js`
+            : '[name].js';
+        }
       }
     }
   }
