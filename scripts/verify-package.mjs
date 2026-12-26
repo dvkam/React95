@@ -193,7 +193,15 @@ try {
         React.createElement(
           ThemeProvider,
           { theme: original },
-          React.createElement(CustomNumberInput, { defaultValue: 3, width: 130 })
+          React.createElement(CustomNumberInput, {
+            'aria-label': 'Quantity',
+            defaultValue: 3,
+            id: 'root-qty',
+            min: 0,
+            max: 6,
+            step: 1.5,
+            width: 130
+          })
         ),
         React.createElement(
           ThemeProvider,
@@ -209,6 +217,18 @@ try {
     )
   );
   assert.ok(rootNumberInputHtml.includes('react95-number-input'));
+  assert.ok(rootNumberInputHtml.includes('aria-label="Increment"'));
+  assert.ok(rootNumberInputHtml.includes('aria-label="Decrement"'));
+  assert.ok(
+    /<input[^>]*aria-label="Quantity"[^>]*id="root-qty"|<input[^>]*id="root-qty"[^>]*aria-label="Quantity"/.test(
+      rootNumberInputHtml
+    )
+  );
+  assert.ok(
+    rootNumberInputHtml.includes('min="0"') &&
+      rootNumberInputHtml.includes('max="6"') &&
+      rootNumberInputHtml.includes('step="1.5"')
+  );
   assert.ok(!rootNumberInputHtml.includes('<style'));
   const styleTags = numberInputSheet.getStyleTags();
   assert.equal((styleTags.match(/min-height:\\s*36px/g) ?? []).length, 1);
@@ -451,7 +471,12 @@ assert.ok(
 assert.equal(NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
 const numberInputHtml = renderToStaticMarkup(
   React.createElement(NumberInput, {
+    'aria-label': 'Quantity',
     defaultValue: 3,
+    id: 'standalone-qty',
+    min: 0,
+    max: 6,
+    step: 1.5,
     variant: 'flat',
     width: 130
   })
@@ -460,6 +485,14 @@ assert.ok(
   numberInputHtml.includes('class="react95-number-input"') &&
     numberInputHtml.includes('data-variant="flat"') &&
     numberInputHtml.includes('value="3"') &&
+    numberInputHtml.includes('min="0"') &&
+    numberInputHtml.includes('max="6"') &&
+    numberInputHtml.includes('step="1.5"') &&
+    numberInputHtml.includes('aria-label="Increment"') &&
+    numberInputHtml.includes('aria-label="Decrement"') &&
+    /<input[^>]*aria-label="Quantity"[^>]*id="standalone-qty"|<input[^>]*id="standalone-qty"[^>]*aria-label="Quantity"/.test(
+      numberInputHtml
+    ) &&
     !numberInputHtml.includes('<style'),
   numberInputHtml
 );

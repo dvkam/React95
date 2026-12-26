@@ -9,11 +9,16 @@ import type { CommonStyledProps } from '../types';
 export const NUMBER_INPUT_CLASS_NAME = 'react95-number-input';
 
 type NumberInputProps = {
+  'aria-describedby'?: string;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
   className?: string;
   defaultValue?: number;
   disabled?: boolean;
+  id?: string;
   max?: number;
   min?: number;
+  name?: string;
   readOnly?: boolean;
   step?: number;
   onChange?: (value: number) => void;
@@ -26,12 +31,17 @@ type NumberInputProps = {
 const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
   (
     {
+      'aria-describedby': ariaDescribedBy,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
       as = 'div',
       className,
       defaultValue,
       disabled = false,
+      id,
       max,
       min,
+      name,
       onChange,
       readOnly,
       step = 1,
@@ -120,20 +130,30 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           data-testid={variant === 'flat' ? 'variant-flat' : 'variant-default'}
         >
           <input
+            aria-describedby={ariaDescribedBy}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
             className={`${NUMBER_INPUT_CLASS_NAME}__input`}
             disabled={disabled}
+            id={id}
+            max={max}
+            min={min}
+            name={name}
             onBlur={onBlur}
             onChange={disabled ? undefined : handleInputChange}
             readOnly={readOnly}
             ref={ref}
+            step={step}
             type='number'
             value={inputValue}
           />
         </div>
         <div className={`${NUMBER_INPUT_CLASS_NAME}__buttons`}>
           <Button
+            aria-label='Increment'
             className={`${NUMBER_INPUT_CLASS_NAME}__button`}
             data-testid='increment'
+            type='button'
             variant={buttonVariant}
             disabled={disabled || readOnly}
             onClick={stepUp}
@@ -144,8 +164,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             />
           </Button>
           <Button
+            aria-label='Decrement'
             className={`${NUMBER_INPUT_CLASS_NAME}__button`}
             data-testid='decrement'
+            type='button'
             variant={buttonVariant}
             disabled={disabled || readOnly}
             onClick={stepDown}

@@ -518,6 +518,79 @@ describe('<NumberInput />', () => {
       expect(input.value).toBe('3');
     });
 
+    it('exposes accessible names on step buttons, forwards input naming props, and passes min/max/step to the input', () => {
+      for (const [label, Component] of [
+        ['standalone', NumberInput],
+        ['root', RootNumberInput]
+      ] as const) {
+        const { container, getAllByRole, getByLabelText, getByRole, unmount } =
+          render(
+            <ThemeProvider theme={themes.original}>
+              <div>
+                <label htmlFor={`qty-${label}`}>Quantity</label>
+                <Component
+                  aria-describedby={`qty-help-${label}`}
+                  defaultValue={3}
+                  id={`qty-${label}`}
+                  min={0}
+                  max={6}
+                  step={1.5}
+                />
+                <span id={`qty-help-${label}`}>Units</span>
+                <Component aria-label='Year' defaultValue={1995} />
+              </div>
+            </ThemeProvider>
+          );
+
+        const labelledInput = getByLabelText('Quantity') as HTMLInputElement;
+        expect(labelledInput.tagName).toBe('INPUT');
+        expect(labelledInput.getAttribute('aria-describedby')).toBe(
+          `qty-help-${label}`
+        );
+        expect(labelledInput.getAttribute('min')).toBe('0');
+        expect(labelledInput.getAttribute('max')).toBe('6');
+        expect(labelledInput.getAttribute('step')).toBe('1.5');
+        const firstRoot = container.querySelector(
+          `.${NUMBER_INPUT_CLASS_NAME}`
+        ) as HTMLElement;
+        expect(firstRoot.getAttribute('id')).toBeNull();
+        expect(firstRoot.getAttribute('aria-describedby')).toBeNull();
+
+        const ariaLabelledInput = getByRole('spinbutton', {
+          name: 'Year'
+        }) as HTMLInputElement;
+        expect(ariaLabelledInput.value).toBe('1995');
+
+        const incrementButtons = getAllByRole('button', { name: 'Increment' });
+        const decrementButtons = getAllByRole('button', { name: 'Decrement' });
+        expect(incrementButtons).toHaveLength(2);
+        expect(decrementButtons).toHaveLength(2);
+
+        const [incrementButton] = incrementButtons;
+        const [decrementButton] = decrementButtons;
+        if (!incrementButton || !decrementButton) {
+          throw new Error('Expected Increment and Decrement buttons');
+        }
+
+        fireEvent.click(incrementButton);
+        expect(labelledInput.value).toBe('4.5');
+        fireEvent.click(incrementButton);
+        expect(labelledInput.value).toBe('6');
+        fireEvent.click(incrementButton);
+        expect(labelledInput.value).toBe('6');
+        fireEvent.click(decrementButton);
+        expect(labelledInput.value).toBe('4.5');
+
+        labelledInput.stepUp();
+        expect(labelledInput.value).toBe('6');
+        labelledInput.stepUp();
+        expect(labelledInput.value).toBe('6');
+        labelledInput.stepDown();
+        expect(labelledInput.value).toBe('4.5');
+        unmount();
+      }
+    });
+
     it('keeps legacy NumberField alias pointing to root NumberInput', () => {
       expect(NumberField).toBe(RootNumberInput);
     });
