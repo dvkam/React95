@@ -51,6 +51,13 @@
     "./dist/types": {
       "types": "./dist/types.d.ts"
     },
+    "./checkbox": {
+      "types": "./dist/Checkbox/Checkbox.d.ts",
+      "import": "./dist/Checkbox/Checkbox.js"
+    },
+    "./checkbox.css": "./dist/Checkbox/Checkbox.css",
+    "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
+    "./dist/Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"

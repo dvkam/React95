@@ -27,14 +27,20 @@ function copyStaticAssets(): Plugin {
     closeBundle() {
       const fontsDest = resolve(rootDir, 'dist/fonts');
       const imagesDest = resolve(rootDir, 'dist/images');
+      const checkboxDest = resolve(rootDir, 'dist/Checkbox');
       mkdirSync(fontsDest, { recursive: true });
       mkdirSync(imagesDest, { recursive: true });
+      mkdirSync(checkboxDest, { recursive: true });
       cpSync(resolve(rootDir, 'src/assets/fonts/dist'), fontsDest, {
         recursive: true
       });
       cpSync(resolve(rootDir, 'src/assets/images'), imagesDest, {
         recursive: true
       });
+      cpSync(
+        resolve(rootDir, 'src/Checkbox/Checkbox.css'),
+        resolve(checkboxDest, 'Checkbox.css')
+      );
     }
   };
 }

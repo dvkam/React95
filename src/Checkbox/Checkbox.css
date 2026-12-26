@@ -1,0 +1,193 @@
+.react95-checkbox {
+  --react95-checkbox-mark-color: var(--react95-checkmark, #0a0a0a);
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  margin: 8px 0;
+  cursor: pointer;
+  user-select: none;
+  font-size: 1rem;
+  color: var(--react95-material-text, #0a0a0a);
+}
+
+.react95-checkbox:where([data-disabled]) {
+  --react95-checkbox-mark-color: var(--react95-checkmark-disabled, #848584);
+  cursor: auto;
+  -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
+  color: var(--react95-material-text-disabled, #848584);
+  text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
+}
+
+.react95-checkbox:where(:has(> .react95-checkbox__input:disabled)) {
+  --react95-checkbox-mark-color: var(--react95-checkmark-disabled, #848584);
+  cursor: auto;
+  -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
+  color: var(--react95-material-text-disabled, #848584);
+  text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
+}
+
+[role='menuitem'] .react95-checkbox {
+  margin: 0;
+  height: 100%;
+}
+
+[role='menuitem']:hover .react95-checkbox:where(:not([data-disabled])) {
+  color: var(--react95-material-text-invert, #fefefe);
+}
+
+[role='menuitem']:hover
+  .react95-checkbox:where(:has(> .react95-checkbox__input:disabled)) {
+  color: var(--react95-material-text-disabled, #848584);
+}
+
+.react95-checkbox__input {
+  position: absolute;
+  left: 0;
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  z-index: -1;
+}
+
+.react95-checkbox__box {
+  position: relative;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin-right: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-dark, #848584);
+  border-top-color: var(--react95-border-dark, #848584);
+  border-right-color: var(--react95-border-lightest, #fefefe);
+  border-bottom-color: var(--react95-border-lightest, #fefefe);
+  background: var(--react95-canvas, #ffffff);
+}
+
+.react95-checkbox:where(:not([data-variant='flat']))
+  .react95-checkbox__box::before {
+  box-sizing: border-box;
+  position: absolute;
+  left: 0;
+  top: 0;
+  content: '';
+  width: 100%;
+  height: 100%;
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-darkest, #0a0a0a);
+  border-top-color: var(--react95-border-darkest, #0a0a0a);
+  border-right-color: var(--react95-border-light, #dfdfdf);
+  border-bottom-color: var(--react95-border-light, #dfdfdf);
+  pointer-events: none;
+  box-shadow: none;
+}
+
+.react95-checkbox:where([data-disabled]:not([data-variant='flat']))
+  .react95-checkbox__box,
+.react95-checkbox:where(:not([data-variant='flat']))
+  .react95-checkbox__input:disabled
+  + .react95-checkbox__box {
+  background: var(--react95-material, #c6c6c6);
+}
+
+.react95-checkbox:where([data-variant='flat']) .react95-checkbox__box {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  outline: none;
+  border: 2px solid var(--react95-flat-dark, #9e9e9e);
+  background: var(--react95-canvas, #ffffff);
+}
+
+.react95-checkbox:where([data-variant='flat'][data-disabled])
+  .react95-checkbox__box,
+.react95-checkbox:where([data-variant='flat'])
+  .react95-checkbox__input:disabled
+  + .react95-checkbox__box {
+  background: var(--react95-flat-light, #d8d8d8);
+}
+
+.react95-checkbox__input:disabled + .react95-checkbox__box {
+  --react95-checkbox-mark-color: var(--react95-checkmark-disabled, #848584);
+}
+
+.react95-checkbox__checkmark,
+.react95-checkbox__indeterminate {
+  display: inline-block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.react95-checkbox__checkmark::after,
+.react95-checkbox__input:checked + .react95-checkbox__box:empty::after {
+  box-sizing: content-box;
+  content: '';
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 1px);
+  width: 3px;
+  height: 7px;
+  border-style: solid;
+  border-width: 0 3px 3px 0;
+  border-color: var(--react95-checkbox-mark-color);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.react95-checkbox__indeterminate::after,
+.react95-checkbox__input:indeterminate
+  + .react95-checkbox__box:empty::after,
+.react95-checkbox__input[data-indeterminate='true']
+  + .react95-checkbox__box:empty::after {
+  content: '';
+  display: block;
+  position: static;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: 100%;
+  border: none;
+  transform: none;
+  background-image: linear-gradient(
+      45deg,
+      var(--react95-checkbox-mark-color) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--react95-checkbox-mark-color) 75%
+    ),
+    linear-gradient(
+      45deg,
+      var(--react95-checkbox-mark-color) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--react95-checkbox-mark-color) 75%
+    );
+  background-color: transparent;
+  background-size: 4px 4px;
+  background-position: 0 0, 2px 2px;
+}
+
+.react95-checkbox__label {
+  display: inline-block;
+  line-height: 1;
+  padding: 2px;
+}
+
+.react95-checkbox__input:focus ~ .react95-checkbox__label,
+.react95-checkbox__input:not(:disabled) ~ .react95-checkbox__label:active {
+  outline: 2px dotted var(--react95-material-text, #0a0a0a);
+}
+
+.react95-checkbox__input:focus-visible + .react95-checkbox__box:last-child {
+  outline: 2px dotted var(--react95-material-text, #0a0a0a);
+  outline-offset: 2px;
+}

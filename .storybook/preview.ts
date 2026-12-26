@@ -1,4 +1,5 @@
 import { DecoratorFn, Parameters } from '@storybook/react';
+import '../src/Checkbox/Checkbox.css';
 import { withGlobalStyle } from './decorators/withGlobalStyle';
 import { withThemesProvider } from './theme-picker/ThemeProvider';
 
