@@ -384,8 +384,15 @@ function hasBlockingAlertDialog(): boolean {
       return false;
     }
     if (el.tagName === 'DIALOG' && !el.hasAttribute('open')) return false;
-    const style = window.getComputedStyle(el);
-    return style.display !== 'none' && style.visibility !== 'hidden';
+    if (window.getComputedStyle(el).visibility === 'hidden') return false;
+    for (
+      let node: HTMLElement | null = el;
+      node;
+      node = node.parentElement
+    ) {
+      if (window.getComputedStyle(node).display === 'none') return false;
+    }
+    return true;
   });
 }
 

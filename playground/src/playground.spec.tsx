@@ -1171,7 +1171,7 @@ describe('React95 Playground regressions', () => {
     expect(status).toHaveAttribute('aria-live', 'polite');
     expect(status).toHaveTextContent('');
 
-    // Hidden alertdialog and closed <dialog role="alertdialog"> do not block Ctrl+K
+    // Hidden alertdialog, display:none ancestor wrapper, and closed <dialog role="alertdialog"> do not block Ctrl+K
     const hiddenAlert = document.createElement('div');
     hiddenAlert.setAttribute('role', 'alertdialog');
     hiddenAlert.hidden = true;
@@ -1181,6 +1181,17 @@ describe('React95 Playground regressions', () => {
     closedDialogAlert.setAttribute('role', 'alertdialog');
     document.body.appendChild(closedDialogAlert);
 
+    const hiddenWrapper = document.createElement('div');
+    hiddenWrapper.style.display = 'none';
+    const wrappedAlert = document.createElement('div');
+    wrappedAlert.setAttribute('role', 'alertdialog');
+    const wrappedAlertBtn = document.createElement('button');
+    wrappedAlertBtn.type = 'button';
+    wrappedAlertBtn.textContent = 'Confirm wrapped alert';
+    wrappedAlert.appendChild(wrappedAlertBtn);
+    hiddenWrapper.appendChild(wrappedAlert);
+    document.body.appendChild(hiddenWrapper);
+
     // Visible blocking alertdialog suppresses Ctrl+K
     const alertEl = document.createElement('div');
     alertEl.setAttribute('role', 'alertdialog');
@@ -1189,7 +1200,7 @@ describe('React95 Playground regressions', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     alertEl.remove();
 
-    // Ctrl+K opens dialog in 0ms while hidden/closed alerts remain mounted
+    // Ctrl+K opens dialog in 0ms while hidden/closed/display:none-wrapped alerts remain mounted
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     const dialog = screen.getByRole('dialog');
     const input = within(dialog).getByRole('combobox', {
@@ -1299,6 +1310,7 @@ describe('React95 Playground regressions', () => {
     overlayAlert.remove();
 
     // Tab traps inside dialog (including from clicked scroll frame) and Escape from Close restores focus
+    // while the display:none alert wrapper remains mounted
     const scrollFrame = listbox.parentElement as HTMLElement;
     scrollFrame.focus();
     const closeBtn = within(dialog).getByRole('button', { name: 'Close' });
@@ -1314,15 +1326,44 @@ describe('React95 Playground regressions', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);
 
-    // Reopen, run a command with Enter, verify callback + close + focus restore
+    // Reopen while display:none wrapper is mounted, then show the wrapper and verify alert takes priority
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     const reopenedInput = screen.getByRole('combobox', {
       name: 'Filter commands'
     });
+    hiddenWrapper.style.display = 'block';
+    let wrappedAlertEscapes = 0;
+    wrappedAlert.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        wrappedAlertEscapes += 1;
+      }
+    });
+    wrappedAlertBtn.focus();
+    const wrappedTabEvent = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true
+    });
+    wrappedAlertBtn.dispatchEvent(wrappedTabEvent);
+    expect(wrappedTabEvent.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(wrappedAlertBtn);
+    fireEvent.keyDown(wrappedAlertBtn, { key: 'Escape' });
+    expect(wrappedAlertEscapes).toBe(1);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Hide wrapper again, run a command with Enter, verify callback + close + focus restore
+    hiddenWrapper.style.display = 'none';
+    reopenedInput.focus();
     fireEvent.keyDown(reopenedInput, { key: 'Enter' });
     expect(ran).toEqual(['open-workbench']);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);
+
+    // Showing the wrapper while closed blocks Ctrl+K from reopening the palette
+    hiddenWrapper.style.display = 'block';
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    hiddenWrapper.remove();
 
     unmount();
   });
