@@ -7,6 +7,7 @@ import {
   STANDALONE_CONTROLS,
   buildPackageExports,
   collectStaticExportTargets,
+  findRemovedExportSubpaths,
   getControlPackageExports,
   getStandaloneCssCopies,
   getStandaloneViteEntries,
@@ -16,11 +17,79 @@ import {
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
+const SHIPPED_SUBPATHS: readonly string[] = [
+  '.',
+  './reset.css',
+  './dist/reset.css',
+  './types',
+  './dist/types',
+  './anchor',
+  './anchor.css',
+  './Anchor/Anchor.css',
+  './dist/Anchor/Anchor.css',
+  './button',
+  './button.css',
+  './Button/Button.css',
+  './dist/Button/Button.css',
+  './checkbox',
+  './checkbox.css',
+  './Checkbox/Checkbox.css',
+  './dist/Checkbox/Checkbox.css',
+  './groupbox',
+  './groupbox.css',
+  './GroupBox/GroupBox.css',
+  './dist/GroupBox/GroupBox.css',
+  './number-input',
+  './number-input.css',
+  './NumberInput/NumberInput.css',
+  './dist/NumberInput/NumberInput.css',
+  './tabs',
+  './tabs/keyboard',
+  './tabs.css',
+  './window',
+  './window.css',
+  './Window/Window.css',
+  './dist/Window/Window.css',
+  './themes',
+  './themes/*.css',
+  './themes/*.js',
+  './themes/*',
+  './dist/themes',
+  './dist/themes/*.css',
+  './dist/themes/*.js',
+  './dist/themes/*',
+  './fonts/*',
+  './dist/fonts/*',
+  './images/*',
+  './dist/images/*',
+  './package.json'
+];
+
 describe('standalone-controls inventory', () => {
   it('validates the checked-in inventory and keeps slugs alphabetically sorted', () => {
     expect(() => validateStandaloneControls()).not.toThrow();
     const slugs = STANDALONE_CONTROLS.map(control => control.slug);
     expect(slugs).toEqual([...slugs].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it('preserves all previously shipped package export subpaths', () => {
+    const generated = buildPackageExports();
+    const missing = SHIPPED_SUBPATHS.filter(subpath => !(subpath in generated));
+    expect(missing).toEqual([]);
+  });
+
+  it('detects when a sync would remove existing package export subpaths', () => {
+    const current = buildPackageExports();
+    const withoutWindow = buildPackageExports(
+      STANDALONE_CONTROLS.filter(control => control.slug !== 'window')
+    );
+    expect(findRemovedExportSubpaths(current, withoutWindow)).toEqual([
+      './window',
+      './window.css',
+      './Window/Window.css',
+      './dist/Window/Window.css'
+    ]);
+    expect(findRemovedExportSubpaths(current, current)).toEqual([]);
   });
 
   it('matches package.json exports exactly', () => {

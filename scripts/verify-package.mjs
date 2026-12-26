@@ -3,16 +3,23 @@ import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync,
-  symlinkSync,
+  realpathSync,
   writeFileSync
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  execNodeCli,
+  extractTarGz,
+  linkDirectory,
+  removeDir,
+  resolvePackageBin,
+  runPackageManager
+} from './portable.mjs';
 import {
   STANDALONE_CONTROLS,
   buildPackageExports,
@@ -23,8 +30,6 @@ import {
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const distDir = resolve(rootDir, 'dist');
-const require = createRequire(import.meta.url);
-const isWindows = process.platform === 'win32';
 
 function walk(dir) {
   const files = [];
@@ -37,26 +42,6 @@ function walk(dir) {
     }
   }
   return files;
-}
-
-function resolveBinEntry(pkgName, binName = pkgName) {
-  const pkgJsonPath = require.resolve(`${pkgName}/package.json`);
-  const pkgJson = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
-  const relBin =
-    typeof pkgJson.bin === 'string' ? pkgJson.bin : pkgJson.bin?.[binName];
-  assert.ok(relBin, `Could not resolve bin "${binName}" for "${pkgName}"`);
-  return resolve(dirname(pkgJsonPath), relBin);
-}
-
-function runPackageManager(bin, args, options) {
-  if (isWindows) {
-    return execFileSync(`${bin}.cmd`, args, { ...options, shell: true });
-  }
-  return execFileSync(bin, args, options);
-}
-
-function linkDirectory(target, linkPath) {
-  symlinkSync(target, linkPath, isWindows ? 'junction' : 'dir');
 }
 
 function toIdentifierSuffix(slug) {
@@ -156,6 +141,25 @@ const standaloneTabsTree = renderToStaticMarkup(
 );
 assert.ok(standaloneTabsTree.includes('aria-selected="true"'));
 assert.ok(!standaloneTabsTree.includes('<style'));
+
+const standaloneWindowTree = renderToStaticMarkup(
+  React.createElement(
+    standalone_window.Window,
+    { resizable: true, shadow: false },
+    React.createElement(standalone_window.WindowHeader, { active: false }, 'Standalone Window'),
+    React.createElement(standalone_window.WindowContent, null, 'Window Body')
+  )
+);
+assert.ok(
+  standaloneWindowTree.includes('class="react95-window"') &&
+    standaloneWindowTree.includes('class="react95-window-header"') &&
+    standaloneWindowTree.includes('class="react95-window-content"') &&
+    standaloneWindowTree.includes('class="react95-window-resize-handle"') &&
+    standaloneWindowTree.includes('data-active="false"') &&
+    standaloneWindowTree.includes('data-shadow="false"') &&
+    !standaloneWindowTree.includes('<style'),
+  standaloneWindowTree
+);
 `;
 }
 
@@ -232,19 +236,21 @@ const cjsOrMjs = distFiles.filter(
 assert.deepEqual(cjsOrMjs, [], `Unexpected CJS/MJS files: ${cjsOrMjs}`);
 
 // 2. No duplicate theme declarations under dist/common/themes
-const commonThemeFiles = readdirSync(join(distDir, 'common/themes')).sort();
+const commonThemeFiles = readdirSync(join(distDir, 'common', 'themes')).sort();
 assert.deepEqual(
   commonThemeFiles,
   ['css.d.ts', 'css.d.ts.map', 'types.d.ts', 'types.d.ts.map'],
   `Unexpected files in dist/common/themes: ${commonThemeFiles.join(', ')}`
 );
 
-const viteCli = resolveBinEntry('vite');
-const tscCli = resolveBinEntry('typescript', 'tsc');
+const viteBin = resolvePackageBin('vite', 'vite');
+const tscBin = resolvePackageBin('typescript', 'tsc');
 
 // 3. Verify packed tarball in an isolated consumer with native Node ESM,
 //    default Vite SSR (no ssr.noExternal override), and TypeScript 7.1
-const workDir = join(tmpdir(), `react95-verify-${process.pid}-${Date.now()}`);
+const workDir = mkdtempSync(
+  join(realpathSync.native(tmpdir()), 'react95 verify ')
+);
 const consumerDir = join(workDir, 'consumer');
 const consumerNodeModules = join(consumerDir, 'node_modules');
 
@@ -258,21 +264,13 @@ try {
     { cwd: rootDir, encoding: 'utf8' }
   );
   const tgzFile = readdirSync(workDir).find(file => file.endsWith('.tgz'));
-  assert.ok(tgzFile, `pnpm pack did not produce a tarball:\n${tgzOutput}`);
+  assert.ok(
+    tgzFile,
+    `pnpm pack did not produce a tarball:\n${String(tgzOutput)}`
+  );
 
   const pkgDir = join(consumerNodeModules, 'react95');
-  mkdirSync(pkgDir, { recursive: true });
-  execFileSync(
-    'tar',
-    [
-      '-xzf',
-      tgzFile,
-      '--strip-components=1',
-      '-C',
-      relative(workDir, pkgDir).replace(/\\/g, '/')
-    ],
-    { cwd: workDir }
-  );
+  extractTarGz(join(workDir, tgzFile), pkgDir, { strip: 1 });
 
   // Verify every static export target in package.json exists in the packed tarball.
   const packedPackageJson = JSON.parse(
@@ -298,13 +296,20 @@ try {
     'react',
     'react-dom',
     'styled-components',
-    '@types',
     'typescript',
     'vite'
   ]) {
     const srcDep = join(rootDir, 'node_modules', dep);
     if (existsSync(srcDep)) {
       linkDirectory(srcDep, join(consumerNodeModules, dep));
+    }
+  }
+  const srcTypesDir = join(rootDir, 'node_modules', '@types');
+  if (existsSync(srcTypesDir)) {
+    const consumerTypesDir = join(consumerNodeModules, '@types');
+    mkdirSync(consumerTypesDir, { recursive: true });
+    for (const entry of readdirSync(srcTypesDir)) {
+      linkDirectory(join(srcTypesDir, entry), join(consumerTypesDir, entry));
     }
   }
 
@@ -433,6 +438,75 @@ assert.deepEqual(originalDistJs, themes.original);
 
 ${standaloneRuntime.assertions}
 
+const numberInputSheet = new ServerStyleSheet();
+try {
+  const CustomNumberInput = styled(react95.NumberInput)\`
+    display: flex;
+    align-items: flex-start;
+    margin-top: 12px;
+  \`;
+  const customTheme = {
+    ...themes.tokyoDark,
+    material: 'var(--react95-material-dark)',
+    borderDark: 'var(--react95-border-darkest)'
+  };
+  const rootNumberInputHtml = renderToStaticMarkup(
+    numberInputSheet.collectStyles(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          ThemeProvider,
+          { theme: original },
+          React.createElement(CustomNumberInput, {
+            'aria-label': 'Quantity',
+            defaultValue: 3,
+            id: 'root-qty',
+            min: 0,
+            max: 6,
+            step: 1.5,
+            width: 130
+          })
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: themes.tokyoDark },
+          React.createElement(react95.NumberInput, { defaultValue: 4, width: 130 })
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: customTheme },
+          React.createElement(react95.NumberInput, { defaultValue: 5, width: 130 })
+        )
+      )
+    )
+  );
+  assert.ok(rootNumberInputHtml.includes('react95-number-input'));
+  assert.ok(rootNumberInputHtml.includes('aria-label="Increment"'));
+  assert.ok(rootNumberInputHtml.includes('aria-label="Decrement"'));
+  assert.ok(
+    /<input[^>]*aria-label="Quantity"[^>]*id="root-qty"|<input[^>]*id="root-qty"[^>]*aria-label="Quantity"/.test(
+      rootNumberInputHtml
+    )
+  );
+  assert.ok(
+    rootNumberInputHtml.includes('min="0"') &&
+      rootNumberInputHtml.includes('max="6"') &&
+      rootNumberInputHtml.includes('step="1.5"')
+  );
+  assert.ok(!rootNumberInputHtml.includes('<style'));
+  const styleTags = numberInputSheet.getStyleTags();
+  assert.equal((styleTags.match(/min-height:\\s*36px/g) ?? []).length, 1);
+  assert.ok(styleTags.includes(themes.tokyoDark.material));
+  assert.ok(styleTags.includes('var(--react95-material-dark)'));
+  assert.ok(styleTags.includes('var(--react95-border-darkest)'));
+  assert.ok(
+    styleTags.indexOf('display:flex') > styleTags.indexOf('display:inline-flex')
+  );
+} finally {
+  numberInputSheet.seal();
+}
+
 for (const asset of ${JSON.stringify(runtimeAssets, null, 2)}) {
   assert.ok(existsSync(fileURLToPath(import.meta.resolve(asset))), asset);
 }
@@ -502,10 +576,79 @@ assert.ok(
   html.includes('Title') &&
     html.includes('Link') &&
     html.includes('Click') &&
+    html.includes('react95-window') &&
+    html.includes('react95-window-header') &&
+    html.includes('react95-window-content') &&
+    !html.includes('<style') &&
     html.includes('react95-checkbox') &&
     html.includes('react95-groupbox') &&
     html.includes('Inside')
 );
+
+const StyledOverrideWindow = styled(react95.Window)\`
+  padding: 20px;
+  border: 6px solid rgb(1, 2, 3);
+  background: rgb(10, 20, 30);
+  box-shadow: none;
+\`;
+const StyledOverrideWindowHeader = styled(react95.WindowHeader)\`
+  height: 42px;
+  background: rgb(40, 50, 60);
+  color: rgb(250, 251, 252);
+\`;
+const StyledOverrideWindowContent = styled(react95.WindowContent)\`
+  padding: 32px;
+\`;
+const windowSheet = new ServerStyleSheet();
+try {
+  const windowSsrHtml = renderToStaticMarkup(
+    windowSheet.collectStyles(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          ThemeProvider,
+          { theme: original },
+          React.createElement(
+            react95.Window,
+            null,
+            React.createElement(react95.WindowHeader, null, 'Light'),
+            React.createElement(react95.WindowContent, null, 'Body A')
+          )
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: themes.tokyoDark },
+          React.createElement(
+            StyledOverrideWindow,
+            null,
+            React.createElement(StyledOverrideWindowHeader, null, 'Dark'),
+            React.createElement(StyledOverrideWindowContent, null, 'Body B')
+          )
+        )
+      )
+    )
+  );
+  assert.ok(!windowSsrHtml.includes('<style'));
+  const windowStyleTags = windowSheet.getStyleTags();
+  assert.equal((windowStyleTags.match(/padding:4px;/g) ?? []).length, 1);
+  assert.equal((windowStyleTags.match(/line-height:33px;/g) ?? []).length, 1);
+  assert.equal((windowStyleTags.match(/padding:16px;/g) ?? []).length, 1);
+  assert.ok(
+    windowStyleTags.indexOf('padding:20px;') >
+      windowStyleTags.indexOf('padding:4px;')
+  );
+  assert.ok(
+    windowStyleTags.indexOf('height:42px;') >
+      windowStyleTags.indexOf('line-height:33px;')
+  );
+  assert.ok(
+    windowStyleTags.indexOf('padding:32px;') >
+      windowStyleTags.indexOf('padding:16px;')
+  );
+} finally {
+  windowSheet.seal();
+}
 
 const groupBoxSheet = new ServerStyleSheet();
 try {
@@ -556,16 +699,9 @@ try {
   });
 
   // Default Vite SSR build (no ssr.noExternal override) + Node execution
-  execFileSync(
-    process.execPath,
-    [
-      viteCli,
-      'build',
-      '--ssr',
-      'src/runtime-check.mjs',
-      '--outDir',
-      'dist-ssr'
-    ],
+  execNodeCli(
+    viteBin,
+    ['build', '--ssr', 'src/runtime-check.mjs', '--outDir', 'dist-ssr'],
     { cwd: consumerDir, stdio: 'inherit' }
   );
   execFileSync(process.execPath, ['dist-ssr/runtime-check.js'], {
@@ -585,14 +721,10 @@ try {
     join(consumerDir, 'src/css-entry.js'),
     `import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n${allStandaloneCssImports}\n`
   );
-  execFileSync(
-    process.execPath,
-    [viteCli, 'build', '--outDir', 'dist-client'],
-    {
-      cwd: consumerDir,
-      stdio: 'inherit'
-    }
-  );
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
+    cwd: consumerDir,
+    stdio: 'inherit'
+  });
   const clientAssetsDir = join(consumerDir, 'dist-client', 'assets');
   const bundledCssFiles = readdirSync(clientAssetsDir).filter(file =>
     file.endsWith('.css')
@@ -622,18 +754,7 @@ try {
   mkdirSync(join(standaloneDir, 'src'), { recursive: true });
   mkdirSync(standaloneNodeModules, { recursive: true });
   const standalonePkgDir = join(standaloneNodeModules, 'react95');
-  mkdirSync(standalonePkgDir, { recursive: true });
-  execFileSync(
-    'tar',
-    [
-      '-xzf',
-      tgzFile,
-      '--strip-components=1',
-      '-C',
-      relative(workDir, standalonePkgDir).replace(/\\/g, '/')
-    ],
-    { cwd: workDir }
-  );
+  extractTarGz(join(workDir, tgzFile), standalonePkgDir, { strip: 1 });
   for (const dep of ['react', 'react-dom']) {
     linkDirectory(
       join(rootDir, 'node_modules', dep),
@@ -770,14 +891,10 @@ assert.equal(
     join(cssOnlyDir, 'src/main.js'),
     `${allStandaloneCssImports}\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n`
   );
-  execFileSync(
-    process.execPath,
-    [viteCli, 'build', '--outDir', 'dist-client'],
-    {
-      cwd: cssOnlyDir,
-      stdio: 'inherit'
-    }
-  );
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
+    cwd: cssOnlyDir,
+    stdio: 'inherit'
+  });
   const cssOnlyAssetsDir = join(cssOnlyDir, 'dist-client', 'assets');
   const cssOnlyBundled = readdirSync(cssOnlyAssetsDir)
     .filter(file => file.endsWith('.css'))
@@ -809,14 +926,10 @@ assert.equal(
     join(cssOnlyDir, 'src/main.js'),
     "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\n"
   );
-  execFileSync(
-    process.execPath,
-    [viteCli, 'build', '--outDir', 'dist-client-with-reset'],
-    {
-      cwd: cssOnlyDir,
-      stdio: 'inherit'
-    }
-  );
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
+    cwd: cssOnlyDir,
+    stdio: 'inherit'
+  });
   const cssOnlyResetAssetsDir = join(
     cssOnlyDir,
     'dist-client-with-reset',
@@ -834,7 +947,7 @@ assert.equal(
 
   // Standalone React entries need React but not styled-components.
   linkDirectory(
-    join(rootDir, 'node_modules/react'),
+    join(rootDir, 'node_modules', 'react'),
     join(cssOnlyNodeModules, 'react')
   );
   for (const control of STANDALONE_CONTROLS) {
@@ -869,6 +982,9 @@ import {
   GROUP_BOX_LEGEND_CLASS_NAME,
   GroupBox,
   type GroupBoxProps,
+  NUMBER_INPUT_CLASS_NAME,
+  NumberInput,
+  type NumberInputProps,
   StyledButton,
   styleReset,
   THEME_ATTRIBUTE,
@@ -878,7 +994,16 @@ import {
   type ThemeCssVarName,
   type ThemeToCssOptions,
   type ThemesToCssOptions,
+  WINDOW_CLASS_NAME,
+  WINDOW_CONTENT_CLASS_NAME,
+  WINDOW_HEADER_CLASS_NAME,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME,
   Window,
+  WindowContent,
+  type WindowContentProps,
+  WindowHeader,
+  type WindowHeaderProps,
+  type WindowProps,
   cssVarTheme,
   themeCssVars,
   themeToCss,
@@ -943,6 +1068,30 @@ const checkboxProps: CheckboxProps = { label: 'Check' };
 const standaloneCheckboxProps: Standalone_checkbox_CheckboxProps = {
   label: 'Standalone Check'
 };
+const numberInputProps: NumberInputProps = { defaultValue: 3, width: 130 };
+const standaloneNumberInputProps: Standalone_number_input_NumberInputProps = {
+  defaultValue: 3,
+  variant: 'flat'
+};
+const numberInputClass: string =
+  NUMBER_INPUT_CLASS_NAME + standalone_number_input_NUMBER_INPUT_CLASS_NAME;
+const windowProps: WindowProps = { resizable: true, shadow: false };
+const standaloneWindowProps: Standalone_window_WindowProps = { resizable: true };
+const windowHeaderProps: WindowHeaderProps = { active: false };
+const standaloneWindowHeaderProps: Standalone_window_WindowHeaderProps = {
+  active: true
+};
+const windowContentProps: WindowContentProps = {};
+const standaloneWindowContentProps: Standalone_window_WindowContentProps = {};
+const windowClasses: string =
+  WINDOW_CLASS_NAME +
+  WINDOW_HEADER_CLASS_NAME +
+  WINDOW_CONTENT_CLASS_NAME +
+  WINDOW_RESIZE_HANDLE_CLASS_NAME +
+  standalone_window_WINDOW_CLASS_NAME +
+  standalone_window_WINDOW_HEADER_CLASS_NAME +
+  standalone_window_WINDOW_CONTENT_CLASS_NAME +
+  standalone_window_WINDOW_RESIZE_HANDLE_CLASS_NAME;
 const groupBoxProps: GroupBoxProps = { label: 'Box', variant: 'flat' };
 const standaloneGroupBoxProps: Standalone_groupbox_GroupBoxProps = {
   label: 'Standalone Box'
@@ -962,28 +1111,44 @@ export function App() {
   return (
     <ThemeProvider theme={t1 || t2 || t3 || t4}>
       <Window
+        {...windowProps}
         data-anchor-class={anchorClass}
         data-control-classes={controlClasses}
+        data-number-input-class={numberInputClass}
+        data-window-classes={windowClasses}
         data-color={color}
         data-css-len={cssText.length}
       >
-        <Anchor href='#' {...anchorProps}>Link</Anchor>
-        <Standalone_anchor_Anchor href='#' {...standaloneAnchorProps}>
-          Standalone Link
-        </Standalone_anchor_Anchor>
-        <Button {...props}>OK</Button>
-        <StyledButton {...props}>Styled</StyledButton>
-        <Standalone_button_Button {...standaloneProps}>Standalone</Standalone_button_Button>
-        <Standalone_button_StyledButton {...standaloneProps}>
-          Standalone Styled
-        </Standalone_button_StyledButton>
-        <Checkbox {...checkboxProps} />
-        <Standalone_checkbox_Checkbox {...standaloneCheckboxProps} />
-        <GroupBox {...groupBoxProps}>Root Box</GroupBox>
-        <Fieldset label='Legacy'>Legacy Box</Fieldset>
-        <Standalone_groupbox_GroupBox {...standaloneGroupBoxProps}>
-          Standalone Box
-        </Standalone_groupbox_GroupBox>
+        <WindowHeader {...windowHeaderProps}>Title</WindowHeader>
+        <WindowContent {...windowContentProps}>
+          <Anchor href='#' {...anchorProps}>Link</Anchor>
+          <Standalone_anchor_Anchor href='#' {...standaloneAnchorProps}>
+            Standalone Link
+          </Standalone_anchor_Anchor>
+          <NumberInput {...numberInputProps} />
+          <Standalone_number_input_NumberInput {...standaloneNumberInputProps} />
+          <Button {...props}>OK</Button>
+          <StyledButton {...props}>Styled</StyledButton>
+          <Standalone_button_Button {...standaloneProps}>Standalone</Standalone_button_Button>
+          <Standalone_button_StyledButton {...standaloneProps}>
+            Standalone Styled
+          </Standalone_button_StyledButton>
+          <Checkbox {...checkboxProps} />
+          <Standalone_checkbox_Checkbox {...standaloneCheckboxProps} />
+          <Standalone_window_Window {...standaloneWindowProps}>
+            <Standalone_window_WindowHeader {...standaloneWindowHeaderProps}>
+              Standalone
+            </Standalone_window_WindowHeader>
+            <Standalone_window_WindowContent {...standaloneWindowContentProps}>
+              Body
+            </Standalone_window_WindowContent>
+          </Standalone_window_Window>
+          <GroupBox {...groupBoxProps}>Root Box</GroupBox>
+          <Fieldset label='Legacy'>Legacy Box</Fieldset>
+          <Standalone_groupbox_GroupBox {...standaloneGroupBoxProps}>
+            Standalone Box
+          </Standalone_groupbox_GroupBox>
+        </WindowContent>
       </Window>
     </ThemeProvider>
   );
@@ -1009,20 +1174,12 @@ export function App() {
         include: ['src/types-check.tsx']
       })
     );
-    execFileSync(process.execPath, [tscCli, '-p', cfg], {
-      cwd: consumerDir,
-      stdio: 'inherit'
-    });
+    execNodeCli(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
   }
 
   console.log(
     `verify-package: all checks passed (${STANDALONE_CONTROLS.length} standalone controls, ${staticExportTargets.length} static export targets)`
   );
 } finally {
-  rmSync(workDir, {
-    recursive: true,
-    force: true,
-    maxRetries: 5,
-    retryDelay: 100
-  });
+  removeDir(workDir);
 }

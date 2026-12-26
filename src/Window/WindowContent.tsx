@@ -1,22 +1,29 @@
-import { forwardRef } from 'react';
-import styled from '../common/styled';
+import {
+  forwardRef,
+  type ElementType,
+  type HTMLAttributes,
+  type ReactNode
+} from 'react';
 import type { CommonStyledProps } from '../types';
 
+export const WINDOW_CONTENT_CLASS_NAME = 'react95-window-content';
+
 type WindowContentProps = {
-  children?: React.ReactNode;
-} & React.HTMLAttributes<HTMLDivElement> &
+  children?: ReactNode;
+} & HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
 
-const StyledWindowContent = styled.div`
-  padding: 16px;
-`;
-
 const WindowContent = forwardRef<HTMLDivElement, WindowContentProps>(
-  function WindowContent({ children, ...otherProps }, ref) {
+  function WindowContent({ as, children, className = '', ...otherProps }, ref) {
+    const Component = (as ?? 'div') as ElementType;
+    const mergedClassName = className
+      ? `${WINDOW_CONTENT_CLASS_NAME} ${className}`
+      : WINDOW_CONTENT_CLASS_NAME;
+
     return (
-      <StyledWindowContent ref={ref} {...otherProps}>
+      <Component ref={ref} className={mergedClassName} {...otherProps}>
         {children}
-      </StyledWindowContent>
+      </Component>
     );
   }
 );

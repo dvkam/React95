@@ -1,4 +1,9 @@
+import { renderToString } from 'react-dom/server';
+import { ServerStyleSheet, ThemeProvider } from 'styled-components';
+
 import { renderWithTheme } from '../../test/utils';
+import themes from '../common/themes';
+import { cssVarTheme } from '../common/themes/css';
 import { TreeView } from './TreeView';
 
 const categories = [
@@ -169,6 +174,59 @@ describe('<TreeView />', () => {
 
       expect(onNodeSelect).toHaveBeenCalledTimes(1);
       expect(onNodeToggle).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('SwitchBase integration', () => {
+    it('renders leaf nodes as buttons with data-disabled and branch nodes as labels', () => {
+      const { getByText } = renderWithTheme(
+        <TreeView
+          disabled
+          expanded={['beverages', 'juices']}
+          tree={categories}
+        />
+      );
+
+      const branchLabel = getByText('Beverages').closest('.react95-switch');
+      expect(branchLabel?.tagName).toBe('LABEL');
+      expect(branchLabel).toHaveAttribute('data-disabled', '');
+
+      const leafButton = getByText('Apple juice').closest('.react95-switch');
+      expect(leafButton?.tagName).toBe('BUTTON');
+      expect(leafButton).toHaveAttribute('data-disabled', '');
+      expect(leafButton).not.toHaveAttribute('disabled');
+    });
+
+    it('injects SwitchBase rules once and lets TitleWithIcon override margin in SSR', () => {
+      const sheet = new ServerStyleSheet();
+      try {
+        renderToString(
+          sheet.collectStyles(
+            <>
+              <ThemeProvider theme={themes.tokyoDark}>
+                <TreeView tree={categories} />
+              </ThemeProvider>
+              <ThemeProvider theme={cssVarTheme}>
+                <TreeView tree={categories} />
+              </ThemeProvider>
+            </>
+          )
+        );
+
+        const styles = sheet.getStyleTags();
+        expect(styles).toContain(
+          `--react95-material-text:${themes.tokyoDark.materialText}`
+        );
+        expect(styles).not.toContain(
+          '--react95-material-text:var(--react95-material-text)'
+        );
+        expect(styles.match(/margin:8px 0;/g)).toHaveLength(1);
+        expect(styles.indexOf('margin:8px 0;')).toBeLessThan(
+          styles.indexOf('margin:0;')
+        );
+      } finally {
+        sheet.seal();
+      }
     });
   });
 });

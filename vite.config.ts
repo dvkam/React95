@@ -74,7 +74,7 @@ export default defineConfig({
         preserveModules: true,
         preserveModulesRoot: 'src',
         entryFileNames: chunkInfo => {
-          const normalizedName = chunkInfo.name.replace(/\\/g, '/');
+          const normalizedName = chunkInfo.name.replaceAll('\\', '/');
           return normalizedName.startsWith('common/themes/')
             ? `${normalizedName.slice('common/'.length)}.js`
             : '[name].js';

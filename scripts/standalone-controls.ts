@@ -146,6 +146,25 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'number-input',
+    source: 'NumberInput/NumberInput.tsx',
+    css: { kind: 'static', source: 'NumberInput/NumberInput.css' },
+    components: ['NumberInput'],
+    distinctFromRoot: ['NumberInput'],
+    classNames: { NUMBER_INPUT_CLASS_NAME: 'react95-number-input' },
+    propTypes: ['NumberInputProps'],
+    cssMarkers: ['.react95-number-input'],
+    smokeCheck: {
+      component: 'NumberInput',
+      props: { defaultValue: 3, width: 130 },
+      expectedHtml: [
+        'react95-number-input',
+        'aria-label="Increment"',
+        'aria-label="Decrement"'
+      ]
+    }
+  },
+  {
     slug: 'tabs',
     source: 'Tabs/Tabs.tsx',
     css: { kind: 'generated', distPath: 'dist/tabs.css' },
@@ -169,6 +188,36 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       component: 'TabBody',
       children: 'Settings',
       expectedHtml: ['react95-tab-body', 'Settings']
+    }
+  },
+  {
+    slug: 'window',
+    source: 'Window/Window.tsx',
+    css: { kind: 'static', source: 'Window/Window.css' },
+    components: ['Window', 'WindowContent', 'WindowHeader'],
+    distinctFromRoot: ['Window', 'WindowContent', 'WindowHeader'],
+    classNames: {
+      WINDOW_CLASS_NAME: 'react95-window',
+      WINDOW_CONTENT_CLASS_NAME: 'react95-window-content',
+      WINDOW_HEADER_CLASS_NAME: 'react95-window-header',
+      WINDOW_RESIZE_HANDLE_CLASS_NAME: 'react95-window-resize-handle'
+    },
+    propTypes: ['WindowContentProps', 'WindowHeaderProps', 'WindowProps'],
+    cssMarkers: [
+      '.react95-window',
+      '.react95-window-header',
+      '.react95-window-content'
+    ],
+    smokeCheck: {
+      component: 'Window',
+      props: { resizable: true, shadow: false },
+      children: 'Body',
+      expectedHtml: [
+        'class="react95-window"',
+        'data-shadow="false"',
+        'class="react95-window-resize-handle"',
+        'Body'
+      ]
     }
   }
 ];
@@ -375,6 +424,13 @@ export function collectStaticExportTargets(
     }
   }
   return targets;
+}
+
+export function findRemovedExportSubpaths(
+  currentExports: Readonly<Record<string, unknown>>,
+  nextExports: Readonly<Record<string, unknown>>
+): readonly string[] {
+  return Object.keys(currentExports).filter(key => !(key in nextExports));
 }
 
 export function validateStandaloneControls(
