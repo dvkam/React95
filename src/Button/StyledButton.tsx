@@ -65,9 +65,11 @@ type StyledButtonAttrProps = ButtonProps & {
 // Keep BaseButton as the rendered styled target when consumers pass `as` or
 // `forwardedAs` so disabled activation guards, accessible attributes, and the
 // default `type="button"` run consistently for root and extended buttons.
+// Set both `$as` (styled-components v5) and `as` (styled-components v5/v6).
 const StyledButton = styled(BaseButton).attrs<StyledButtonAttrProps>(
   ({ as, forwardedAs }) => ({
     $as: BaseButton,
+    as: BaseButton,
     forwardedAs: forwardedAs ?? as
   })
 )<ButtonProps>`
