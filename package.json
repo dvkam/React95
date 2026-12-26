@@ -69,6 +69,13 @@
     "./checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./dist/Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
+    "./window": {
+      "types": "./dist/Window/Window.d.ts",
+      "import": "./dist/Window/Window.js"
+    },
+    "./window.css": "./dist/Window/Window.css",
+    "./Window/Window.css": "./dist/Window/Window.css",
+    "./dist/Window/Window.css": "./dist/Window/Window.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"

@@ -105,6 +105,15 @@ import {
   Button as StandaloneButton,
   StyledButton as StandaloneStyledButton
 } from 'react95/button';
+import {
+  WINDOW_CLASS_NAME as standaloneWindowClassName,
+  WINDOW_CONTENT_CLASS_NAME as standaloneWindowContentClassName,
+  WINDOW_HEADER_CLASS_NAME as standaloneWindowHeaderClassName,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME as standaloneWindowResizeHandleClassName,
+  Window as StandaloneWindow,
+  WindowContent as StandaloneWindowContent,
+  WindowHeader as StandaloneWindowHeader
+} from 'react95/window';
 import themes from 'react95/themes';
 import {
   THEME_ATTRIBUTE,
@@ -155,10 +164,27 @@ assert.equal(StandaloneStyledButton, StandaloneButton);
 assert.equal(react95.StyledButton, react95.Button);
 assert.notEqual(react95.Button, StandaloneButton);
 
+assert.equal(standaloneWindowClassName, 'react95-window');
+assert.equal(standaloneWindowHeaderClassName, 'react95-window-header');
+assert.equal(standaloneWindowContentClassName, 'react95-window-content');
+assert.equal(
+  standaloneWindowResizeHandleClassName,
+  'react95-window-resize-handle'
+);
+assert.equal(react95.WINDOW_CLASS_NAME, 'react95-window');
+assert.equal(react95.WINDOW_HEADER_CLASS_NAME, 'react95-window-header');
+assert.equal(react95.WINDOW_CONTENT_CLASS_NAME, 'react95-window-content');
+assert.notEqual(react95.Window, StandaloneWindow);
+assert.notEqual(react95.WindowHeader, StandaloneWindowHeader);
+assert.notEqual(react95.WindowContent, StandaloneWindowContent);
+
 for (const asset of [
   'react95/button.css',
   'react95/Button/Button.css',
   'react95/dist/Button/Button.css',
+  'react95/window.css',
+  'react95/Window/Window.css',
+  'react95/dist/Window/Window.css',
   'react95/fonts/ms_sans_serif.woff2',
   'react95/dist/fonts/ms_sans_serif.woff2',
   'react95/images/logo.png',
@@ -213,7 +239,15 @@ const html = renderToStaticMarkup(
     )
   )
 );
-assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Click'));
+assert.ok(
+  html.includes('Title') &&
+    html.includes('Link') &&
+    html.includes('Click') &&
+    html.includes('react95-window') &&
+    html.includes('react95-window-header') &&
+    html.includes('react95-window-content') &&
+    html.includes('.react95-window')
+);
 `
   );
 
@@ -242,7 +276,7 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/button.css';\n"
+    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -259,8 +293,9 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
   assert.ok(
     bundledCss.includes('--react95-material') &&
       bundledCss.includes('data-react95-theme') &&
-      bundledCss.includes('react95-button'),
-    'Bundled Vite CSS missing expected --react95-* tokens or button styles'
+      bundledCss.includes('react95-button') &&
+      bundledCss.includes('react95-window-header'),
+    'Bundled Vite CSS missing expected --react95-* tokens, button, or window styles'
   );
 
   // Standalone react95/button consumer (React + react-dom only, NO styled-components)
@@ -306,6 +341,15 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from 'react95/button';
+import {
+  WINDOW_CLASS_NAME,
+  WINDOW_CONTENT_CLASS_NAME,
+  WINDOW_HEADER_CLASS_NAME,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME,
+  Window,
+  WindowContent,
+  WindowHeader
+} from 'react95/window';
 
 assert.equal(BUTTON_CLASS_NAME, 'react95-button');
 assert.equal(StyledButton, Button);
@@ -318,6 +362,29 @@ assert.ok(
     html.includes('data-variant="raised"') &&
     html.includes('Standalone'),
   html
+);
+
+assert.equal(WINDOW_CLASS_NAME, 'react95-window');
+assert.equal(WINDOW_HEADER_CLASS_NAME, 'react95-window-header');
+assert.equal(WINDOW_CONTENT_CLASS_NAME, 'react95-window-content');
+assert.equal(WINDOW_RESIZE_HANDLE_CLASS_NAME, 'react95-window-resize-handle');
+const windowHtml = renderToStaticMarkup(
+  React.createElement(
+    Window,
+    { resizable: true, shadow: false },
+    React.createElement(WindowHeader, { active: false }, 'store.exe'),
+    React.createElement(WindowContent, null, 'Body')
+  )
+);
+assert.ok(
+  windowHtml.includes('class="react95-window"') &&
+    windowHtml.includes('data-shadow="false"') &&
+    windowHtml.includes('class="react95-window-header"') &&
+    windowHtml.includes('data-active="false"') &&
+    windowHtml.includes('class="react95-window-content"') &&
+    windowHtml.includes('class="react95-window-resize-handle"') &&
+    !windowHtml.includes('<style'),
+  windowHtml
 );
 `
   );
@@ -398,7 +465,7 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/tabs.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
@@ -418,6 +485,12 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
   assert.ok(
     cssOnlyBundled.includes('.react95-tab-body'),
     'Vite dropped Tabs CSS'
+  );
+  assert.ok(
+    cssOnlyBundled.includes('.react95-window') &&
+      cssOnlyBundled.includes('.react95-window-header') &&
+      cssOnlyBundled.includes('.react95-window-content'),
+    'Vite dropped Window CSS'
   );
 
   // The Tabs entry needs React but not styled-components.
@@ -453,6 +526,15 @@ import {
   type ThemeToCssOptions,
   type ThemesToCssOptions,
   Window,
+  WINDOW_CLASS_NAME,
+  WINDOW_CONTENT_CLASS_NAME,
+  WINDOW_HEADER_CLASS_NAME,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME,
+  WindowContent,
+  WindowHeader,
+  type WindowContentProps,
+  type WindowHeaderProps,
+  type WindowProps,
   cssVarTheme,
   themeCssVars,
   themeToCss,
@@ -467,6 +549,18 @@ import {
   type ButtonProps as StandaloneButtonProps,
   StyledButton as StandaloneStyledButton
 } from 'react95/button';
+import {
+  WINDOW_CLASS_NAME as standaloneWindowClassName,
+  WINDOW_CONTENT_CLASS_NAME as standaloneWindowContentClassName,
+  WINDOW_HEADER_CLASS_NAME as standaloneWindowHeaderClassName,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME as standaloneWindowResizeHandleClassName,
+  Window as StandaloneWindow,
+  WindowContent as StandaloneWindowContent,
+  WindowHeader as StandaloneWindowHeader,
+  type WindowContentProps as StandaloneWindowContentProps,
+  type WindowHeaderProps as StandaloneWindowHeaderProps,
+  type WindowProps as StandaloneWindowProps
+} from 'react95/window';
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
 import themes from 'react95/themes';
@@ -515,23 +609,53 @@ const cssText: string =
 const props: ButtonProps = { primary: true };
 const standaloneProps: StandaloneButtonProps = { primary: true };
 const buttonClass: string = BUTTON_CLASS_NAME + standaloneButtonClassName;
+const windowProps: WindowProps = { resizable: true, shadow: false };
+const standaloneWindowProps: StandaloneWindowProps = { resizable: true };
+const windowHeaderProps: WindowHeaderProps = { active: false };
+const standaloneWindowHeaderProps: StandaloneWindowHeaderProps = {
+  active: true
+};
+const windowContentProps: WindowContentProps = {};
+const standaloneWindowContentProps: StandaloneWindowContentProps = {};
+const windowClasses: string =
+  WINDOW_CLASS_NAME +
+  WINDOW_HEADER_CLASS_NAME +
+  WINDOW_CONTENT_CLASS_NAME +
+  WINDOW_RESIZE_HANDLE_CLASS_NAME +
+  standaloneWindowClassName +
+  standaloneWindowHeaderClassName +
+  standaloneWindowContentClassName +
+  standaloneWindowResizeHandleClassName;
 type _W = WindowsTheme;
 
 export function App() {
   return (
     <ThemeProvider theme={t1 || t2 || t3 || t4}>
       <Window
+        {...windowProps}
         data-button-class={buttonClass}
+        data-window-classes={windowClasses}
         data-color={color}
         data-css-len={cssText.length}
       >
-        <Anchor href='#'>Link</Anchor>
-        <Button {...props}>OK</Button>
-        <StyledButton {...props}>Styled</StyledButton>
-        <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
-        <StandaloneStyledButton {...standaloneProps}>
-          Standalone Styled
-        </StandaloneStyledButton>
+        <WindowHeader {...windowHeaderProps}>Title</WindowHeader>
+        <WindowContent {...windowContentProps}>
+          <Anchor href='#'>Link</Anchor>
+          <Button {...props}>OK</Button>
+          <StyledButton {...props}>Styled</StyledButton>
+          <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
+          <StandaloneStyledButton {...standaloneProps}>
+            Standalone Styled
+          </StandaloneStyledButton>
+          <StandaloneWindow {...standaloneWindowProps}>
+            <StandaloneWindowHeader {...standaloneWindowHeaderProps}>
+              Standalone
+            </StandaloneWindowHeader>
+            <StandaloneWindowContent {...standaloneWindowContentProps}>
+              Body
+            </StandaloneWindowContent>
+          </StandaloneWindow>
+        </WindowContent>
       </Window>
     </ThemeProvider>
   );

@@ -47,7 +47,7 @@ export * from './TextInput/TextInput';
 export * from './Toolbar/Toolbar';
 export * from './Tooltip/Tooltip';
 export * from './TreeView/TreeView';
-export * from './Window/Window';
+export * from './Window/WindowCompat';
 
 /* deprecated components */
 export * from './legacy/Bar';
