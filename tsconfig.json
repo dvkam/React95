@@ -26,10 +26,17 @@
     "src",
     "test",
     "types",
+    "playground",
     "oxfmt.config.ts",
     "oxlint.config.ts",
     "vite.config.ts",
     "vitest.config.mts"
   ],
-  "exclude": ["coverage", "dist", "node_modules", "storybook"]
+  "exclude": [
+    "coverage",
+    "dist",
+    "node_modules",
+    "playground-dist",
+    "storybook"
+  ]
 }
