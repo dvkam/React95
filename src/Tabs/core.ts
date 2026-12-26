@@ -696,7 +696,10 @@ export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
   return undefined;
 }
 
-function isDomElementDisabled(el: HTMLElement): {
+function isDomElementDisabled(
+  el: HTMLElement,
+  managedAriaDisabled?: WeakSet<HTMLElement>
+): {
   readonly disabled: boolean;
   readonly ariaDisabled: 'true' | 'false' | undefined;
 } {
@@ -706,38 +709,55 @@ function isDomElementDisabled(el: HTMLElement): {
     el.getAttribute('data-disabled') === 'true';
   const ariaAttr = el.getAttribute('aria-disabled');
   const ariaDisabled =
-    ariaAttr === 'true' || ariaAttr === 'false' ? ariaAttr : undefined;
+    ariaAttr === 'true' && managedAriaDisabled?.has(el)
+      ? undefined
+      : ariaAttr === 'true' || ariaAttr === 'false'
+        ? ariaAttr
+        : undefined;
   return {
     disabled: nativeDisabled || dataDisabled,
     ariaDisabled
   };
 }
 
-function collectDomTabDescriptors(list: HTMLElement): DomTabDescriptor[] {
+function collectDomTabDescriptors(
+  list: HTMLElement,
+  managedAriaDisabled?: WeakSet<HTMLElement>
+): DomTabDescriptor[] {
   const rowElements = Array.from(
     list.querySelectorAll<HTMLElement>(ROW_CONTAINER_SELECTOR)
   );
-  const rawTabs =
-    rowElements.length > 0
-      ? rowElements
-          .map((row, domIndex) => ({
-            row,
-            sortIndex: getRowSortIndex(row, domIndex),
-            domIndex
-          }))
-          .sort((a, b) => a.sortIndex - b.sortIndex || a.domIndex - b.domIndex)
-          .flatMap(({ row }) =>
-            Array.from(
-              row.querySelectorAll<HTMLElement>('[role="tab"]')
-            ).filter(tab => tab.closest('[role="tablist"]') === list)
-          )
-      : Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]')).filter(
+  const allOwnedTabs = Array.from(
+    list.querySelectorAll<HTMLElement>('[role="tab"]')
+  ).filter(tab => tab.closest('[role="tablist"]') === list);
+
+  let rawTabs: HTMLElement[];
+  if (rowElements.length > 0) {
+    const groupedTabs = rowElements
+      .map((row, domIndex) => ({
+        row,
+        sortIndex: getRowSortIndex(row, domIndex),
+        domIndex
+      }))
+      .sort((a, b) => a.sortIndex - b.sortIndex || a.domIndex - b.domIndex)
+      .flatMap(({ row }) =>
+        Array.from(row.querySelectorAll<HTMLElement>('[role="tab"]')).filter(
           tab => tab.closest('[role="tablist"]') === list
-        );
+        )
+      );
+    const groupedSet = new Set(groupedTabs);
+    const ungroupedTabs = allOwnedTabs.filter(tab => !groupedSet.has(tab));
+    rawTabs = [...groupedTabs, ...ungroupedTabs];
+  } else {
+    rawTabs = allOwnedTabs;
+  }
 
   return rawTabs.map((element, index) => {
-    const { disabled, ariaDisabled } = isDomElementDisabled(element);
-    const value = element.dataset.tabValue ?? element.id ?? String(index);
+    const { disabled, ariaDisabled } = isDomElementDisabled(
+      element,
+      managedAriaDisabled
+    );
+    const value = element.dataset.tabValue ?? (element.id || String(index));
     return {
       element,
       value,
@@ -799,6 +819,8 @@ export function createTabsController(
   options: TabsControllerOptions = {}
 ): TabsController {
   const doc = tablist.ownerDocument;
+  tablist.setAttribute('role', 'tablist');
+  const managedAriaDisabled = new WeakSet<HTMLElement>();
   const rowsOption =
     options.rows ??
     (tablist.dataset.rows ? Number(tablist.dataset.rows) : undefined);
@@ -808,7 +830,10 @@ export function createTabsController(
       ? 'vertical'
       : 'horizontal');
 
-  const initialDescriptors = collectDomTabDescriptors(tablist);
+  const initialDescriptors = collectDomTabDescriptors(
+    tablist,
+    managedAriaDisabled
+  );
   let currentValue: string | undefined =
     options.value ??
     initialDescriptors.find(
@@ -827,7 +852,7 @@ export function createTabsController(
     options.styled === true || tablist.classList.contains(TABS_CLASS_NAME);
 
   const syncDom = () => {
-    const descriptors = collectDomTabDescriptors(tablist);
+    const descriptors = collectDomTabDescriptors(tablist, managedAriaDisabled);
     if (
       currentValue === undefined ||
       !descriptors.some(descriptor => descriptor.value === currentValue)
@@ -912,6 +937,15 @@ export function createTabsController(
     }
 
     const panels = resolvePanelsMap(tablist, descriptors, options.panels);
+    const activePanels = new Set<HTMLElement>();
+    for (const tab of currentState.tabs) {
+      if (tab.selected) {
+        const panel = panels.get(tab.value);
+        if (panel) {
+          activePanels.add(panel);
+        }
+      }
+    }
 
     for (const tab of currentState.tabs) {
       const el = tab.item.element;
@@ -932,12 +966,13 @@ export function createTabsController(
         el.setAttribute('type', attrs.type);
       }
       if (attrs['aria-disabled'] !== undefined) {
+        if (!isNativeButton && tab.item.ariaDisabled === undefined) {
+          managedAriaDisabled.add(el);
+        }
         el.setAttribute('aria-disabled', attrs['aria-disabled']);
-      }
-      if (attrs['data-disabled'] !== undefined) {
-        el.setAttribute('data-disabled', attrs['data-disabled']);
-      } else {
-        el.removeAttribute('data-disabled');
+      } else if (managedAriaDisabled.has(el)) {
+        el.removeAttribute('aria-disabled');
+        managedAriaDisabled.delete(el);
       }
       if (options.styled) {
         el.classList.add(TAB_CLASS_NAME);
@@ -946,8 +981,8 @@ export function createTabsController(
       const panel = panels.get(tab.value);
       if (panel) {
         panel.setAttribute('role', 'tabpanel');
-        panel.hidden = !tab.selected;
-        if (el.id && !panel.hasAttribute('aria-labelledby')) {
+        panel.hidden = !activePanels.has(panel);
+        if (el.id && (tab.selected || !panel.hasAttribute('aria-labelledby'))) {
           panel.setAttribute('aria-labelledby', el.id);
         }
         if (panel.id && !el.hasAttribute('aria-controls')) {

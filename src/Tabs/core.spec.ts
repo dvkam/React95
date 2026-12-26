@@ -408,5 +408,64 @@ describe('Tabs headless core', () => {
 
       root.remove();
     });
+
+    it('handles unmarked tablists, unmarked tabs, shared panels, appended multi-row tabs, and re-enabled tabs', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div id="unmarked">
+          <button role="tab" aria-controls="shared-panel">First</button>
+          <button role="tab" aria-controls="shared-panel" disabled>Second</button>
+          <div role="tab" aria-controls="shared-panel" data-disabled>Third</div>
+        </div>
+        <div id="shared-panel">Shared content</div>
+      `;
+      document.body.appendChild(root);
+
+      const list = requireEl(root, '#unmarked');
+      const panel = requireEl(root, '#shared-panel');
+      const initialTabs = Array.from(
+        list.querySelectorAll<HTMLElement>('[role="tab"]')
+      );
+      const [first, second, third] = initialTabs;
+      if (!first || !second || !third) {
+        throw new Error('Expected three tabs');
+      }
+      const controller = createTabsController(list, { rows: 2 });
+
+      // Unmarked tablist gets role="tablist" and unmarked tabs get distinct index values.
+      expect(list).toHaveAttribute('role', 'tablist');
+      expect(controller.getValue()).toBe('0');
+      expect(first).toHaveAttribute('aria-selected', 'true');
+      expect(second).toHaveAttribute('aria-selected', 'false');
+      expect(third).toHaveAttribute('aria-selected', 'false');
+      // Shared panel stays visible when an earlier tab is selected.
+      expect(panel.hidden).toBe(false);
+
+      // Re-enabling both native disabled button and data-disabled non-button works after sync().
+      second.removeAttribute('disabled');
+      third.removeAttribute('data-disabled');
+      controller.sync();
+      second.click();
+      expect(controller.getValue()).toBe('1');
+      expect(panel.hidden).toBe(false);
+
+      third.click();
+      expect(controller.getValue()).toBe('2');
+      expect(third).not.toHaveAttribute('aria-disabled');
+      expect(panel.hidden).toBe(false);
+
+      // Appending a new tab directly to a multi-row tablist is picked up by sync().
+      const fourth = document.createElement('button');
+      fourth.setAttribute('role', 'tab');
+      fourth.textContent = 'Fourth';
+      list.appendChild(fourth);
+      controller.sync();
+      fourth.click();
+      expect(controller.getValue()).toBe('3');
+      expect(fourth).toHaveAttribute('aria-selected', 'true');
+
+      controller.destroy();
+      root.remove();
+    });
   });
 });
