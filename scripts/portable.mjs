@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync
@@ -135,9 +136,9 @@ export function runPackageManager(command, args, options = {}) {
 }
 
 export function linkDirectory(targetDir, linkPath) {
-  const absoluteTarget = resolve(targetDir);
+  const realTarget = realpathSync.native(resolve(targetDir));
   symlinkSync(
-    absoluteTarget,
+    realTarget,
     linkPath,
     process.platform === 'win32' ? 'junction' : 'dir'
   );
