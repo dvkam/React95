@@ -123,7 +123,9 @@ const IndeterminateIcon = styled.span.attrs(() => ({
       createHatchedBackground({
         mainColor: $disabled ? theme.checkmarkDisabled : theme.checkmark
       })}
-    background-position: 0px 0px, 2px 2px;
+    background-position:
+      0px 0px,
+      2px 2px;
   }
 `;
 

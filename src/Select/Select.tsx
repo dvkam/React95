@@ -178,8 +178,8 @@ function SelectInner<T>(
       !selectedOption
         ? ''
         : typeof formatDisplay === 'function'
-        ? formatDisplay(selectedOption)
-        : selectedOption.label,
+          ? formatDisplay(selectedOption)
+          : selectedOption.label,
     [formatDisplay, selectedOption]
   );
   const tabIndex = isEnabled ? 1 : undefined;
@@ -197,7 +197,7 @@ function SelectInner<T>(
   const optionsContent = useMemo(
     () =>
       options.map((option, index) => {
-        const key = `${value}-${index}`;
+        const key = `${String(value ?? '')}-${index}`;
         const active = option === activeOption;
         const selected = option === selectedOption;
         return (
@@ -276,13 +276,11 @@ function SelectInner<T>(
   );
 }
 
-/* eslint-disable no-use-before-define */
 const Select = forwardRef(SelectInner) as <T>(
   props: SelectProps<T> & { ref?: React.ForwardedRef<SelectRef> }
 ) => ReturnType<typeof SelectInner<T>>;
-/* eslint-enable no-use-before-define */
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore
 Select.displayName = 'Select';
 

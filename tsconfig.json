@@ -27,6 +27,8 @@
     "test",
     "types",
     "playground",
+    "oxfmt.config.ts",
+    "oxlint.config.ts",
     "vite.config.ts",
     "vitest.config.mts"
   ],
