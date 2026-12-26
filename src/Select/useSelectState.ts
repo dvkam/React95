@@ -33,6 +33,8 @@ export const useSelectState = <T>({
   // Element references for scrolling to the active option
   const dropdownRef = useRef<HTMLUListElement | null>(null);
   const optionElementsRef = useRef<(HTMLLIElement | null)[]>([]);
+  const hadDropdownFocusRef = useRef(false);
+  const prevOptionsRef = useRef(options);
 
   // Exposed selected option
   const { selectedOption, computedSelectedIndex } = useMemo(() => {
@@ -107,15 +109,6 @@ export const useSelectState = <T>({
     };
   }, [computedSelectedIndex, options, rawActiveOption]);
 
-  useEffect(() => {
-    selectedIndexRef.current = computedSelectedIndex;
-    activeIndexRef.current = computedActiveIndex;
-    optionElementsRef.current.length = options.length;
-    if (options.length === 0) {
-      focusIndexWhenSetRef.current = undefined;
-    }
-  });
-
   // Focuses and scrolls to the option, pinning it to the top or bottom of the
   // scroll area. The default focus behavior scrolls inconsistently.
   const focusOption = useCallback(
@@ -141,10 +134,51 @@ export const useSelectState = <T>({
       if (optionBottom > dropdownScrollEnd) {
         dropdownEl.scrollTo(0, optionTop - dropdownHeight + optionHeight);
       }
+      hadDropdownFocusRef.current = true;
       optionEl.focus({ preventScroll: true });
     },
     [dropdownRef]
   );
+
+  useEffect(() => {
+    const optionsChanged = prevOptionsRef.current !== options;
+    prevOptionsRef.current = options;
+
+    selectedIndexRef.current = computedSelectedIndex;
+    activeIndexRef.current = computedActiveIndex;
+    optionElementsRef.current.length = options.length;
+    if (options.length === 0) {
+      focusIndexWhenSetRef.current = undefined;
+    }
+
+    if (!open || !optionsChanged) {
+      return;
+    }
+
+    const dropdownEl = dropdownRef.current;
+    if (!dropdownEl) {
+      return;
+    }
+
+    const activeEl = document.activeElement;
+    const dropdownHasFocus = activeEl !== null && dropdownEl.contains(activeEl);
+    const lostFocusToDocument =
+      hadDropdownFocusRef.current &&
+      (activeEl === null || activeEl === document.body);
+
+    if (!dropdownHasFocus && !lostFocusToDocument) {
+      return;
+    }
+
+    if (computedActiveIndex >= 0) {
+      const targetOptionEl = optionElementsRef.current[computedActiveIndex];
+      if (activeEl !== targetOptionEl) {
+        focusOption(computedActiveIndex);
+      }
+    } else if (lostFocusToDocument) {
+      dropdownEl.focus();
+    }
+  });
 
   // Activates an option relatively or absolutely
   const activateOption = useCallback(
@@ -232,6 +266,7 @@ export const useSelectState = <T>({
     }) => {
       onClose?.({ fromEvent });
       setOpen(false);
+      hadDropdownFocusRef.current = false;
       activeIndexRef.current = options.length > 0 ? 0 : -1;
       setActiveOption(options[0]);
       clearSearchFromTyping();
@@ -585,6 +620,20 @@ export const useSelectState = <T>({
     [clearSearchFromTyping, onFocus]
   );
 
+  const handleDropdownFocus = useCallback(() => {
+    hadDropdownFocusRef.current = true;
+  }, []);
+
+  const handleDropdownBlur = useCallback(
+    (event: React.FocusEvent<HTMLUListElement>) => {
+      const nextTarget = event.relatedTarget as Node | null;
+      if (nextTarget && !dropdownRef.current?.contains(nextTarget)) {
+        hadDropdownFocusRef.current = false;
+      }
+    },
+    []
+  );
+
   // Handles setting the dropdown ref and focusing the active option
   const handleSetDropdownRef = useCallback(
     (ref: HTMLUListElement | null) => {
@@ -634,6 +683,8 @@ export const useSelectState = <T>({
       handleActivateOptionIndex,
       handleBlur,
       handleButtonKeyDown,
+      handleDropdownBlur,
+      handleDropdownFocus,
       handleDropdownKeyDown: handleKeyDown,
       handleFocus,
       handleMouseDown,
@@ -648,6 +699,8 @@ export const useSelectState = <T>({
       handleActivateOptionIndex,
       handleBlur,
       handleButtonKeyDown,
+      handleDropdownBlur,
+      handleDropdownFocus,
       handleFocus,
       handleKeyDown,
       handleMouseDown,

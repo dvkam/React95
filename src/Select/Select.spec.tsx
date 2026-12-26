@@ -965,7 +965,7 @@ describe('<Select />', () => {
       });
     });
 
-    it('updates active option index when options reorder while menu is open', () => {
+    it('restores DOM focus and active option when options reorder while menu is open', () => {
       const onChange = vi.fn();
       const { rerender } = renderWithTheme(
         <Select value='A' options={letterOptions} onChange={onChange} />
@@ -982,9 +982,46 @@ describe('<Select />', () => {
         wrapTheme(<Select value='A' options={reordered} onChange={onChange} />)
       );
 
-      fireEvent.keyDown(screen.getByRole('listbox'), { code: 'Enter' });
+      const focusedBeta = screen.getByRole('option', { name: 'Beta' });
+      expect(focusedBeta).toHaveFocus();
+
+      const focusedEl = document.activeElement;
+      if (!focusedEl) {
+        throw new Error('Expected focused option');
+      }
+      fireEvent.keyDown(focusedEl, { code: 'Enter' });
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionB, {
+        fromEvent: expect.anything()
+      });
+    });
+
+    it('restores keyboard focus when the focused last option is removed while menu is open', () => {
+      const onChange = vi.fn();
+      const { rerender } = renderWithTheme(
+        <Select value='C' options={letterOptions} onChange={onChange} />
+      );
+
+      const trigger = screen.getByRole('button');
+      fireEvent.mouseDown(trigger);
+      expect(screen.getByRole('option', { name: 'Gamma' })).toHaveFocus();
+
+      rerender(
+        wrapTheme(
+          <Select value='C' options={[optionA, optionB]} onChange={onChange} />
+        )
+      );
+
+      const fallbackAlpha = screen.getByRole('option', { name: 'Alpha' });
+      expect(fallbackAlpha).toHaveFocus();
+
+      const focusedEl = document.activeElement;
+      if (!focusedEl) {
+        throw new Error('Expected focused fallback option');
+      }
+      fireEvent.keyDown(focusedEl, { code: 'Enter' });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(optionA, {
         fromEvent: expect.anything()
       });
     });

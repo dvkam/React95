@@ -142,6 +142,8 @@ function SelectInner<T>(
     handleActivateOptionIndex,
     handleBlur,
     handleButtonKeyDown,
+    handleDropdownBlur,
+    handleDropdownFocus,
     handleDropdownKeyDown,
     handleFocus,
     handleMouseDown,
@@ -269,6 +271,8 @@ function SelectInner<T>(
       {isEnabled && open && (
         <StyledDropdownMenu
           id={dropdownMenuId}
+          onBlur={handleDropdownBlur}
+          onFocus={handleDropdownFocus}
           onKeyDown={handleDropdownKeyDown}
           ref={handleSetDropdownRef}
           role='listbox'
