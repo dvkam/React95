@@ -1,14 +1,18 @@
+import path from 'path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      react95: path.resolve(import.meta.dirname, 'src/index.ts')
+    }
+  },
   test: {
-    css: {
-      include: [/Checkbox\.css/]
-    },
+    css: true,
     environment: 'jsdom',
     globals: true,
     pool: 'vmThreads',
-    include: ['src/**/*.spec.{ts,tsx}'],
+    include: ['src/**/*.spec.{ts,tsx}', 'playground/src/**/*.spec.{ts,tsx}'],
     setupFiles: ['./test/setup-test.ts'],
     coverage: {
       provider: 'v8',

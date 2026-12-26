@@ -46,6 +46,13 @@
     "./dist/types": {
       "types": "./dist/types.d.ts"
     },
+    "./button": {
+      "types": "./dist/Button/Button.d.ts",
+      "import": "./dist/Button/Button.js"
+    },
+    "./button.css": "./dist/Button/Button.css",
+    "./Button/Button.css": "./dist/Button/Button.css",
+    "./dist/Button/Button.css": "./dist/Button/Button.css",
     "./checkbox": {
       "types": "./dist/Checkbox/Checkbox.d.ts",
       "import": "./dist/Checkbox/Checkbox.js"
@@ -91,6 +98,9 @@
   "scripts": {
     "start": "cross-env STORYBOOK_DISPLAY_WARNING=true DISPLAY_WARNING=true start-storybook -p 9009 --no-open",
     "build:storybook": "cross-env STORYBOOK_DISPLAY_WARNING=true DISPLAY_WARNING=true build-storybook -o ./storybook",
+    "playground": "vite --config playground/vite.config.mjs",
+    "build:playground": "vite build --config playground/vite.config.mjs",
+    "preview:playground": "vite preview --config playground/vite.config.mjs",
     "build": "rm -rf dist && pnpm run build:lib && pnpm run build:types && pnpm run build:themes-css",
     "build:lib": "vite build",
     "build:types": "node scripts/build-types.mjs",
@@ -139,6 +149,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/styled-components": "^5.1.25",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "babel-plugin-macros": "^3.1.0",
     "babel-plugin-polyfill-corejs3": "^0.5.3",
