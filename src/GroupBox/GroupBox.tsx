@@ -25,7 +25,7 @@ const GROUP_BOX_THEME_KEYS = [
 
 const scopedGroupBoxCss =
   typeof groupBoxCss === 'string'
-    ? groupBoxCss.replaceAll(':where(.react95-groupbox)', '&')
+    ? groupBoxCss.replace(/\.react95-groupbox(?![\w-])/g, '&')
     : '';
 
 const isSelfReferencingCssVar = (cssVar: string, value: string) =>

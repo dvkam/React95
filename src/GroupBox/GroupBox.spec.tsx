@@ -433,6 +433,54 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
     expect(secondFieldset).toBeDisabled();
   });
 
+  it('beats element-level fieldset/legend resets while allowing consumer class overrides', () => {
+    const removeReset = injectStyle(`
+      fieldset, legend { margin: 0; padding: 0; border: 0; }
+      .consumer-override { margin-top: 24px; padding: 20px; }
+    `);
+    try {
+      const { container } = render(
+        <div>
+          <StandaloneGroupBox label='Standalone'>Body</StandaloneGroupBox>
+          <StandaloneGroupBox className='consumer-override' label='Override'>
+            Body
+          </StandaloneGroupBox>
+          <div
+            // eslint-disable-next-line react/no-danger
+            dangerouslySetInnerHTML={{
+              __html:
+                '<fieldset class="react95-groupbox"><legend>Plain</legend>Body</fieldset>'
+            }}
+          />
+        </div>
+      );
+
+      const fieldsets = Array.from(container.querySelectorAll('fieldset'));
+      expect(fieldsets).toHaveLength(3);
+      const [standaloneEl, overrideEl, plainEl] = fieldsets;
+      if (!standaloneEl || !overrideEl || !plainEl) {
+        return;
+      }
+
+      for (const el of [standaloneEl, plainEl]) {
+        const cs = getComputedStyle(el);
+        expect(cs.marginTop).toBe('8px');
+        expect(cs.padding).toBe('16px');
+        expect(cs.borderTopWidth).toBe('2px');
+        const legend = el.querySelector('legend');
+        expect(legend).not.toBeNull();
+        expect(getComputedStyle(legend as HTMLLegendElement).paddingLeft).toBe(
+          '8px'
+        );
+      }
+
+      expect(getComputedStyle(overrideEl).marginTop).toBe('24px');
+      expect(getComputedStyle(overrideEl).padding).toBe('20px');
+    } finally {
+      removeReset();
+    }
+  });
+
   it('renders deterministic SSR markup without ThemeProvider', () => {
     const element = (
       <StandaloneGroupBox variant='flat' label='Settings' disabled>

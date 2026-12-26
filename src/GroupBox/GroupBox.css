@@ -1,4 +1,4 @@
-:where(.react95-groupbox) {
+.react95-groupbox {
   position: relative;
   margin-top: 8px;
   padding: 16px;
@@ -10,22 +10,18 @@
   color: var(--react95-material-text, #0a0a0a);
 }
 
-:where(.react95-groupbox):where([data-variant='flat']) {
+.react95-groupbox:where([data-variant='flat']) {
   border-color: var(--react95-flat-dark, #9e9e9e);
   box-shadow: none;
 }
 
-:where(.react95-groupbox):where(
-  :disabled,
-  [data-disabled],
-  [aria-disabled='true']
-) {
+.react95-groupbox:where(:disabled, [data-disabled], [aria-disabled='true']) {
   -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
   color: var(--react95-material-text-disabled, #848584);
   text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
 }
 
-:where(.react95-groupbox) > :where(legend, .react95-groupbox-legend) {
+.react95-groupbox > :where(legend, .react95-groupbox-legend) {
   display: flex;
   position: absolute;
   top: 0;
@@ -36,7 +32,7 @@
   background: var(--react95-material, #c6c6c6);
 }
 
-:where(.react95-groupbox):where([data-variant='flat'])
+.react95-groupbox:where([data-variant='flat'])
   > :where(legend, .react95-groupbox-legend) {
   background: var(--react95-canvas, #ffffff);
 }
