@@ -60,21 +60,22 @@
 }
 
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      ):is(:disabled, [data-disabled])
-  ) {
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    ):is(:disabled, [data-disabled])
+) {
   -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
   color: var(--react95-material-text-disabled, #848584);
   text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
 }
 
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      )[data-active]
-  ) {
-  background-image: linear-gradient(
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    )[data-active]
+) {
+  background-image:
+    linear-gradient(
       45deg,
       var(--react95-material, #c6c6c6) 25%,
       transparent 25%,
@@ -98,14 +99,16 @@
     )
   );
   background-size: 4px 4px;
-  background-position: 0 0, 2px 2px;
+  background-position:
+    0 0,
+    2px 2px;
 }
 
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      )
-  )::before {
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    )
+)::before {
   box-sizing: border-box;
   content: '';
   position: absolute;
@@ -119,15 +122,16 @@
   border-top-color: var(--react95-border-lightest, #fefefe);
   border-right-color: var(--react95-border-darkest, #0a0a0a);
   border-bottom-color: var(--react95-border-darkest, #0a0a0a);
-  box-shadow: inset 1px 1px 0px 1px var(--react95-border-light, #dfdfdf),
+  box-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-light, #dfdfdf),
     inset -1px -1px 0 1px var(--react95-border-dark, #848584);
 }
 
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      )[data-primary]
-  )::before {
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    )[data-primary]
+)::before {
   left: 2px;
   top: 2px;
   width: calc(100% - 4px);
@@ -136,20 +140,21 @@
 }
 
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      ):not([data-variant='raised'])[data-active]
-  )::before,
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    ):not([data-variant='raised'])[data-active]
+)::before,
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      ):not([data-variant='raised']):not(:disabled):not([data-disabled]):active
-  )::before {
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    ):not([data-variant='raised']):not(:disabled):not([data-disabled]):active
+)::before {
   border-left-color: var(--react95-border-darkest, #0a0a0a);
   border-top-color: var(--react95-border-darkest, #0a0a0a);
   border-right-color: var(--react95-border-lightest, #fefefe);
   border-bottom-color: var(--react95-border-lightest, #fefefe);
-  box-shadow: inset 1px 1px 0px 1px var(--react95-border-dark, #848584),
+  box-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-dark, #848584),
     inset -1px -1px 0 1px var(--react95-border-light, #dfdfdf);
 }
 
@@ -158,55 +163,57 @@
   border-top-color: var(--react95-border-light, #dfdfdf);
   border-right-color: var(--react95-border-darkest, #0a0a0a);
   border-bottom-color: var(--react95-border-darkest, #0a0a0a);
-  box-shadow: inset 1px 1px 0px 1px var(--react95-border-lightest, #fefefe),
+  box-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-lightest, #fefefe),
     inset -1px -1px 0 1px var(--react95-border-dark, #848584);
 }
 
 :where(.react95-button[data-variant='raised'][data-active])::before,
 :where(
-    .react95-button[data-variant='raised']:not(:disabled):not(
-        [data-disabled]
-      ):active
-  )::before {
+  .react95-button[data-variant='raised']:not(:disabled):not(
+      [data-disabled]
+    ):active
+)::before {
   border-left-color: var(--react95-border-darkest, #0a0a0a);
   border-top-color: var(--react95-border-darkest, #0a0a0a);
   border-right-color: var(--react95-border-light, #dfdfdf);
   border-bottom-color: var(--react95-border-light, #dfdfdf);
-  box-shadow: inset 1px 1px 0px 1px var(--react95-border-dark, #848584),
+  box-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-dark, #848584),
     inset -1px -1px 0 1px var(--react95-border-lightest, #fefefe);
 }
 
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      ):focus
-  )::after,
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    ):focus
+)::after,
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      ):active
-  )::after {
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    ):active
+)::after {
   outline-offset: -8px;
 }
 
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      ):not(:disabled):not([data-disabled]):focus
-  )::after,
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    ):not(:disabled):not([data-disabled]):focus
+)::after,
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      ):not(:disabled):not([data-disabled]):active
-  )::after {
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    ):not(:disabled):not([data-disabled]):active
+)::after {
   outline: 2px dotted var(--react95-material-text, #0a0a0a);
 }
 
 :where(
-    .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
-        [data-variant='menu']
-      ):not([data-active]):active
-  )::after {
+  .react95-button:not([data-variant='flat']):not([data-variant='thin']):not(
+      [data-variant='menu']
+    ):not([data-active]):active
+)::after {
   top: 1px;
 }
 
@@ -235,36 +242,39 @@
 }
 
 :where(
-    .react95-button[data-variant='flat']:not([data-active]):not(:disabled):not(
-        [data-disabled]
-      ):focus
-  )::after,
+  .react95-button[data-variant='flat']:not([data-active]):not(:disabled):not(
+      [data-disabled]
+    ):focus
+)::after,
 :where(
-    .react95-button[data-variant='flat']:not([data-active]):not(:disabled):not(
-        [data-disabled]
-      ):active
-  )::after {
+  .react95-button[data-variant='flat']:not([data-active]):not(:disabled):not(
+      [data-disabled]
+    ):active
+)::after {
   outline: 2px dotted var(--react95-material-text, #0a0a0a);
 }
 
-:where(.react95-button[data-variant='thin'], .react95-button[data-variant='menu']) {
+:where(
+  .react95-button[data-variant='thin'],
+  .react95-button[data-variant='menu']
+) {
   border: 2px solid transparent;
 }
 
 :where(
-    .react95-button[data-variant='thin']:not(:disabled):not(
-        [data-disabled]
-      ):not([data-active]):hover,
-    .react95-button[data-variant='thin']:not(:disabled):not(
-        [data-disabled]
-      ):not([data-active]):focus,
-    .react95-button[data-variant='menu']:not(:disabled):not(
-        [data-disabled]
-      ):not([data-active]):hover,
-    .react95-button[data-variant='menu']:not(:disabled):not(
-        [data-disabled]
-      ):not([data-active]):focus
-  ) {
+  .react95-button[data-variant='thin']:not(:disabled):not([data-disabled]):not(
+      [data-active]
+    ):hover,
+  .react95-button[data-variant='thin']:not(:disabled):not([data-disabled]):not(
+      [data-active]
+    ):focus,
+  .react95-button[data-variant='menu']:not(:disabled):not([data-disabled]):not(
+      [data-active]
+    ):hover,
+  .react95-button[data-variant='menu']:not(:disabled):not([data-disabled]):not(
+      [data-active]
+    ):focus
+) {
   border-style: solid;
   border-width: 2px;
   border-left-color: var(--react95-border-lightest, #fefefe);
@@ -274,15 +284,15 @@
 }
 
 :where(
-    .react95-button[data-variant='thin']:not(:disabled):not(
-        [data-disabled]
-      ):active,
-    .react95-button[data-variant='thin'][data-active],
-    .react95-button[data-variant='menu']:not(:disabled):not(
-        [data-disabled]
-      ):active,
-    .react95-button[data-variant='menu'][data-active]
-  ) {
+  .react95-button[data-variant='thin']:not(:disabled):not(
+      [data-disabled]
+    ):active,
+  .react95-button[data-variant='thin'][data-active],
+  .react95-button[data-variant='menu']:not(:disabled):not(
+      [data-disabled]
+    ):active,
+  .react95-button[data-variant='menu'][data-active]
+) {
   border-style: solid;
   border-width: 2px;
   border-left-color: var(--react95-border-dark, #848584);
@@ -292,11 +302,11 @@
 }
 
 :where(
-    .react95-button[data-variant='thin']:disabled,
-    .react95-button[data-variant='thin'][data-disabled],
-    .react95-button[data-variant='menu']:disabled,
-    .react95-button[data-variant='menu'][data-disabled]
-  ) {
+  .react95-button[data-variant='thin']:disabled,
+  .react95-button[data-variant='thin'][data-disabled],
+  .react95-button[data-variant='menu']:disabled,
+  .react95-button[data-variant='menu'][data-disabled]
+) {
   -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
   color: var(--react95-material-text-disabled, #848584);
   text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);

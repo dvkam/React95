@@ -77,7 +77,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         onClick={disabled ? undefined : onClick}
         onTouchStart={onTouchStart}
         ref={ref}
-        type={isNonButtonIntrinsicElement ? type : type ?? 'button'}
+        type={isNonButtonIntrinsicElement ? type : (type ?? 'button')}
       >
         {children}
       </Component>
