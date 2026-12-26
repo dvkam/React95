@@ -335,6 +335,107 @@ try {
     'Bundled Vite CSS missing expected --react95-* tokens or component styles'
   );
 
+  // Verify raw CSS modules are minified and scoped compat entries stay pure
+  for (const rawCssModule of [
+    'dist/Anchor/Anchor.css.js',
+    'dist/Button/Button.css.js',
+    'dist/Checkbox/Checkbox.css.js',
+    'dist/GroupBox/GroupBox.css.js'
+  ]) {
+    const content = readFileSync(join(pkgDir, rawCssModule), 'utf8');
+    assert.ok(
+      !content.includes('\\n'),
+      `Expected minified CSS string in ${rawCssModule}`
+    );
+  }
+  for (const compatModule of [
+    'dist/Anchor/AnchorCompat.js',
+    'dist/GroupBox/GroupBox.js'
+  ]) {
+    const content = readFileSync(join(pkgDir, compatModule), 'utf8');
+    assert.ok(
+      content.includes('/* @__PURE__ */ createScopedCompat('),
+      `Expected pure createScopedCompat call in ${compatModule}`
+    );
+    assert.ok(
+      !content.includes('.displayName ='),
+      `Unexpected top-level displayName assignment in ${compatModule}`
+    );
+  }
+
+  // Verify unused Anchor CSS is tree-shaken from a packed Tabs store consumer
+  const treeshakeDir = join(workDir, 'consumer-treeshake');
+  mkdirSync(join(treeshakeDir, 'src'), { recursive: true });
+  symlinkSync(consumerNodeModules, join(treeshakeDir, 'node_modules'));
+  writeFileSync(
+    join(treeshakeDir, 'index.html'),
+    '<!doctype html><html><body><div id="root"></div><script type="module" src="/src/tabs-store-entry.js"></script></body></html>'
+  );
+  writeFileSync(
+    join(treeshakeDir, 'src/tabs-store-entry.js'),
+    `import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { ThemeProvider } from 'styled-components';
+import original from 'react95/themes/original';
+import {
+  Checkbox,
+  GroupBox,
+  NumberInput,
+  Tab,
+  TabBody,
+  Tabs,
+  Window,
+  WindowContent,
+  WindowHeader
+} from 'react95';
+
+createRoot(document.getElementById('root')).render(
+  React.createElement(
+    ThemeProvider,
+    { theme: original },
+    React.createElement(
+      Window,
+      null,
+      React.createElement(WindowHeader, null, 'store.exe'),
+      React.createElement(
+        WindowContent,
+        null,
+        React.createElement(
+          Tabs,
+          { value: 0 },
+          React.createElement(Tab, { value: 0 }, 'Shoes')
+        ),
+        React.createElement(
+          TabBody,
+          null,
+          React.createElement(
+            GroupBox,
+            { label: 'Order:' },
+            React.createElement(NumberInput, { defaultValue: 0 }),
+            React.createElement(Checkbox, { label: 'Fast shipping' })
+          )
+        )
+      )
+    )
+  )
+);
+`
+  );
+  execFileSync(viteBin, ['build', '--outDir', 'dist'], {
+    cwd: treeshakeDir,
+    stdio: 'inherit'
+  });
+  const treeshakeAssetsDir = join(treeshakeDir, 'dist', 'assets');
+  const treeshakeJs = readdirSync(treeshakeAssetsDir)
+    .filter(file => file.endsWith('.js'))
+    .map(file => readFileSync(join(treeshakeAssetsDir, file), 'utf8'))
+    .join('\n');
+  assert.ok(
+    !treeshakeJs.includes('.react95-anchor') &&
+      !treeshakeJs.includes('data-underline'),
+    'Unused Anchor styles leaked into packed Tabs store bundle'
+  );
+
   // Standalone react95/button consumer (React + react-dom only, NO styled-components)
   const standaloneButtonDir = join(workDir, 'consumer-standalone-button');
   const standaloneNodeModules = join(standaloneButtonDir, 'node_modules');

@@ -1,7 +1,8 @@
 import { forwardRef } from 'react';
 
+import { themeToCssVarDeclarations } from '../common/compat';
 import styled from '../common/styled';
-import { themeCssVars, type ThemeColorKey } from '../common/themes/css';
+import type { ThemeColorKey } from '../common/themes/css';
 import type { Theme } from '../types';
 import {
   Checkbox as BaseCheckbox,
@@ -27,37 +28,21 @@ const CHECKBOX_THEME_KEYS: readonly ThemeColorKey[] = [
   'materialTextInvert'
 ];
 
-function referencesCssVar(value: string, cssVar: string): boolean {
-  const escaped = cssVar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`var\\(\\s*${escaped}(?:\\s*[,)])`).test(value);
-}
-
-function themeToCheckboxVars(theme: Partial<Theme> | undefined): string {
-  if (!theme) {
-    return '';
-  }
-
-  return CHECKBOX_THEME_KEYS.flatMap(key => {
-    const cssVar = themeCssVars[key];
-    const value = theme[key];
-    return typeof value === 'string' && !referencesCssVar(value, cssVar)
-      ? [`${cssVar}: ${value};`]
-      : [];
-  }).join('\n');
-}
-
-const StyledCheckboxBridge = styled(BaseCheckbox)`
-  ${({ theme }) => themeToCheckboxVars(theme)}
+const StyledCheckboxBridge = /* @__PURE__ */ styled(BaseCheckbox)`
+  ${({ theme }) =>
+    themeToCssVarDeclarations(theme as Partial<Theme>, CHECKBOX_THEME_KEYS)}
 `;
 
-const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>((props, ref) => (
-  <>
-    <style href='react95-checkbox' precedence='default'>
-      {checkboxCss}
-    </style>
-    <StyledCheckboxBridge {...props} ref={ref} />
-  </>
-));
+const Checkbox = /* @__PURE__ */ forwardRef<HTMLInputElement, CheckboxProps>(
+  (props, ref) => (
+    <>
+      <style href='react95-checkbox' precedence='default'>
+        {checkboxCss}
+      </style>
+      <StyledCheckboxBridge {...props} ref={ref} />
+    </>
+  )
+);
 
 Checkbox.displayName = 'Checkbox';
 

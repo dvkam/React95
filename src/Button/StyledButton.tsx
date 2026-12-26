@@ -1,6 +1,7 @@
 import { css } from 'styled-components';
+import { themeToCssVarDeclarations } from '../common/compat';
 import styled from '../common/styled';
-import { themeCssVars } from '../common/themes/css';
+import type { ThemeColorKey } from '../common/themes/css';
 import type { Theme } from '../common/themes/types';
 import {
   BUTTON_CLASS_NAME,
@@ -9,7 +10,7 @@ import {
 } from './Button';
 import buttonCss from './Button.css?raw';
 
-const BUTTON_THEME_KEYS = [
+const BUTTON_THEME_KEYS: readonly ThemeColorKey[] = [
   'borderDark',
   'borderDarkest',
   'borderLight',
@@ -22,7 +23,7 @@ const BUTTON_THEME_KEYS = [
   'materialText',
   'materialTextDisabled',
   'materialTextDisabledShadow'
-] as const;
+];
 
 // Scope the shared static stylesheet to this styled component so root consumers
 // and ServerStyleSheet SSR get Button styles without a separate CSS import.
@@ -34,25 +35,6 @@ const scopedButtonCss =
         .replaceAll(':where(.react95-button)', '&')
         .replaceAll(':where(', '&:where(')
     : '';
-
-const getThemeCssVarOverrides = (theme?: Partial<Theme>) => {
-  if (!theme) {
-    return '';
-  }
-
-  return BUTTON_THEME_KEYS.reduce((declarations, key) => {
-    const value = theme[key];
-    const cssVar = themeCssVars[key];
-    if (
-      typeof value === 'string' &&
-      value.length > 0 &&
-      value !== `var(${cssVar})`
-    ) {
-      return `${declarations}${cssVar}: ${value};\n`;
-    }
-    return declarations;
-  }, '');
-};
 
 const StyledButton = styled(BaseButton).attrs<ButtonProps>(
   ({
@@ -75,7 +57,10 @@ const StyledButton = styled(BaseButton).attrs<ButtonProps>(
   })
 )<ButtonProps>`
   ${({ theme }) => {
-    const overrides = getThemeCssVarOverrides(theme as Partial<Theme>);
+    const overrides = themeToCssVarDeclarations(
+      theme as Partial<Theme>,
+      BUTTON_THEME_KEYS
+    );
     return overrides
       ? css`
           ${overrides}
