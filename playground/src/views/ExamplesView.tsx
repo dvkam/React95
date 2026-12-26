@@ -9,10 +9,26 @@ import {
   Monitor,
   Tooltip
 } from 'react95';
+import {
+  type CommandItem,
+  type CommandPage,
+  CommandPaletteDialog
+} from '../components/CommandPalette';
 import { KeyboardMenu, type KeyboardMenuEntry } from '../components/Overlays';
+import type { Theme } from '../themes';
 import type { AlertKind, ModalConfig } from '../types';
 
+const WORKSPACE_DEMO_PAGES: CommandPage[] = [
+  {
+    id: 'utilities',
+    title: 'System utilities',
+    pathSegment: 'Utilities',
+    placeholder: 'Filter system utilities...'
+  }
+];
+
 export function ExamplesView({
+  theme,
   onOpenCmdk,
   onFireAlert,
   onOpenModal,
@@ -20,7 +36,8 @@ export function ExamplesView({
   onStatus,
   overlayActive
 }: {
-  onOpenCmdk: (initialQuery?: string) => void;
+  theme: Theme;
+  onOpenCmdk: (initialQuery?: string, initialPageId?: string) => void;
   onFireAlert: (kind: AlertKind) => void;
   onOpenModal: (config: ModalConfig) => void;
   onOpenInspector: () => void;
@@ -31,8 +48,102 @@ export function ExamplesView({
   const [monitorColor, setMonitorColor] = useState('#008080');
   const [splitPct, setSplitPct] = useState(44);
   const [ctxPos, setCtxPos] = useState<{ x: number; y: number } | null>(null);
+  const [demoLastCommand, setDemoLastCommand] = useState(
+    'Select a command or type to filter with fuzzy matching.'
+  );
+  const [demoRecentIds, setDemoRecentIds] = useState<string[]>([]);
   const splitRef = useRef<HTMLDivElement | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  const workspaceDemoCommands = useMemo<CommandItem[]>(
+    () => [
+      {
+        id: 'demo-autoexec',
+        label: 'Open AUTOEXEC.BAT',
+        group: 'Files',
+        description: 'Startup batch configuration file',
+        shortcut: 'Ctrl+1',
+        keywords: ['boot', 'config', 'dos', 'startup'],
+        run: () => {
+          setDemoLastCommand('Opened AUTOEXEC.BAT in read-only buffer.');
+          onStatus('Embedded palette ran: Open AUTOEXEC.BAT.');
+        }
+      },
+      {
+        id: 'demo-winini',
+        label: 'Open WIN.INI',
+        group: 'Files',
+        description: 'Windows desktop settings',
+        shortcut: 'Ctrl+2',
+        keywords: ['settings', 'ini', 'desktop'],
+        run: () => {
+          setDemoLastCommand('Opened WIN.INI.');
+          onStatus('Embedded palette ran: Open WIN.INI.');
+        }
+      },
+      {
+        id: 'demo-utilities-dir',
+        label: 'Open System utilities',
+        group: 'Directories',
+        hint: '3 tools',
+        keywords: ['tools', 'disk', 'defrag', 'scandisk'],
+        targetPageId: 'utilities'
+      },
+      {
+        id: 'demo-inspect',
+        label: 'Inspect active theme tokens',
+        group: 'Actions',
+        hint: 'Drawer',
+        keywords: ['css', 'colors', 'tokens'],
+        run: () => {
+          setDemoLastCommand('Opened Theme token inspector drawer.');
+          onOpenInspector();
+        }
+      },
+      {
+        id: 'demo-defrag',
+        label: 'Defragment drive C:',
+        group: 'Disk tools',
+        rootGroup: 'System utilities',
+        pageId: 'utilities',
+        showOnRoot: false,
+        description: 'Reorder contiguous blocks on volume C:',
+        keywords: ['disk', 'drive', 'storage'],
+        run: () => {
+          setDemoLastCommand('Queued Disk Defragmenter for drive C:.');
+          onStatus('Embedded palette ran: Defragment drive C:.');
+        }
+      },
+      {
+        id: 'demo-scandisk',
+        label: 'Run ScanDisk surface check',
+        group: 'Disk tools',
+        rootGroup: 'System utilities',
+        pageId: 'utilities',
+        showOnRoot: false,
+        description: 'Verify file allocation table entries',
+        keywords: ['check', 'verify', 'fat'],
+        run: () => {
+          setDemoLastCommand('ScanDisk found 0 file allocation errors.');
+          onStatus('Embedded palette ran: Run ScanDisk surface check.');
+        }
+      },
+      {
+        id: 'demo-alert',
+        label: 'Send diagnostic tray alert',
+        group: 'Diagnostics',
+        rootGroup: 'System utilities',
+        pageId: 'utilities',
+        showOnRoot: false,
+        keywords: ['toast', 'notice', 'alert'],
+        run: () => {
+          setDemoLastCommand('Dispatched diagnostic tray alert.');
+          onFireAlert('success');
+        }
+      }
+    ],
+    [onFireAlert, onOpenInspector, onStatus]
+  );
 
   useEffect(() => {
     return () => {
@@ -140,12 +251,19 @@ export function ExamplesView({
       <div className='pg-grid-2'>
         <GroupBox label='Command palette (0ms open)'>
           <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
-            Press <kbd className='pg-kbd'>Ctrl+K</kbd> or click below. Frequent
-            keyboard overlays open in 0ms with no transition delay.
+            Press <kbd className='pg-kbd'>Ctrl+K</kbd> or pick a starting view.
+            Supports fuzzy search, grouped results, recent history, and nested
+            pages with <kbd className='pg-kbd'>Backspace</kbd> navigation.
           </p>
           <div className='pg-segmented'>
             <Button primary onClick={() => onOpenCmdk('')}>
               Open Run / Command
+            </Button>
+            <Button onClick={() => onOpenCmdk('', 'themes')}>
+              Browse 59 themes
+            </Button>
+            <Button onClick={() => onOpenCmdk('', 'components')}>
+              Browse 18 components
             </Button>
             <Button onClick={() => onOpenCmdk('theme')}>Jump to themes</Button>
           </div>
@@ -289,6 +407,44 @@ export function ExamplesView({
           </div>
         </GroupBox>
       </div>
+
+      <GroupBox label='Embedded command palette (custom commands and nested pages)'>
+        <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
+          Try typing a subsequence like <code>dfrg</code> or open System
+          utilities to test nested paths, match highlights, and recent history.
+        </p>
+        <CommandPaletteDialog
+          open
+          isActive={false}
+          embedded
+          theme={theme}
+          title='Workspace Command'
+          placeholder='Type a file, utility, or fuzzy match (e.g. dfrg)...'
+          inputAriaLabel='Filter workspace commands'
+          listboxAriaLabel='Workspace commands'
+          pages={WORKSPACE_DEMO_PAGES}
+          commands={workspaceDemoCommands}
+          recentIds={demoRecentIds}
+          onClearRecent={() => setDemoRecentIds([])}
+          onClose={() => {}}
+          onExecute={item => {
+            setDemoRecentIds(prev =>
+              [item.id, ...prev.filter(id => id !== item.id)].slice(0, 4)
+            );
+          }}
+        />
+        <Frame
+          variant='status'
+          style={{
+            display: 'block',
+            marginTop: 8,
+            padding: '4px 8px',
+            fontSize: 12
+          }}
+        >
+          {demoLastCommand}
+        </Frame>
+      </GroupBox>
 
       <GroupBox label='Resizable split pane (pointer capture and arrow keys)'>
         <div className='pg-split' ref={splitRef}>

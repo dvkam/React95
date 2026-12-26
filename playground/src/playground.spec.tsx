@@ -346,10 +346,108 @@ describe('React95 Playground regressions', () => {
     expect(themeSelect.selectedOptions[0]?.textContent).toBe('Violet Dark');
     expect(screen.getByText('Theme: Violet Dark')).toBeInTheDocument();
 
-    // Docs install snippet includes @types/styled-components
+    // Docs install snippet includes @types/styled-components and command palette docs
     fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
     expect(
       screen.getByText(/pnpm add -D @types\/styled-components/)
     ).toBeInTheDocument();
+    expect(screen.getByText('Command palette pattern')).toBeInTheDocument();
+    expect(
+      screen.getByText('Command palette keyboard and ARIA contract')
+    ).toBeInTheDocument();
+  });
+
+  it('supports grouped results, fuzzy search highlights, nested pages with Backspace, Home/End/PageDown, and recent commands', async () => {
+    render(<App />);
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    await act(async () => {
+      await flushRaf();
+    });
+
+    const input = screen.getByRole('combobox', { name: 'Filter commands' });
+    const listbox = screen.getByRole('listbox', { name: 'Available commands' });
+    const groups = within(listbox).getAllByRole('group');
+    expect(groups.length).toBeGreaterThanOrEqual(4);
+
+    // Home / End / PageDown keyboard navigation
+    fireEvent.keyDown(input, { key: 'End' });
+    const endId = input.getAttribute('aria-activedescendant');
+    const allOptions = within(listbox).getAllByRole('option');
+    expect(endId).toBe(allOptions[allOptions.length - 1]?.id);
+
+    fireEvent.keyDown(input, { key: 'Home' });
+    expect(input.getAttribute('aria-activedescendant')).toBe(allOptions[0]?.id);
+
+    fireEvent.keyDown(input, { key: 'PageDown' });
+    expect(input.getAttribute('aria-activedescendant')).toBe(allOptions[6]?.id);
+
+    // Drill into nested Themes page and return with Backspace on empty input
+    fireEvent.click(screen.getByText('Browse all 59 themes'));
+    expect(screen.getByText('C:\\Command\\Themes')).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('listbox', { name: 'Available commands' })
+      ).getAllByRole('option').length
+    ).toBe(59);
+
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    expect(screen.queryByText('C:\\Command\\Themes')).toBeNull();
+
+    // Fuzzy search across all 59 themes from root and verify match highlight + execution
+    fireEvent.change(input, { target: { value: 'vlt drk' } });
+    const violetOption = screen.getByRole('option', {
+      name: /Switch theme: Violet Dark/i
+    });
+    expect(violetOption.querySelector('mark')).not.toBeNull();
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(screen.getByText('Theme: Violet Dark')).toBeInTheDocument();
+
+    // Reopen palette: Recent group appears at top with Violet Dark and can be cleared
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    await act(async () => {
+      await flushRaf();
+    });
+    const reopenedListbox = screen.getByRole('listbox', {
+      name: 'Available commands'
+    });
+    const recentGroup = within(reopenedListbox).getByRole('group', {
+      name: /Recent/i
+    });
+    expect(
+      within(recentGroup).getByRole('option', {
+        name: /Switch theme: Violet Dark/i
+      })
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(recentGroup).getByRole('button', { name: 'Clear' }));
+    expect(
+      within(reopenedListbox).queryByRole('group', { name: /Recent/i })
+    ).toBeNull();
+  });
+
+  it('runs custom scoped commands and nested pages in the embedded ExamplesView command palette', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    const embeddedInput = screen.getByRole('combobox', {
+      name: 'Filter workspace commands'
+    });
+
+    // Fuzzy match "dfrg" finds nested "Defragment drive C:" from root
+    fireEvent.change(embeddedInput, { target: { value: 'dfrg' } });
+    fireEvent.keyDown(embeddedInput, { key: 'Enter' });
+    expect(
+      screen.getByText('Queued Disk Defragmenter for drive C:.')
+    ).toBeInTheDocument();
+
+    // Clear filter and drill into nested System utilities page
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
+    fireEvent.click(screen.getByText('Open System utilities'));
+    expect(screen.getByText('C:\\Command\\Utilities')).toBeInTheDocument();
+
+    fireEvent.keyDown(embeddedInput, { key: 'Backspace' });
+    expect(screen.queryByText('C:\\Command\\Utilities')).toBeNull();
   });
 });
