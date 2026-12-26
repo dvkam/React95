@@ -1,9 +1,8 @@
-import { forwardRef, useCallback, useRef } from 'react';
+import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
 import type { ChangeEvent, CSSProperties, ElementType } from 'react';
 
 import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
-import useForkRef from '../common/hooks/useForkRef';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 
@@ -62,7 +61,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     });
 
     const inputRef = useRef<HTMLInputElement>(null);
-    const mergedRef = useForkRef(ref, inputRef);
+    useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
 
     const handleInputChange = useCallback(
       (e: ChangeEvent<HTMLInputElement>) => {
@@ -160,7 +159,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             onBlur={onBlur}
             onChange={disabled ? undefined : handleInputChange}
             readOnly={readOnly}
-            ref={mergedRef}
+            ref={inputRef}
             step={step}
             type='number'
             value={inputValue}

@@ -671,6 +671,60 @@ describe('<NumberInput />', () => {
       controlled.unmount();
     });
 
+    it('preserves React 19 callback ref cleanups on ref swap and unmount, plus legacy and object refs', () => {
+      for (const Component of [NumberInput, RootNumberInput]) {
+        const cleanupA = vi.fn();
+        const cleanupB = vi.fn();
+        const refA = vi.fn((node: HTMLInputElement | null) => {
+          expect(node).toBeInstanceOf(HTMLInputElement);
+          return cleanupA;
+        });
+        const refB = vi.fn((node: HTMLInputElement | null) => {
+          expect(node).toBeInstanceOf(HTMLInputElement);
+          return cleanupB;
+        });
+
+        const renderWithTheme = (
+          inputRef: React.Ref<HTMLInputElement> | undefined
+        ) => (
+          <ThemeProvider theme={themes.original}>
+            <Component defaultValue={1} ref={inputRef} />
+          </ThemeProvider>
+        );
+
+        const { rerender, unmount } = render(renderWithTheme(refA));
+        expect(refA).toHaveBeenCalledTimes(1);
+        expect(cleanupA).not.toHaveBeenCalled();
+
+        rerender(renderWithTheme(refB));
+        expect(cleanupA).toHaveBeenCalledTimes(1);
+        expect(refA).toHaveBeenCalledTimes(1);
+        expect(refB).toHaveBeenCalledTimes(1);
+        expect(cleanupB).not.toHaveBeenCalled();
+
+        unmount();
+        expect(cleanupB).toHaveBeenCalledTimes(1);
+        expect(refB).toHaveBeenCalledTimes(1);
+
+        const legacyCalls: Array<HTMLInputElement | null> = [];
+        const legacyRef = (node: HTMLInputElement | null) => {
+          legacyCalls.push(node);
+        };
+        const legacyAndObject = render(renderWithTheme(legacyRef));
+        expect(legacyCalls).toHaveLength(1);
+        expect(legacyCalls[0]).toBeInstanceOf(HTMLInputElement);
+
+        const objectRef = createRef<HTMLInputElement>();
+        legacyAndObject.rerender(renderWithTheme(objectRef));
+        expect(legacyCalls).toHaveLength(2);
+        expect(legacyCalls[1]).toBeNull();
+        expect(objectRef.current).toBeInstanceOf(HTMLInputElement);
+
+        legacyAndObject.unmount();
+        expect(objectRef.current).toBeNull();
+      }
+    });
+
     it('keeps legacy NumberField alias pointing to root NumberInput', () => {
       expect(NumberField).toBe(RootNumberInput);
     });
