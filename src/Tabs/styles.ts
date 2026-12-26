@@ -1,5 +1,9 @@
 export const tabsCss = `.react95-tabs {
   position: relative;
+  overflow-x: auto;
+  padding-block: 4px 2px;
+  margin-block: -4px -2px;
+  scroll-padding-inline: 8px;
 }
 
 .react95-tab-row {
@@ -8,6 +12,7 @@ export const tabsCss = `.react95-tabs {
   text-align: left;
   left: 8px;
   width: calc(100% - 8px);
+  min-width: min-content;
 }
 
 .react95-tab-row:not(:first-child)::before {
@@ -54,7 +59,8 @@ export const tabsCss = `.react95-tabs {
   justify-content: center;
   min-height: 36px;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  min-width: min-content;
   line-height: 1.25;
   padding: 6px 8px;
   border-bottom: none;
