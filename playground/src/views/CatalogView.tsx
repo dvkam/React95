@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Button,
   GroupBox,
@@ -9,7 +9,7 @@ import {
   TableHeadCell,
   TableRow
 } from 'react95';
-import { CatalogItem, WorkbenchComponentId } from '../types';
+import type { CatalogItem, WorkbenchComponentId } from '../types';
 
 const CATALOG_ITEMS: CatalogItem[] = [
   {

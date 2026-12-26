@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Button,
   Frame,
@@ -10,7 +10,7 @@ import {
   TableHeadCell,
   TableRow
 } from 'react95';
-import { ThemeKey } from '../themes';
+import type { ThemeKey } from '../themes';
 
 export function DocsView({ themeKey }: { themeKey: ThemeKey }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -45,10 +45,10 @@ pnpm install
 pnpm run build
 pnpm pack
 # Then install the packed tarball in your consumer app:
-pnpm add ./react95-0.1.0.tgz react react-dom styled-components
+pnpm add ./react95-0.1.0.tgz react react-dom styled-components@5.3.11
 
 # Upstream npm release (different package version from this fork):
-# pnpm add react95 react react-dom styled-components
+# pnpm add react95 react react-dom styled-components@5.3.11
 
 # Run this playground from the repository root:
 pnpm run playground`;
@@ -60,8 +60,7 @@ declare module '*.woff2' {
   export default src;
 }`;
 
-  const setupSnippet = `import React from 'react';
-import { createGlobalStyle, ThemeProvider } from 'styled-components';
+  const setupSnippet = `import { createGlobalStyle, ThemeProvider } from 'styled-components';
 import { Button, Window, WindowHeader, WindowContent, styleReset } from 'react95';
 import ${themeKey} from 'react95/dist/themes/${themeKey}';
 import ms_sans_serif from 'react95/dist/fonts/ms_sans_serif.woff2';
@@ -124,9 +123,10 @@ export function App() {
           }}
         >
           <span style={{ fontSize: 12 }}>
-            Target runtime: <strong>latest major React (React 19)</strong>,{' '}
+            Verified runtime: <strong>latest major React (React 19)</strong>,{' '}
             <strong>react-dom</strong>, and{' '}
-            <strong>styled-components &gt;= 5.3.3</strong> (React 16 support is
+            <strong>styled-components@5.3.11</strong> (use 5.3.11 while the
+            current styled-components 5 runtime remains; React 16 support is
             dropped).
           </span>
           <Button

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
 import {
   AppBar,
@@ -6,7 +6,7 @@ import {
   Frame,
   TextInput,
   Toolbar,
-  TreeLeaf,
+  type TreeLeaf,
   TreeView,
   Window,
   WindowHeader
@@ -23,9 +23,9 @@ import {
   FEATURED_THEME_KEYS,
   getThemeByKey,
   THEME_ENTRIES,
-  ThemeKey
+  type ThemeKey
 } from './themes';
-import {
+import type {
   AlertKind,
   DrawerState,
   ModalConfig,
@@ -219,11 +219,26 @@ export function App() {
   }, [sidebarFilter]);
 
   const handleSelectNavNode = useCallback((id: string) => {
+    const componentLabels: Record<WorkbenchComponentId, string> = {
+      button: 'Button',
+      textInput: 'TextInput',
+      select: 'Select',
+      progressBar: 'ProgressBar',
+      tabs: 'Tabs',
+      choice: 'Checkbox / Radio'
+    };
+    const viewLabels: Record<ViewId, string> = {
+      workbench: 'Component workbench',
+      examples: 'Working examples',
+      catalog: 'Component catalog',
+      themes: 'Theme studio',
+      docs: 'Docs and setup'
+    };
     if (id.startsWith('comp:')) {
       const compId = id.slice(5) as WorkbenchComponentId;
       setActiveComponent(compId);
       setActiveView('workbench');
-      setStatusText(`Workbench switched to ${compId}.`);
+      setStatusText(`Workbench switched to ${componentLabels[compId]}.`);
       return;
     }
     if (
@@ -234,7 +249,7 @@ export function App() {
       id === 'docs'
     ) {
       setActiveView(id);
-      setStatusText(`Viewing ${id}.`);
+      setStatusText(`Viewing ${viewLabels[id]}.`);
     }
   }, []);
 
@@ -569,6 +584,7 @@ export function App() {
             <Button
               size='sm'
               active={startOpen}
+              className={startOpen ? 'pg-taskbar-active' : undefined}
               aria-haspopup='menu'
               aria-expanded={startOpen}
               style={{ fontWeight: 700 }}

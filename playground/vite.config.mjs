@@ -8,7 +8,7 @@ const repoRoot = path.resolve(playgroundDir, '..');
 
 export default defineConfig({
   root: playgroundDir,
-  plugins: [react({ jsxRuntime: 'classic' })],
+  plugins: [react()],
   resolve: {
     alias: {
       react95: path.resolve(repoRoot, 'src/index.ts')

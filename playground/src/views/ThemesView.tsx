@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Button,
   Frame,
@@ -13,10 +13,10 @@ import {
 } from 'react95';
 import {
   getThemeContrastAudit,
-  Theme,
+  type Theme,
   THEME_ENTRIES,
-  ThemeCategory,
-  ThemeKey
+  type ThemeCategory,
+  type ThemeKey
 } from '../themes';
 
 type CategoryFilter = 'all' | ThemeCategory;
@@ -110,6 +110,7 @@ export function ThemesView({
         <Button
           size='sm'
           active={showAll}
+          aria-pressed={showAll}
           onClick={() => setShowAll(v => !v)}
         >
           {showAll ? `Showing all (${THEME_ENTRIES.length})` : `Show all ${THEME_ENTRIES.length}`}

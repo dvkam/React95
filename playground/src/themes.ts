@@ -1,5 +1,5 @@
 import themesMap from '../../src/common/themes';
-import { Theme } from '../../src/common/themes/types';
+import type { Theme } from '../../src/common/themes/types';
 
 export type { Theme };
 
@@ -104,10 +104,13 @@ export function parseColorStopsToRgb(
     if (token.startsWith('#')) {
       const hex = token.slice(1);
       if (hex.length === 3) {
+        const c0 = hex.charAt(0);
+        const c1 = hex.charAt(1);
+        const c2 = hex.charAt(2);
         stops.push([
-          parseInt(hex[0] + hex[0], 16),
-          parseInt(hex[1] + hex[1], 16),
-          parseInt(hex[2] + hex[2], 16)
+          parseInt(c0 + c0, 16),
+          parseInt(c1 + c1, 16),
+          parseInt(c2 + c2, 16)
         ]);
       } else if (hex.length === 6) {
         stops.push([
@@ -133,7 +136,7 @@ export function parseColorStopsToRgb(
 
 export function parseColorToRgb(color: string): [number, number, number] | null {
   const stops = parseColorStopsToRgb(color);
-  return stops.length > 0 ? stops[0] : null;
+  return stops[0] ?? null;
 }
 
 function relativeLuminance([r, g, b]: [number, number, number]): number {

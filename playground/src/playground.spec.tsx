@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   act,
   fireEvent,
@@ -292,5 +291,26 @@ describe('React95 Playground regressions', () => {
     fireEvent.pointerCancel(window, { pointerId: 7 });
     fireEvent.pointerMove(window, { pointerId: 7, clientX: 100 });
     expect(splitHandle).toHaveAttribute('aria-valuenow', '70');
+  });
+
+  it('renders distinct Tabs worst-case copy, human-readable sidebar status labels, and Show all 59 aria-pressed semantics', () => {
+    render(<App />);
+
+    // Tabs Demo vs Worst case must differ
+    fireEvent.click(screen.getByRole('radio', { name: 'Tabs' }));
+    expect(screen.getByText('General')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Worst case' }));
+    expect(
+      screen.getByText('General workstation settings')
+    ).toBeInTheDocument();
+
+    // Show all 59 button has aria-pressed semantics
+    fireEvent.click(screen.getByRole('button', { name: 'Themes' }));
+    const showAllBtn = screen.getByRole('button', { name: 'Show all 59' });
+    expect(showAllBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(showAllBtn);
+    expect(
+      screen.getByRole('button', { name: 'Showing all (59)' })
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 });

@@ -71,8 +71,11 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
 
   .pg-menubar button[aria-current='page'],
   .pg-segmented button[aria-checked='true'],
+  .pg-segmented button[aria-selected='true'],
   .pg-segmented button[aria-pressed='true'],
   .pg-toolbar-row button[aria-pressed='true'],
+  .pg-main button[aria-pressed='true'],
+  .pg-taskbar button[aria-expanded='true'],
   .pg-taskbar-active {
     background: ${({ theme }) => getReadableSelectedColors(theme).bg} !important;
     background-image: none !important;

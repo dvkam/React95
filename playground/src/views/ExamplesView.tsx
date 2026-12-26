@@ -9,8 +9,8 @@ import {
   Monitor,
   Tooltip
 } from 'react95';
-import { KeyboardMenu, KeyboardMenuEntry } from '../components/Overlays';
-import { AlertKind, ModalConfig } from '../types';
+import { KeyboardMenu, type KeyboardMenuEntry } from '../components/Overlays';
+import type { AlertKind, ModalConfig } from '../types';
 
 export function ExamplesView({
   onOpenCmdk,

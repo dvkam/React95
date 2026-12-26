@@ -6,7 +6,7 @@ import {
   MenuListItem,
   Separator,
   TextInput,
-  TreeLeaf,
+  type TreeLeaf,
   TreeView,
   Window,
   WindowContent,
@@ -14,11 +14,11 @@ import {
 } from 'react95';
 import {
   getReadableSelectedColors,
-  Theme,
+  type Theme,
   THEME_ENTRIES,
-  ThemeKey
+  type ThemeKey
 } from '../themes';
-import {
+import type {
   AlertKind,
   DrawerState,
   ModalConfig,
@@ -103,8 +103,9 @@ function useDialogFocusTrap(
         return;
       }
       const focusables = getFocusableElements(container);
-      if (focusables.length > 0) {
-        focusables[0].focus();
+      const firstFocusable = focusables[0];
+      if (firstFocusable) {
+        firstFocusable.focus();
       }
     });
     return () => cancelAnimationFrame(rafId);
@@ -124,6 +125,10 @@ function useDialogFocusTrap(
       }
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
+      if (!first || !last) {
+        e.preventDefault();
+        return;
+      }
       const active = document.activeElement as HTMLElement | null;
       if (e.shiftKey) {
         if (!active || active === first || !container.contains(active)) {

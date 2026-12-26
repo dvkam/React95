@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Checkbox,
@@ -13,8 +13,8 @@ import {
   Tabs,
   TextInput
 } from 'react95';
-import { ThemeKey } from '../themes';
-import { StressMode, WorkbenchComponentId } from '../types';
+import type { ThemeKey } from '../themes';
+import type { StressMode, WorkbenchComponentId } from '../types';
 
 type CodeTab = 'jsx' | 'setup';
 
@@ -224,7 +224,7 @@ export function WorkbenchView({
             ? 'onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setValue(e.target.value)}'
             : 'onChange={(e: ChangeEvent<HTMLInputElement>) => setValue(e.target.value)}'
         );
-        return `import { ChangeEvent, useState } from 'react';\nimport { TextInput } from 'react95';\n\nexport function Example() {\n  const [value, setValue] = useState(${JSON.stringify(inputValue)});\n  return (\n    <TextInput\n      ${props.join('\n      ')}\n    />\n  );\n}`;
+        return `import { type ChangeEvent, useState } from 'react';\nimport { TextInput } from 'react95';\n\nexport function Example() {\n  const [value, setValue] = useState(${JSON.stringify(inputValue)});\n  return (\n    <TextInput\n      ${props.join('\n      ')}\n    />\n  );\n}`;
       }
       case 'select': {
         const props: string[] = [];
@@ -258,7 +258,7 @@ export function WorkbenchView({
         if (choiceDisabled) common.push('disabled');
         const commonStr = common.length ? ` ${common.join(' ')}` : '';
         const indetStr = indeterminate ? ' indeterminate' : '';
-        return `import { ChangeEvent, useState } from 'react';\nimport { Checkbox, Radio } from 'react95';\n\nexport function Example() {\n  const [checked, setChecked] = useState(true);\n  const [mode, setMode] = useState('standard');\n  return (\n    <div>\n      <Checkbox${commonStr}${indetStr}\n        checked={checked}\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setChecked(e.target.checked)}\n        label="Enable audio"\n      />\n      <Radio${commonStr}\n        checked={mode === 'standard'}\n        value="standard"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Standard"\n        name="mode"\n      />\n      <Radio${commonStr}\n        checked={mode === 'compact'}\n        value="compact"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Compact"\n        name="mode"\n      />\n    </div>\n  );\n}`;
+        return `import { type ChangeEvent, useState } from 'react';\nimport { Checkbox, Radio } from 'react95';\n\nexport function Example() {\n  const [checked, setChecked] = useState(true);\n  const [mode, setMode] = useState('standard');\n  return (\n    <div>\n      <Checkbox${commonStr}${indetStr}\n        checked={checked}\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setChecked(e.target.checked)}\n        label="Enable audio"\n      />\n      <Radio${commonStr}\n        checked={mode === 'standard'}\n        value="standard"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Standard"\n        name="mode"\n      />\n      <Radio${commonStr}\n        checked={mode === 'compact'}\n        value="compact"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Compact"\n        name="mode"\n      />\n    </div>\n  );\n}`;
       }
     }
   }, [
@@ -297,8 +297,7 @@ export function WorkbenchView({
       choice: 'Checkbox, Radio'
     };
     const imports = compImportMap[activeComponent];
-    return `import React from 'react';
-import { createGlobalStyle, ThemeProvider } from 'styled-components';
+    return `import { createGlobalStyle, ThemeProvider } from 'styled-components';
 import { ${imports}, styleReset } from 'react95';
 import ${themeKey} from 'react95/dist/themes/${themeKey}';
 
@@ -503,10 +502,10 @@ export function App() {
               {activeComponent === 'select' && (
                 <div
                   style={{
-                    width: '100%',
+                    width: zoom200 ? 'max-content' : '100%',
                     display: 'flex',
                     flexDirection: 'column',
-                    alignItems: 'center',
+                    alignItems: zoom200 ? 'flex-start' : 'center',
                     gap: 8
                   }}
                 >
@@ -560,22 +559,44 @@ export function App() {
                       onStatus(`Switched to tab ${Number(value) + 1}.`);
                     }}
                   >
-                    <Tab value={0}>General</Tab>
-                    <Tab value={1}>Display</Tab>
-                    <Tab value={2}>Network</Tab>
-                    <Tab value={3}>Sounds</Tab>
+                    <Tab value={0}>
+                      {stress === 'worst'
+                        ? 'General workstation settings'
+                        : 'General'}
+                    </Tab>
+                    <Tab value={1}>
+                      {stress === 'worst'
+                        ? 'Display & color calibration'
+                        : 'Display'}
+                    </Tab>
+                    <Tab value={2}>
+                      {stress === 'worst'
+                        ? 'Network & TCP/IP adapters'
+                        : 'Network'}
+                    </Tab>
+                    <Tab value={3}>
+                      {stress === 'worst'
+                        ? 'System audio & alert schemes'
+                        : 'Sounds'}
+                    </Tab>
                   </Tabs>
                   <TabBody style={{ minHeight: 74, fontSize: 13 }}>
                     {activeTab === 0 &&
-                      (stress === 'empty'
-                        ? 'No general items configured.'
+                      (stress === 'worst'
+                        ? 'Long worst-case configuration panel: workstation hostname WORKSTATION-95-CORP-ALPHA, regional locale overrides, startup scripts, and legacy environment variables.'
                         : 'Configure workstation name, startup tasks, and regional settings.')}
                     {activeTab === 1 &&
-                      'Resolution: 1024x768, 256 colors. Theme tokens come from ThemeProvider.'}
+                      (stress === 'worst'
+                        ? 'Long worst-case display settings: 1024x768, 256-color palette fallback, 200% zoom scaling verification, and ThemeProvider token overrides.'
+                        : 'Resolution: 1024x768, 256 colors. Theme tokens come from ThemeProvider.')}
                     {activeTab === 2 &&
-                      'Primary adapter: TCP/IP enabled. DNS and gateway settings active.'}
+                      (stress === 'worst'
+                        ? 'Long worst-case network configuration: Primary adapter TCP/IP v4/v6 enabled, corporate DNS search suffixes, WINS fallback, and gateway routing table.'
+                        : 'Primary adapter: TCP/IP enabled. DNS and gateway settings active.')}
                     {activeTab === 3 &&
-                      'System audio scheme: Windows Default. Startup chime enabled.'}
+                      (stress === 'worst'
+                        ? 'Long worst-case audio configuration: Windows Default scheme, startup chime, critical alert bell, and accessibility visual flash fallback.'
+                        : 'System audio scheme: Windows Default. Startup chime enabled.')}
                   </TabBody>
                 </div>
               )}
