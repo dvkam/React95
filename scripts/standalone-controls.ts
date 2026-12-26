@@ -1,0 +1,508 @@
+import { resolve } from 'node:path';
+
+export type PackageExportTarget =
+  | string
+  | {
+      readonly types: string;
+      readonly import?: string;
+    };
+
+export type StandaloneExtraEntry = {
+  readonly exportPath: string;
+  readonly source: string;
+  readonly frameworkNeutral?: boolean;
+  readonly namedExports?: readonly string[];
+};
+
+export type StandaloneCssSpec =
+  | {
+      readonly kind: 'static';
+      readonly source: string;
+    }
+  | {
+      readonly kind: 'generated';
+      readonly distPath: string;
+    };
+
+export type StandaloneSmokeCheck = {
+  readonly component: string;
+  readonly props?: Readonly<Record<string, boolean | number | string>>;
+  readonly children?: string;
+  readonly expectedHtml: readonly string[];
+};
+
+export type StandaloneControl = {
+  readonly slug: string;
+  readonly source: string;
+  readonly css: StandaloneCssSpec;
+  readonly extraEntries?: readonly StandaloneExtraEntry[];
+  readonly components: readonly string[];
+  readonly distinctFromRoot?: readonly string[];
+  readonly aliases?: readonly (readonly [string, string])[];
+  readonly classNames?: Readonly<Record<string, string>>;
+  readonly propTypes?: readonly string[];
+  readonly cssMarkers: readonly string[];
+  readonly smokeCheck?: StandaloneSmokeCheck;
+};
+
+// Keep entries sorted alphabetically by slug so parallel migrations touch
+// distinct positions in this inventory instead of appending to shared lists.
+export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
+  {
+    slug: 'anchor',
+    source: 'Anchor/Anchor.tsx',
+    css: { kind: 'static', source: 'Anchor/Anchor.css' },
+    components: ['Anchor'],
+    distinctFromRoot: ['Anchor'],
+    classNames: { ANCHOR_CLASS_NAME: 'react95-anchor' },
+    propTypes: ['AnchorProps'],
+    cssMarkers: ['.react95-anchor'],
+    smokeCheck: {
+      component: 'Anchor',
+      props: { href: 'https://example.com', underline: false },
+      children: 'Standalone link',
+      expectedHtml: [
+        'class="react95-anchor"',
+        'data-underline="false"',
+        'href="https://example.com"',
+        'Standalone link'
+      ]
+    }
+  },
+  {
+    slug: 'button',
+    source: 'Button/Button.tsx',
+    css: { kind: 'static', source: 'Button/Button.css' },
+    components: ['Button', 'StyledButton'],
+    distinctFromRoot: ['Button'],
+    aliases: [['StyledButton', 'Button']],
+    classNames: { BUTTON_CLASS_NAME: 'react95-button' },
+    propTypes: ['ButtonProps'],
+    cssMarkers: ['.react95-button'],
+    smokeCheck: {
+      component: 'Button',
+      props: { active: true, variant: 'raised' },
+      children: 'Standalone',
+      expectedHtml: [
+        'class="react95-button"',
+        'data-active=""',
+        'data-variant="raised"',
+        'Standalone'
+      ]
+    }
+  },
+  {
+    slug: 'checkbox',
+    source: 'Checkbox/Checkbox.tsx',
+    css: { kind: 'static', source: 'Checkbox/Checkbox.css' },
+    components: ['Checkbox'],
+    distinctFromRoot: ['Checkbox'],
+    classNames: { CHECKBOX_CLASS_NAME: 'react95-checkbox' },
+    propTypes: ['CheckboxProps'],
+    cssMarkers: ['.react95-checkbox'],
+    smokeCheck: {
+      component: 'Checkbox',
+      props: {
+        defaultChecked: true,
+        label: 'Standalone check',
+        value: 'yes'
+      },
+      expectedHtml: [
+        'class="react95-checkbox"',
+        'type="checkbox"',
+        'checked=""',
+        'Standalone check'
+      ]
+    }
+  },
+  {
+    slug: 'groupbox',
+    source: 'GroupBox/GroupBox.standalone.tsx',
+    css: { kind: 'static', source: 'GroupBox/GroupBox.css' },
+    components: ['GroupBox'],
+    distinctFromRoot: ['GroupBox'],
+    classNames: {
+      GROUP_BOX_CLASS_NAME: 'react95-groupbox',
+      GROUP_BOX_LEGEND_CLASS_NAME: 'react95-groupbox-legend'
+    },
+    propTypes: ['GroupBoxProps'],
+    cssMarkers: ['.react95-groupbox'],
+    smokeCheck: {
+      component: 'GroupBox',
+      props: {
+        label: 'Standalone Box',
+        variant: 'flat',
+        'aria-disabled': 'true'
+      },
+      children: 'Body',
+      expectedHtml: [
+        'class="react95-groupbox"',
+        'class="react95-groupbox-legend"',
+        'data-variant="flat"',
+        'aria-disabled="true"',
+        'Standalone Box',
+        'Body'
+      ]
+    }
+  },
+  {
+    slug: 'number-input',
+    source: 'NumberInput/NumberInput.tsx',
+    css: { kind: 'static', source: 'NumberInput/NumberInput.css' },
+    components: ['NumberInput'],
+    distinctFromRoot: ['NumberInput'],
+    classNames: { NUMBER_INPUT_CLASS_NAME: 'react95-number-input' },
+    propTypes: ['NumberInputProps'],
+    cssMarkers: ['.react95-number-input', '.react95-number-input__field'],
+    smokeCheck: {
+      component: 'NumberInput',
+      props: { defaultValue: 3, width: 130 },
+      expectedHtml: [
+        'react95-number-input',
+        'aria-label="Increment"',
+        'aria-label="Decrement"'
+      ]
+    }
+  },
+  {
+    slug: 'scrollview',
+    source: 'ScrollView/ScrollView.tsx',
+    css: { kind: 'static', source: 'ScrollView/ScrollView.css' },
+    components: ['ScrollView'],
+    distinctFromRoot: ['ScrollView'],
+    classNames: {
+      SCROLL_VIEW_CLASS_NAME: 'react95-scrollview',
+      SCROLL_VIEW_CONTENT_CLASS_NAME: 'react95-scrollview-content'
+    },
+    propTypes: ['ScrollViewProps'],
+    cssMarkers: ['.react95-scrollview', '.react95-scrollview-content'],
+    smokeCheck: {
+      component: 'ScrollView',
+      props: { shadow: false },
+      children: 'Standalone Scroll',
+      expectedHtml: [
+        'class="react95-scrollview"',
+        'class="react95-scrollview-content"',
+        'data-shadow="false"',
+        'Standalone Scroll'
+      ]
+    }
+  },
+  {
+    slug: 'tabs',
+    source: 'Tabs/Tabs.tsx',
+    css: { kind: 'generated', distPath: 'dist/tabs.css' },
+    extraEntries: [
+      {
+        exportPath: './tabs/keyboard',
+        source: 'Tabs/keyboard.ts',
+        frameworkNeutral: true,
+        namedExports: ['handleTabKeyDown']
+      }
+    ],
+    components: ['Tab', 'TabBody', 'Tabs'],
+    distinctFromRoot: ['Tab', 'TabBody', 'Tabs'],
+    propTypes: ['TabProps', 'TabBodyProps', 'TabsProps'],
+    cssMarkers: [
+      '.react95-tab-body',
+      '.react95-tab[hidden]',
+      '.react95-tab-body[hidden]'
+    ],
+    smokeCheck: {
+      component: 'TabBody',
+      children: 'Settings',
+      expectedHtml: ['react95-tab-body', 'Settings']
+    }
+  },
+  {
+    slug: 'window',
+    source: 'Window/Window.tsx',
+    css: { kind: 'static', source: 'Window/Window.css' },
+    components: ['Window', 'WindowContent', 'WindowHeader'],
+    distinctFromRoot: ['Window', 'WindowContent', 'WindowHeader'],
+    classNames: {
+      WINDOW_CLASS_NAME: 'react95-window',
+      WINDOW_CONTENT_CLASS_NAME: 'react95-window-content',
+      WINDOW_HEADER_CLASS_NAME: 'react95-window-header',
+      WINDOW_RESIZE_HANDLE_CLASS_NAME: 'react95-window-resize-handle'
+    },
+    propTypes: ['WindowContentProps', 'WindowHeaderProps', 'WindowProps'],
+    cssMarkers: [
+      '.react95-window',
+      '.react95-window-header',
+      '.react95-window-content'
+    ],
+    smokeCheck: {
+      component: 'Window',
+      props: { resizable: true, shadow: false },
+      children: 'Body',
+      expectedHtml: [
+        'class="react95-window"',
+        'data-shadow="false"',
+        'class="react95-window-resize-handle"',
+        'Body'
+      ]
+    }
+  }
+];
+
+function assertPosixRelativePath(value: string, label: string): void {
+  if (
+    !value ||
+    value.startsWith('/') ||
+    value.startsWith('./') ||
+    value.includes('\\') ||
+    value.includes('..')
+  ) {
+    throw new Error(
+      `Invalid ${label} "${value}": expected a normalized relative POSIX path`
+    );
+  }
+}
+
+export function stripSourceExtension(sourcePath: string): string {
+  assertPosixRelativePath(sourcePath, 'source path');
+  return sourcePath.replace(/\.(?:[cm]?tsx?|[cm]?jsx?)$/, '');
+}
+
+export function toDistModulePaths(sourcePath: string): {
+  readonly entryKey: string;
+  readonly js: string;
+  readonly dts: string;
+} {
+  const entryKey = stripSourceExtension(sourcePath);
+  return {
+    entryKey,
+    js: `./dist/${entryKey}.js`,
+    dts: `./dist/${entryKey}.d.ts`
+  };
+}
+
+export function resolvePosixPath(rootDir: string, posixPath: string): string {
+  assertPosixRelativePath(posixPath, 'path');
+  return resolve(rootDir, ...posixPath.split('/'));
+}
+
+export function getStandaloneViteEntries(
+  rootDir: string,
+  controls: readonly StandaloneControl[] = STANDALONE_CONTROLS
+): Record<string, string> {
+  const entries: Record<string, string> = {};
+  for (const control of controls) {
+    const main = toDistModulePaths(control.source);
+    entries[main.entryKey] = resolvePosixPath(rootDir, `src/${control.source}`);
+    for (const extra of control.extraEntries ?? []) {
+      const extraDist = toDistModulePaths(extra.source);
+      entries[extraDist.entryKey] = resolvePosixPath(
+        rootDir,
+        `src/${extra.source}`
+      );
+    }
+  }
+  return entries;
+}
+
+export function getStandaloneCssCopies(
+  rootDir: string,
+  controls: readonly StandaloneControl[] = STANDALONE_CONTROLS
+): readonly { readonly src: string; readonly dest: string }[] {
+  const copies: { readonly src: string; readonly dest: string }[] = [];
+  for (const control of controls) {
+    if (control.css.kind === 'static') {
+      assertPosixRelativePath(control.css.source, 'CSS source path');
+      copies.push({
+        src: resolvePosixPath(rootDir, `src/${control.css.source}`),
+        dest: resolvePosixPath(rootDir, `dist/${control.css.source}`)
+      });
+    }
+  }
+  return copies;
+}
+
+export function getControlCssExports(
+  control: StandaloneControl
+): Record<string, string> {
+  if (control.css.kind === 'static') {
+    assertPosixRelativePath(control.css.source, 'CSS source path');
+    const distTarget = `./dist/${control.css.source}`;
+    return {
+      [`./${control.slug}.css`]: distTarget,
+      [`./${control.css.source}`]: distTarget,
+      [`./dist/${control.css.source}`]: distTarget
+    };
+  }
+  assertPosixRelativePath(control.css.distPath, 'CSS dist path');
+  return {
+    [`./${control.slug}.css`]: `./${control.css.distPath}`
+  };
+}
+
+export function getControlPackageExports(
+  control: StandaloneControl
+): Record<string, PackageExportTarget> {
+  const mainDist = toDistModulePaths(control.source);
+  const exportsMap: Record<string, PackageExportTarget> = {
+    [`./${control.slug}`]: {
+      types: mainDist.dts,
+      import: mainDist.js
+    }
+  };
+  for (const extra of control.extraEntries ?? []) {
+    const extraDist = toDistModulePaths(extra.source);
+    exportsMap[extra.exportPath] = {
+      types: extraDist.dts,
+      import: extraDist.js
+    };
+  }
+  return {
+    ...exportsMap,
+    ...getControlCssExports(control)
+  };
+}
+
+export function buildStandalonePackageExports(
+  controls: readonly StandaloneControl[] = STANDALONE_CONTROLS
+): Record<string, PackageExportTarget> {
+  const exportsMap: Record<string, PackageExportTarget> = {};
+  for (const control of controls) {
+    Object.assign(exportsMap, getControlPackageExports(control));
+  }
+  return exportsMap;
+}
+
+export function buildPackageExports(
+  controls: readonly StandaloneControl[] = STANDALONE_CONTROLS
+): Record<string, PackageExportTarget> {
+  return {
+    '.': {
+      types: './dist/index.d.ts',
+      import: './dist/index.js'
+    },
+    './reset.css': './dist/reset.css',
+    './dist/reset.css': './dist/reset.css',
+    './types': {
+      types: './dist/types.d.ts'
+    },
+    './dist/types': {
+      types: './dist/types.d.ts'
+    },
+    ...buildStandalonePackageExports(controls),
+    './themes': {
+      types: './dist/themes/index.d.ts',
+      import: './dist/themes/index.js'
+    },
+    './themes/*.css': './dist/themes/*.css',
+    './themes/*.js': {
+      types: './dist/themes/*.d.ts',
+      import: './dist/themes/*.js'
+    },
+    './themes/*': {
+      types: './dist/themes/*.d.ts',
+      import: './dist/themes/*.js'
+    },
+    './dist/themes': {
+      types: './dist/themes/index.d.ts',
+      import: './dist/themes/index.js'
+    },
+    './dist/themes/*.css': './dist/themes/*.css',
+    './dist/themes/*.js': {
+      types: './dist/themes/*.d.ts',
+      import: './dist/themes/*.js'
+    },
+    './dist/themes/*': {
+      types: './dist/themes/*.d.ts',
+      import: './dist/themes/*.js'
+    },
+    './fonts/*': './dist/fonts/*',
+    './dist/fonts/*': './dist/fonts/*',
+    './images/*': './dist/images/*',
+    './dist/images/*': './dist/images/*',
+    './package.json': './package.json'
+  };
+}
+
+export function collectStaticExportTargets(
+  exportsField: Readonly<Record<string, PackageExportTarget>>
+): readonly {
+  readonly subpath: string;
+  readonly condition: string;
+  readonly target: string;
+}[] {
+  const targets: {
+    readonly subpath: string;
+    readonly condition: string;
+    readonly target: string;
+  }[] = [];
+  for (const [subpath, value] of Object.entries(exportsField)) {
+    if (subpath.includes('*')) {
+      continue;
+    }
+    if (typeof value === 'string') {
+      targets.push({ subpath, condition: 'default', target: value });
+      continue;
+    }
+    for (const [condition, target] of Object.entries(value)) {
+      if (typeof target === 'string' && !target.includes('*')) {
+        targets.push({ subpath, condition, target });
+      }
+    }
+  }
+  return targets;
+}
+
+export function findRemovedExportSubpaths(
+  currentExports: Readonly<Record<string, unknown>>,
+  nextExports: Readonly<Record<string, unknown>>
+): readonly string[] {
+  return Object.keys(currentExports).filter(key => !(key in nextExports));
+}
+
+export function validateStandaloneControls(
+  controls: readonly StandaloneControl[] = STANDALONE_CONTROLS
+): void {
+  const slugs = new Set<string>();
+  const entryKeys = new Set<string>();
+  const exportKeys = new Set<string>();
+  let previousSlug = '';
+
+  for (const control of controls) {
+    if (!/^[a-z0-9-]+$/.test(control.slug)) {
+      throw new Error(
+        `Invalid standalone control slug "${control.slug}": use lowercase kebab-case`
+      );
+    }
+    if (slugs.has(control.slug)) {
+      throw new Error(`Duplicate standalone control slug "${control.slug}"`);
+    }
+    if (previousSlug && previousSlug.localeCompare(control.slug) > 0) {
+      throw new Error(
+        `Standalone controls must stay sorted alphabetically by slug ("${control.slug}" appears after "${previousSlug}")`
+      );
+    }
+    slugs.add(control.slug);
+    previousSlug = control.slug;
+
+    const mainDist = toDistModulePaths(control.source);
+    if (entryKeys.has(mainDist.entryKey)) {
+      throw new Error(`Duplicate standalone Vite entry "${mainDist.entryKey}"`);
+    }
+    entryKeys.add(mainDist.entryKey);
+
+    for (const extra of control.extraEntries ?? []) {
+      const extraDist = toDistModulePaths(extra.source);
+      if (entryKeys.has(extraDist.entryKey)) {
+        throw new Error(
+          `Duplicate standalone Vite entry "${extraDist.entryKey}"`
+        );
+      }
+      entryKeys.add(extraDist.entryKey);
+    }
+
+    for (const key of Object.keys(getControlPackageExports(control))) {
+      if (exportKeys.has(key)) {
+        throw new Error(`Duplicate standalone package export "${key}"`);
+      }
+      exportKeys.add(key);
+    }
+  }
+}
