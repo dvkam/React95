@@ -20,7 +20,7 @@ export type {
 } from './common/themes/css';
 
 /* components */
-export * from './Anchor/Anchor';
+export * from './Anchor/AnchorCompat';
 export * from './AppBar/AppBar';
 export * from './Avatar/Avatar';
 export * from './Button/StyledButton';

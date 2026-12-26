@@ -1,29 +1,45 @@
 import { forwardRef } from 'react';
-import styled from '../common/styled';
 
 import type { CommonStyledProps } from '../types';
 
+export const ANCHOR_CLASS_NAME = 'react95-anchor';
+
 type AnchorProps = {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   underline?: boolean;
 } & React.AnchorHTMLAttributes<HTMLAnchorElement> &
   CommonStyledProps;
 
-const StyledAnchor = styled.a<{ underline: boolean }>`
-  color: ${({ theme }) => theme.anchor};
-  font-size: inherit;
-  text-decoration: ${({ underline }) => (underline ? 'underline' : 'none')};
-  &:visited {
-    color: ${({ theme }) => theme.anchorVisited};
-  }
-`;
-
 const Anchor = forwardRef<HTMLAnchorElement, AnchorProps>(
-  ({ children, underline = true, ...otherProps }: AnchorProps, ref) => {
+  (
+    {
+      as = 'a',
+      children,
+      className,
+      underline = true,
+      ...otherProps
+    }: AnchorProps,
+    ref
+  ) => {
+    const Component = as as React.ElementType;
+    const hasAnchorClass =
+      typeof className === 'string' &&
+      className.split(/\s+/).includes(ANCHOR_CLASS_NAME);
+    const mergedClassName = className
+      ? hasAnchorClass
+        ? className
+        : `${ANCHOR_CLASS_NAME} ${className}`
+      : ANCHOR_CLASS_NAME;
+
     return (
-      <StyledAnchor ref={ref} underline={underline} {...otherProps}>
+      <Component
+        {...otherProps}
+        className={mergedClassName}
+        data-underline={underline ? undefined : 'false'}
+        ref={ref}
+      >
         {children}
-      </StyledAnchor>
+      </Component>
     );
   }
 );
