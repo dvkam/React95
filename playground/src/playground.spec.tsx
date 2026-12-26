@@ -1,11 +1,67 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
+import * as React from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import * as react95 from 'react95';
+import { ThemeProvider } from 'styled-components';
+import { transformWithOxc } from 'vite';
+import original from '../../src/common/themes/original';
 import { App } from './App';
+import {
+  buildAppSetupSnippet,
+  buildComponentJsxSnippet,
+  buildManyOptions,
+  DEMO_OPTIONS,
+  SELECT_ARIA_LABEL,
+  SELECT_MENU_MAX_HEIGHT,
+  SELECT_WIDTH,
+  TEXT_INPUT_ARIA_LABEL,
+  TEXT_INPUT_MULTILINE_ARIA_LABEL,
+  WORST_OPTIONS
+} from './snippets';
 import {
   getContrastRatio,
   getReadableSelectedColors,
   getReadableSidebarColors,
   THEME_ENTRIES
 } from './themes';
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+async function compileSnippetToComponent(
+  source: string
+): Promise<React.ComponentType> {
+  const transformed = await transformWithOxc(source, 'snippet.tsx', {
+    jsx: { runtime: 'automatic' }
+  });
+  const rewritten = transformed.code
+    .replace(
+      /import\s*\{([^}]+)\}\s*from\s*['"]([^'"]+)['"];?/g,
+      (_match, specifiers: string, pkg: string) => {
+        const mapped = specifiers
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+          .map(s => s.replace(/\s+as\s+/, ': '))
+          .join(', ');
+        return `const { ${mapped} } = __deps[${JSON.stringify(pkg)}];`;
+      }
+    )
+    .replace(/export\s+function\s+Example\b/, 'function Example');
+
+  return runInNewContext(`(() => {\n${rewritten}\nreturn Example;\n})()`, {
+    __deps: {
+      react: React,
+      'react/jsx-runtime': jsxRuntime,
+      react95
+    }
+  }) as React.ComponentType;
+}
 
 function flushRaf() {
   return new Promise<void>(resolve => {
@@ -351,5 +407,526 @@ describe('React95 Playground regressions', () => {
     expect(
       screen.getByText(/pnpm add -D @types\/styled-components/)
     ).toBeInTheDocument();
+  });
+
+  it('synchronizes Select JSX snippet with selection, props, and all stress modes', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(() =>
+      Promise.resolve()
+    );
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText }
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Select' }));
+
+    const getCode = () =>
+      document.querySelector('.pg-code-box')?.textContent ?? '';
+    const stage = screen.getByTestId('workbench-stage');
+
+    // Demo mode defaults match live preview width (240) and menuMaxHeight (160)
+    expect(getCode()).toContain(`width={${SELECT_WIDTH}}`);
+    expect(getCode()).toContain(`menuMaxHeight={${SELECT_MENU_MAX_HEIGHT}}`);
+    expect(getCode()).toContain('useState<string>("win95")');
+    expect(getCode()).toContain('Windows 95');
+    expect(getCode()).not.toContain('width={220}');
+
+    // Change Select selection in Demo mode -> snippet updates selected value
+    const selectOption = (name: string) => {
+      const option = screen.getByRole('option', { name });
+      fireEvent.mouseEnter(option);
+      fireEvent.click(option);
+    };
+    const selectTrigger = within(stage).getByRole('button', {
+      name: 'Workbench select'
+    });
+    fireEvent.mouseDown(selectTrigger);
+    selectOption('Windows 98');
+    expect(getCode()).toContain('useState<string>("win98")');
+
+    // Toggle variant="flat" and disabled -> snippet reflects both props
+    const propControls = screen
+      .getByText('Prop controls')
+      .closest('fieldset') as HTMLElement;
+    fireEvent.change(within(propControls).getByRole('combobox'), {
+      target: { value: 'flat' }
+    });
+    expect(getCode()).toContain('variant="flat"');
+
+    const disabledCheckbox = within(propControls).getByRole('checkbox', {
+      name: 'disabled'
+    });
+    fireEvent.click(disabledCheckbox);
+    expect(getCode()).toContain('\n      disabled\n');
+    fireEvent.click(disabledCheckbox);
+    expect(getCode()).not.toContain('\n      disabled\n');
+
+    // Worst case mode -> long options and effective value long-1, then select long-2
+    const [firstWorst, secondWorst] = WORST_OPTIONS;
+    if (!firstWorst || !secondWorst) {
+      throw new Error('Expected WORST_OPTIONS to contain at least two options');
+    }
+    fireEvent.click(screen.getByRole('radio', { name: 'Worst case' }));
+    expect(getCode()).toContain(firstWorst.value);
+    expect(getCode()).toContain(firstWorst.label);
+    expect(getCode()).toContain('useState<string>("long-1")');
+
+    fireEvent.mouseDown(
+      within(stage).getByRole('button', { name: 'Workbench select' })
+    );
+    selectOption(secondWorst.label);
+    expect(getCode()).toContain('useState<string>("long-2")');
+
+    // Empty mode -> empty typed options array, disabled, empty value, safe to interact with
+    fireEvent.click(screen.getByRole('radio', { name: 'Empty' }));
+    const emptyCode = getCode();
+    expect(emptyCode).toContain(
+      'const options: Array<{ value: string; label: string }> = [];'
+    );
+    expect(emptyCode).toContain('useState<string>("")');
+    expect(emptyCode).toContain('\n      disabled\n');
+
+    const emptyTrigger = within(stage).getByRole('button', {
+      name: 'Workbench select'
+    });
+    expect(emptyTrigger).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.mouseDown(emptyTrigger);
+    fireEvent.keyDown(emptyTrigger, { key: 'ArrowDown' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(writeText).toHaveBeenCalledWith(emptyCode);
+
+    // 1,000 rows mode -> deterministic Array.from helper instead of 1,000 literals
+    fireEvent.click(screen.getByRole('radio', { name: '1,000 rows' }));
+    const manyCode = getCode();
+    expect(manyCode).toContain('Array.from({ length: 1000 }');
+    expect(manyCode).toContain('useState<string>("item-1")');
+    expect(manyCode).not.toContain('item-999');
+
+    fireEvent.mouseDown(
+      within(stage).getByRole('button', { name: 'Workbench select' })
+    );
+    selectOption('Option 3');
+    expect(getCode()).toContain('useState<string>("item-3")');
+  });
+
+  it('synchronizes Tabs, Checkbox/Radio, TextInput, and App setup snippets with workbench state', () => {
+    render(<App />);
+    const getCode = () =>
+      document.querySelector('.pg-code-box')?.textContent ?? '';
+    const stage = screen.getByTestId('workbench-stage');
+
+    // Tabs: activeTab, rows, and worst-case copy
+    fireEvent.click(screen.getByRole('radio', { name: 'Tabs' }));
+    expect(getCode()).toContain('useState<number>(0)');
+    fireEvent.click(within(stage).getByRole('tab', { name: 'Network' }));
+    expect(getCode()).toContain('useState<number>(2)');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Worst case' }));
+    expect(getCode()).toContain('General workstation settings');
+    expect(getCode()).toContain('Long worst-case network configuration');
+
+    const tabsControls = screen
+      .getByText('Prop controls')
+      .closest('fieldset') as HTMLElement;
+    fireEvent.change(within(tabsControls).getByRole('combobox'), {
+      target: { value: '2' }
+    });
+    expect(getCode()).toContain('rows={2}');
+
+    // Checkbox / Radio: checked state, radio mode, and label parity
+    fireEvent.click(screen.getByRole('radio', { name: 'Checkbox / Radio' }));
+    expect(getCode()).toContain('useState(true)');
+    expect(getCode()).toContain('useState("standard")');
+    expect(getCode()).toContain(
+      'Synchronize all local environment variables across workstation profiles'
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Demo' }));
+    expect(getCode()).toContain('label="Enable startup sound"');
+
+    fireEvent.click(
+      within(stage).getByRole('checkbox', { name: 'Enable startup sound' })
+    );
+    expect(getCode()).toContain('useState(false)');
+
+    fireEvent.click(within(stage).getByRole('radio', { name: 'Compact' }));
+    expect(getCode()).toContain('useState("compact")');
+
+    // TextInput: placeholder and escaped user input
+    fireEvent.click(screen.getByRole('radio', { name: 'TextInput' }));
+    expect(getCode()).toContain('placeholder="Type text..."');
+    fireEvent.change(
+      within(stage).getByRole('textbox', { name: 'Workbench text input' }),
+      { target: { value: 'C:\\Temp\\"quoted"' } }
+    );
+    expect(getCode()).toContain(
+      `useState(${JSON.stringify('C:\\Temp\\"quoted"')})`
+    );
+
+    // App setup: reflects selected theme and public package import
+    fireEvent.change(screen.getByRole('combobox', { name: 'Select theme' }), {
+      target: { value: 'tokyoDark' }
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'App setup' }));
+    expect(getCode()).toContain(
+      "import tokyoDark from 'react95/dist/themes/tokyoDark';"
+    );
+    expect(getCode()).toContain('<ThemeProvider theme={tokyoDark}>');
+  });
+
+  it('generates strict TypeScript-compilable snippets for every component, stress mode, and setup tab', () => {
+    const manyOptions = buildManyOptions();
+    const snippets: Record<string, string> = {
+      'button-demo.tsx': buildComponentJsxSnippet({
+        activeComponent: 'button',
+        variant: 'raised',
+        size: 'lg',
+        primary: true,
+        active: false,
+        disabled: false,
+        fullWidth: true,
+        label: 'Save <settings> & {apply}'
+      }),
+      'button-many.tsx': buildComponentJsxSnippet({
+        activeComponent: 'button',
+        variant: 'default',
+        size: 'md',
+        primary: false,
+        active: false,
+        disabled: false,
+        fullWidth: false,
+        label: 'Apply changes (3 clicks)',
+        stress: 'many',
+        clicks: 3
+      }),
+      'text-input-single.tsx': buildComponentJsxSnippet({
+        activeComponent: 'textInput',
+        variant: 'default',
+        multiline: false,
+        fullWidth: true,
+        disabled: false,
+        value: 'C:\\WINDOWS\\"SYSTEM32"'
+      }),
+      'text-input-multiline.tsx': buildComponentJsxSnippet({
+        activeComponent: 'textInput',
+        variant: 'flat',
+        multiline: true,
+        fullWidth: false,
+        disabled: true,
+        value: ''
+      }),
+      'select-demo.tsx': buildComponentJsxSnippet({
+        activeComponent: 'select',
+        variant: 'default',
+        disabled: false,
+        stress: 'demo',
+        options: DEMO_OPTIONS,
+        value: 'win98'
+      }),
+      'select-worst.tsx': buildComponentJsxSnippet({
+        activeComponent: 'select',
+        variant: 'flat',
+        disabled: false,
+        stress: 'worst',
+        options: WORST_OPTIONS,
+        value: 'long-2'
+      }),
+      'select-empty.tsx': buildComponentJsxSnippet({
+        activeComponent: 'select',
+        variant: 'default',
+        disabled: false,
+        stress: 'empty',
+        options: [],
+        value: ''
+      }),
+      'select-many.tsx': buildComponentJsxSnippet({
+        activeComponent: 'select',
+        variant: 'default',
+        disabled: false,
+        stress: 'many',
+        options: manyOptions,
+        value: 'item-42'
+      }),
+      'progress-bar.tsx': buildComponentJsxSnippet({
+        activeComponent: 'progressBar',
+        variant: 'tile',
+        value: 0,
+        hideValue: true
+      }),
+      'tabs-worst.tsx': buildComponentJsxSnippet({
+        activeComponent: 'tabs',
+        rows: 2,
+        activeTab: 2,
+        stress: 'worst'
+      }),
+      'choice-worst.tsx': buildComponentJsxSnippet({
+        activeComponent: 'choice',
+        variant: 'flat',
+        disabled: false,
+        checked: false,
+        indeterminate: true,
+        radioValue: 'compact',
+        checkboxLabel: 'Enable "quoted" & <audio>'
+      }),
+      'app-setup.tsx': buildAppSetupSnippet('select', 'tokyoDark')
+    };
+
+    const tempDir = mkdtempSync(join(tmpdir(), 'react95-snippets-'));
+    try {
+      for (const [filename, content] of Object.entries(snippets)) {
+        writeFileSync(join(tempDir, filename), content, 'utf8');
+      }
+      const tsconfigPath = join(tempDir, 'tsconfig.json');
+      writeFileSync(
+        tsconfigPath,
+        JSON.stringify(
+          {
+            compilerOptions: {
+              target: 'ES2026',
+              lib: ['ES2026', 'DOM', 'DOM.Iterable'],
+              module: 'ESNext',
+              moduleResolution: 'bundler',
+              jsx: 'react-jsx',
+              strict: true,
+              noUnusedLocals: true,
+              noUnusedParameters: true,
+              noFallthroughCasesInSwitch: true,
+              noImplicitReturns: true,
+              noUncheckedIndexedAccess: true,
+              isolatedModules: true,
+              verbatimModuleSyntax: true,
+              erasableSyntaxOnly: true,
+              skipLibCheck: true,
+              noEmit: true,
+              typeRoots: [join(REPO_ROOT, 'node_modules/@types')],
+              paths: {
+                react95: [join(REPO_ROOT, 'src/index.ts')],
+                'react95/dist/themes/*': [
+                  join(REPO_ROOT, 'src/common/themes/*.ts')
+                ],
+                react: [join(REPO_ROOT, 'node_modules/@types/react')],
+                'react/*': [join(REPO_ROOT, 'node_modules/@types/react/*')],
+                'styled-components': [
+                  join(REPO_ROOT, 'node_modules/@types/styled-components')
+                ]
+              }
+            },
+            include: ['./*.tsx', join(REPO_ROOT, 'types/**/*.d.ts')]
+          },
+          null,
+          2
+        ),
+        'utf8'
+      );
+
+      const tscJs = join(REPO_ROOT, 'node_modules/typescript/bin/tsc');
+      let output = '';
+      try {
+        output = execFileSync(
+          process.execPath,
+          [tscJs, '--noEmit', '-p', tsconfigPath],
+          {
+            cwd: REPO_ROOT,
+            stdio: 'pipe',
+            encoding: 'utf8'
+          }
+        );
+      } catch (err) {
+        const execErr = err as { stdout?: string; stderr?: string };
+        throw new Error(
+          `tsc failed:\n${execErr.stdout ?? ''}\n${execErr.stderr ?? ''}`
+        );
+      }
+      expect(output.trim()).toBe('');
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('renders copied Select, Tabs, and Choice examples with behavior matching the preview', async () => {
+    const manyOptions = buildManyOptions();
+
+    // 1. Select 1,000 rows snippet renders with initial value and supports selection
+    const SelectManyExample = await compileSnippetToComponent(
+      buildComponentJsxSnippet({
+        activeComponent: 'select',
+        variant: 'default',
+        disabled: false,
+        stress: 'many',
+        options: manyOptions,
+        value: 'item-3'
+      })
+    );
+    const { unmount: unmountMany } = render(
+      <ThemeProvider theme={original}>
+        <SelectManyExample />
+      </ThemeProvider>
+    );
+    const manyTrigger = screen.getByRole('button', {
+      name: SELECT_ARIA_LABEL
+    });
+    expect(manyTrigger).toHaveTextContent('Option 3');
+    fireEvent.mouseDown(manyTrigger);
+    const option5 = screen.getByRole('option', { name: 'Option 5' });
+    fireEvent.mouseEnter(option5);
+    fireEvent.click(option5);
+    expect(manyTrigger).toHaveTextContent('Option 5');
+    unmountMany();
+
+    // 2. Select Empty snippet renders disabled with accessible name and safe to interact with
+    const SelectEmptyExample = await compileSnippetToComponent(
+      buildComponentJsxSnippet({
+        activeComponent: 'select',
+        variant: 'default',
+        disabled: false,
+        stress: 'empty',
+        options: [],
+        value: ''
+      })
+    );
+    const { unmount: unmountEmpty } = render(
+      <ThemeProvider theme={original}>
+        <SelectEmptyExample />
+      </ThemeProvider>
+    );
+    const emptyTrigger = screen.getByRole('button', {
+      name: SELECT_ARIA_LABEL
+    });
+    expect(emptyTrigger).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.mouseDown(emptyTrigger);
+    expect(screen.queryByRole('listbox')).toBeNull();
+    unmountEmpty();
+
+    // 3. TextInput single-line & multiline snippets preserve preview accessible names
+    const TextInputSingleExample = await compileSnippetToComponent(
+      buildComponentJsxSnippet({
+        activeComponent: 'textInput',
+        variant: 'default',
+        multiline: false,
+        fullWidth: true,
+        disabled: false,
+        value: 'hello'
+      })
+    );
+    const { unmount: unmountSingleInput } = render(
+      <ThemeProvider theme={original}>
+        <TextInputSingleExample />
+      </ThemeProvider>
+    );
+    const singleInput = screen.getByRole('textbox', {
+      name: TEXT_INPUT_ARIA_LABEL
+    }) as HTMLInputElement;
+    expect(singleInput.value).toBe('hello');
+    fireEvent.change(singleInput, { target: { value: 'updated' } });
+    expect(singleInput.value).toBe('updated');
+    unmountSingleInput();
+
+    const TextInputMultiExample = await compileSnippetToComponent(
+      buildComponentJsxSnippet({
+        activeComponent: 'textInput',
+        variant: 'flat',
+        multiline: true,
+        fullWidth: true,
+        disabled: false,
+        value: 'line 1'
+      })
+    );
+    const { unmount: unmountMultiInput } = render(
+      <ThemeProvider theme={original}>
+        <TextInputMultiExample />
+      </ThemeProvider>
+    );
+    const multiInput = screen.getByRole('textbox', {
+      name: TEXT_INPUT_MULTILINE_ARIA_LABEL
+    }) as HTMLTextAreaElement;
+    expect(multiInput.value).toBe('line 1');
+    unmountMultiInput();
+
+    // 4. Button 1,000 rows snippet initializes counter from preview count and increments on click
+    const ButtonManyExample = await compileSnippetToComponent(
+      buildComponentJsxSnippet({
+        activeComponent: 'button',
+        variant: 'default',
+        size: 'md',
+        primary: false,
+        active: false,
+        disabled: false,
+        fullWidth: false,
+        label: 'Apply changes (3 clicks)',
+        stress: 'many',
+        clicks: 3
+      })
+    );
+    const { unmount: unmountButtonMany } = render(
+      <ThemeProvider theme={original}>
+        <ButtonManyExample />
+      </ThemeProvider>
+    );
+    const counterButton = screen.getByRole('button', {
+      name: 'Apply changes (3 clicks)'
+    });
+    fireEvent.click(counterButton);
+    expect(counterButton).toHaveTextContent('Apply changes (4 clicks)');
+    unmountButtonMany();
+
+    // 3. Tabs snippet renders with activeTab=2 and switches panels on click
+    const TabsExample = await compileSnippetToComponent(
+      buildComponentJsxSnippet({
+        activeComponent: 'tabs',
+        rows: 2,
+        activeTab: 2,
+        stress: 'demo'
+      })
+    );
+    const { unmount: unmountTabs } = render(
+      <ThemeProvider theme={original}>
+        <TabsExample />
+      </ThemeProvider>
+    );
+    expect(screen.getByRole('tab', { name: 'Network' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(
+      screen.getByText(
+        'Primary adapter: TCP/IP enabled. DNS and gateway settings active.'
+      )
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Sounds' }));
+    expect(
+      screen.getByText(
+        'System audio scheme: Windows Default. Startup chime enabled.'
+      )
+    ).toBeInTheDocument();
+    unmountTabs();
+
+    // 4. Choice snippet renders with checked=false, mode="compact", and toggles interactively
+    const ChoiceExample = await compileSnippetToComponent(
+      buildComponentJsxSnippet({
+        activeComponent: 'choice',
+        variant: 'default',
+        disabled: false,
+        checked: false,
+        indeterminate: false,
+        radioValue: 'compact',
+        checkboxLabel: 'Enable startup sound'
+      })
+    );
+    const { unmount: unmountChoice } = render(
+      <ThemeProvider theme={original}>
+        <ChoiceExample />
+      </ThemeProvider>
+    );
+    const checkbox = screen.getByRole('checkbox', {
+      name: 'Enable startup sound'
+    });
+    expect(checkbox).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Compact' })).toBeChecked();
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+    unmountChoice();
   });
 });
