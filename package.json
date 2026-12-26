@@ -49,6 +49,13 @@
     "./anchor.css": "./dist/Anchor/Anchor.css",
     "./Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
     "./dist/Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
+    "./number-input": {
+      "types": "./dist/NumberInput/NumberInput.d.ts",
+      "import": "./dist/NumberInput/NumberInput.js"
+    },
+    "./number-input.css": "./dist/NumberInput/NumberInput.css",
+    "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
+    "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./tabs": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
