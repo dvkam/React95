@@ -51,6 +51,14 @@ import 'react95/themes/all.css';
 
 Every theme defines 30 `--react95-*` custom properties (for example `var(--react95-material)` and `var(--react95-material-text)`).
 
+To apply the same global CSS reset without React or `styled-components`, import the opt-in reset stylesheet before your component styles:
+
+```js
+import 'react95/reset.css';
+```
+
+In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
+
 ### Tabs in this fork
 
 Existing imports from `react95` still use `ThemeProvider`. React 19 adds the shared stylesheet once, so these consumers need no CSS imports.

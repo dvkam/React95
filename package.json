@@ -40,6 +40,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./reset.css": "./dist/reset.css",
+    "./dist/reset.css": "./dist/reset.css",
     "./anchor": {
       "types": "./dist/Anchor/Anchor.d.ts",
       "import": "./dist/Anchor/Anchor.js"
