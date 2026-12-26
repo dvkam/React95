@@ -591,6 +591,86 @@ describe('<NumberInput />', () => {
       }
     });
 
+    it('follows native stepping rules for off-grid max, small fractional steps, and controlled values', () => {
+      const offGridChange = vi.fn();
+      const { getByRole, unmount } = render(
+        <NumberInput
+          aria-label='Even count'
+          min={0}
+          max={5}
+          step={2}
+          defaultValue={4}
+          onChange={offGridChange}
+        />
+      );
+
+      const offGridInput = getByRole('spinbutton', {
+        name: 'Even count'
+      }) as HTMLInputElement;
+      const offGridIncrement = getByRole('button', { name: 'Increment' });
+      const offGridDecrement = getByRole('button', { name: 'Decrement' });
+
+      fireEvent.click(offGridIncrement);
+      expect(offGridInput.value).toBe('4');
+      expect(offGridInput.validity.valid).toBe(true);
+      expect(offGridInput.validity.stepMismatch).toBe(false);
+      expect(offGridChange).toHaveBeenLastCalledWith(4);
+
+      fireEvent.click(offGridDecrement);
+      expect(offGridInput.value).toBe('2');
+      expect(offGridInput.validity.valid).toBe(true);
+      expect(offGridChange).toHaveBeenLastCalledWith(2);
+      unmount();
+
+      const smallStepChange = vi.fn();
+      const smallStep = render(
+        <NumberInput
+          aria-label='Precision'
+          step={0.001}
+          defaultValue={0}
+          onChange={smallStepChange}
+        />
+      );
+      const smallInput = smallStep.getByRole('spinbutton', {
+        name: 'Precision'
+      }) as HTMLInputElement;
+      fireEvent.click(smallStep.getByRole('button', { name: 'Increment' }));
+      expect(smallInput.value).toBe('0.001');
+      expect(smallInput.validity.valid).toBe(true);
+      expect(smallStepChange).toHaveBeenLastCalledWith(0.001);
+
+      fireEvent.click(smallStep.getByRole('button', { name: 'Increment' }));
+      expect(smallInput.value).toBe('0.002');
+      expect(smallInput.validity.valid).toBe(true);
+      expect(smallStepChange).toHaveBeenLastCalledWith(0.002);
+
+      fireEvent.click(smallStep.getByRole('button', { name: 'Decrement' }));
+      expect(smallInput.value).toBe('0.001');
+      expect(smallInput.validity.valid).toBe(true);
+      expect(smallStepChange).toHaveBeenLastCalledWith(0.001);
+      smallStep.unmount();
+
+      const controlledChange = vi.fn();
+      const controlled = render(
+        <NumberInput
+          aria-label='Controlled'
+          min={0}
+          max={5}
+          step={2}
+          value={2}
+          onChange={controlledChange}
+        />
+      );
+      const controlledInput = controlled.getByRole('spinbutton', {
+        name: 'Controlled'
+      }) as HTMLInputElement;
+      fireEvent.click(controlled.getByRole('button', { name: 'Increment' }));
+      expect(controlledChange).toHaveBeenCalledWith(4);
+      expect(controlledInput.value).toBe('2');
+      expect(controlledInput.validity.valid).toBe(true);
+      controlled.unmount();
+    });
+
     it('keeps legacy NumberField alias pointing to root NumberInput', () => {
       expect(NumberField).toBe(RootNumberInput);
     });

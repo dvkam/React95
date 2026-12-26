@@ -1,9 +1,10 @@
-import { forwardRef, useCallback } from 'react';
+import { forwardRef, useCallback, useRef } from 'react';
 import type { ChangeEvent, CSSProperties, ElementType } from 'react';
 
 import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
-import { clamp, getSize } from '../common/utils';
+import useForkRef from '../common/hooks/useForkRef';
+import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 
 export const NUMBER_INPUT_CLASS_NAME = 'react95-number-input';
@@ -60,6 +61,9 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       value
     });
 
+    const inputRef = useRef<HTMLInputElement>(null);
+    const mergedRef = useForkRef(ref, inputRef);
+
     const handleInputChange = useCallback(
       (e: ChangeEvent<HTMLInputElement>) => {
         const newValue = parseFloat(e.target.value);
@@ -68,22 +72,36 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       [setValueState]
     );
 
-    const handleClick = useCallback(
-      (delta: number) => {
-        const baseValue =
-          valueDerived !== undefined && Number.isFinite(valueDerived)
-            ? valueDerived
-            : 0;
-        const newValue = clamp(
-          parseFloat((baseValue + delta).toFixed(2)),
-          min ?? null,
-          max ?? null
-        );
+    const handleStep = useCallback(
+      (direction: 'up' | 'down') => {
+        const input = inputRef.current;
+        if (!input) {
+          return;
+        }
 
-        setValueState(newValue);
-        onChange?.(newValue);
+        const previousValue = input.value;
+        let nextValue = Number.NaN;
+        try {
+          if (direction === 'up') {
+            input.stepUp();
+          } else {
+            input.stepDown();
+          }
+          nextValue = input.valueAsNumber;
+        } catch {
+          return;
+        } finally {
+          input.value = previousValue;
+        }
+
+        if (Number.isNaN(nextValue)) {
+          return;
+        }
+
+        setValueState(nextValue);
+        onChange?.(nextValue);
       },
-      [max, min, onChange, setValueState, valueDerived]
+      [onChange, setValueState]
     );
 
     const onBlur = useCallback(() => {
@@ -93,12 +111,12 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     }, [onChange, valueDerived]);
 
     const stepUp = useCallback(() => {
-      handleClick(step);
-    }, [handleClick, step]);
+      handleStep('up');
+    }, [handleStep]);
 
     const stepDown = useCallback(() => {
-      handleClick(-step);
-    }, [handleClick, step]);
+      handleStep('down');
+    }, [handleStep]);
 
     const Component = as as ElementType;
     const hasRootClass =
@@ -142,7 +160,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             onBlur={onBlur}
             onChange={disabled ? undefined : handleInputChange}
             readOnly={readOnly}
-            ref={ref}
+            ref={mergedRef}
             step={step}
             type='number'
             value={inputValue}
