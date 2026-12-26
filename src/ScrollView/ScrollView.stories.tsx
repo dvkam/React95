@@ -15,9 +15,16 @@ export default {
 
 export function Default() {
   return (
-    <Window>
+    <Window style={{ maxWidth: '100%' }}>
       <WindowContent>
-        <ScrollView style={{ width: '300px', height: '200px' }}>
+        <ScrollView
+          style={{
+            width: '100%',
+            maxWidth: '300px',
+            height: '200px',
+            boxSizing: 'border-box'
+          }}
+        >
           <div>
             <p style={{ width: 400 }}>
               React95 is the best UI library ever created
