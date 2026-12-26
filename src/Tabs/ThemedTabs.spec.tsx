@@ -1,11 +1,15 @@
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
 import { render } from '@testing-library/react';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
+import {
+  ServerStyleSheet,
+  ThemeProvider,
+  createGlobalStyle
+} from 'styled-components';
 import styled from '../common/styled';
-import { Tab, Tabs, TabBody, cssVarTheme } from '..';
+import { Tab, Tabs, TabBody, cssVarTheme, styleReset } from '..';
 import themes from '../common/themes';
-import { tabsCss } from './styles';
+import { tabsCss, tabsStyles } from './styles';
 
 describe('ThemedTabs', () => {
   it('styles root Tabs from the nearest provider and keeps refs, as, and caller styles', () => {
@@ -146,10 +150,41 @@ describe('ThemedTabs', () => {
     }
   });
 
-  it('keeps plain class base specificity in standalone tabsCss', () => {
+  it('hides <Tab hidden> and <TabBody as="section" hidden> when styleReset is loaded', () => {
+    const GlobalStyles = createGlobalStyle`${styleReset}`;
+    const { getByTestId } = render(
+      <ThemeProvider theme={themes.original}>
+        <GlobalStyles />
+        <Tabs value='a'>
+          <Tab value='a' data-testid='visible-tab'>
+            Visible
+          </Tab>
+          <Tab value='b' hidden data-testid='hidden-tab'>
+            Hidden
+          </Tab>
+        </Tabs>
+        <TabBody as='section' data-testid='visible-body'>
+          Visible panel
+        </TabBody>
+        <TabBody as='section' hidden data-testid='hidden-body'>
+          Hidden panel
+        </TabBody>
+      </ThemeProvider>
+    );
+
+    expect(getComputedStyle(getByTestId('visible-tab')).display).toBe('flex');
+    expect(getComputedStyle(getByTestId('hidden-tab')).display).toBe('none');
+    expect(getComputedStyle(getByTestId('visible-body')).display).toBe('block');
+    expect(getComputedStyle(getByTestId('hidden-body')).display).toBe('none');
+  });
+
+  it('keeps plain class base specificity and hidden rules in standalone tabsCss', () => {
+    expect(tabsCss).toBe(tabsStyles.all);
     expect(tabsCss).toContain('.react95-tabs {');
     expect(tabsCss).toContain('.react95-tab {');
+    expect(tabsCss).toContain('.react95-tab:where([hidden]) {');
     expect(tabsCss).toContain('.react95-tab-body:where(:not([hidden])) {');
+    expect(tabsCss).toContain('.react95-tab-body:where([hidden]) {');
     expect(tabsCss).toContain(".react95-tab:where([aria-selected='true']) {");
     expect(tabsCss).not.toContain(':where(.react95-tab');
   });

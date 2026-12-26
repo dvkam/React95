@@ -11,7 +11,7 @@ import {
   type TabProps,
   type TabsProps
 } from './Tabs';
-import { tabsCss } from './styles';
+import { tabsStyles } from './styles';
 
 const TABS_THEME_KEYS = [
   'material',
@@ -53,33 +53,9 @@ const themeDeclarations = ({ theme }: { theme?: Partial<Theme> }) => {
     : '';
 };
 
-const splitTabsCss = (source: string) => {
-  const surfaceHeader = '.react95-tab,\n.react95-tab-body {';
-  const bodyHeader = '.react95-tab-body:where(:not([hidden])) {';
-  const tabHeader = '\n.react95-tab {';
-  const surfaceStart = source.indexOf(surfaceHeader);
-  const bodyStart = source.indexOf(bodyHeader, surfaceStart);
-  const tabStart = source.indexOf(tabHeader, bodyStart);
-
-  const tabsPart = source.slice(0, surfaceStart).trim();
-  const surfaceBlock = source
-    .slice(surfaceStart + surfaceHeader.length, bodyStart)
-    .trim();
-  const bodyPart = source.slice(bodyStart, tabStart).trim();
-  const tabPart = source.slice(tabStart).trim();
-
-  return {
-    tabsRootCss: tabsPart,
-    tabBodyCss: `.react95-tab-body {\n  ${surfaceBlock}\n\n${bodyPart}`,
-    tabCss: `.react95-tab {\n  ${surfaceBlock}\n\n${tabPart}`
-  };
-};
-
-const { tabsRootCss, tabBodyCss, tabCss } = splitTabsCss(tabsCss);
-
-const scopedTabsCss = tabsRootCss.replace(/\.react95-tabs(?![\w-])/g, '&');
-const scopedTabCss = tabCss.replace(/\.react95-tab(?![\w-])/g, '&');
-const scopedTabBodyCss = tabBodyCss.replace(
+const scopedTabsCss = tabsStyles.tabs.replace(/\.react95-tabs(?![\w-])/g, '&');
+const scopedTabCss = tabsStyles.tab.replace(/\.react95-tab(?![\w-])/g, '&');
+const scopedTabBodyCss = tabsStyles.tabBody.replace(
   /\.react95-tab-body(?![\w-])/g,
   '&'
 );

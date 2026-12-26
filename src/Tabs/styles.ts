@@ -1,4 +1,4 @@
-export const tabsCss = `.react95-tabs {
+const tabsListCss = `.react95-tabs {
   position: relative;
   overflow-x: auto;
   padding-block: 4px 6px;
@@ -31,11 +31,9 @@ export const tabsCss = `.react95-tabs {
   > .react95-tab-row
   > .react95-tab:last-child::before {
   border-inline-end: 2px solid var(--react95-border-dark);
-}
+}`;
 
-.react95-tab,
-.react95-tab-body {
-  box-sizing: border-box;
+const tabSurfaceDeclarations = `  box-sizing: border-box;
   position: relative;
   background: var(--react95-material);
   color: var(--react95-material-text);
@@ -44,16 +42,19 @@ export const tabsCss = `.react95-tabs {
   border-left-color: var(--react95-border-lightest);
   border-top-color: var(--react95-border-lightest);
   box-shadow: inset 1px 1px 0 1px var(--react95-border-light),
-    inset -1px -1px 0 1px var(--react95-border-dark);
-}
+    inset -1px -1px 0 1px var(--react95-border-dark);`;
 
-.react95-tab-body:where(:not([hidden])) {
+const tabBodyRules = `.react95-tab-body:where(:not([hidden])) {
   display: block;
   height: 100%;
   padding: 16px;
 }
 
-.react95-tab {
+.react95-tab-body:where([hidden]) {
+  display: none;
+}`;
+
+const tabRules = `.react95-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -69,6 +70,10 @@ export const tabsCss = `.react95-tabs {
   cursor: default;
   user-select: none;
   font-family: inherit;
+}
+
+.react95-tab:where([hidden]) {
+  display: none;
 }
 
 .react95-tab:focus {
@@ -110,5 +115,31 @@ export const tabsCss = `.react95-tabs {
   background: var(--react95-material);
   bottom: -4px;
   left: 2px;
+}`;
+
+export const tabsStyles = {
+  tabs: tabsListCss,
+  tabBody: `.react95-tab-body {
+${tabSurfaceDeclarations}
 }
-`;
+
+${tabBodyRules}`,
+  tab: `.react95-tab {
+${tabSurfaceDeclarations}
+}
+
+${tabRules}`,
+  all: `${tabsListCss}
+
+.react95-tab,
+.react95-tab-body {
+${tabSurfaceDeclarations}
+}
+
+${tabBodyRules}
+
+${tabRules}
+`
+};
+
+export const tabsCss = tabsStyles.all;
