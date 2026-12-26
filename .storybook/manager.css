@@ -44,3 +44,7 @@
   color: #fefefe;
   outline: 2px solid #fefefe;
 }
+
+#storybook-panel-root > div:first-child [role='tab']:hover {
+  color: #fefefe;
+}

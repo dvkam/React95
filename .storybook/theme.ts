@@ -23,7 +23,6 @@ export default create({
 
   // Toolbar default and active colors
   barTextColor: '#c6c6c6',
-  barHoverColor: '#fefefe',
   barSelectedColor: '#fefefe',
   barBg: '#060084',
 
