@@ -69,6 +69,13 @@
     "./checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./dist/Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
+    "./number-input": {
+      "types": "./dist/NumberInput/NumberInput.d.ts",
+      "import": "./dist/NumberInput/NumberInput.js"
+    },
+    "./number-input.css": "./dist/NumberInput/NumberInput.css",
+    "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
+    "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"

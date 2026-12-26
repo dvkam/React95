@@ -1,7 +1,25 @@
-import { fireEvent } from '@testing-library/react';
+import { createRef } from 'react';
+import { fireEvent, render } from '@testing-library/react';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
+import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
 import { renderWithTheme } from '../../test/utils';
-import { NumberInput } from './NumberInput';
+import styled from '../common/styled';
+import themes from '../common/themes';
+import { cssVarTheme, themeToCss } from '../common/themes/css';
+import { NumberField } from '../legacy/NumberField';
+import { NUMBER_INPUT_CLASS_NAME, NumberInput } from './NumberInput';
+import numberInputCss from './NumberInput.css?raw';
+import { NumberInput as RootNumberInput } from './NumberInputCompat';
+
+function injectStyle(cssText: string) {
+  const styleEl = document.createElement('style');
+  styleEl.textContent = cssText;
+  document.head.appendChild(styleEl);
+  return () => {
+    styleEl.remove();
+  };
+}
 
 // TODO: should we pass number or string to callbacks?
 describe('<NumberInput />', () => {
@@ -152,6 +170,22 @@ describe('<NumberInput />', () => {
     });
   });
 
+  describe('prop: readOnly', () => {
+    it('disables spin buttons while keeping input readOnly', () => {
+      const { getByTestId, container } = render(
+        <NumberInput defaultValue={10} readOnly />
+      );
+      const wrapper = container.firstElementChild as HTMLElement;
+      const input = container.querySelector('input') as HTMLInputElement;
+
+      expect(wrapper).toHaveAttribute('data-readonly', '');
+      expect(input).toHaveAttribute('readonly');
+      expect(input).not.toBeDisabled();
+      expect(getByTestId('increment')).toBeDisabled();
+      expect(getByTestId('decrement')).toBeDisabled();
+    });
+  });
+
   describe('prop: width', () => {
     it('should render component of specified width', () => {
       const { container } = renderWithTheme(
@@ -169,6 +203,240 @@ describe('<NumberInput />', () => {
       expect(
         getComputedStyle(container.firstElementChild as HTMLInputElement).width
       ).toBe('93%');
+    });
+  });
+
+  describe('standalone React 19 and static CSS', () => {
+    it('renders without ThemeProvider and forwards object and callback refs', () => {
+      const objectRef = createRef<HTMLInputElement>();
+      let callbackNode: HTMLInputElement | null = null;
+
+      const { container, rerender } = render(
+        <NumberInput
+          className='custom-number-input'
+          defaultValue={5}
+          ref={objectRef}
+          style={{ marginTop: 4 }}
+          width={140}
+        />
+      );
+
+      const root = container.firstElementChild as HTMLElement;
+      const input = container.querySelector('input') as HTMLInputElement;
+      expect(root).toHaveClass(NUMBER_INPUT_CLASS_NAME, 'custom-number-input');
+      expect(root).toHaveAttribute('data-variant', 'default');
+      expect(root.style.marginTop).toBe('4px');
+      expect(root.style.width).toBe('140px');
+      expect(objectRef.current).toBe(input);
+
+      rerender(
+        <NumberInput
+          as='section'
+          className={`${NUMBER_INPUT_CLASS_NAME} extra`}
+          defaultValue={5}
+          ref={node => {
+            callbackNode = node;
+          }}
+          variant='flat'
+        />
+      );
+
+      const sectionRoot = container.firstElementChild as HTMLElement;
+      expect(sectionRoot.tagName).toBe('SECTION');
+      expect(sectionRoot.className).toBe(`${NUMBER_INPUT_CLASS_NAME} extra`);
+      expect(sectionRoot).toHaveAttribute('data-variant', 'flat');
+      expect(callbackNode).toBe(container.querySelector('input'));
+    });
+
+    it('emits zero style tags during standalone SSR', () => {
+      const html = renderToStaticMarkup(
+        <NumberInput defaultValue={3} width={130} />
+      );
+      expect(html).toContain(NUMBER_INPUT_CLASS_NAME);
+      expect(html).toContain('value="3"');
+      expect(html).not.toContain('<style');
+    });
+
+    it('styles plain HTML markup with NumberInput.css and theme CSS variables', () => {
+      const cleanup = injectStyle(
+        `${themeToCss(themes.original)}\n${numberInputCss}`
+      );
+      try {
+        const { container } = render(
+          <div>
+            <div
+              className='react95-number-input'
+              data-testid='plain-default'
+              style={{ width: '130px' }}
+            >
+              <div className='react95-number-input__field'>
+                <input
+                  className='react95-number-input__input'
+                  type='number'
+                  defaultValue='3'
+                />
+              </div>
+              <div className='react95-number-input__buttons'>
+                <button
+                  className='react95-number-input__button'
+                  type='button'
+                  aria-label='Increment'
+                >
+                  <span className='react95-number-input__icon react95-number-input__icon--up' />
+                </button>
+                <button
+                  className='react95-number-input__button'
+                  type='button'
+                  aria-label='Decrement'
+                >
+                  <span className='react95-number-input__icon react95-number-input__icon--down' />
+                </button>
+              </div>
+            </div>
+            <div
+              className='react95-number-input'
+              data-testid='plain-flat'
+              data-variant='flat'
+            >
+              <div className='react95-number-input__field'>
+                <input
+                  className='react95-number-input__input'
+                  type='number'
+                  defaultValue='1.5'
+                  disabled
+                />
+              </div>
+              <div className='react95-number-input__buttons'>
+                <button
+                  className='react95-number-input__button'
+                  type='button'
+                  aria-label='Increment'
+                  disabled
+                >
+                  <span className='react95-number-input__icon react95-number-input__icon--up' />
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+
+        const defaultWrap = container.querySelector(
+          '[data-testid="plain-default"]'
+        ) as HTMLElement;
+        const defaultField = defaultWrap.querySelector(
+          '.react95-number-input__field'
+        ) as HTMLElement;
+        const defaultBtn = defaultWrap.querySelector(
+          '.react95-number-input__button'
+        ) as HTMLElement;
+        expect(getComputedStyle(defaultWrap).display).toBe('inline-flex');
+        expect(getComputedStyle(defaultField).minHeight).toBe('36px');
+        expect(getComputedStyle(defaultBtn).width).toBe('30px');
+        expect(getComputedStyle(defaultBtn).height).toBe('50%');
+
+        const flatWrap = container.querySelector(
+          '[data-testid="plain-flat"]'
+        ) as HTMLElement;
+        const flatBtn = flatWrap.querySelector(
+          '.react95-number-input__button'
+        ) as HTMLElement;
+        expect(getComputedStyle(flatBtn).height).toBe('calc(50% - 1px)');
+      } finally {
+        cleanup();
+      }
+    });
+  });
+
+  describe('root compatibility (NumberInputCompat)', () => {
+    it('supports styled(NumberInput) overrides and ThemeProvider tokens', () => {
+      const CustomNumberInput = styled(RootNumberInput)`
+        margin-top: 12px;
+      `;
+      const { container } = render(
+        <ThemeProvider theme={themes.tokyoDark}>
+          <CustomNumberInput defaultValue={42} width={120} />
+        </ThemeProvider>
+      );
+
+      const root = container.querySelector(
+        `.${NUMBER_INPUT_CLASS_NAME}`
+      ) as HTMLElement;
+      expect(root).toBeTruthy();
+      expect(getComputedStyle(root).marginTop).toBe('12px');
+      expect(
+        getComputedStyle(root).getPropertyValue('--react95-canvas').trim()
+      ).toBe(themes.tokyoDark.canvas);
+      expect(
+        getComputedStyle(root).getPropertyValue('--react95-material').trim()
+      ).toBe(themes.tokyoDark.material);
+    });
+
+    it('skips self-referential cssVarTheme vars while preserving shared-prefix and cross-token refs', () => {
+      const sheet = new ServerStyleSheet();
+      try {
+        const html = renderToString(
+          sheet.collectStyles(
+            <ThemeProvider
+              theme={{
+                ...cssVarTheme,
+                borderDark: 'var(--react95-border-darkest)',
+                canvas: 'var(--react95-canvas, #ffffff)',
+                canvasText: 'var(--react95-material-text, #00ff00)',
+                flatDark: '#ff00ff'
+              }}
+            >
+              <RootNumberInput defaultValue={7} />
+            </ThemeProvider>
+          )
+        );
+        const styleTags = sheet.getStyleTags();
+        expect(html).toContain('data-href="react95-number-input"');
+        expect(html).toContain('.react95-number-input__field');
+        expect(styleTags).not.toContain(
+          '--react95-material:var(--react95-material)'
+        );
+        expect(styleTags).not.toContain(
+          '--react95-canvas:var(--react95-canvas'
+        );
+        expect(styleTags).toContain(
+          '--react95-border-dark:var(--react95-border-darkest);'
+        );
+        expect(styleTags).toContain(
+          '--react95-canvas-text:var(--react95-material-text,#00ff00);'
+        );
+        expect(styleTags).toContain('--react95-flat-dark:#ff00ff;');
+      } finally {
+        sheet.seal();
+      }
+    });
+
+    it('emits NumberInput styles and ThemeProvider variables during ServerStyleSheet SSR', () => {
+      const sheet = new ServerStyleSheet();
+      try {
+        const html = renderToString(
+          sheet.collectStyles(
+            <ThemeProvider theme={themes.highContrast}>
+              <RootNumberInput defaultValue={1995} width={130} />
+            </ThemeProvider>
+          )
+        );
+        const styleTags = sheet.getStyleTags();
+        expect(html).toContain(NUMBER_INPUT_CLASS_NAME);
+        expect(html).toContain('data-href="react95-number-input"');
+        expect(html).toContain('.react95-number-input__button');
+        expect(styleTags).toContain(
+          `--react95-canvas:${themes.highContrast.canvas};`
+        );
+        expect(styleTags).toContain(
+          `--react95-material:${themes.highContrast.material};`
+        );
+      } finally {
+        sheet.seal();
+      }
+    });
+
+    it('keeps legacy NumberField alias pointing to root NumberInput', () => {
+      expect(NumberField).toBe(RootNumberInput);
     });
   });
 });

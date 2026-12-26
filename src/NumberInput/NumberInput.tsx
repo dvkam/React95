@@ -1,13 +1,12 @@
 import { forwardRef, useCallback } from 'react';
-import { css } from 'styled-components';
-import styled from '../common/styled';
+import type { ChangeEvent, CSSProperties, ElementType } from 'react';
 
-import { Button } from '../Button/StyledButton';
+import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
-import { blockSizes } from '../common/system';
 import { clamp, getSize } from '../common/utils';
-import { TextInput } from '../TextInput/TextInput';
 import type { CommonStyledProps } from '../types';
+
+export const NUMBER_INPUT_CLASS_NAME = 'react95-number-input';
 
 type NumberInputProps = {
   className?: string;
@@ -18,82 +17,16 @@ type NumberInputProps = {
   readOnly?: boolean;
   step?: number;
   onChange?: (value: number) => void;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
   value?: number;
   variant?: 'default' | 'flat';
   width?: string | number;
 } & CommonStyledProps;
 
-const StyledNumberInputWrapper = styled.div`
-  display: inline-flex;
-  align-items: center;
-`;
-
-const StyledButton = styled(Button)`
-  width: 30px;
-  padding: 0;
-  flex-shrink: 0;
-
-  ${({ variant }) =>
-    variant === 'flat'
-      ? css`
-          height: calc(50% - 1px);
-        `
-      : css`
-          height: 50%;
-        `}
-`;
-
-const StyledButtonWrapper = styled.div<Pick<NumberInputProps, 'variant'>>`
-  display: flex;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  justify-content: space-between;
-
-  ${({ variant }) =>
-    variant === 'flat'
-      ? css`
-          height: calc(${blockSizes.md} - 4px);
-        `
-      : css`
-          height: ${blockSizes.md};
-          margin-left: 2px;
-        `}
-`;
-
-const StyledButtonIcon = styled.span<{ invert?: boolean }>`
-  width: 0px;
-  height: 0px;
-  display: inline-block;
-  ${({ invert }) =>
-    invert
-      ? css`
-          border-left: 4px solid transparent;
-          border-right: 4px solid transparent;
-          border-bottom: 4px solid ${({ theme }) => theme.materialText};
-        `
-      : css`
-          border-left: 4px solid transparent;
-          border-right: 4px solid transparent;
-          border-top: 4px solid ${({ theme }) => theme.materialText};
-        `}
-  ${StyledButton}:disabled & {
-    filter: drop-shadow(
-      1px 1px 0px ${({ theme }) => theme.materialTextDisabledShadow}
-    );
-    ${({ invert }) =>
-      invert
-        ? css`
-            border-bottom-color: ${({ theme }) => theme.materialTextDisabled};
-          `
-        : css`
-            border-top-color: ${({ theme }) => theme.materialTextDisabled};
-          `}
-  }
-`;
 const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
   (
     {
+      as = 'div',
       className,
       defaultValue,
       disabled = false,
@@ -118,7 +51,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     });
 
     const handleInputChange = useCallback(
-      (e: React.ChangeEvent<HTMLInputElement>) => {
+      (e: ChangeEvent<HTMLInputElement>) => {
         const newValue = parseFloat(e.target.value);
         setValueState(newValue);
       },
@@ -127,14 +60,17 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleClick = useCallback(
       (delta: number) => {
+        const baseValue =
+          valueDerived !== undefined && Number.isFinite(valueDerived)
+            ? valueDerived
+            : 0;
         const newValue = clamp(
-          parseFloat(((valueDerived ?? 0) + delta).toFixed(2)),
+          parseFloat((baseValue + delta).toFixed(2)),
           min ?? null,
           max ?? null
         );
 
         setValueState(newValue);
-
         onChange?.(newValue);
       },
       [max, min, onChange, setValueState, valueDerived]
@@ -154,46 +90,73 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       handleClick(-step);
     }, [handleClick, step]);
 
+    const Component = as as ElementType;
+    const hasRootClass =
+      typeof className === 'string' &&
+      className.split(/\s+/).includes(NUMBER_INPUT_CLASS_NAME);
+    const mergedClassName = className
+      ? hasRootClass
+        ? className
+        : `${NUMBER_INPUT_CLASS_NAME} ${className}`
+      : NUMBER_INPUT_CLASS_NAME;
+
     const buttonVariant = variant === 'flat' ? 'flat' : 'raised';
+    const inputValue = Number.isNaN(valueDerived) ? '' : valueDerived;
+
     return (
-      <StyledNumberInputWrapper
-        className={className}
+      <Component
+        className={mergedClassName}
+        data-disabled={disabled ? '' : undefined}
+        data-readonly={readOnly ? '' : undefined}
+        data-variant={variant}
         style={{
           ...style,
           width: width !== undefined ? getSize(width) : 'auto'
         }}
         {...otherProps}
       >
-        <TextInput
-          value={valueDerived}
-          variant={variant}
-          onChange={handleInputChange}
-          disabled={disabled}
-          type='number'
-          readOnly={readOnly}
-          ref={ref}
-          fullWidth
-          onBlur={onBlur}
-        />
-        <StyledButtonWrapper variant={variant}>
-          <StyledButton
+        <div
+          className={`${NUMBER_INPUT_CLASS_NAME}__field`}
+          data-testid={variant === 'flat' ? 'variant-flat' : 'variant-default'}
+        >
+          <input
+            className={`${NUMBER_INPUT_CLASS_NAME}__input`}
+            disabled={disabled}
+            onBlur={onBlur}
+            onChange={disabled ? undefined : handleInputChange}
+            readOnly={readOnly}
+            ref={ref}
+            type='number'
+            value={inputValue}
+          />
+        </div>
+        <div className={`${NUMBER_INPUT_CLASS_NAME}__buttons`}>
+          <Button
+            className={`${NUMBER_INPUT_CLASS_NAME}__button`}
             data-testid='increment'
             variant={buttonVariant}
             disabled={disabled || readOnly}
             onClick={stepUp}
           >
-            <StyledButtonIcon invert />
-          </StyledButton>
-          <StyledButton
+            <span
+              className={`${NUMBER_INPUT_CLASS_NAME}__icon ${NUMBER_INPUT_CLASS_NAME}__icon--up`}
+              aria-hidden='true'
+            />
+          </Button>
+          <Button
+            className={`${NUMBER_INPUT_CLASS_NAME}__button`}
             data-testid='decrement'
             variant={buttonVariant}
             disabled={disabled || readOnly}
             onClick={stepDown}
           >
-            <StyledButtonIcon />
-          </StyledButton>
-        </StyledButtonWrapper>
-      </StyledNumberInputWrapper>
+            <span
+              className={`${NUMBER_INPUT_CLASS_NAME}__icon ${NUMBER_INPUT_CLASS_NAME}__icon--down`}
+              aria-hidden='true'
+            />
+          </Button>
+        </div>
+      </Component>
     );
   }
 );

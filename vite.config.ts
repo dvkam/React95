@@ -29,10 +29,12 @@ function copyStaticAssets(): Plugin {
       const imagesDest = resolve(rootDir, 'dist/images');
       const buttonDest = resolve(rootDir, 'dist/Button');
       const checkboxDest = resolve(rootDir, 'dist/Checkbox');
+      const numberInputDest = resolve(rootDir, 'dist/NumberInput');
       mkdirSync(fontsDest, { recursive: true });
       mkdirSync(imagesDest, { recursive: true });
       mkdirSync(buttonDest, { recursive: true });
       mkdirSync(checkboxDest, { recursive: true });
+      mkdirSync(numberInputDest, { recursive: true });
       cpSync(resolve(rootDir, 'src/assets/fonts/dist'), fontsDest, {
         recursive: true
       });
@@ -46,6 +48,10 @@ function copyStaticAssets(): Plugin {
       cpSync(
         resolve(rootDir, 'src/Checkbox/Checkbox.css'),
         resolve(checkboxDest, 'Checkbox.css')
+      );
+      cpSync(
+        resolve(rootDir, 'src/NumberInput/NumberInput.css'),
+        resolve(numberInputDest, 'NumberInput.css')
       );
     }
   };
@@ -61,6 +67,10 @@ export default defineConfig({
       entry: {
         index: resolve(rootDir, 'src/index.ts'),
         'Button/Button': resolve(rootDir, 'src/Button/Button.tsx'),
+        'NumberInput/NumberInput': resolve(
+          rootDir,
+          'src/NumberInput/NumberInput.tsx'
+        ),
         ...themeEntries
       },
       formats: ['es']

@@ -1,6 +1,7 @@
 import type { Preview } from '@storybook/react-vite';
 import '../src/Button/Button.css';
 import '../src/Checkbox/Checkbox.css';
+import '../src/NumberInput/NumberInput.css';
 import { withGlobalStyle } from './decorators/withGlobalStyle';
 import { withThemesProvider } from './theme-picker/ThemeProvider';
 

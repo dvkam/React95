@@ -105,6 +105,10 @@ import {
   Button as StandaloneButton,
   StyledButton as StandaloneStyledButton
 } from 'react95/button';
+import {
+  NUMBER_INPUT_CLASS_NAME as standaloneNumberInputClassName,
+  NumberInput as StandaloneNumberInput
+} from 'react95/number-input';
 import themes from 'react95/themes';
 import {
   THEME_ATTRIBUTE,
@@ -155,10 +159,31 @@ assert.equal(StandaloneStyledButton, StandaloneButton);
 assert.equal(react95.StyledButton, react95.Button);
 assert.notEqual(react95.Button, StandaloneButton);
 
+assert.equal(standaloneNumberInputClassName, 'react95-number-input');
+assert.equal(react95.NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
+assert.notEqual(react95.NumberInput, StandaloneNumberInput);
+const rootNumberInputHtml = renderToStaticMarkup(
+  React.createElement(
+    ThemeProvider,
+    { theme: original },
+    React.createElement(react95.NumberInput, { defaultValue: 3, width: 130 })
+  )
+);
+assert.ok(rootNumberInputHtml.includes('react95-number-input'));
+assert.ok(rootNumberInputHtml.includes('.react95-number-input__field'));
+const standaloneNumberInputHtml = renderToStaticMarkup(
+  React.createElement(StandaloneNumberInput, { defaultValue: 3, width: 130 })
+);
+assert.ok(standaloneNumberInputHtml.includes('react95-number-input'));
+assert.ok(!standaloneNumberInputHtml.includes('<style'));
+
 for (const asset of [
   'react95/button.css',
   'react95/Button/Button.css',
   'react95/dist/Button/Button.css',
+  'react95/number-input.css',
+  'react95/NumberInput/NumberInput.css',
+  'react95/dist/NumberInput/NumberInput.css',
   'react95/fonts/ms_sans_serif.woff2',
   'react95/dist/fonts/ms_sans_serif.woff2',
   'react95/images/logo.png',
@@ -242,7 +267,7 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/button.css';\n"
+    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/button.css';\nimport 'react95/number-input.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -259,8 +284,9 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
   assert.ok(
     bundledCss.includes('--react95-material') &&
       bundledCss.includes('data-react95-theme') &&
-      bundledCss.includes('react95-button'),
-    'Bundled Vite CSS missing expected --react95-* tokens or button styles'
+      bundledCss.includes('react95-button') &&
+      bundledCss.includes('react95-number-input'),
+    'Bundled Vite CSS missing expected --react95-* tokens, button, or number-input styles'
   );
 
   // Standalone react95/button consumer (React + react-dom only, NO styled-components)
@@ -306,6 +332,7 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from 'react95/button';
+import { NUMBER_INPUT_CLASS_NAME, NumberInput } from 'react95/number-input';
 
 assert.equal(BUTTON_CLASS_NAME, 'react95-button');
 assert.equal(StyledButton, Button);
@@ -318,6 +345,22 @@ assert.ok(
     html.includes('data-variant="raised"') &&
     html.includes('Standalone'),
   html
+);
+
+assert.equal(NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
+const numberInputHtml = renderToStaticMarkup(
+  React.createElement(NumberInput, {
+    defaultValue: 3,
+    variant: 'flat',
+    width: 130
+  })
+);
+assert.ok(
+  numberInputHtml.includes('class="react95-number-input"') &&
+    numberInputHtml.includes('data-variant="flat"') &&
+    numberInputHtml.includes('value="3"') &&
+    !numberInputHtml.includes('<style'),
+  numberInputHtml
 );
 `
   );
@@ -398,7 +441,7 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/tabs.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/tabs.css';\nimport 'react95/number-input.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
@@ -418,6 +461,10 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
   assert.ok(
     cssOnlyBundled.includes('.react95-tab-body'),
     'Vite dropped Tabs CSS'
+  );
+  assert.ok(
+    cssOnlyBundled.includes('.react95-number-input__field'),
+    'Vite dropped NumberInput CSS'
   );
 
   // The Tabs entry needs React but not styled-components.
@@ -444,6 +491,9 @@ import {
   BUTTON_CLASS_NAME,
   Button,
   type ButtonProps,
+  NUMBER_INPUT_CLASS_NAME,
+  NumberInput,
+  type NumberInputProps,
   StyledButton,
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
@@ -467,6 +517,11 @@ import {
   type ButtonProps as StandaloneButtonProps,
   StyledButton as StandaloneStyledButton
 } from 'react95/button';
+import {
+  NUMBER_INPUT_CLASS_NAME as standaloneNumberInputClassName,
+  NumberInput as StandaloneNumberInput,
+  type NumberInputProps as StandaloneNumberInputProps
+} from 'react95/number-input';
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
 import themes from 'react95/themes';
@@ -515,6 +570,13 @@ const cssText: string =
 const props: ButtonProps = { primary: true };
 const standaloneProps: StandaloneButtonProps = { primary: true };
 const buttonClass: string = BUTTON_CLASS_NAME + standaloneButtonClassName;
+const numberInputProps: NumberInputProps = { defaultValue: 3, width: 130 };
+const standaloneNumberInputProps: StandaloneNumberInputProps = {
+  defaultValue: 3,
+  variant: 'flat'
+};
+const numberInputClass: string =
+  NUMBER_INPUT_CLASS_NAME + standaloneNumberInputClassName;
 type _W = WindowsTheme;
 
 export function App() {
@@ -522,6 +584,7 @@ export function App() {
     <ThemeProvider theme={t1 || t2 || t3 || t4}>
       <Window
         data-button-class={buttonClass}
+        data-number-input-class={numberInputClass}
         data-color={color}
         data-css-len={cssText.length}
       >
@@ -532,6 +595,8 @@ export function App() {
         <StandaloneStyledButton {...standaloneProps}>
           Standalone Styled
         </StandaloneStyledButton>
+        <NumberInput {...numberInputProps} />
+        <StandaloneNumberInput {...standaloneNumberInputProps} />
       </Window>
     </ThemeProvider>
   );
