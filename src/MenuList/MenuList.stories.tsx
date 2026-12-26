@@ -6,10 +6,9 @@ const Wrapper = styled.div`
   padding: 5rem;
   background: ${({ theme }) => theme.desktopBackground};
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  & > * {
-    margin-right: 1rem;
-  }
+  gap: 1rem;
 `;
 
 export default {

@@ -33,7 +33,7 @@ export default {
 
 export function Default() {
   return (
-    <Window style={{ width: 320 }}>
+    <Window style={{ width: '100%', maxWidth: 320 }}>
       <WindowHeader>Pokedex.exe</WindowHeader>
       <WindowContent>
         <Table>

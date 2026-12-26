@@ -23,11 +23,32 @@ const GlobalStyle = createGlobalStyle`
     height: 100%;
   }
   #storybook-root > * {
-    height: 100%;
+    min-height: 100%;
     box-sizing: border-box;
   }
   body {
     font-family: 'ms_sans_serif', 'sans-serif';
+  }
+  @media (max-width: 768px) {
+    .sbdocs-content {
+      min-width: 0;
+    }
+    .sbdocs div:has(> table.docblock-argstable),
+    .sbdocs div:has(> button.tabbutton) {
+      overflow-x: auto;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+  @media (max-width: 600px) {
+    #storybook-root > *,
+    .sb-story > div > * {
+      padding: 1rem;
+      box-sizing: border-box;
+    }
+    .sbdocs.sbdocs-wrapper {
+      padding: 1.5rem 1rem;
+    }
   }
 `;
 
