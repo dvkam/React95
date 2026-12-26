@@ -62,13 +62,6 @@
     "./button.css": "./dist/Button/Button.css",
     "./Button/Button.css": "./dist/Button/Button.css",
     "./dist/Button/Button.css": "./dist/Button/Button.css",
-    "./checkbox": {
-      "types": "./dist/Checkbox/Checkbox.d.ts",
-      "import": "./dist/Checkbox/Checkbox.js"
-    },
-    "./checkbox.css": "./dist/Checkbox/Checkbox.css",
-    "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
-    "./dist/Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
       "import": "./dist/Window/Window.js"
@@ -76,6 +69,20 @@
     "./window.css": "./dist/Window/Window.css",
     "./Window/Window.css": "./dist/Window/Window.css",
     "./dist/Window/Window.css": "./dist/Window/Window.css",
+    "./checkbox": {
+      "types": "./dist/Checkbox/Checkbox.d.ts",
+      "import": "./dist/Checkbox/Checkbox.js"
+    },
+    "./checkbox.css": "./dist/Checkbox/Checkbox.css",
+    "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
+    "./dist/Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
+    "./groupbox": {
+      "types": "./dist/GroupBox/GroupBox.standalone.d.ts",
+      "import": "./dist/GroupBox/GroupBox.standalone.js"
+    },
+    "./groupbox.css": "./dist/GroupBox/GroupBox.css",
+    "./GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
+    "./dist/GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
