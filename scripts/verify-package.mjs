@@ -641,7 +641,7 @@ assert.equal(
     join(cssOnlyDir, 'src/main.js'),
     "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
     cwd: cssOnlyDir,
     stdio: 'inherit'
   });
