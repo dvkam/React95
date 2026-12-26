@@ -26,6 +26,7 @@ export default defineConfig({
   ignorePatterns: [
     'coverage',
     'dist',
+    'playground-dist',
     'storybook',
     '.storybook',
     'src/common/themes/monochrome.ts'
@@ -86,6 +87,7 @@ export default defineConfig({
     {
       files: [
         'scripts/**/*.{js,mjs,ts}',
+        'playground/vite.config.mjs',
         'vite.config.ts',
         'vitest.config.mts',
         'oxlint.config.ts',
