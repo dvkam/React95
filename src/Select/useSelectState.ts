@@ -32,19 +32,19 @@ export const useSelectState = <T>({
 }) => {
   // Element references for scrolling to the active option
   const dropdownRef = useRef<HTMLUListElement | null>(null);
-  const optionRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const optionElementsRef = useRef<(HTMLLIElement | null)[]>([]);
 
   // State references so callbacks are not reset on every change
-  const selectedIndex = useRef<number>(0);
-  const activeIndex = useRef(0);
+  const selectedIndexRef = useRef<number>(0);
+  const activeIndexRef = useRef(0);
 
   // Buffer to focus option after it is rendered and the reference becomes known
-  const focusIndexWhenSet = useRef<number | undefined>(undefined);
+  const focusIndexWhenSetRef = useRef<number | undefined>(undefined);
 
   // Typing state references so callbacks are not reset on every change
-  const typingMode = useRef<'search' | 'cycleFirstLetter'>('search');
-  const typedString = useRef<string>('');
-  const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+  const typingModeRef = useRef<'search' | 'cycleFirstLetter'>('search');
+  const typedStringRef = useRef<string>('');
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
 
@@ -59,11 +59,17 @@ export const useSelectState = <T>({
   });
 
   // Exposed selected option
-  const selectedOption = useMemo(() => {
+  const { selectedOption, computedSelectedIndex } = useMemo(() => {
     const index = options.findIndex(option => option.value === value);
-    selectedIndex.current = clamp(index, 0, null);
-    return options[index];
+    return {
+      selectedOption: options[index],
+      computedSelectedIndex: clamp(index, 0, null)
+    };
   }, [options, value]);
+
+  useEffect(() => {
+    selectedIndexRef.current = computedSelectedIndex;
+  });
 
   // Exposed active option
   const [activeOption, setActiveOption] = useState(options[0]);
@@ -73,12 +79,12 @@ export const useSelectState = <T>({
   const focusOption = useCallback(
     (index: number) => {
       const dropdownEl = dropdownRef.current;
-      const optionEl = optionRefs.current[index];
+      const optionEl = optionElementsRef.current[index];
       if (!optionEl || !dropdownEl) {
-        focusIndexWhenSet.current = index;
+        focusIndexWhenSetRef.current = index;
         return;
       }
-      focusIndexWhenSet.current = undefined;
+      focusIndexWhenSetRef.current = undefined;
 
       const dropdownHeight = dropdownEl.clientHeight;
       const dropdownScrollTop = dropdownEl.scrollTop;
@@ -122,29 +128,29 @@ export const useSelectState = <T>({
           break;
         }
         case 'next': {
-          index = clamp(activeIndex.current + 1, 0, lastIndex);
+          index = clamp(activeIndexRef.current + 1, 0, lastIndex);
           break;
         }
         case 'previous': {
-          index = clamp(activeIndex.current - 1, 0, lastIndex);
+          index = clamp(activeIndexRef.current - 1, 0, lastIndex);
           break;
         }
         case 'selected': {
-          index = clamp(selectedIndex.current ?? 0, 0, lastIndex);
+          index = clamp(selectedIndexRef.current ?? 0, 0, lastIndex);
           break;
         }
         default:
           index = indexOrOption;
       }
 
-      activeIndex.current = index;
+      activeIndexRef.current = index;
       setActiveOption(options[index]);
 
       if (scroll) {
         focusOption(index);
       }
     },
-    [activeIndex, options, focusOption]
+    [activeIndexRef, options, focusOption]
   );
 
   // Opens the dropdown and activates the selected option
@@ -159,9 +165,9 @@ export const useSelectState = <T>({
 
   // Resets the typing states and clears timers
   const clearSearchFromTyping = useCallback(() => {
-    typingMode.current = 'search';
-    typedString.current = '';
-    clearTimeout(typingTimer.current);
+    typingModeRef.current = 'search';
+    typedStringRef.current = '';
+    clearTimeout(typingTimerRef.current);
   }, []);
 
   // Closes the dropdown and resets its state
@@ -177,7 +183,7 @@ export const useSelectState = <T>({
       setOpen(false);
       setActiveOption(options[0]);
       clearSearchFromTyping();
-      focusIndexWhenSet.current = undefined;
+      focusIndexWhenSetRef.current = undefined;
       if (focusSelect) {
         selectRef.current?.focus();
       }
@@ -203,7 +209,7 @@ export const useSelectState = <T>({
       optionIndex: number,
       { fromEvent }: { fromEvent: Event | React.SyntheticEvent }
     ) => {
-      if (selectedIndex.current === optionIndex) {
+      if (selectedIndexRef.current === optionIndex) {
         return;
       }
 
@@ -212,7 +218,7 @@ export const useSelectState = <T>({
         return;
       }
 
-      selectedIndex.current = optionIndex;
+      selectedIndexRef.current = optionIndex;
       setValue(option.value);
       onChange?.(option, { fromEvent });
     },
@@ -228,7 +234,7 @@ export const useSelectState = <T>({
       focusSelect: boolean;
       fromEvent: Event | React.SyntheticEvent;
     }) => {
-      selectOptionIndex(activeIndex.current, { fromEvent });
+      selectOptionIndex(activeIndexRef.current, { fromEvent });
       closeDropdown({ focusSelect, fromEvent });
     },
     [closeDropdown, selectOptionIndex]
@@ -245,30 +251,31 @@ export const useSelectState = <T>({
       }: { fromEvent: React.SyntheticEvent; select: boolean }
     ) => {
       if (
-        typingMode.current === 'cycleFirstLetter' &&
-        letter !== typedString.current
+        typingModeRef.current === 'cycleFirstLetter' &&
+        letter !== typedStringRef.current
       ) {
-        typingMode.current = 'search';
+        typingModeRef.current = 'search';
       }
 
-      if (letter === typedString.current) {
-        typingMode.current = 'cycleFirstLetter';
+      if (letter === typedStringRef.current) {
+        typingModeRef.current = 'cycleFirstLetter';
       } else {
-        typedString.current += letter;
+        typedStringRef.current += letter;
       }
 
-      switch (typingMode.current) {
+      switch (typingModeRef.current) {
         case 'search': {
           let foundOptionIndex = options.findIndex(
             option =>
-              option.label?.toLocaleUpperCase().indexOf(typedString.current) ===
-              0
+              option.label
+                ?.toLocaleUpperCase()
+                .indexOf(typedStringRef.current) === 0
           );
           if (foundOptionIndex < 0) {
             foundOptionIndex = options.findIndex(
               option => option.label?.toLocaleUpperCase().indexOf(letter) === 0
             );
-            typedString.current = letter;
+            typedStringRef.current = letter;
           }
           if (foundOptionIndex >= 0) {
             if (select) {
@@ -281,8 +288,8 @@ export const useSelectState = <T>({
         }
         case 'cycleFirstLetter': {
           const currentOptionIndex = select
-            ? selectedIndex.current ?? -1
-            : activeIndex.current;
+            ? (selectedIndexRef.current ?? -1)
+            : activeIndexRef.current;
           let foundOptionIndex = options.findIndex(
             (option, index) =>
               index > currentOptionIndex &&
@@ -306,10 +313,10 @@ export const useSelectState = <T>({
         default:
       }
 
-      clearTimeout(typingTimer.current);
-      typingTimer.current = setTimeout(() => {
-        if (typingMode.current === 'search') {
-          typedString.current = '';
+      clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = setTimeout(() => {
+        if (typingModeRef.current === 'search') {
+          typedStringRef.current = '';
         }
       }, TYPING_RESET_DELAY);
     },
@@ -520,8 +527,8 @@ export const useSelectState = <T>({
   const handleSetDropdownRef = useCallback(
     (ref: HTMLUListElement | null) => {
       dropdownRef.current = ref;
-      if (focusIndexWhenSet.current !== undefined) {
-        focusOption(focusIndexWhenSet.current);
+      if (focusIndexWhenSetRef.current !== undefined) {
+        focusOption(focusIndexWhenSetRef.current);
       }
     },
     [focusOption]
@@ -530,9 +537,9 @@ export const useSelectState = <T>({
   // Handles setting each option ref and focusing the active option
   const handleSetOptionRef = useCallback(
     (optionRef: HTMLLIElement | null, index: number) => {
-      optionRefs.current[index] = optionRef;
-      if (focusIndexWhenSet.current === index) {
-        focusOption(focusIndexWhenSet.current);
+      optionElementsRef.current[index] = optionRef;
+      if (focusIndexWhenSetRef.current === index) {
+        focusOption(focusIndexWhenSetRef.current);
       }
     },
     [focusOption]
