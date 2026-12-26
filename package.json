@@ -40,6 +40,13 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./anchor": {
+      "types": "./dist/Anchor/Anchor.d.ts",
+      "import": "./dist/Anchor/Anchor.js"
+    },
+    "./anchor.css": "./dist/Anchor/Anchor.css",
+    "./Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
+    "./dist/Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
     "./number-input": {
       "types": "./dist/NumberInput/NumberInput.d.ts",
       "import": "./dist/NumberInput/NumberInput.js"
