@@ -137,7 +137,7 @@ export const StyledDropdownButton = styled(Button).attrs(() => ({
     right: 2px;
     height: calc(100% - 4px);
     `)}
-    pointer-events: ${({ $disabled = false, $native = false }) =>
+  pointer-events: ${({ $disabled = false, $native = false }) =>
     $disabled || $native ? 'none' : 'auto'}
 `;
 

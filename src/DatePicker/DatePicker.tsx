@@ -88,16 +88,12 @@ function convertDateToState(stringDate: string) {
 
 const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
   (
-    {
-      className,
-      date: initialDate = new Date().toISOString(),
-      onAccept,
-      onCancel,
-      shadow = true
-    },
+    { className, date: initialDate, onAccept, onCancel, shadow = true },
     ref
   ) => {
-    const [date, setDate] = useState(() => convertDateToState(initialDate));
+    const [date, setDate] = useState(() =>
+      convertDateToState(initialDate ?? new Date().toISOString())
+    );
     const { year, month, day } = date;
 
     const handleMonthSelect = useCallback(
@@ -209,5 +205,4 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
 
 DatePicker.displayName = 'DatePicker';
 
-// eslint-disable-next-line camelcase
 export { DatePicker as DatePicker__UNSTABLE, type DatePickerProps };

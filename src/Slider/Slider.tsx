@@ -92,11 +92,7 @@ function findClosest(values: number[], currentValue: number) {
     } | null>((acc, value, index) => {
       const distance = Math.abs(currentValue - value);
 
-      if (
-        acc === null ||
-        distance < acc.distance ||
-        distance === acc.distance
-      ) {
+      if (acc === null || distance <= acc.distance) {
         return {
           distance,
           index
@@ -228,7 +224,7 @@ const Thumb = styled.span<StyledSliderProps>`
             outline: none;
           }
         `}
-    ${({ $disabled, theme }) =>
+  ${({ $disabled, theme }) =>
     $disabled &&
     createHatchedBackground({
       mainColor: theme.material,
@@ -258,7 +254,7 @@ const Tick = styled.span<StyledSliderProps>`
           border-right: 1px solid ${({ theme }) => theme.materialText};
         `}
 
-  color:  ${({ theme }) => theme.materialText};
+  color: ${({ theme }) => theme.materialText};
   ${({ $disabled, theme }) =>
     $disabled &&
     css`
@@ -333,13 +329,13 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
     );
 
     const handleBlur = useEventCallback(() => {
-      if (focusVisible !== false) {
+      if (focusVisible) {
         setFocusVisible(false);
         onBlurVisible();
       }
     });
 
-    const touchId = useRef<number | undefined>(undefined);
+    const touchIdRef = useRef<number | undefined>(undefined);
 
     const marks = useMemo(
       () =>
@@ -351,8 +347,8 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
               })
             )
           : Array.isArray(marksProp)
-          ? marksProp
-          : [],
+            ? marksProp
+            : [],
       [marksProp, max, min, step]
     );
 
@@ -451,7 +447,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
 
     const handleTouchMove = useEventCallback(
       (event: MouseEvent | TouchEvent) => {
-        const finger = trackFinger(event, touchId.current);
+        const finger = trackFinger(event, touchIdRef.current);
 
         if (!finger) {
           return;
@@ -466,9 +462,13 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       }
     );
 
+    const handleTouchEndRef = useRef<
+      ((event: MouseEvent | TouchEvent) => void) | null
+    >(null);
+
     const handleTouchEnd = useEventCallback(
       (event: MouseEvent | TouchEvent) => {
-        const finger = trackFinger(event, touchId.current);
+        const finger = trackFinger(event, touchIdRef.current);
 
         if (!finger) {
           return;
@@ -478,15 +478,21 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
 
         onChangeCommitted?.(newValue);
 
-        touchId.current = undefined;
+        touchIdRef.current = undefined;
 
         const doc = ownerDocument(sliderRef.current);
         doc.removeEventListener('mousemove', handleTouchMove);
-        doc.removeEventListener('mouseup', handleTouchEnd);
+        if (handleTouchEndRef.current) {
+          doc.removeEventListener('mouseup', handleTouchEndRef.current);
+          doc.removeEventListener('touchend', handleTouchEndRef.current);
+        }
         doc.removeEventListener('touchmove', handleTouchMove);
-        doc.removeEventListener('touchend', handleTouchEnd);
       }
     );
+
+    useEffect(() => {
+      handleTouchEndRef.current = handleTouchEnd;
+    }, [handleTouchEnd]);
 
     const handleMouseDown = useEventCallback(
       (event: React.MouseEvent<HTMLDivElement>) => {
@@ -497,7 +503,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
         thumbRef.current?.focus();
         setFocusVisible(true);
 
-        const finger = trackFinger(event, touchId.current);
+        const finger = trackFinger(event, touchIdRef.current);
         if (finger) {
           const newValue = getNewValue(finger);
           setValueState(newValue);
@@ -516,13 +522,13 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       const touch = event.changedTouches[0];
       if (touch != null) {
         // A number that uniquely identifies the current finger in the touch session.
-        touchId.current = touch.identifier;
+        touchIdRef.current = touch.identifier;
       }
 
       thumbRef.current?.focus();
       setFocusVisible(true);
 
-      const finger = trackFinger(event, touchId.current);
+      const finger = trackFinger(event, touchIdRef.current);
       if (finger) {
         const newValue = getNewValue(finger);
         setValueState(newValue);

@@ -53,14 +53,14 @@ describe('<Avatar />', () => {
     expect(imageEl && imageEl.src).toBe(catGif);
   });
 
-  it('should render source with priority over children', async () => {
+  it('should render source with priority over children', () => {
     const catGif = 'https://cdn2.thecatapi.com/images/1ac.gif';
     const { queryByText } = render(
       <Avatar src={catGif} alt='cat avatar'>
         Cats are cool
       </Avatar>
     );
-    const content = await queryByText(/cats are cool/i);
+    const content = queryByText(/cats are cool/i);
 
     expect(content).toBeNull();
   });
