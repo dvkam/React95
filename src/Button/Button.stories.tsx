@@ -1,4 +1,4 @@
-import type { Meta } from '@storybook/react-vite';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import {
   Button,
@@ -31,10 +31,135 @@ const Wrapper = styled.div`
 export default {
   title: 'Controls/Button',
   component: Button,
+  parameters: {
+    controls: {
+      expanded: true
+    }
+  },
+  argTypes: {
+    children: {
+      control: 'text',
+      description: 'Button label or content',
+      table: {
+        type: { summary: 'ReactNode' }
+      }
+    },
+    variant: {
+      control: 'inline-radio',
+      options: ['default', 'raised', 'flat', 'thin'],
+      description: "Visual button style (deprecated 'menu' maps to 'thin')",
+      table: {
+        type: { summary: "'default' | 'raised' | 'flat' | 'thin'" },
+        defaultValue: { summary: "'default'" }
+      }
+    },
+    size: {
+      control: 'inline-radio',
+      options: ['sm', 'md', 'lg'],
+      description: 'Button height and padding size',
+      table: {
+        type: { summary: "'sm' | 'md' | 'lg'" },
+        defaultValue: { summary: "'md'" }
+      }
+    },
+    primary: {
+      control: 'boolean',
+      description: 'Highlight as the primary action',
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' }
+      }
+    },
+    active: {
+      control: 'boolean',
+      description: 'Render in the pressed state',
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' }
+      }
+    },
+    disabled: {
+      control: 'boolean',
+      description: 'Disable interaction and show disabled styling',
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' }
+      }
+    },
+    fullWidth: {
+      control: 'boolean',
+      description: 'Stretch the button to fill its container width',
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' }
+      }
+    },
+    square: {
+      control: 'boolean',
+      description: 'Render with equal width and height for icon buttons',
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' }
+      }
+    },
+    type: {
+      control: 'inline-radio',
+      options: ['button', 'submit', 'reset'],
+      description: 'HTML button type attribute',
+      table: {
+        type: { summary: 'string' },
+        defaultValue: { summary: "'button'" }
+      }
+    },
+    onClick: {
+      control: false,
+      table: {
+        category: 'Events'
+      }
+    },
+    onTouchStart: {
+      control: false,
+      table: {
+        category: 'Events'
+      }
+    },
+    as: {
+      control: false,
+      description:
+        'Polymorphic prop to render a different HTML element or React component',
+      table: {
+        category: 'Advanced',
+        type: { summary: 'string | ComponentType' },
+        defaultValue: { summary: "'button'" }
+      }
+    },
+    forwardedAs: {
+      table: { disable: true }
+    },
+    theme: {
+      table: { disable: true }
+    }
+  },
   decorators: [story => <Wrapper>{story()}</Wrapper>]
 } as Meta<typeof Button>;
 
-export function Default() {
+type Story = StoryObj<typeof Button>;
+
+export const Default: Story = {
+  args: {
+    children: 'Default',
+    variant: 'default',
+    size: 'md',
+    primary: false,
+    active: false,
+    disabled: false,
+    fullWidth: false,
+    square: false,
+    type: 'button'
+  }
+};
+
+export function States() {
   return (
     <div id='default-buttons'>
       <Button>Default</Button>
@@ -59,8 +184,8 @@ export function Default() {
   );
 }
 
-Default.story = {
-  name: 'default'
+States.story = {
+  name: 'states'
 };
 
 export function Raised() {
