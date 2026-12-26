@@ -1,5 +1,6 @@
-import React, { forwardRef } from 'react';
-import styled, { css, CSSProperties } from 'styled-components';
+import { forwardRef } from 'react';
+import { css, type CSSProperties } from 'styled-components';
+import styled from '../common/styled';
 
 import { createFlatBoxStyles } from '../common';
 import {
@@ -9,7 +10,7 @@ import {
   StyledLabel
 } from '../common/SwitchBase';
 import { StyledScrollView } from '../ScrollView/ScrollView';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type RadioVariant = 'default' | 'flat';
 
@@ -143,4 +144,4 @@ const Radio = forwardRef<HTMLInputElement, RadioProps>(
 
 Radio.displayName = 'Radio';
 
-export { Radio, RadioProps };
+export { Radio, type RadioProps };

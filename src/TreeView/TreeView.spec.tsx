@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { renderWithTheme } from '../../test/utils';
 import { TreeView } from './TreeView';
 
@@ -71,7 +69,7 @@ describe('<TreeView />', () => {
       getByText('Beverages').click();
 
       expect(onNodeSelect).toHaveBeenCalledTimes(1);
-      expect(onNodeSelect.mock.results[0].value).toBe('beverages');
+      expect(onNodeSelect.mock.results[0]?.value).toBe('beverages');
     });
 
     it('should call onNodeSelect when controlled', () => {
@@ -88,7 +86,7 @@ describe('<TreeView />', () => {
       getByText('Beverages').click();
 
       expect(onNodeSelect).toHaveBeenCalledTimes(1);
-      expect(onNodeSelect.mock.results[0].value).toBe('beverages');
+      expect(onNodeSelect.mock.results[0]?.value).toBe('beverages');
     });
   });
 
@@ -103,7 +101,7 @@ describe('<TreeView />', () => {
       getByText('Beverages').click();
 
       expect(onNodeToggle).toHaveBeenCalledTimes(1);
-      expect(onNodeToggle.mock.results[0].value).toStrictEqual(['beverages']);
+      expect(onNodeToggle.mock.results[0]?.value).toStrictEqual(['beverages']);
     });
 
     it('should call onNodeToggle when controlled', () => {
@@ -120,7 +118,7 @@ describe('<TreeView />', () => {
       getByText('Beverages').click();
 
       expect(onNodeToggle).toHaveBeenCalledTimes(1);
-      expect(onNodeToggle.mock.results[0].value).toStrictEqual([
+      expect(onNodeToggle.mock.results[0]?.value).toStrictEqual([
         'dairy',
         'beverages'
       ]);

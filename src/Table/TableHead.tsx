@@ -1,6 +1,6 @@
-import React, { forwardRef } from 'react';
-import styled from 'styled-components';
-import { CommonStyledProps } from '../types';
+import { forwardRef } from 'react';
+import styled from '../common/styled';
+import type { CommonStyledProps } from '../types';
 
 type TableHeadProps = {
   children?: React.ReactNode;
@@ -22,4 +22,4 @@ const TableHead = forwardRef<HTMLTableSectionElement, TableHeadProps>(
 
 TableHead.displayName = 'TableHead';
 
-export { TableHead, TableHeadProps };
+export { TableHead, type TableHeadProps };

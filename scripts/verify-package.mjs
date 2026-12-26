@@ -1,0 +1,430 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const distDir = resolve(rootDir, 'dist');
+
+function walk(dir) {
+  const files = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...walk(fullPath));
+    } else {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
+const distFiles = walk(distDir);
+
+// 1. ESM-only output
+const cjsOrMjs = distFiles.filter(
+  file => file.endsWith('.cjs') || file.endsWith('.mjs')
+);
+assert.deepEqual(cjsOrMjs, [], `Unexpected CJS/MJS files: ${cjsOrMjs}`);
+
+// 2. No duplicate theme declarations under dist/common/themes
+const commonThemeFiles = readdirSync(join(distDir, 'common/themes')).sort();
+assert.deepEqual(
+  commonThemeFiles,
+  ['css.d.ts', 'css.d.ts.map', 'types.d.ts', 'types.d.ts.map'],
+  `Unexpected files in dist/common/themes: ${commonThemeFiles}`
+);
+
+// 3. Verify packed tarball in an isolated consumer with native Node ESM,
+//    default Vite SSR (no ssr.noExternal override), and TypeScript 7.1
+const workDir = join(tmpdir(), `react95-verify-${process.pid}-${Date.now()}`);
+const consumerDir = join(workDir, 'consumer');
+const consumerNodeModules = join(consumerDir, 'node_modules');
+
+try {
+  mkdirSync(join(consumerDir, 'src'), { recursive: true });
+  mkdirSync(consumerNodeModules, { recursive: true });
+
+  const tgzOutput = execFileSync(
+    'pnpm',
+    ['pack', '--pack-destination', workDir],
+    { cwd: rootDir, encoding: 'utf8' }
+  );
+  const tgzFile = readdirSync(workDir).find(file => file.endsWith('.tgz'));
+  assert.ok(tgzFile, `pnpm pack did not produce a tarball:\n${tgzOutput}`);
+
+  const pkgDir = join(consumerNodeModules, 'react95');
+  mkdirSync(pkgDir, { recursive: true });
+  execFileSync(
+    'tar',
+    ['-xzf', join(workDir, tgzFile), '--strip-components=1', '-C', pkgDir],
+    { cwd: workDir }
+  );
+
+  for (const dep of [
+    'react',
+    'react-dom',
+    'styled-components',
+    '@types',
+    'typescript',
+    'vite'
+  ]) {
+    const srcDep = join(rootDir, 'node_modules', dep);
+    if (existsSync(srcDep)) {
+      symlinkSync(srcDep, join(consumerNodeModules, dep), 'dir');
+    }
+  }
+
+  writeFileSync(
+    join(consumerDir, 'package.json'),
+    JSON.stringify({ name: 'react95-verify-consumer', type: 'module' }, null, 2)
+  );
+
+  writeFileSync(
+    join(consumerDir, 'src/runtime-check.mjs'),
+    `import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ThemeProvider } from 'styled-components';
+import * as react95 from 'react95';
+import themes from 'react95/themes';
+import {
+  THEME_ATTRIBUTE,
+  cssVarTheme,
+  themeCssVars,
+  themeToCss,
+  themesToCss
+} from 'react95/themes/css';
+import {
+  themeToCss as distThemeToCss,
+  themesToCss as distThemesToCss
+} from 'react95/dist/themes/css';
+import original from 'react95/themes/original';
+import originalJs from 'react95/themes/original.js';
+import originalDist from 'react95/dist/themes/original';
+import originalDistJs from 'react95/dist/themes/original.js';
+
+const themeNames = Object.keys(themes);
+assert.equal(themeNames.length, 59);
+assert.equal(THEME_ATTRIBUTE, 'data-react95-theme');
+assert.equal(cssVarTheme.material, 'var(--react95-material)');
+assert.equal(themeCssVars.material, '--react95-material');
+assert.equal(themeToCss, distThemeToCss);
+assert.equal(themesToCss, distThemesToCss);
+assert.equal(react95.themeToCss, themeToCss);
+assert.equal(react95.themesToCss, themesToCss);
+assert.deepEqual(original, themes.original);
+assert.deepEqual(originalJs, themes.original);
+assert.deepEqual(originalDist, themes.original);
+assert.deepEqual(originalDistJs, themes.original);
+
+for (const asset of [
+  'react95/fonts/ms_sans_serif.woff2',
+  'react95/dist/fonts/ms_sans_serif.woff2',
+  'react95/images/logo.png',
+  'react95/dist/images/logo.png'
+]) {
+  assert.ok(existsSync(fileURLToPath(import.meta.resolve(asset))), asset);
+}
+
+const verifiedStylesheets = new Set();
+for (const name of themeNames) {
+  const expectedCss = themeToCss(themes[name]);
+  for (const specifier of [
+    \`react95/themes/\${name}.css\`,
+    \`react95/dist/themes/\${name}.css\`
+  ]) {
+    const resolvedPath = fileURLToPath(import.meta.resolve(specifier));
+    assert.ok(resolvedPath.endsWith(\`/dist/themes/\${name}.css\`), specifier);
+    assert.ok(existsSync(resolvedPath), \`Missing stylesheet for \${specifier}\`);
+    assert.equal(readFileSync(resolvedPath, 'utf8'), expectedCss, specifier);
+    verifiedStylesheets.add(resolvedPath);
+  }
+}
+
+const expectedAllCss = themesToCss(themes);
+for (const specifier of [
+  'react95/themes/all.css',
+  'react95/dist/themes/all.css'
+]) {
+  const resolvedPath = fileURLToPath(import.meta.resolve(specifier));
+  assert.ok(resolvedPath.endsWith('/dist/themes/all.css'), specifier);
+  assert.ok(existsSync(resolvedPath), \`Missing stylesheet for \${specifier}\`);
+  assert.equal(readFileSync(resolvedPath, 'utf8'), expectedAllCss, specifier);
+  verifiedStylesheets.add(resolvedPath);
+}
+assert.equal(verifiedStylesheets.size, 60);
+
+const html = renderToStaticMarkup(
+  React.createElement(
+    ThemeProvider,
+    { theme: original },
+    React.createElement(
+      react95.Window,
+      null,
+      React.createElement(react95.WindowHeader, null, 'Title'),
+      React.createElement(
+        react95.WindowContent,
+        null,
+        React.createElement(react95.Anchor, { href: 'https://example.com' }, 'Link'),
+        React.createElement(react95.Button, null, 'Click'),
+        React.createElement(react95.Slider, { defaultValue: 50 })
+      )
+    )
+  )
+);
+assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Click'));
+`
+  );
+
+  // Native Node ESM runtime check
+  execFileSync(process.execPath, ['src/runtime-check.mjs'], {
+    cwd: consumerDir,
+    stdio: 'inherit'
+  });
+
+  // Default Vite SSR build (no ssr.noExternal override) + Node execution
+  const viteBin = join(rootDir, 'node_modules/.bin/vite');
+  execFileSync(
+    viteBin,
+    ['build', '--ssr', 'src/runtime-check.mjs', '--outDir', 'dist-ssr'],
+    { cwd: consumerDir, stdio: 'inherit' }
+  );
+  execFileSync(process.execPath, ['dist-ssr/runtime-check.js'], {
+    cwd: consumerDir,
+    stdio: 'inherit'
+  });
+
+  // Vite client build verifying CSS sideEffects keep imported theme stylesheets
+  writeFileSync(
+    join(consumerDir, 'index.html'),
+    '<!doctype html><html><body><script type="module" src="/src/css-entry.js"></script></body></html>'
+  );
+  writeFileSync(
+    join(consumerDir, 'src/css-entry.js'),
+    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+  );
+  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
+    cwd: consumerDir,
+    stdio: 'inherit'
+  });
+  const clientAssetsDir = join(consumerDir, 'dist-client', 'assets');
+  const bundledCssFiles = readdirSync(clientAssetsDir).filter(file =>
+    file.endsWith('.css')
+  );
+  assert.ok(bundledCssFiles.length > 0, 'Vite client build dropped theme CSS');
+  const bundledCss = bundledCssFiles
+    .map(file => readFileSync(join(clientAssetsDir, file), 'utf8'))
+    .join('\n');
+  assert.ok(
+    bundledCss.includes('--react95-material') &&
+      bundledCss.includes('data-react95-theme'),
+    'Bundled Vite CSS missing expected --react95-* tokens'
+  );
+
+  // Fresh default npm install in a CSS-only consumer (no React, react-dom, or styled-components)
+  const cssOnlyDir = join(workDir, 'consumer-css-only');
+  mkdirSync(join(cssOnlyDir, 'src'), { recursive: true });
+  writeFileSync(
+    join(cssOnlyDir, 'package.json'),
+    JSON.stringify(
+      { name: 'react95-css-only-consumer', private: true, type: 'module' },
+      null,
+      2
+    )
+  );
+  execFileSync(
+    'npm',
+    ['install', '--no-audit', '--no-fund', join(workDir, tgzFile)],
+    { cwd: cssOnlyDir, stdio: 'inherit' }
+  );
+  const cssOnlyNodeModules = join(cssOnlyDir, 'node_modules');
+  for (const forbidden of ['react', 'react-dom', 'styled-components']) {
+    assert.ok(
+      !existsSync(join(cssOnlyNodeModules, forbidden)),
+      `Default npm install unexpectedly pulled in ${forbidden}`
+    );
+  }
+  const installedTopLevel = readdirSync(cssOnlyNodeModules).filter(
+    entry => !entry.startsWith('.')
+  );
+  assert.deepEqual(
+    installedTopLevel,
+    ['react95'],
+    `Unexpected packages installed for CSS-only consumer: ${installedTopLevel}`
+  );
+  writeFileSync(
+    join(cssOnlyDir, 'src/css-only-check.mjs'),
+    `import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import themes from 'react95/themes';
+import { themeToCss, themesToCss } from 'react95/themes/css';
+
+const names = Object.keys(themes);
+assert.equal(names.length, 59);
+for (const name of names) {
+  const expected = themeToCss(themes[name]);
+  for (const spec of [
+    \`react95/themes/\${name}.css\`,
+    \`react95/dist/themes/\${name}.css\`
+  ]) {
+    const filePath = fileURLToPath(import.meta.resolve(spec));
+    assert.ok(existsSync(filePath), spec);
+    assert.equal(readFileSync(filePath, 'utf8'), expected, spec);
+  }
+}
+const expectedAll = themesToCss(themes);
+for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
+  const filePath = fileURLToPath(import.meta.resolve(spec));
+  assert.ok(existsSync(filePath), spec);
+  assert.equal(readFileSync(filePath, 'utf8'), expectedAll, spec);
+}
+`
+  );
+  execFileSync(process.execPath, ['src/css-only-check.mjs'], {
+    cwd: cssOnlyDir,
+    stdio: 'inherit'
+  });
+  writeFileSync(
+    join(cssOnlyDir, 'index.html'),
+    '<!doctype html><html><body><script type="module" src="/src/main.js"></script></body></html>'
+  );
+  writeFileSync(
+    join(cssOnlyDir, 'src/main.js'),
+    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+  );
+  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
+    cwd: cssOnlyDir,
+    stdio: 'inherit'
+  });
+  const cssOnlyAssetsDir = join(cssOnlyDir, 'dist-client', 'assets');
+  const cssOnlyBundled = readdirSync(cssOnlyAssetsDir)
+    .filter(file => file.endsWith('.css'))
+    .map(file => readFileSync(join(cssOnlyAssetsDir, file), 'utf8'))
+    .join('\n');
+  assert.ok(
+    cssOnlyBundled.includes('--react95-material') &&
+      cssOnlyBundled.includes('data-react95-theme'),
+    'CSS-only Vite client build missing expected --react95-* tokens'
+  );
+
+  // TypeScript 7.1 checks (nodenext + bundler, including react95/dist/types and CSS helpers)
+  writeFileSync(
+    join(consumerDir, 'src/types-check.tsx'),
+    `import { ThemeProvider } from 'styled-components';
+import {
+  Anchor,
+  Button,
+  type ButtonProps,
+  THEME_ATTRIBUTE,
+  THEME_COLOR_KEYS,
+  THEME_CSS_VAR_PREFIX,
+  type ThemeColorKey,
+  type ThemeCssVarName,
+  type ThemeToCssOptions,
+  type ThemesToCssOptions,
+  Window,
+  cssVarTheme,
+  themeCssVars,
+  themeToCss,
+  themeToCssVariables,
+  themeTokenToCssVar,
+  themesToCss
+} from 'react95';
+import type { Color, Theme } from 'react95/types';
+import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
+import themes from 'react95/themes';
+import {
+  type ThemeColorKey as SubpathThemeColorKey,
+  type ThemeCssVarName as SubpathThemeCssVarName,
+  type ThemeToCssOptions as SubpathThemeToCssOptions,
+  cssVarTheme as subpathCssVarTheme,
+  themeToCss as subpathThemeToCss
+} from 'react95/themes/css';
+import {
+  type ThemesToCssOptions as DistThemesToCssOptions,
+  themesToCss as distThemesToCss
+} from 'react95/dist/themes/css';
+import original from 'react95/themes/original';
+import originalDist from 'react95/dist/themes/original';
+
+const color: Color = original.material;
+const t1: Theme = themes.original;
+const t2: DistTheme = originalDist;
+const t3: Theme = cssVarTheme;
+const t4: Theme = subpathCssVarTheme;
+const key: ThemeColorKey = THEME_COLOR_KEYS[0] ?? 'material';
+const subKey: SubpathThemeColorKey = key;
+const varName: ThemeCssVarName<'material'> = themeCssVars.material;
+const subVarName: SubpathThemeCssVarName<'material'> =
+  themeTokenToCssVar('material');
+const cssOpts: ThemeToCssOptions = { includeRoot: true };
+const subCssOpts: SubpathThemeToCssOptions = cssOpts;
+const allCssOpts: ThemesToCssOptions = { defaultTheme: 'original' };
+const distAllCssOpts: DistThemesToCssOptions = allCssOpts;
+const cssText: string =
+  themeToCss(t1, cssOpts) +
+  subpathThemeToCss(t2, subCssOpts) +
+  themesToCss(themes, allCssOpts) +
+  distThemesToCss(themes, distAllCssOpts) +
+  THEME_ATTRIBUTE +
+  THEME_CSS_VAR_PREFIX +
+  varName +
+  subVarName +
+  subKey +
+  themeToCssVariables(t1)[varName];
+const props: ButtonProps = { primary: true };
+type _W = WindowsTheme;
+
+export function App() {
+  return (
+    <ThemeProvider theme={t1 || t2 || t3 || t4}>
+      <Window data-color={color} data-css-len={cssText.length}>
+        <Anchor href='#'>Link</Anchor>
+        <Button {...props}>OK</Button>
+      </Window>
+    </ThemeProvider>
+  );
+}
+`
+  );
+
+  const tscBin = join(rootDir, 'node_modules/.bin/tsc');
+  for (const mode of ['nodenext', 'bundler']) {
+    const cfg = join(consumerDir, `tsconfig.${mode}.json`);
+    writeFileSync(
+      cfg,
+      JSON.stringify({
+        compilerOptions: {
+          target: 'ES2026',
+          lib: ['ES2026', 'DOM'],
+          module: mode === 'nodenext' ? 'nodenext' : 'ESNext',
+          moduleResolution: mode,
+          jsx: 'react-jsx',
+          strict: true,
+          noEmit: true,
+          skipLibCheck: true
+        },
+        include: ['src/types-check.tsx']
+      })
+    );
+    execFileSync(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
+  }
+
+  console.log('verify-package: all checks passed');
+} finally {
+  rmSync(workDir, { recursive: true, force: true });
+}

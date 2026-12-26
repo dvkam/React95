@@ -1,5 +1,6 @@
-import React, { forwardRef, useCallback } from 'react';
-import styled, { css } from 'styled-components';
+import { forwardRef, useCallback } from 'react';
+import { css } from 'styled-components';
+import styled from '../common/styled';
 
 import { createHatchedBackground } from '../common';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
@@ -11,7 +12,7 @@ import {
 } from '../common/SwitchBase';
 import { noOp } from '../common/utils';
 import { StyledScrollView } from '../ScrollView/ScrollView';
-import { CommonThemeProps } from '../types';
+import type { CommonThemeProps } from '../types';
 
 type CheckboxProps = {
   checked?: boolean;
@@ -197,4 +198,4 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
 
 Checkbox.displayName = 'Checkbox';
 
-export { Checkbox, CheckboxProps };
+export { Checkbox, type CheckboxProps };

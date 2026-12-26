@@ -1,5 +1,4 @@
 import { fireEvent } from '@testing-library/react';
-import React from 'react';
 
 import { renderWithTheme } from '../../test/utils';
 import { NumberInput } from './NumberInput';
@@ -72,7 +71,7 @@ describe('<NumberInput />', () => {
     );
     const input = container.querySelector('input') as HTMLInputElement;
     const incrementButton = getByTestId('increment');
-    incrementButton.click();
+    fireEvent.click(incrementButton);
 
     expect(input.value).toBe('100');
   });
@@ -83,7 +82,7 @@ describe('<NumberInput />', () => {
     );
     const input = container.querySelector('input') as HTMLInputElement;
     const decrementButton = getByTestId('decrement');
-    decrementButton.click();
+    fireEvent.click(decrementButton);
 
     expect(input.value).toBe('0');
   });
@@ -95,7 +94,7 @@ describe('<NumberInput />', () => {
       );
       const input = container.querySelector('input') as HTMLInputElement;
       const incrementButton = getByTestId('increment');
-      incrementButton.click();
+      fireEvent.click(incrementButton);
 
       expect(input.value).toBe('1');
     });
@@ -106,7 +105,7 @@ describe('<NumberInput />', () => {
       );
       const input = container.querySelector('input') as HTMLInputElement;
       const decrementButton = getByTestId('decrement');
-      decrementButton.click();
+      fireEvent.click(decrementButton);
 
       expect(input.value).toBe('7');
     });
@@ -117,7 +116,7 @@ describe('<NumberInput />', () => {
       );
       const input = container.querySelector('input') as HTMLInputElement;
       const decrementButton = getByTestId('decrement');
-      decrementButton.click();
+      fireEvent.click(decrementButton);
 
       expect(input.value).toBe('9.7');
     });

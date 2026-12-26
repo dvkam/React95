@@ -28,14 +28,61 @@
       "onFail": "error"
     }
   },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dvkam/React95.git"
   },
   "homepage": "https://github.com/dvkam/React95#readme",
   "main": "./dist/index.js",
-  "module": "./dist/index.mjs",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts"
+    },
+    "./dist/types": {
+      "types": "./dist/types.d.ts"
+    },
+    "./themes": {
+      "types": "./dist/themes/index.d.ts",
+      "import": "./dist/themes/index.js"
+    },
+    "./themes/*.css": "./dist/themes/*.css",
+    "./themes/*.js": {
+      "types": "./dist/themes/*.d.ts",
+      "import": "./dist/themes/*.js"
+    },
+    "./themes/*": {
+      "types": "./dist/themes/*.d.ts",
+      "import": "./dist/themes/*.js"
+    },
+    "./dist/themes": {
+      "types": "./dist/themes/index.d.ts",
+      "import": "./dist/themes/index.js"
+    },
+    "./dist/themes/*.css": "./dist/themes/*.css",
+    "./dist/themes/*.js": {
+      "types": "./dist/themes/*.d.ts",
+      "import": "./dist/themes/*.js"
+    },
+    "./dist/themes/*": {
+      "types": "./dist/themes/*.d.ts",
+      "import": "./dist/themes/*.js"
+    },
+    "./fonts/*": "./dist/fonts/*",
+    "./dist/fonts/*": "./dist/fonts/*",
+    "./images/*": "./dist/images/*",
+    "./dist/images/*": "./dist/images/*",
+    "./package.json": "./package.json"
+  },
   "files": [
     "/dist"
   ],
@@ -48,9 +95,11 @@
     "playground": "vite --config playground/vite.config.mjs",
     "build:playground": "vite build --config playground/vite.config.mjs",
     "preview:playground": "vite preview --config playground/vite.config.mjs",
-    "build": "rm -rf dist && pnpm run build:prod",
-    "build:dev": "cross-env NODE_ENV=development rollup -c",
-    "build:prod": "cross-env NODE_ENV=production rollup -c",
+    "build": "rm -rf dist && pnpm run build:lib && pnpm run build:types && pnpm run build:themes-css",
+    "build:lib": "vite build",
+    "build:types": "node scripts/build-types.mjs",
+    "build:themes-css": "node scripts/build-theme-css.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
     "test": "vitest run",
     "test:ci": "vitest run --maxWorkers=2",
     "test:watch": "vitest",
@@ -61,9 +110,20 @@
     "cz": "git-cz"
   },
   "peerDependencies": {
-    "react": ">= 16.8.0",
-    "react-dom": ">= 16.8.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "styled-components": ">= 5.3.3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "styled-components": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@babel/core": "^7.18.9",
@@ -86,18 +146,16 @@
     "@babel/plugin-transform-spread": "^7.18.9",
     "@babel/preset-env": "^7.18.10",
     "@babel/preset-typescript": "^7.18.6",
-    "@rollup/plugin-typescript": "^8.3.4",
     "@storybook/addon-docs": "6.5.10",
     "@storybook/addon-storysource": "6.5.10",
     "@storybook/builder-webpack5": "^6.5.10",
     "@storybook/manager-webpack5": "^6.5.10",
     "@storybook/react": "6.5.10",
     "@testing-library/jest-dom": "^8.0.0",
-    "@testing-library/react": "^12.1.5",
-    "@testing-library/react-hooks": "^8.0.1",
-    "@types/node": "^22.20.8",
-    "@types/react": "^18.0.15",
-    "@types/react-dom": "^18.0.6",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/styled-components": "^5.1.25",
     "@typescript-eslint/eslint-plugin": "^5.32.0",
     "@typescript-eslint/parser": "^5.32.0",
@@ -108,7 +166,6 @@
     "commitizen": "^4.2.5",
     "cross-env": "^7.0.3",
     "cz-conventional-changelog": "^3.3.0",
-    "esbuild": "^0.14.53",
     "eslint": "^8.21.0",
     "eslint-config-airbnb": "^19.0.4",
     "eslint-config-prettier": "^8.5.0",
@@ -123,18 +180,12 @@
     "jsdom": "^31.3.0",
     "lint-staged": "^13.0.3",
     "prettier": "^2.7.1",
-    "react": "^17.0.2",
+    "react": "^19.3.1",
     "react-docgen-typescript": "^2.2.2",
-    "react-dom": "^17.0.2",
-    "rimraf": "^3.0.2",
-    "rollup": "^2.77.2",
-    "rollup-plugin-copy": "^3.4.0",
-    "rollup-plugin-esbuild": "^4.9.1",
-    "rollup-plugin-replace": "^2.2.0",
+    "react-dom": "^19.3.1",
     "styled-components": "^5.3.5",
-    "tslib": "^2.9.1",
-    "typescript": "^4.7.4",
-    "vite": "^8.4.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
     "vitest": "^5.1.2",
     "webpack": "5"
   },

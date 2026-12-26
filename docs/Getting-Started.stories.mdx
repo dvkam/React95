@@ -8,19 +8,27 @@ This fork at `dvkam/React95` version `0.1.0` is not published to npm. The comman
 
 ## Upstream npm package
 
-To install the upstream package and save your `package.json` dependencies, run:
+React component consumers must install `react`, `react-dom`, and `styled-components` explicitly because those peer dependencies are optional so CSS-only consumers do not install them. To install the upstream package with its React peer dependencies, run:
 
 ```sh
-# yarn
-yarn add react95 styled-components
+# pnpm
+pnpm add react95 react react-dom styled-components
 
 # npm
-npm install -S react95 styled-components
+npm install react95 react react-dom styled-components
 ```
 
-In order to have `react95` working properly, you'll also need
-[styled-components 💅](https://github.com/styled-components/styled-components),
-this way you can use custom themes and get the best of the library 🙂
+## Framework-neutral CSS themes
+
+Non-React apps (Vue, Angular, or plain HTML) can install `react95` without `react`, `react-dom`, or `styled-components` and import static theme CSS directly:
+
+```js
+import 'react95/themes/original.css';
+// Or load all 59 themes and switch via data-react95-theme="<name>":
+import 'react95/themes/all.css';
+```
+
+Each stylesheet exposes all 30 `--react95-*` custom properties (such as `var(--react95-material)` and `var(--react95-material-text)`).
 
 ## Usage
 

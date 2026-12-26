@@ -1,12 +1,13 @@
-import React, { forwardRef, useCallback } from 'react';
-import styled, { css } from 'styled-components';
+import { forwardRef, useCallback } from 'react';
+import { css } from 'styled-components';
+import styled from '../common/styled';
 
 import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { blockSizes } from '../common/system';
 import { clamp, getSize } from '../common/utils';
 import { TextInput } from '../TextInput/TextInput';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type NumberInputProps = {
   className?: string;
@@ -199,4 +200,4 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
 NumberInput.displayName = 'NumberInput';
 
-export { NumberInput, NumberInputProps };
+export { NumberInput, type NumberInputProps };

@@ -1,6 +1,6 @@
-import { ComponentMeta } from '@storybook/react';
-import React, { useCallback, useState } from 'react';
-import { GroupBox, TreeLeaf, TreeView } from 'react95';
+import type { ComponentMeta } from '@storybook/react';
+import { useCallback, useState } from 'react';
+import { GroupBox, type TreeLeaf, TreeView } from 'react95';
 import styled from 'styled-components';
 import { Button } from '../Button/Button';
 

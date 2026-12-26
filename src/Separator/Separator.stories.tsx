@@ -1,5 +1,4 @@
-import { ComponentMeta } from '@storybook/react';
-import React from 'react';
+import type { ComponentMeta } from '@storybook/react';
 import styled from 'styled-components';
 
 import { MenuList, MenuListItem, Separator } from 'react95';

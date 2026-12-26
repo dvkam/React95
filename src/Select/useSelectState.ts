@@ -1,16 +1,10 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { KEYBOARD_KEY_CODES } from '../common/constants';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { clamp } from '../common/utils';
 
-import { SelectOption, SelectInnerProps } from './Select.types';
+import type { SelectOption, SelectInnerProps } from './Select.types';
 
 const TYPING_RESET_DELAY = 1000;
 
@@ -32,8 +26,8 @@ export const useSelectState = <T>({
 }: Omit<SelectInnerProps<T>, 'options' | 'value'> & {
   options: SelectOption<T>[];
   selectRef: React.MutableRefObject<HTMLDivElement | null>;
-  setValue: (newValue: React.SetStateAction<T>) => void;
-  value: T;
+  setValue: (newValue: React.SetStateAction<T | undefined>) => void;
+  value: T | undefined;
   wrapperRef: React.MutableRefObject<HTMLDivElement | null>;
 }) => {
   // Element references for scrolling to the active option
@@ -45,12 +39,14 @@ export const useSelectState = <T>({
   const activeIndex = useRef(0);
 
   // Buffer to focus option after it is rendered and the reference becomes known
-  const focusIndexWhenSet = useRef<number>();
+  const focusIndexWhenSet = useRef<number | undefined>(undefined);
 
   // Typing state references so callbacks are not reset on every change
   const typingMode = useRef<'search' | 'cycleFirstLetter'>('search');
   const typedString = useRef<string>('');
-  const typingTimer = useRef<ReturnType<typeof setTimeout>>();
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
 
   // Open state
   const [open, setOpen] = useControlledOrUncontrolled({
@@ -211,9 +207,14 @@ export const useSelectState = <T>({
         return;
       }
 
+      const option = options[optionIndex];
+      if (!option) {
+        return;
+      }
+
       selectedIndex.current = optionIndex;
-      setValue(options[optionIndex].value);
-      onChange?.(options[optionIndex], { fromEvent });
+      setValue(option.value);
+      onChange?.(option, { fromEvent });
     },
     [onChange, options, setValue]
   );

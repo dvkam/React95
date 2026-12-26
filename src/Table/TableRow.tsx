@@ -1,5 +1,5 @@
-import React, { forwardRef } from 'react';
-import styled from 'styled-components';
+import { forwardRef } from 'react';
+import styled from '../common/styled';
 import { blockSizes } from '../common/system';
 
 type TableRowProps = {
@@ -33,4 +33,4 @@ const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
 
 TableRow.displayName = 'TableRow';
 
-export { TableRow, TableRowProps };
+export { TableRow, type TableRowProps };

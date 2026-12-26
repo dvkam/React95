@@ -1,5 +1,5 @@
-import React, { forwardRef } from 'react';
-import styled from 'styled-components';
+import { forwardRef } from 'react';
+import styled from '../common/styled';
 
 import { StyledScrollView } from '../ScrollView/ScrollView';
 
@@ -123,4 +123,4 @@ const Monitor = forwardRef<HTMLDivElement, MonitorProps>(
 
 Monitor.displayName = 'Monitor';
 
-export { Monitor, MonitorProps };
+export { Monitor, type MonitorProps };

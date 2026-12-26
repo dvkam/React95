@@ -1,6 +1,6 @@
 import React from 'react';
-import styled from 'styled-components';
-import { CommonStyledProps } from '../types';
+import styled from '../common/styled';
+import type { CommonStyledProps } from '../types';
 import { getSize } from '../common/utils';
 
 type HandleProps = {
@@ -26,4 +26,4 @@ const Handle = styled.div<HandleProps>`
 
 Handle.displayName = 'Handle';
 
-export { Handle, HandleProps };
+export { Handle, type HandleProps };
