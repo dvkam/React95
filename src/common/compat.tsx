@@ -42,23 +42,37 @@ export function scopeClassCss(rawCss: unknown, className: string): string {
 export function createScopedCompat<TElement, TProps extends object>({
   Component,
   rawCss,
+  scopedCss: providedScopedCss,
   className,
   themeKeys,
   displayName
 }: {
   Component: ComponentType<TProps>;
-  rawCss: unknown;
-  className: string;
-  themeKeys: readonly ThemeColorKey[];
+  rawCss?: unknown;
+  scopedCss?: string;
+  className?: string;
+  themeKeys?: readonly ThemeColorKey[];
   displayName: string;
 }) {
-  const scopedCss = scopeClassCss(rawCss, className);
+  const scopedCss =
+    providedScopedCss ?? (className ? scopeClassCss(rawCss, className) : '');
 
   const BaseStyled = styled(
     Component as ComponentType<Record<string, unknown>>
   )`
     ${scopedCss}
   `;
+
+  if (!themeKeys || themeKeys.length === 0) {
+    const SimpleCompat = forwardRef<TElement, TProps>((rawProps, ref) => {
+      const { as, ...props } = rawProps as Record<string, unknown> & {
+        as?: ElementType;
+      };
+      return <BaseStyled {...props} forwardedAs={as} ref={ref} />;
+    });
+    SimpleCompat.displayName = displayName;
+    return SimpleCompat;
+  }
 
   // Non-styled boundary keeps BaseStyled rules injected once globally
   // instead of duplicating them for every ThemeProvider theme.

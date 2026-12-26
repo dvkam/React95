@@ -656,7 +656,10 @@ try {
     'dist/Button/Button.css.js',
     'dist/Checkbox/Checkbox.css.js',
     'dist/GroupBox/GroupBox.css.js',
-    'dist/Window/Window.css.js'
+    'dist/NumberInput/NumberInput.css.js',
+    'dist/ScrollView/ScrollView.css.js',
+    'dist/Window/Window.css.js',
+    'dist/common/SwitchBase.css.js'
   ]) {
     const content = readFileSync(join(pkgDir, rawCssModule), 'utf8');
     assert.ok(
@@ -667,7 +670,10 @@ try {
   for (const compatModule of [
     'dist/Anchor/AnchorCompat.js',
     'dist/Checkbox/CheckboxCompat.js',
-    'dist/GroupBox/GroupBox.js'
+    'dist/GroupBox/GroupBox.js',
+    'dist/NumberInput/NumberInputCompat.js',
+    'dist/ScrollView/ScrollViewCompat.js',
+    'dist/Window/WindowCompat.js'
   ]) {
     const content = readFileSync(join(pkgDir, compatModule), 'utf8');
     assert.ok(
@@ -675,7 +681,7 @@ try {
       `Expected pure createScopedCompat call in ${compatModule}`
     );
     assert.ok(
-      !content.includes('.displayName ='),
+      !/^\w+\.displayName =/m.test(content),
       `Unexpected top-level displayName assignment in ${compatModule}`
     );
   }
