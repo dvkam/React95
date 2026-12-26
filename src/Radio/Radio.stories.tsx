@@ -10,7 +10,9 @@ const Wrapper = styled.div`
     background: ${({ theme }) => theme.canvas};
     color: ${({ theme }) => theme.materialText};
     padding: 1rem;
-    width: 300px;
+    width: 100%;
+    max-width: 300px;
+    box-sizing: border-box;
     & p {
       margin-bottom: 2rem;
     }
@@ -80,7 +82,7 @@ export function Flat() {
     setState(e.target.value);
 
   return (
-    <Window>
+    <Window style={{ maxWidth: '100%' }}>
       <WindowContent>
         <ScrollView id='cutout'>
           <p>
