@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
 
 import type { CommonStyledProps } from '../types';
+import { getTabAttributes, isTabDisabled } from './core';
 
 type TabProps = {
   children?: React.ReactNode;
@@ -34,26 +35,36 @@ const Tab = forwardRef<HTMLButtonElement, TabProps>(
     const isNativeButton = Component === 'button';
     const isNonButtonIntrinsic =
       typeof Component === 'string' && !isNativeButton;
-    const isAriaDisabled = ariaDisabled === true || ariaDisabled === 'true';
-    const isDisabled = Boolean(disabled) || isAriaDisabled;
-    const resolvedAriaDisabled =
-      ariaDisabled !== undefined
-        ? ariaDisabled
-        : !isNativeButton && disabled
-          ? true
-          : undefined;
+    const isDisabled = isTabDisabled({ disabled, ariaDisabled });
+    const attrs = getTabAttributes(
+      {
+        selected,
+        disabled: isDisabled,
+        hidden: Boolean(otherProps.hidden),
+        tabIndex: otherProps.tabIndex === 0 ? 0 : -1,
+        item: { disabled, ariaDisabled }
+      },
+      {
+        nativeButton: isNativeButton,
+        nonButtonIntrinsic: isNonButtonIntrinsic,
+        href,
+        type,
+        styled: true,
+        className
+      }
+    );
 
     return (
       <Component
-        role='tab'
+        role={attrs.role}
         {...otherProps}
-        className={className ? `react95-tab ${className}` : 'react95-tab'}
-        href={isDisabled ? undefined : href}
-        type={isNativeButton ? (type ?? 'button') : type}
-        disabled={isNonButtonIntrinsic ? undefined : disabled}
-        aria-disabled={resolvedAriaDisabled}
-        data-disabled={disabled ? '' : undefined}
-        aria-selected={selected}
+        className={attrs.class}
+        href={attrs.href}
+        type={attrs.type}
+        disabled={attrs.disabled}
+        aria-disabled={attrs['aria-disabled']}
+        data-disabled={attrs['data-disabled']}
+        aria-selected={attrs['aria-selected']}
         onMouseDown={(e: React.MouseEvent<HTMLButtonElement>) => {
           if (isDisabled) {
             e.preventDefault();
