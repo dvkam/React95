@@ -18,11 +18,13 @@ const Tab = forwardRef<HTMLButtonElement, TabProps>(
     {
       value,
       onClick,
+      onMouseDown,
       selected = false,
       children,
       as: Component = 'button',
       className,
       disabled,
+      href,
       type,
       'aria-disabled': ariaDisabled,
       ...otherProps
@@ -46,11 +48,19 @@ const Tab = forwardRef<HTMLButtonElement, TabProps>(
         role='tab'
         {...otherProps}
         className={className ? `react95-tab ${className}` : 'react95-tab'}
+        href={isDisabled ? undefined : href}
         type={isNativeButton ? (type ?? 'button') : type}
         disabled={isNonButtonIntrinsic ? undefined : disabled}
         aria-disabled={resolvedAriaDisabled}
         data-disabled={disabled ? '' : undefined}
         aria-selected={selected}
+        onMouseDown={(e: React.MouseEvent<HTMLButtonElement>) => {
+          if (isDisabled) {
+            e.preventDefault();
+            return;
+          }
+          onMouseDown?.(e);
+        }}
         onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
           if (isDisabled) {
             e.preventDefault();

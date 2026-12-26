@@ -321,6 +321,7 @@ describe('<Tabs />', () => {
 
       expect(anchorTab).toHaveAttribute('aria-disabled', 'true');
       expect(anchorTab).not.toHaveAttribute('disabled');
+      expect(anchorTab).not.toHaveAttribute('href');
 
       expect(customDivTab).toHaveAttribute('aria-disabled', 'true');
       expect(customButtonTab).toBeDisabled();
@@ -334,8 +335,27 @@ describe('<Tabs />', () => {
         customButtonTab
       ]) {
         expect(disabledTab.tabIndex).toBe(-1);
+        const mouseDownEvent = new MouseEvent('mousedown', {
+          bubbles: true,
+          cancelable: true
+        });
+        disabledTab.dispatchEvent(mouseDownEvent);
         fireEvent.click(disabledTab);
       }
+
+      const divMouseDown = new MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true
+      });
+      divTab.dispatchEvent(divMouseDown);
+      expect(divMouseDown.defaultPrevented).toBe(true);
+
+      const anchorMouseDown = new MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true
+      });
+      anchorTab.dispatchEvent(anchorMouseDown);
+      expect(anchorMouseDown.defaultPrevented).toBe(true);
 
       const anchorClick = new MouseEvent('click', {
         bubbles: true,
@@ -383,6 +403,7 @@ describe('<Tabs />', () => {
       expect(divOverride.tabIndex).toBe(-1);
 
       expect(ariaAnchor).toHaveAttribute('aria-disabled', 'true');
+      expect(ariaAnchor).not.toHaveAttribute('href');
       expect(ariaAnchor.tabIndex).toBe(-1);
 
       expect(nativeAria).toBeDisabled();
