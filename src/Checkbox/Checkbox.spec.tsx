@@ -586,3 +586,74 @@ describe('root Checkbox compatibility export', () => {
     }
   });
 });
+
+describe('Checkbox React 19 ref cleanup', () => {
+  it.each([
+    { name: 'standalone Checkbox', Component: Checkbox, withTheme: false },
+    { name: 'root Checkbox', Component: RootCheckbox, withTheme: true }
+  ])(
+    'runs callback ref cleanups on replacement and unmount for $name',
+    ({ Component, withTheme }) => {
+      const cleanupFirst = vi.fn();
+      const cleanupSecond = vi.fn();
+      const firstCallback = vi.fn((_: HTMLInputElement | null) => {
+        return cleanupFirst;
+      });
+      const secondCallback = vi.fn((_: HTMLInputElement | null) => {
+        return cleanupSecond;
+      });
+
+      const wrap = (element: React.ReactElement) =>
+        withTheme ? (
+          <ThemeProvider theme={theme}>{element}</ThemeProvider>
+        ) : (
+          element
+        );
+
+      const { getByRole, rerender, unmount } = render(
+        wrap(<Component label='Ref cleanup' ref={firstCallback} />)
+      );
+      const input = getByRole('checkbox');
+
+      expect(firstCallback).toHaveBeenCalledTimes(1);
+      expect(firstCallback).toHaveBeenCalledWith(input);
+      expect(cleanupFirst).not.toHaveBeenCalled();
+
+      rerender(wrap(<Component label='Ref cleanup' ref={secondCallback} />));
+
+      expect(cleanupFirst).toHaveBeenCalledTimes(1);
+      expect(firstCallback).toHaveBeenCalledTimes(1);
+      expect(secondCallback).toHaveBeenCalledTimes(1);
+      expect(secondCallback).toHaveBeenCalledWith(input);
+      expect(cleanupSecond).not.toHaveBeenCalled();
+
+      unmount();
+
+      expect(cleanupFirst).toHaveBeenCalledTimes(1);
+      expect(cleanupSecond).toHaveBeenCalledTimes(1);
+      expect(secondCallback).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('clears object refs and calls legacy callback refs with null on replacement and unmount', () => {
+    const objectRef = createRef<HTMLInputElement>();
+    const legacyCallback = vi.fn((_: HTMLInputElement | null) => {
+      return undefined;
+    });
+
+    const { getByRole, rerender, unmount } = render(
+      <Checkbox label='Legacy refs' ref={objectRef} />
+    );
+    const input = getByRole('checkbox');
+    expect(objectRef.current).toBe(input);
+
+    rerender(<Checkbox label='Legacy refs' ref={legacyCallback} />);
+    expect(objectRef.current).toBeNull();
+    expect(legacyCallback).toHaveBeenCalledTimes(1);
+    expect(legacyCallback).toHaveBeenCalledWith(input);
+
+    unmount();
+    expect(legacyCallback).toHaveBeenCalledTimes(2);
+    expect(legacyCallback).toHaveBeenLastCalledWith(null);
+  });
+});
