@@ -69,6 +69,13 @@
     "./checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./dist/Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
+    "./groupbox": {
+      "types": "./dist/GroupBox/GroupBox.standalone.d.ts",
+      "import": "./dist/GroupBox/GroupBox.standalone.js"
+    },
+    "./groupbox.css": "./dist/GroupBox/GroupBox.css",
+    "./GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
+    "./dist/GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"

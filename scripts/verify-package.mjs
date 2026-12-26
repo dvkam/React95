@@ -97,7 +97,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ThemeProvider } from 'styled-components';
+import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
 import {
@@ -105,6 +105,11 @@ import {
   Button as StandaloneButton,
   StyledButton as StandaloneStyledButton
 } from 'react95/button';
+import {
+  GROUP_BOX_CLASS_NAME as standaloneGroupBoxClassName,
+  GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
+  GroupBox as StandaloneGroupBox
+} from 'react95/groupbox';
 import themes from 'react95/themes';
 import {
   THEME_ATTRIBUTE,
@@ -154,11 +159,19 @@ assert.equal(react95.BUTTON_CLASS_NAME, 'react95-button');
 assert.equal(StandaloneStyledButton, StandaloneButton);
 assert.equal(react95.StyledButton, react95.Button);
 assert.notEqual(react95.Button, StandaloneButton);
+assert.equal(standaloneGroupBoxClassName, 'react95-groupbox');
+assert.equal(standaloneGroupBoxLegendClassName, 'react95-groupbox-legend');
+assert.equal(react95.GROUP_BOX_CLASS_NAME, 'react95-groupbox');
+assert.equal(react95.GROUP_BOX_LEGEND_CLASS_NAME, 'react95-groupbox-legend');
+assert.notEqual(react95.GroupBox, StandaloneGroupBox);
 
 for (const asset of [
   'react95/button.css',
   'react95/Button/Button.css',
   'react95/dist/Button/Button.css',
+  'react95/groupbox.css',
+  'react95/GroupBox/GroupBox.css',
+  'react95/dist/GroupBox/GroupBox.css',
   'react95/fonts/ms_sans_serif.woff2',
   'react95/dist/fonts/ms_sans_serif.woff2',
   'react95/images/logo.png',
@@ -208,12 +221,59 @@ const html = renderToStaticMarkup(
         null,
         React.createElement(react95.Anchor, { href: 'https://example.com' }, 'Link'),
         React.createElement(react95.Button, null, 'Click'),
+        React.createElement(react95.GroupBox, { label: 'Box' }, 'Inside'),
         React.createElement(react95.Slider, { defaultValue: 50 })
       )
     )
   )
 );
-assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Click'));
+assert.ok(
+  html.includes('Title') &&
+    html.includes('Link') &&
+    html.includes('Click') &&
+    html.includes('react95-groupbox') &&
+    html.includes('Inside')
+);
+
+const groupBoxSheet = new ServerStyleSheet();
+try {
+  const customTheme = {
+    ...themes.tokyoDark,
+    material: 'var(--react95-material-dark)',
+    borderDark: 'var(--react95-border-darkest)'
+  };
+  renderToStaticMarkup(
+    groupBoxSheet.collectStyles(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          ThemeProvider,
+          { theme: original },
+          React.createElement(react95.GroupBox, { label: 'Light' }, 'A')
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: themes.tokyoDark },
+          React.createElement(react95.GroupBox, { label: 'Dark' }, 'B')
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: customTheme },
+          React.createElement(react95.GroupBox, { label: 'Custom' }, 'C')
+        )
+      )
+    )
+  );
+  const styleTags = groupBoxSheet.getStyleTags();
+  assert.equal((styleTags.match(/margin-top:\\s*8px/g) ?? []).length, 1);
+  assert.ok(styleTags.includes(themes.tokyoDark.material));
+  assert.ok(styleTags.includes('var(--react95-material-dark)'));
+  assert.ok(styleTags.includes('var(--react95-border-darkest)'));
+  assert.ok(!styleTags.includes('box-sizing:border-box'));
+} finally {
+  groupBoxSheet.seal();
+}
 `
   );
 
@@ -242,7 +302,7 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/button.css';\n"
+    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/button.css';\nimport 'react95/groupbox.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -259,8 +319,9 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
   assert.ok(
     bundledCss.includes('--react95-material') &&
       bundledCss.includes('data-react95-theme') &&
-      bundledCss.includes('react95-button'),
-    'Bundled Vite CSS missing expected --react95-* tokens or button styles'
+      bundledCss.includes('react95-button') &&
+      bundledCss.includes('react95-groupbox'),
+    'Bundled Vite CSS missing expected --react95-* tokens or component styles'
   );
 
   // Standalone react95/button consumer (React + react-dom only, NO styled-components)
@@ -322,6 +383,41 @@ assert.ok(
 `
   );
   execFileSync(process.execPath, ['src/button-check.mjs'], {
+    cwd: standaloneButtonDir,
+    stdio: 'inherit'
+  });
+  writeFileSync(
+    join(standaloneButtonDir, 'src/groupbox-check.mjs'),
+    `import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  GROUP_BOX_CLASS_NAME,
+  GROUP_BOX_LEGEND_CLASS_NAME,
+  GroupBox
+} from 'react95/groupbox';
+
+assert.equal(GROUP_BOX_CLASS_NAME, 'react95-groupbox');
+assert.equal(GROUP_BOX_LEGEND_CLASS_NAME, 'react95-groupbox-legend');
+const html = renderToStaticMarkup(
+  React.createElement(
+    GroupBox,
+    { label: 'Standalone Box', variant: 'flat', 'aria-disabled': 'true' },
+    'Body'
+  )
+);
+assert.ok(
+  html.includes('class="react95-groupbox"') &&
+    html.includes('class="react95-groupbox-legend"') &&
+    html.includes('data-variant="flat"') &&
+    html.includes('aria-disabled="true"') &&
+    html.includes('Standalone Box') &&
+    html.includes('Body'),
+  html
+);
+`
+  );
+  execFileSync(process.execPath, ['src/groupbox-check.mjs'], {
     cwd: standaloneButtonDir,
     stdio: 'inherit'
   });
@@ -444,6 +540,11 @@ import {
   BUTTON_CLASS_NAME,
   Button,
   type ButtonProps,
+  Fieldset,
+  GROUP_BOX_CLASS_NAME,
+  GROUP_BOX_LEGEND_CLASS_NAME,
+  GroupBox,
+  type GroupBoxProps,
   StyledButton,
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
@@ -467,6 +568,12 @@ import {
   type ButtonProps as StandaloneButtonProps,
   StyledButton as StandaloneStyledButton
 } from 'react95/button';
+import {
+  GROUP_BOX_CLASS_NAME as standaloneGroupBoxClassName,
+  GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
+  GroupBox as StandaloneGroupBox,
+  type GroupBoxProps as StandaloneGroupBoxProps
+} from 'react95/groupbox';
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
 import themes from 'react95/themes';
@@ -514,7 +621,17 @@ const cssText: string =
   themeToCssVariables(t1)[varName];
 const props: ButtonProps = { primary: true };
 const standaloneProps: StandaloneButtonProps = { primary: true };
-const buttonClass: string = BUTTON_CLASS_NAME + standaloneButtonClassName;
+const groupBoxProps: GroupBoxProps = { label: 'Box', variant: 'flat' };
+const standaloneGroupBoxProps: StandaloneGroupBoxProps = {
+  label: 'Standalone Box'
+};
+const buttonClass: string =
+  BUTTON_CLASS_NAME +
+  standaloneButtonClassName +
+  GROUP_BOX_CLASS_NAME +
+  GROUP_BOX_LEGEND_CLASS_NAME +
+  standaloneGroupBoxClassName +
+  standaloneGroupBoxLegendClassName;
 type _W = WindowsTheme;
 
 export function App() {
@@ -532,6 +649,11 @@ export function App() {
         <StandaloneStyledButton {...standaloneProps}>
           Standalone Styled
         </StandaloneStyledButton>
+        <GroupBox {...groupBoxProps}>Root Box</GroupBox>
+        <Fieldset label='Legacy'>Legacy Box</Fieldset>
+        <StandaloneGroupBox {...standaloneGroupBoxProps}>
+          Standalone Box
+        </StandaloneGroupBox>
       </Window>
     </ThemeProvider>
   );
