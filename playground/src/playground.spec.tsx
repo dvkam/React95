@@ -450,4 +450,54 @@ describe('React95 Playground regressions', () => {
     fireEvent.keyDown(embeddedInput, { key: 'Backspace' });
     expect(screen.queryByText('C:\\Command\\Utilities')).toBeNull();
   });
+
+  it('handles workbench-only reset, embedded selection pinning, advertised shortcuts, and IME composition', async () => {
+    render(<App />);
+
+    // Switch theme and enable RTL so we can verify workbench reset preserves theme
+    fireEvent.click(screen.getByRole('button', { name: 'RTL' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Select theme' }), {
+      target: { value: 'tokyoDark' }
+    });
+    expect(screen.getByText('Theme: Tokyo Dark')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    await act(async () => {
+      await flushRaf();
+    });
+
+    const input = screen.getByRole('combobox', { name: 'Filter commands' });
+    fireEvent.change(input, {
+      target: { value: 'Reset all workbench settings' }
+    });
+
+    // IME composition Enter must not execute the command
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(
+      screen.getByRole('combobox', { name: 'Filter commands' })
+    ).toBeInTheDocument();
+
+    // Real Enter executes workbench reset without resetting the theme
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByText('Theme: Tokyo Dark')).toBeInTheDocument();
+    expect(screen.getByText('Workbench settings reset.')).toBeInTheDocument();
+
+    // Embedded palette: Ctrl+2 shortcut runs WIN.INI and active selection stays pinned to it
+    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    const embeddedInput = screen.getByRole('combobox', {
+      name: 'Filter workspace commands'
+    });
+    fireEvent.keyDown(embeddedInput, { key: '2', ctrlKey: true });
+    expect(screen.getByText('Opened WIN.INI.')).toBeInTheDocument();
+
+    // Pressing Enter again keeps executing WIN.INI instead of jumping to another command
+    const winIniOption = screen.getByRole('option', {
+      name: /Open WIN\.INI/i
+    });
+    expect(embeddedInput.getAttribute('aria-activedescendant')).toBe(
+      winIniOption.id
+    );
+    fireEvent.keyDown(embeddedInput, { key: 'Enter' });
+    expect(screen.getByText('Opened WIN.INI.')).toBeInTheDocument();
+  });
 });
