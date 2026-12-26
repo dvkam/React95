@@ -188,6 +188,14 @@ export function App() {
     [modal]
   );
 
+  const handleResetWorkbench = useCallback(() => {
+    setWorkbenchStress('demo');
+    setWorkbenchRtl(false);
+    setWorkbenchZoom200(false);
+    setWorkbenchResetKey(k => k + 1);
+    setStatusText('Workbench settings reset.');
+  }, []);
+
   const handleReset = useCallback(() => {
     setThemeKey('original');
     setActiveView('workbench');
@@ -713,6 +721,7 @@ export function App() {
           setWorkbenchStress(mode);
           setStatusText(`Workbench stress mode set to ${mode}.`);
         }}
+        onResetWorkbench={handleResetWorkbench}
         onReset={handleReset}
       />
 

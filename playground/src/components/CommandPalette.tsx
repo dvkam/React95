@@ -911,6 +911,7 @@ export function CommandPalette({
   onToggleRtl,
   onToggleZoom200,
   onChangeStress,
+  onResetWorkbench,
   onReset
 }: {
   open: boolean;
@@ -934,6 +935,7 @@ export function CommandPalette({
   onToggleRtl: () => void;
   onToggleZoom200: () => void;
   onChangeStress: (mode: StressMode) => void;
+  onResetWorkbench: () => void;
   onReset: () => void;
 }) {
   const [recentIds, setRecentIds] = useState<string[]>([]);
@@ -1174,7 +1176,7 @@ export function CommandPalette({
         pageId: 'workbench',
         showOnRoot: false,
         keywords: ['reset', 'defaults'],
-        run: () => onReset()
+        run: () => onResetWorkbench()
       }
     ];
 
@@ -1216,6 +1218,7 @@ export function CommandPalette({
     onNavigate,
     onOpenInspector,
     onReset,
+    onResetWorkbench,
     onSelectComponent,
     onSelectTheme,
     onToggleReducedMotion,
