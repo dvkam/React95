@@ -621,6 +621,7 @@ export function CommandPaletteDialog({
               selectIndex(0);
             }}
             onKeyDown={e => {
+              if (e.nativeEvent.isComposing || e.key === 'Process') return;
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
                 moveSelection(1);
