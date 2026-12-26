@@ -515,12 +515,13 @@ export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
         return;
       }
       const active = document.activeElement as HTMLElement | null;
+      const currentIdx = active ? focusables.indexOf(active) : -1;
       if (e.shiftKey) {
-        if (!active || active === first || !container.contains(active)) {
+        if (currentIdx <= 0) {
           e.preventDefault();
           last.focus();
         }
-      } else if (!active || active === last || !container.contains(active)) {
+      } else if (currentIdx === -1 || currentIdx === focusables.length - 1) {
         e.preventDefault();
         first.focus();
       }
@@ -710,6 +711,7 @@ export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
           />
           <Frame
             variant='field'
+            tabIndex={-1}
             style={{ maxHeight: 160, overflowY: 'auto', padding: 4 }}
           >
             <div id={listboxId} role='listbox' aria-label='Commands'>

@@ -1291,9 +1291,13 @@ describe('React95 Playground regressions', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     overlayAlert.remove();
 
-    // Tab traps inside dialog and Escape from Close button closes and restores focus to trigger
-    input.focus();
+    // Tab traps inside dialog (including from clicked scroll frame) and Escape from Close restores focus
+    const scrollFrame = listbox.parentElement as HTMLElement;
+    scrollFrame.focus();
     const closeBtn = within(dialog).getByRole('button', { name: 'Close' });
+    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(document.activeElement).toBe(closeBtn);
+    input.focus();
     fireEvent.keyDown(window, { key: 'Tab' });
     expect(document.activeElement).toBe(closeBtn);
     fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
