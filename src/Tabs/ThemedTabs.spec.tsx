@@ -178,13 +178,54 @@ describe('ThemedTabs', () => {
     expect(getComputedStyle(getByTestId('hidden-body')).display).toBe('none');
   });
 
-  it('keeps plain class base specificity and hidden rules in standalone tabsCss', () => {
+  it('hides styled Tab and TabBody with custom display rules when hidden and restores layout when shown', () => {
+    const GlobalStyles = createGlobalStyle`${styleReset}`;
+    const GridTab = styled(Tab)`
+      display: grid;
+    `;
+    const GridPanel = styled(TabBody)`
+      display: grid;
+    `;
+
+    const renderExample = (hidden: boolean) => (
+      <ThemeProvider theme={themes.original}>
+        <GlobalStyles />
+        <Tabs value='a'>
+          <Tab value='a'>Active</Tab>
+          <GridTab value='b' hidden={hidden} data-testid='grid-tab'>
+            Custom tab
+          </GridTab>
+        </Tabs>
+        <GridPanel
+          forwardedAs='section'
+          hidden={hidden}
+          data-testid='grid-panel'
+        >
+          Custom panel
+        </GridPanel>
+      </ThemeProvider>
+    );
+
+    const { getByTestId, rerender } = render(renderExample(true));
+    expect(getComputedStyle(getByTestId('grid-tab')).display).toBe('none');
+    expect(getComputedStyle(getByTestId('grid-panel')).display).toBe('none');
+
+    rerender(renderExample(false));
+    expect(getComputedStyle(getByTestId('grid-tab')).display).toBe('grid');
+    expect(getComputedStyle(getByTestId('grid-panel')).display).toBe('grid');
+
+    rerender(renderExample(true));
+    expect(getComputedStyle(getByTestId('grid-tab')).display).toBe('none');
+    expect(getComputedStyle(getByTestId('grid-panel')).display).toBe('none');
+  });
+
+  it('keeps plain class base specificity and higher-specificity hidden rules in standalone tabsCss', () => {
     expect(tabsCss).toBe(tabsStyles.all);
     expect(tabsCss).toContain('.react95-tabs {');
     expect(tabsCss).toContain('.react95-tab {');
-    expect(tabsCss).toContain('.react95-tab:where([hidden]) {');
+    expect(tabsCss).toContain('.react95-tab[hidden] {');
     expect(tabsCss).toContain('.react95-tab-body:where(:not([hidden])) {');
-    expect(tabsCss).toContain('.react95-tab-body:where([hidden]) {');
+    expect(tabsCss).toContain('.react95-tab-body[hidden] {');
     expect(tabsCss).toContain(".react95-tab:where([aria-selected='true']) {");
     expect(tabsCss).not.toContain(':where(.react95-tab');
   });

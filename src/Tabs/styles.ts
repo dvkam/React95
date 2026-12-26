@@ -50,7 +50,7 @@ const tabBodyRules = `.react95-tab-body:where(:not([hidden])) {
   padding: 16px;
 }
 
-.react95-tab-body:where([hidden]) {
+.react95-tab-body[hidden] {
   display: none;
 }`;
 
@@ -72,7 +72,7 @@ const tabRules = `.react95-tab {
   font-family: inherit;
 }
 
-.react95-tab:where([hidden]) {
+.react95-tab[hidden] {
   display: none;
 }
 

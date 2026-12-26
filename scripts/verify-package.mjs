@@ -179,7 +179,7 @@ try {
     tabsStyleTags.indexOf('padding:16px') <
       tabsStyleTags.indexOf('padding:32px')
   );
-  assert.equal((tabsStyleTags.match(/:where\\(\\[hidden\\]\\)\\{display:none;\\}/g) ?? []).length, 2);
+  assert.equal((tabsStyleTags.match(/\\[hidden\\]\\{display:none;\\}/g) ?? []).length, 2);
 } finally {
   tabsSheet.seal();
 }
@@ -560,8 +560,8 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
 
   assert.ok(
     cssOnlyBundled.includes('.react95-tab-body') &&
-      cssOnlyBundled.includes('.react95-tab:where([hidden])') &&
-      cssOnlyBundled.includes('.react95-tab-body:where([hidden])'),
+      cssOnlyBundled.includes('.react95-tab[hidden]') &&
+      cssOnlyBundled.includes('.react95-tab-body[hidden]'),
     'Vite dropped Tabs CSS'
   );
 
