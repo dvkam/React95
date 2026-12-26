@@ -12,6 +12,13 @@ export const GROUP_BOX_LEGEND_CLASS_NAME = 'react95-groupbox-legend';
 type GroupBoxProps = {
   label?: ReactNode;
   children?: ReactNode;
+  /**
+   * Disables the group box. When rendered as a native `<fieldset>`, this sets
+   * the native `disabled` attribute so descendant form controls outside the
+   * first `<legend>` are disabled and excluded from form submission. Pass
+   * `aria-disabled="true"` without `disabled` if you only want visual disabled
+   * styling.
+   */
   disabled?: boolean;
   variant?: 'default' | 'flat';
 } & FieldsetHTMLAttributes<HTMLFieldSetElement> &
@@ -31,6 +38,7 @@ const GroupBox = forwardRef<HTMLFieldSetElement, GroupBoxProps>(
     ref
   ) => {
     const Component = as as ElementType;
+    const isNativeFieldset = as === 'fieldset';
     const mergedClassName = className
       ? `${GROUP_BOX_CLASS_NAME} ${className}`
       : GROUP_BOX_CLASS_NAME;
@@ -42,6 +50,7 @@ const GroupBox = forwardRef<HTMLFieldSetElement, GroupBoxProps>(
         aria-disabled={disabled}
         data-disabled={disabled ? '' : undefined}
         data-variant={variant}
+        disabled={isNativeFieldset ? disabled : undefined}
         {...otherProps}
         className={mergedClassName}
         ref={ref}

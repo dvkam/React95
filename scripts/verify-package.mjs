@@ -629,9 +629,32 @@ assert.ok(
     html.includes('class="react95-groupbox-legend"') &&
     html.includes('data-variant="flat"') &&
     html.includes('aria-disabled="true"') &&
+    !/<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(html) &&
     html.includes('Standalone Box') &&
     html.includes('Body'),
   html
+);
+const disabledHtml = renderToStaticMarkup(
+  React.createElement(GroupBox, { label: 'Disabled Box', disabled: true }, 'Body')
+);
+assert.ok(
+  /<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(disabledHtml) &&
+    disabledHtml.includes('aria-disabled="true"') &&
+    disabledHtml.includes('data-disabled=""'),
+  disabledHtml
+);
+const disabledDivHtml = renderToStaticMarkup(
+  React.createElement(
+    GroupBox,
+    { as: 'div', label: 'Div Box', disabled: true },
+    'Body'
+  )
+);
+assert.ok(
+  !/<div\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(disabledDivHtml) &&
+    disabledDivHtml.includes('aria-disabled="true"') &&
+    disabledDivHtml.includes('data-disabled=""'),
+  disabledDivHtml
 );
 `
   );
