@@ -53,43 +53,54 @@ describe('<Tabs />', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('moves one tab stop in logical order across reordered rows and skips disabled tabs', () => {
-    function Example() {
-      const [value, setValue] = useState('A');
-      return (
-        <Tabs rows={2} value={value} onChange={setValue}>
-          <Tab value='A'>A</Tab>
-          <Tab disabled value='B'>
-            B
-          </Tab>
-          <Tab value='C'>C</Tab>
-          <Tab value='D'>D</Tab>
-          <Tab aria-disabled='true' value='E'>
-            E
-          </Tab>
-          <Tab value='F'>F</Tab>
-        </Tabs>
-      );
+  it.each(['ltr', 'rtl'] as const)(
+    'moves one tab stop across reordered %s rows and skips disabled tabs',
+    direction => {
+      function Example() {
+        const [value, setValue] = useState('A');
+        return (
+          <Tabs
+            rows={2}
+            style={{ direction }}
+            value={value}
+            onChange={setValue}
+          >
+            <Tab value='A'>A</Tab>
+            <Tab disabled value='B'>
+              B
+            </Tab>
+            <Tab value='C'>C</Tab>
+            <Tab value='D'>D</Tab>
+            <Tab aria-disabled='true' value='E'>
+              E
+            </Tab>
+            <Tab value='F'>F</Tab>
+          </Tabs>
+        );
+      }
+      const { getByRole, getAllByRole } = render(<Example />);
+      getByRole('tab', { name: 'A' }).focus();
+      const move = (key: string, name: string) => {
+        fireEvent.keyDown(getByRole('tab', { selected: true }), { key });
+        const active = getByRole('tab', { name, selected: true });
+        expect(active).toHaveFocus();
+        expect(getAllByRole('tab').filter(tab => tab.tabIndex === 0)).toEqual([
+          active
+        ]);
+        expect(active.parentElement).toBe(
+          getByRole('tablist').lastElementChild
+        );
+      };
+      const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+      move(forward, 'C');
+      move(forward, 'D');
+      move('ArrowUp', 'A');
+      move(direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft', 'F');
+      move('Home', 'A');
+      move('End', 'F');
+      move('ArrowDown', 'C');
     }
-    const { getByRole, getAllByRole } = render(<Example />);
-    getByRole('tab', { name: 'A' }).focus();
-    const move = (key: string, name: string) => {
-      fireEvent.keyDown(getByRole('tab', { selected: true }), { key });
-      const active = getByRole('tab', { name, selected: true });
-      expect(active).toHaveFocus();
-      expect(getAllByRole('tab').filter(tab => tab.tabIndex === 0)).toEqual([
-        active
-      ]);
-      expect(active.parentElement).toBe(getByRole('tablist').lastElementChild);
-    };
-    move('ArrowRight', 'C');
-    move('ArrowRight', 'D');
-    move('ArrowUp', 'A');
-    move('ArrowLeft', 'F');
-    move('Home', 'A');
-    move('End', 'F');
-    move('ArrowDown', 'C');
-  });
+  );
 
   it('falls back to the first enabled tab and respects cancelled key events', () => {
     const onChange = vi.fn();

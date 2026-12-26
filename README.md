@@ -93,7 +93,7 @@ function Settings() {
 }
 ```
 
-For plain HTML, serve the CSS and keyboard module from the build. Left and Right wrap in the original order. Home and End select the first and last enabled tabs. Up and Down switch rows. Native buttons handle Enter and Space.
+For plain HTML, serve the CSS and keyboard module from the build. Left and Right follow the visual direction and wrap at the ends. In right-to-left layouts, Left advances to the next enabled tab. Home and End select the first and last enabled tabs. Up and Down switch rows. Native buttons handle Enter and Space.
 
 ```html
 <link rel="stylesheet" href="dist/themes/original.css" />

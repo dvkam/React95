@@ -9,8 +9,8 @@ export const tabsCss = `.react95-tabs {
 .react95-tab-row {
   position: relative;
   display: flex;
-  text-align: left;
-  left: 8px;
+  text-align: start;
+  margin-inline-start: 8px;
   width: calc(100% - 8px);
   min-width: min-content;
 }
@@ -30,7 +30,7 @@ export const tabsCss = `.react95-tabs {
 .react95-tabs[data-multi-row='true']
   > .react95-tab-row
   > .react95-tab:last-child::before {
-  border-right: 2px solid var(--react95-border-dark);
+  border-inline-end: 2px solid var(--react95-border-dark);
 }
 
 .react95-tab,
@@ -95,11 +95,11 @@ export const tabsCss = `.react95-tabs {
   top: -4px;
   margin-bottom: -6px;
   padding: 8px 16px;
-  margin-left: -8px;
+  margin-inline-start: -8px;
 }
 
 .react95-tab[aria-selected='true']:not(:last-child) {
-  margin-right: -8px;
+  margin-inline-end: -8px;
 }
 
 .react95-tab::before {

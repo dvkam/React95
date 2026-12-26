@@ -62,7 +62,8 @@ export function handleTabKeyDown(event: TabKeyEvent) {
   } else {
     if (vertical && list.getAttribute('aria-orientation') !== 'vertical')
       return;
-    next = tabs.at((index + direction) % tabs.length);
+    const rtl = !vertical && getComputedStyle(list).direction === 'rtl';
+    next = tabs.at((index + (rtl ? -direction : direction)) % tabs.length);
   }
   event.preventDefault();
   if (next && next !== target) {
