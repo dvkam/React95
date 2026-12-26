@@ -1303,6 +1303,26 @@ const CustomAnchor = React.forwardRef<
 >(({ disabled: _1, type: _2, ...rest }, ref) => <a ref={ref} {...rest} />);
 const anchorRef = React.createRef<HTMLAnchorElement>();
 const divRef = React.createRef<HTMLDivElement>();
+const unparameterizedRootButtonProps: ButtonProps = {
+  as: 'div',
+  disabled: true
+};
+const unparameterizedStandaloneButtonProps: StandaloneButtonProps = {
+  as: 'div',
+  disabled: true
+};
+const explicitRootAnchorButtonProps: ButtonProps<'a'> = {
+  as: 'a',
+  disabled: true,
+  href: '#explicit-root',
+  ref: anchorRef
+};
+const explicitStandaloneAnchorButtonProps: StandaloneButtonProps<'a'> = {
+  as: 'a',
+  disabled: true,
+  href: '#explicit-standalone',
+  ref: anchorRef
+};
 
 export function App() {
   return (
@@ -1327,6 +1347,8 @@ export function App() {
           <NumberInput {...numberInputProps} />
           <StandaloneNumberInput {...standaloneNumberInputProps} />
           <Button {...props}>OK</Button>
+          <Button {...unparameterizedRootButtonProps}>Root Props Div</Button>
+          <Button {...explicitRootAnchorButtonProps}>Root Explicit Anchor</Button>
           <Button as='a' href='#root' ref={anchorRef} disabled>
             Root Anchor
           </Button>
@@ -1338,6 +1360,12 @@ export function App() {
           </Button>
           <StyledButton {...props}>Styled</StyledButton>
           <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
+          <StandaloneButton {...unparameterizedStandaloneButtonProps}>
+            Standalone Props Div
+          </StandaloneButton>
+          <StandaloneButton {...explicitStandaloneAnchorButtonProps}>
+            Standalone Explicit Anchor
+          </StandaloneButton>
           <StandaloneButton as='a' href='#standalone' ref={anchorRef} disabled>
             Standalone Anchor
           </StandaloneButton>

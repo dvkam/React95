@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { noOp } from '../common/utils';
-import type { Sizes } from '../types';
+import type { CommonStyledProps, Sizes } from '../types';
 
 export const BUTTON_CLASS_NAME = 'react95-button';
 
@@ -26,17 +26,30 @@ type ButtonOwnProps = {
     }
 );
 
-type ButtonProps<C extends React.ElementType = 'button'> = ButtonOwnProps & {
-  /**
-   * "as" polymorphic prop allows to render a different HTML element or React component
-   * @see {@link https://styled-components.com/docs/api#as-polymorphic-prop}
-   */
-  as?: C;
-} & Omit<React.ComponentPropsWithRef<C>, keyof ButtonOwnProps | 'as'>;
+type PolymorphicButtonProps<C extends React.ElementType = 'button'> =
+  ButtonOwnProps & {
+    /**
+     * "as" polymorphic prop allows to render a different HTML element or React component
+     * @see {@link https://styled-components.com/docs/api#as-polymorphic-prop}
+     */
+    as?: C;
+  } & Omit<React.ComponentPropsWithRef<C>, keyof ButtonOwnProps | 'as'>;
 
-type ButtonComponent = (<C extends React.ElementType = 'button'>(
-  props: ButtonProps<C>
-) => React.ReactElement | null) & {
+type DefaultButtonProps = ButtonOwnProps &
+  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, keyof ButtonOwnProps> &
+  CommonStyledProps;
+
+type ButtonProps<C extends React.ElementType | undefined = undefined> = [
+  C
+] extends [React.ElementType]
+  ? PolymorphicButtonProps<C>
+  : DefaultButtonProps;
+
+type ButtonComponent = {
+  <C extends React.ElementType = 'button'>(
+    props: PolymorphicButtonProps<C>
+  ): React.ReactElement | null;
+  (props: DefaultButtonProps): React.ReactElement | null;
   displayName?: string;
 };
 
