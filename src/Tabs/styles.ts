@@ -52,9 +52,11 @@ export const tabsCss = `.react95-tabs {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
-  line-height: 36px;
-  padding: 0 8px;
+  min-height: 36px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  padding: 6px 8px;
   border-bottom: none;
   border-radius: 5px 5px 0 0;
   margin: 0 0 -2px;
@@ -83,10 +85,10 @@ export const tabsCss = `.react95-tabs {
 
 .react95-tab[aria-selected='true'] {
   z-index: 1;
-  height: 40px;
+  min-height: 40px;
   top: -4px;
   margin-bottom: -6px;
-  padding: 0 16px;
+  padding: 8px 16px;
   margin-left: -8px;
 }
 
