@@ -1,6 +1,10 @@
-import { createRef, useState } from 'react';
+import { createRef, forwardRef, useState } from 'react';
 import { fireEvent, render } from '@testing-library/react';
+import { ThemeProvider } from 'styled-components';
 
+import { Tab as RootTab, Tabs as RootTabs } from '..';
+import themes from '../common/themes';
+import { handleTabKeyDown } from './keyboard';
 import { Tab, TabBody, Tabs } from './Tabs';
 import { renderWithTheme } from '../../test/utils';
 
@@ -235,6 +239,377 @@ describe('<Tabs />', () => {
       const selectedTab = container.querySelector('[aria-selected=true]');
 
       expect(rowElements?.pop()?.contains(selectedTab)).toBe(true);
+    });
+  });
+
+  describe('disabled polymorphic tabs', () => {
+    const CustomDivTab = forwardRef<
+      HTMLDivElement,
+      React.HTMLAttributes<HTMLDivElement>
+    >(({ children, ...props }, ref) => (
+      <div ref={ref} {...props}>
+        {children}
+      </div>
+    ));
+    CustomDivTab.displayName = 'CustomDivTab';
+
+    const CustomButtonTab = forwardRef<
+      HTMLButtonElement,
+      React.ButtonHTMLAttributes<HTMLButtonElement>
+    >(({ children, ...props }, ref) => (
+      <button ref={ref} {...props}>
+        {children}
+      </button>
+    ));
+    CustomButtonTab.displayName = 'CustomButtonTab';
+
+    it('prevents activation, anchor navigation, and roving focus on disabled native, div, anchor, and custom tabs', () => {
+      const customDivRef = createRef<HTMLButtonElement>();
+      const customButtonRef = createRef<HTMLButtonElement>();
+      const onChange = vi.fn();
+      const tabClick = vi.fn();
+      const { getByRole } = render(
+        <Tabs value='a' onChange={onChange}>
+          <Tab value='a'>A</Tab>
+          <Tab as='button' disabled value='native' onClick={tabClick}>
+            Native
+          </Tab>
+          <Tab as='div' disabled value='div' onClick={tabClick}>
+            Div
+          </Tab>
+          <Tab as='a' href='#anchor' disabled value='anchor' onClick={tabClick}>
+            Anchor
+          </Tab>
+          <Tab
+            as={CustomDivTab}
+            ref={customDivRef}
+            disabled
+            value='custom-div'
+            onClick={tabClick}
+          >
+            Custom Div
+          </Tab>
+          <Tab
+            as={CustomButtonTab}
+            ref={customButtonRef}
+            disabled
+            value='custom-button'
+            onClick={tabClick}
+          >
+            Custom Button
+          </Tab>
+          <Tab value='z'>Z</Tab>
+        </Tabs>
+      );
+
+      const tabA = getByRole('tab', { name: 'A' });
+      const nativeTab = getByRole('tab', { name: 'Native' });
+      const divTab = getByRole('tab', { name: 'Div' });
+      const anchorTab = getByRole('tab', { name: 'Anchor' });
+      const customDivTab = getByRole('tab', { name: 'Custom Div' });
+      const customButtonTab = getByRole('tab', { name: 'Custom Button' });
+      const tabZ = getByRole('tab', { name: 'Z' });
+
+      expect(customDivRef.current).toBe(customDivTab);
+      expect(customButtonRef.current).toBe(customButtonTab);
+
+      expect(nativeTab).toBeDisabled();
+      expect(nativeTab).not.toHaveAttribute('aria-disabled');
+
+      expect(divTab).toHaveAttribute('aria-disabled', 'true');
+      expect(divTab).not.toHaveAttribute('disabled');
+
+      expect(anchorTab).toHaveAttribute('aria-disabled', 'true');
+      expect(anchorTab).not.toHaveAttribute('disabled');
+
+      expect(customDivTab).toHaveAttribute('aria-disabled', 'true');
+      expect(customButtonTab).toBeDisabled();
+      expect(customButtonTab).toHaveAttribute('aria-disabled', 'true');
+
+      for (const disabledTab of [
+        nativeTab,
+        divTab,
+        anchorTab,
+        customDivTab,
+        customButtonTab
+      ]) {
+        expect(disabledTab.tabIndex).toBe(-1);
+        fireEvent.click(disabledTab);
+      }
+
+      const anchorClick = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true
+      });
+      anchorTab.dispatchEvent(anchorClick);
+      expect(anchorClick.defaultPrevented).toBe(true);
+
+      expect(tabClick).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+
+      tabA.focus();
+      fireEvent.keyDown(tabA, { key: 'ArrowRight' });
+      expect(tabZ).toHaveFocus();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0]?.[0]).toBe('z');
+    });
+
+    it('preserves explicit aria-disabled values while keeping Tabs, Tab, and keyboard navigation aligned', () => {
+      const onChange = vi.fn();
+      const { getByRole } = render(
+        <Tabs value='start' onChange={onChange}>
+          <Tab value='start'>Start</Tab>
+          <Tab as='div' disabled aria-disabled='false' value='div-override'>
+            Div Override
+          </Tab>
+          <Tab as='a' href='#aria-disabled' aria-disabled='true' value='aria-a'>
+            Aria Anchor
+          </Tab>
+          <Tab disabled aria-disabled='true' value='native-aria'>
+            Native Aria
+          </Tab>
+          <Tab value='end'>End</Tab>
+        </Tabs>
+      );
+
+      const startTab = getByRole('tab', { name: 'Start' });
+      const divOverride = getByRole('tab', { name: 'Div Override' });
+      const ariaAnchor = getByRole('tab', { name: 'Aria Anchor' });
+      const nativeAria = getByRole('tab', { name: 'Native Aria' });
+      const endTab = getByRole('tab', { name: 'End' });
+
+      expect(divOverride).toHaveAttribute('aria-disabled', 'false');
+      expect(divOverride).toHaveAttribute('data-disabled', '');
+      expect(divOverride.tabIndex).toBe(-1);
+
+      expect(ariaAnchor).toHaveAttribute('aria-disabled', 'true');
+      expect(ariaAnchor.tabIndex).toBe(-1);
+
+      expect(nativeAria).toBeDisabled();
+      expect(nativeAria).toHaveAttribute('aria-disabled', 'true');
+      expect(nativeAria.tabIndex).toBe(-1);
+
+      const anchorClick = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true
+      });
+      ariaAnchor.dispatchEvent(anchorClick);
+      expect(anchorClick.defaultPrevented).toBe(true);
+
+      fireEvent.click(divOverride);
+      fireEvent.click(nativeAria);
+      expect(onChange).not.toHaveBeenCalled();
+
+      startTab.focus();
+      fireEvent.keyDown(startTab, { key: 'ArrowRight' });
+      expect(endTab).toHaveFocus();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0]?.[0]).toBe('end');
+
+      fireEvent.keyDown(endTab, { key: 'Home' });
+      expect(startTab).toHaveFocus();
+      fireEvent.keyDown(startTab, { key: 'End' });
+      expect(endTab).toHaveFocus();
+    });
+
+    it('handles mixed enabled, disabled, hidden, and aria-disabled polymorphic tabs across rows', () => {
+      function MixedExample() {
+        const [value, setValue] = useState('first');
+        return (
+          <Tabs rows={2} value={value} onChange={setValue}>
+            <Tab as='a' href='#first' value='first'>
+              First
+            </Tab>
+            <Tab as='div' disabled value='disabled-div'>
+              Disabled Div
+            </Tab>
+            <Tab as='a' href='#hidden' hidden value='hidden-a'>
+              Hidden Anchor
+            </Tab>
+            <Tab as={CustomDivTab} aria-disabled='true' value='aria-custom'>
+              Aria Custom
+            </Tab>
+            <Tab as='div' value='middle'>
+              Middle
+            </Tab>
+            <Tab as='a' href='#last' disabled value='disabled-last'>
+              Disabled Last
+            </Tab>
+          </Tabs>
+        );
+      }
+
+      const { getByRole } = render(<MixedExample />);
+      const first = getByRole('tab', { name: 'First' });
+      const middle = getByRole('tab', { name: 'Middle' });
+
+      expect(first.tabIndex).toBe(0);
+      expect(middle.tabIndex).toBe(-1);
+
+      first.focus();
+      fireEvent.keyDown(first, { key: 'End' });
+      expect(middle).toHaveFocus();
+      expect(middle).toHaveAttribute('aria-selected', 'true');
+
+      fireEvent.keyDown(middle, { key: 'Home' });
+      expect(first).toHaveFocus();
+      expect(first).toHaveAttribute('aria-selected', 'true');
+
+      fireEvent.keyDown(first, { key: 'ArrowDown' });
+      expect(middle).toHaveFocus();
+      expect(middle).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('does not throw or activate any tab when all tabs are disabled', () => {
+      const onChange = vi.fn();
+      const { getAllByRole } = render(
+        <Tabs value='a' onChange={onChange}>
+          <Tab disabled value='a'>
+            A
+          </Tab>
+          <Tab as='div' disabled value='b'>
+            B
+          </Tab>
+          <Tab as='a' href='#c' disabled value='c'>
+            C
+          </Tab>
+          <Tab as={CustomDivTab} disabled value='d'>
+            D
+          </Tab>
+        </Tabs>
+      );
+
+      const allTabs = getAllByRole('tab');
+      for (const tab of allTabs) {
+        expect(tab.tabIndex).toBe(-1);
+        fireEvent.click(tab);
+        for (const key of [
+          'Home',
+          'End',
+          'ArrowLeft',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowDown'
+        ]) {
+          expect(() => fireEvent.keyDown(tab, { key })).not.toThrow();
+        }
+      }
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('preserves consumer Tab onClick handlers for enabled tabs and blocks them when disabled', () => {
+      const onChange = vi.fn();
+      const enabledClick = vi.fn();
+      const disabledClick = vi.fn();
+      const { getByRole } = render(
+        <Tabs value='a' onChange={onChange}>
+          <Tab value='a'>A</Tab>
+          <Tab as='div' value='b' onClick={enabledClick}>
+            B
+          </Tab>
+          <Tab as='div' disabled value='c' onClick={disabledClick}>
+            C
+          </Tab>
+        </Tabs>
+      );
+
+      fireEvent.click(getByRole('tab', { name: 'C' }));
+      expect(disabledClick).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+
+      fireEvent.click(getByRole('tab', { name: 'B' }));
+      expect(enabledClick).toHaveBeenCalledTimes(1);
+      expect(enabledClick.mock.calls[0]?.[0]).toBe('b');
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0]?.[0]).toBe('b');
+    });
+
+    it('skips disabled, aria-disabled, data-disabled, and hidden tabs in plain HTML handleTabKeyDown', () => {
+      const container = document.createElement('div');
+      container.innerHTML = `
+        <div role="tablist" class="react95-tabs">
+          <div class="react95-tab-row" data-row-index="0">
+            <button role="tab" tabindex="0">First</button>
+            <button role="tab" disabled tabindex="-1">Disabled Button</button>
+            <a role="tab" href="#disabled" aria-disabled="true" tabindex="-1">Disabled Anchor</a>
+            <div role="tab" data-disabled tabindex="-1">Data Disabled</div>
+            <div role="tab" hidden tabindex="-1">Hidden</div>
+            <div role="tab" tabindex="-1">Last</div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(container);
+      const list = container.querySelector<HTMLElement>('[role="tablist"]');
+      const tabs = Array.from(
+        container.querySelectorAll<HTMLElement>('[role="tab"]')
+      );
+      const first = tabs[0];
+      const last = tabs[5];
+      const onLastClick = vi.fn();
+      if (!list || !first || !last) {
+        throw new Error('Expected plain HTML tabs');
+      }
+      last.addEventListener('click', onLastClick);
+      list.addEventListener('keydown', handleTabKeyDown);
+
+      first.focus();
+      first.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      );
+
+      expect(last).toHaveFocus();
+      expect(onLastClick).toHaveBeenCalledTimes(1);
+      container.remove();
+    });
+
+    it('enforces disabled polymorphic tab behavior for root themed Tabs exports', () => {
+      const onChange = vi.fn();
+      const { getByRole } = render(
+        <ThemeProvider theme={themes.original}>
+          <RootTabs value='a' onChange={onChange}>
+            <RootTab value='a'>A</RootTab>
+            <RootTab as='div' disabled value='div'>
+              Root Div
+            </RootTab>
+            <RootTab as='a' href='#root-anchor' disabled value='anchor'>
+              Root Anchor
+            </RootTab>
+            <RootTab as={CustomDivTab} disabled value='custom'>
+              Root Custom
+            </RootTab>
+            <RootTab value='z'>Z</RootTab>
+          </RootTabs>
+        </ThemeProvider>
+      );
+
+      const tabA = getByRole('tab', { name: 'A' });
+      const rootDiv = getByRole('tab', { name: 'Root Div' });
+      const rootAnchor = getByRole('tab', { name: 'Root Anchor' });
+      const rootCustom = getByRole('tab', { name: 'Root Custom' });
+      const tabZ = getByRole('tab', { name: 'Z' });
+
+      expect(rootDiv).toHaveAttribute('aria-disabled', 'true');
+      expect(rootDiv).not.toHaveAttribute('disabled');
+      expect(rootAnchor).toHaveAttribute('aria-disabled', 'true');
+      expect(rootAnchor).not.toHaveAttribute('disabled');
+      expect(rootCustom).toHaveAttribute('aria-disabled', 'true');
+
+      const anchorClick = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true
+      });
+      rootAnchor.dispatchEvent(anchorClick);
+      expect(anchorClick.defaultPrevented).toBe(true);
+
+      fireEvent.click(rootDiv);
+      fireEvent.click(rootCustom);
+      expect(onChange).not.toHaveBeenCalled();
+
+      tabA.focus();
+      fireEvent.keyDown(tabA, { key: 'ArrowRight' });
+      expect(tabZ).toHaveFocus();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0]?.[0]).toBe('z');
     });
   });
 });

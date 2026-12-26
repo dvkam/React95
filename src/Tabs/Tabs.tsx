@@ -49,13 +49,19 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
       const current =
         tabs.find(tab => enabled(tab) && tab.props.value === value) ??
         tabs.find(enabled);
-      const childrenWithProps = tabs.map(tab =>
-        React.cloneElement(tab, {
+      const childrenWithProps = tabs.map(tab => {
+        const tabOnClick = tab.props.onClick;
+        return React.cloneElement(tab, {
           selected: tab.props.value === value,
           tabIndex: tab === current ? 0 : -1,
-          onClick: onChange
-        })
-      );
+          onClick: tabOnClick
+            ? (tabValue, event) => {
+                tabOnClick(tabValue, event);
+                onChange(tabValue, event);
+              }
+            : onChange
+        });
+      });
 
       const tabRows = splitToChunks(childrenWithProps, rows).map(
         (items, i) => ({
@@ -68,9 +74,11 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
       const currentlySelectedRowIndex = tabRows.findIndex(tabRow =>
         tabRow.tabs.some(tab => tab.props.selected)
       );
-      const [selectedRow] = tabRows.splice(currentlySelectedRowIndex, 1);
-      if (selectedRow) {
-        tabRows.push(selectedRow);
+      if (currentlySelectedRowIndex >= 0) {
+        const [selectedRow] = tabRows.splice(currentlySelectedRowIndex, 1);
+        if (selectedRow) {
+          tabRows.push(selectedRow);
+        }
       }
 
       return tabRows;
