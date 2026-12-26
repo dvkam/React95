@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
@@ -111,15 +111,19 @@ describe('<Checkbox />', () => {
   });
 
   describe('prop: indeterminate', () => {
-    it('renders indeterminate state', () => {
-      const { getByRole } = renderWithTheme(<Checkbox indeterminate />);
-      const checkbox = getByRole('checkbox');
+    it('renders indeterminate state with DOM property and mixed aria-checked', () => {
+      const { getByRole, rerender } = renderWithTheme(
+        <Checkbox indeterminate />
+      );
+      const checkbox = getByRole('checkbox') as HTMLInputElement;
 
       // don't set native 'indeterminate' attribute because
       // different browsers treat it differently
       // instead we're setting 'data-indeterminate' attribute
       expect(checkbox).toHaveAttribute('data-indeterminate');
       expect(checkbox).not.toHaveAttribute('indeterminate');
+      expect(checkbox.indeterminate).toBe(true);
+      expect(checkbox).toHaveAttribute('aria-checked', 'mixed');
       expect(checkbox.closest('label')).toHaveAttribute(
         'data-indeterminate',
         ''
@@ -129,6 +133,11 @@ describe('<Checkbox />', () => {
         'data-testid',
         'indeterminateIcon'
       );
+
+      rerender(<Checkbox indeterminate={false} />);
+      const updatedCheckbox = getByRole('checkbox') as HTMLInputElement;
+      expect(updatedCheckbox.indeterminate).toBe(false);
+      expect(updatedCheckbox).not.toHaveAttribute('aria-checked');
     });
 
     it('replaces checked icon', () => {
@@ -194,6 +203,80 @@ describe('<Checkbox />', () => {
       checkbox.click();
 
       expect(checkbox.checked).toBe(true);
+    });
+
+    it('uses phrasing content only inside label (no nested div)', () => {
+      const { getByRole } = render(<Checkbox label='Valid HTML' />);
+      const label = getByRole('checkbox').closest('label') as HTMLElement;
+      expect(label.querySelector('div')).toBeNull();
+      expect(getByRole('presentation').tagName).toBe('SPAN');
+    });
+
+    it('syncs visual checkmark and checked state across native form reset and canceled reset', async () => {
+      const onReset = vi.fn();
+      const { getByRole, queryByTestId, container } = render(
+        <form onReset={onReset}>
+          <Checkbox name='off' label='Initially off' />
+          <Checkbox name='on' label='Initially on' defaultChecked />
+          <Checkbox name='ctrl' label='Controlled on' checked readOnly />
+          <Checkbox name='indet' label='Indeterminate' indeterminate />
+        </form>
+      );
+
+      const form = container.querySelector('form') as HTMLFormElement;
+      const offInput = getByRole('checkbox', {
+        name: 'Initially off'
+      }) as HTMLInputElement;
+      const onInput = getByRole('checkbox', {
+        name: 'Initially on'
+      }) as HTMLInputElement;
+      const ctrlInput = getByRole('checkbox', {
+        name: 'Controlled on'
+      }) as HTMLInputElement;
+      const indetInput = getByRole('checkbox', {
+        name: 'Indeterminate'
+      }) as HTMLInputElement;
+
+      fireEvent.click(offInput);
+      fireEvent.click(onInput);
+      expect(offInput.checked).toBe(true);
+      expect(onInput.checked).toBe(false);
+
+      // Canceled reset should keep toggled state
+      const cancelReset = (e: Event) => e.preventDefault();
+      form.addEventListener('reset', cancelReset);
+      await act(async () => {
+        fireEvent.reset(form);
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+      });
+      form.removeEventListener('reset', cancelReset);
+
+      expect(offInput.checked).toBe(true);
+      expect(onInput.checked).toBe(false);
+
+      // Real reset should restore both directions, keep controlled checked, and preserve indeterminate
+      await act(async () => {
+        form.reset();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+      });
+
+      expect(offInput.checked).toBe(false);
+      expect(onInput.checked).toBe(true);
+      expect(ctrlInput.checked).toBe(true);
+      expect(indetInput.indeterminate).toBe(true);
+      expect(
+        offInput
+          .closest('label')
+          ?.querySelector('[data-testid="checkmarkIcon"]')
+      ).toBeNull();
+      expect(
+        onInput.closest('label')?.querySelector('[data-testid="checkmarkIcon"]')
+      ).not.toBeNull();
+      expect(queryByTestId('indeterminateIcon')).not.toBeNull();
     });
   });
 
@@ -445,7 +528,7 @@ describe('root Checkbox compatibility export', () => {
     ).toBe(themes.tokyoDark.canvas);
   });
 
-  it('skips self-referential cssVarTheme vars while preserving overrides and cross-token refs', () => {
+  it('skips self-referential cssVarTheme vars (including fallbacks) while preserving overrides and cross-token refs', () => {
     const sheet = new ServerStyleSheet();
     try {
       const html = renderToString(
@@ -453,8 +536,10 @@ describe('root Checkbox compatibility export', () => {
           <ThemeProvider
             theme={{
               ...cssVarTheme,
-              checkmark: '#ff00ff',
-              canvas: 'var(--react95-material)'
+              checkmark: 'var(--react95-checkmark, #00ff00)',
+              checkmarkDisabled: 'var(--react95-material-text, #00ff00)',
+              canvas: 'var(--react95-material)',
+              flatDark: '#ff00ff'
             }}
           >
             <RootCheckbox label='CSS var theme' checked readOnly />
@@ -467,8 +552,14 @@ describe('root Checkbox compatibility export', () => {
       expect(styleTags).not.toContain(
         '--react95-material:var(--react95-material)'
       );
-      expect(styleTags).toContain('--react95-checkmark:#ff00ff;');
+      expect(styleTags).not.toContain(
+        '--react95-checkmark:var(--react95-checkmark'
+      );
+      expect(styleTags).toContain(
+        '--react95-checkmark-disabled:var(--react95-material-text,#00ff00);'
+      );
       expect(styleTags).toContain('--react95-canvas:var(--react95-material);');
+      expect(styleTags).toContain('--react95-flat-dark:#ff00ff;');
     } finally {
       sheet.seal();
     }
