@@ -1,71 +1,90 @@
 import { forwardRef } from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
-import { createDisabledTextStyles } from '../common';
-import type { CommonStyledProps } from '../types';
+import { themeCssVars } from '../common/themes/css';
+import type { Theme } from '../types';
 
-type GroupBoxProps = {
-  label?: React.ReactNode;
-  children?: React.ReactNode;
-  disabled?: boolean;
-  variant?: 'default' | 'flat';
-} & React.FieldsetHTMLAttributes<HTMLFieldSetElement> &
-  CommonStyledProps;
+import groupBoxCss from './GroupBox.css?raw';
+import {
+  GROUP_BOX_CLASS_NAME,
+  GROUP_BOX_LEGEND_CLASS_NAME,
+  GroupBox as StandaloneGroupBox,
+  type GroupBoxProps
+} from './GroupBox.standalone';
 
-const StyledFieldset = styled.fieldset<
-  Pick<GroupBoxProps, 'variant'> & { $disabled: boolean }
->`
-  position: relative;
-  border: 2px solid
-    ${({ theme, variant }) =>
-      variant === 'flat' ? theme.flatDark : theme.borderLightest};
-  padding: 16px;
-  margin-top: 8px;
-  font-size: 1rem;
-  color: ${({ theme }) => theme.materialText};
-  ${({ variant }) =>
-    variant !== 'flat' &&
-    css`
-      box-shadow:
-        -1px -1px 0 1px ${({ theme }) => theme.borderDark},
-        inset -1px -1px 0 1px ${({ theme }) => theme.borderDark};
-    `}
-  ${props => props.$disabled && createDisabledTextStyles()}
+const GROUP_BOX_THEME_KEYS = [
+  'borderLightest',
+  'borderDark',
+  'flatDark',
+  'material',
+  'canvas',
+  'materialText',
+  'materialTextDisabled',
+  'materialTextDisabledShadow'
+] as const;
+
+const scopedGroupBoxCss =
+  typeof groupBoxCss === 'string'
+    ? groupBoxCss.replace(/\.react95-groupbox(?![\w-])/g, '&')
+    : '';
+
+const isSelfReferencingCssVar = (cssVar: string, value: string) =>
+  new RegExp(`var\\(\\s*${cssVar}(?:\\s*,|\\s*\\))`).test(value);
+
+const getThemeCssVarOverrides = (theme?: Partial<Theme>) => {
+  if (!theme) {
+    return '';
+  }
+
+  return GROUP_BOX_THEME_KEYS.flatMap(key => {
+    const value = theme[key];
+    const cssVar = themeCssVars[key];
+    if (
+      typeof value !== 'string' ||
+      value.length === 0 ||
+      isSelfReferencingCssVar(cssVar, value)
+    ) {
+      return [];
+    }
+    return [`${cssVar}: ${value};`];
+  }).join('\n');
+};
+
+const BaseStyledGroupBox = styled(StandaloneGroupBox)`
+  ${scopedGroupBoxCss}
 `;
 
-const StyledLegend = styled.legend<Pick<GroupBoxProps, 'variant'>>`
-  display: flex;
-  position: absolute;
-  top: 0;
-  left: 8px;
-  transform: translateY(calc(-50% - 2px));
-  padding: 0 8px;
+// Non-styled boundary prevents styled-components from folding BaseStyledGroupBox
+// into StyledGroupBox, so the shared base rules are injected once globally
+// instead of duplicated for every ThemeProvider theme.
+const BaseGroupBox = forwardRef<HTMLFieldSetElement, GroupBoxProps>(
+  ({ as, ...otherProps }, ref) => (
+    <BaseStyledGroupBox {...otherProps} forwardedAs={as} ref={ref} />
+  )
+);
 
-  font-size: 1rem;
-  background: ${({ theme, variant }) =>
-    variant === 'flat' ? theme.canvas : theme.material};
+const StyledGroupBox = styled(BaseGroupBox)`
+  ${({ theme }) => {
+    const declarations = getThemeCssVarOverrides(theme as Partial<Theme>);
+    return declarations
+      ? css`
+          ${declarations}
+        `
+      : '';
+  }}
 `;
 
 const GroupBox = forwardRef<HTMLFieldSetElement, GroupBoxProps>(
-  (
-    { label, disabled = false, variant = 'default', children, ...otherProps },
-    ref
-  ) => {
-    return (
-      <StyledFieldset
-        aria-disabled={disabled}
-        $disabled={disabled}
-        variant={variant}
-        ref={ref}
-        {...otherProps}
-      >
-        {label && <StyledLegend variant={variant}>{label}</StyledLegend>}
-        {children}
-      </StyledFieldset>
-    );
-  }
+  ({ as, ...otherProps }, ref) => (
+    <StyledGroupBox {...otherProps} forwardedAs={as} ref={ref} />
+  )
 );
 
 GroupBox.displayName = 'GroupBox';
 
-export { GroupBox, type GroupBoxProps };
+export {
+  GROUP_BOX_CLASS_NAME,
+  GROUP_BOX_LEGEND_CLASS_NAME,
+  GroupBox,
+  type GroupBoxProps
+};
