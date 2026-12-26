@@ -547,8 +547,8 @@ describe('root Checkbox compatibility export', () => {
         )
       );
       const styleTags = sheet.getStyleTags();
-      expect(html).toContain('data-href="react95-checkbox"');
-      expect(html).toContain('.react95-checkbox');
+      expect(html).not.toContain('<style');
+      expect(styleTags).toContain('.react95-checkbox__box');
       expect(styleTags).not.toContain(
         '--react95-material:var(--react95-material)'
       );
@@ -565,24 +565,75 @@ describe('root Checkbox compatibility export', () => {
     }
   });
 
-  it('emits Checkbox styles and ThemeProvider variables during ServerStyleSheet SSR', () => {
+  it('emits shared Checkbox styles once in ServerStyleSheet before styled(Checkbox) overrides', () => {
+    const CustomCheckbox = styled(RootCheckbox)`
+      color: rgb(220, 20, 60);
+      margin: 24px 0px;
+      cursor: crosshair;
+    `;
     const sheet = new ServerStyleSheet();
     try {
       const html = renderToString(
         sheet.collectStyles(
-          <ThemeProvider theme={themes.highContrast}>
-            <RootCheckbox label='SSR themed' checked readOnly />
-          </ThemeProvider>
+          <>
+            <ThemeProvider theme={themes.original}>
+              <CustomCheckbox label='SSR custom' checked readOnly />
+            </ThemeProvider>
+            <ThemeProvider theme={themes.highContrast}>
+              <RootCheckbox label='SSR themed' checked readOnly />
+            </ThemeProvider>
+          </>
         )
       );
       const styleTags = sheet.getStyleTags();
       expect(html).toContain(CHECKBOX_CLASS_NAME);
-      expect(html).toContain('data-href="react95-checkbox"');
-      expect(html).toContain('.react95-checkbox__box');
+      expect(html).not.toContain('<style');
+      expect((styleTags.match(/margin:8px 0;/g) ?? []).length).toBe(1);
       expect(styleTags).toContain('--react95-canvas:#353535;');
       expect(styleTags).toContain('--react95-checkmark:#ffffff;');
+      expect(styleTags).toContain('color:rgb(220,20,60);');
+      expect(styleTags.indexOf('margin:8px 0;')).toBeLessThan(
+        styleTags.indexOf('margin:24px 0px;')
+      );
+      expect(
+        styleTags.indexOf('color:var(--react95-material-text,#0a0a0a);')
+      ).toBeLessThan(styleTags.indexOf('color:rgb(220,20,60);'));
     } finally {
       sheet.seal();
     }
+  });
+
+  it('applies styled(Checkbox) overrides on root compat export before hydration', () => {
+    const CustomCheckbox = styled(RootCheckbox)`
+      color: rgb(220, 20, 60);
+      margin: 24px 0px;
+      cursor: crosshair;
+    `;
+    const CustomDisabledCheckbox = styled(RootCheckbox)`
+      color: rgb(0, 128, 0);
+      margin: 16px 0px;
+      cursor: not-allowed;
+    `;
+
+    const { getByRole } = render(
+      <ThemeProvider theme={themes.original}>
+        <CustomCheckbox label='Custom root' checked readOnly />
+        <CustomDisabledCheckbox label='Custom disabled' disabled />
+      </ThemeProvider>
+    );
+
+    const customLabel = getByRole('checkbox', { name: 'Custom root' }).closest(
+      'label'
+    ) as HTMLElement;
+    const disabledLabel = getByRole('checkbox', {
+      name: 'Custom disabled'
+    }).closest('label') as HTMLElement;
+
+    expect(getComputedStyle(customLabel).color).toBe('rgb(220, 20, 60)');
+    expect(getComputedStyle(customLabel).marginTop).toBe('24px');
+    expect(getComputedStyle(customLabel).cursor).toBe('crosshair');
+    expect(getComputedStyle(disabledLabel).color).toBe('rgb(0, 128, 0)');
+    expect(getComputedStyle(disabledLabel).marginTop).toBe('16px');
+    expect(getComputedStyle(disabledLabel).cursor).toBe('not-allowed');
   });
 });

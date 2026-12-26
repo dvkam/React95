@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { css } from 'styled-components';
 
 import styled from '../common/styled';
 import { themeCssVars, type ThemeColorKey } from '../common/themes/css';
@@ -27,6 +28,11 @@ const CHECKBOX_THEME_KEYS: readonly ThemeColorKey[] = [
   'materialTextInvert'
 ];
 
+const scopedCheckboxCss =
+  typeof checkboxCss === 'string'
+    ? checkboxCss.replace(/\.react95-checkbox(?![\w-])/g, '&')
+    : '';
+
 function referencesCssVar(value: string, cssVar: string): boolean {
   const escaped = cssVar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`var\\(\\s*${escaped}(?:\\s*[,)])`).test(value);
@@ -46,17 +52,30 @@ function themeToCheckboxVars(theme: Partial<Theme> | undefined): string {
   }).join('\n');
 }
 
-const StyledCheckboxBridge = styled(BaseCheckbox)`
-  ${({ theme }) => themeToCheckboxVars(theme)}
+const BaseStyledCheckbox = styled(BaseCheckbox)`
+  ${scopedCheckboxCss}
+`;
+
+// Non-styled boundary prevents styled-components from folding BaseStyledCheckbox
+// into StyledCheckboxBridge, so shared base rules are injected once globally
+// instead of duplicated for every ThemeProvider theme.
+const UnstyledCheckboxBoundary = forwardRef<HTMLInputElement, CheckboxProps>(
+  (props, ref) => <BaseStyledCheckbox {...props} ref={ref} />
+);
+
+const StyledCheckboxBridge = styled(UnstyledCheckboxBoundary)`
+  ${({ theme }) => {
+    const declarations = themeToCheckboxVars(theme as Partial<Theme>);
+    return declarations
+      ? css`
+          ${declarations}
+        `
+      : '';
+  }}
 `;
 
 const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>((props, ref) => (
-  <>
-    <style href='react95-checkbox' precedence='default'>
-      {checkboxCss}
-    </style>
-    <StyledCheckboxBridge {...props} ref={ref} />
-  </>
+  <StyledCheckboxBridge {...props} ref={ref} />
 ));
 
 Checkbox.displayName = 'Checkbox';
