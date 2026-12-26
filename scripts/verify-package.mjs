@@ -3,15 +3,23 @@ import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync,
-  symlinkSync,
+  realpathSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  execNodeCli,
+  extractTarGz,
+  linkDirectory,
+  removeDir,
+  resolvePackageBin,
+  runPackageManager
+} from './portable.mjs';
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const distDir = resolve(rootDir, 'dist');
@@ -38,7 +46,7 @@ const cjsOrMjs = distFiles.filter(
 assert.deepEqual(cjsOrMjs, [], `Unexpected CJS/MJS files: ${cjsOrMjs}`);
 
 // 2. No duplicate theme declarations under dist/common/themes
-const commonThemeFiles = readdirSync(join(distDir, 'common/themes')).sort();
+const commonThemeFiles = readdirSync(join(distDir, 'common', 'themes')).sort();
 assert.deepEqual(
   commonThemeFiles,
   ['css.d.ts', 'css.d.ts.map', 'types.d.ts', 'types.d.ts.map'],
@@ -47,7 +55,9 @@ assert.deepEqual(
 
 // 3. Verify packed tarball in an isolated consumer with native Node ESM,
 //    default Vite SSR (no ssr.noExternal override), and TypeScript 7.1
-const workDir = join(tmpdir(), `react95-verify-${process.pid}-${Date.now()}`);
+const workDir = mkdtempSync(
+  join(realpathSync.native(tmpdir()), 'react95 verify ')
+);
 const consumerDir = join(workDir, 'consumer');
 const consumerNodeModules = join(consumerDir, 'node_modules');
 
@@ -55,33 +65,38 @@ try {
   mkdirSync(join(consumerDir, 'src'), { recursive: true });
   mkdirSync(consumerNodeModules, { recursive: true });
 
-  const tgzOutput = execFileSync(
+  const tgzOutput = runPackageManager(
     'pnpm',
     ['pack', '--pack-destination', workDir],
     { cwd: rootDir, encoding: 'utf8' }
   );
   const tgzFile = readdirSync(workDir).find(file => file.endsWith('.tgz'));
-  assert.ok(tgzFile, `pnpm pack did not produce a tarball:\n${tgzOutput}`);
+  assert.ok(
+    tgzFile,
+    `pnpm pack did not produce a tarball:\n${String(tgzOutput)}`
+  );
 
   const pkgDir = join(consumerNodeModules, 'react95');
-  mkdirSync(pkgDir, { recursive: true });
-  execFileSync(
-    'tar',
-    ['-xzf', join(workDir, tgzFile), '--strip-components=1', '-C', pkgDir],
-    { cwd: workDir }
-  );
+  extractTarGz(join(workDir, tgzFile), pkgDir, { strip: 1 });
 
   for (const dep of [
     'react',
     'react-dom',
     'styled-components',
-    '@types',
     'typescript',
     'vite'
   ]) {
     const srcDep = join(rootDir, 'node_modules', dep);
     if (existsSync(srcDep)) {
-      symlinkSync(srcDep, join(consumerNodeModules, dep), 'dir');
+      linkDirectory(srcDep, join(consumerNodeModules, dep));
+    }
+  }
+  const srcTypesDir = join(rootDir, 'node_modules', '@types');
+  if (existsSync(srcTypesDir)) {
+    const consumerTypesDir = join(consumerNodeModules, '@types');
+    mkdirSync(consumerTypesDir, { recursive: true });
+    for (const entry of readdirSync(srcTypesDir)) {
+      linkDirectory(join(srcTypesDir, entry), join(consumerTypesDir, entry));
     }
   }
 
@@ -451,8 +466,8 @@ try {
   });
 
   // Default Vite SSR build (no ssr.noExternal override) + Node execution
-  const viteBin = join(rootDir, 'node_modules/.bin/vite');
-  execFileSync(
+  const viteBin = resolvePackageBin('vite', 'vite');
+  execNodeCli(
     viteBin,
     ['build', '--ssr', 'src/runtime-check.mjs', '--outDir', 'dist-ssr'],
     { cwd: consumerDir, stdio: 'inherit' }
@@ -471,7 +486,7 @@ try {
     join(consumerDir, 'src/css-entry.js'),
     "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\nimport 'react95/groupbox.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
     stdio: 'inherit'
   });
@@ -500,23 +515,11 @@ try {
   mkdirSync(join(standaloneButtonDir, 'src'), { recursive: true });
   mkdirSync(standaloneNodeModules, { recursive: true });
   const standalonePkgDir = join(standaloneNodeModules, 'react95');
-  mkdirSync(standalonePkgDir, { recursive: true });
-  execFileSync(
-    'tar',
-    [
-      '-xzf',
-      join(workDir, tgzFile),
-      '--strip-components=1',
-      '-C',
-      standalonePkgDir
-    ],
-    { cwd: workDir }
-  );
+  extractTarGz(join(workDir, tgzFile), standalonePkgDir, { strip: 1 });
   for (const dep of ['react', 'react-dom']) {
-    symlinkSync(
+    linkDirectory(
       join(rootDir, 'node_modules', dep),
-      join(standaloneNodeModules, dep),
-      'dir'
+      join(standaloneNodeModules, dep)
     );
   }
   assert.ok(
@@ -674,7 +677,7 @@ assert.ok(
       2
     )
   );
-  execFileSync(
+  runPackageManager(
     'npm',
     ['install', '--no-audit', '--no-fund', join(workDir, tgzFile)],
     { cwd: cssOnlyDir, stdio: 'inherit' }
@@ -751,7 +754,7 @@ assert.equal(
     join(cssOnlyDir, 'src/main.js'),
     "import 'react95/anchor.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
     stdio: 'inherit'
   });
@@ -795,7 +798,7 @@ assert.equal(
     join(cssOnlyDir, 'src/main.js'),
     "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
     cwd: cssOnlyDir,
     stdio: 'inherit'
   });
@@ -817,10 +820,9 @@ assert.equal(
   );
 
   // The Tabs entry needs React but not styled-components.
-  symlinkSync(
-    join(rootDir, 'node_modules/react'),
-    join(cssOnlyNodeModules, 'react'),
-    'dir'
+  linkDirectory(
+    join(rootDir, 'node_modules', 'react'),
+    join(cssOnlyNodeModules, 'react')
   );
   execFileSync(
     process.execPath,
@@ -1030,7 +1032,7 @@ export function App() {
 `
   );
 
-  const tscBin = join(rootDir, 'node_modules/.bin/tsc');
+  const tscBin = resolvePackageBin('typescript', 'tsc');
   for (const mode of ['nodenext', 'bundler']) {
     const cfg = join(consumerDir, `tsconfig.${mode}.json`);
     writeFileSync(
@@ -1049,10 +1051,10 @@ export function App() {
         include: ['src/types-check.tsx']
       })
     );
-    execFileSync(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
+    execNodeCli(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
   }
 
   console.log('verify-package: all checks passed');
 } finally {
-  rmSync(workDir, { recursive: true, force: true });
+  removeDir(workDir);
 }

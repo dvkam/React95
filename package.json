@@ -133,7 +133,7 @@
     "playground": "vite --config playground/vite.config.mjs",
     "build:playground": "vite build --config playground/vite.config.mjs",
     "preview:playground": "vite preview --config playground/vite.config.mjs",
-    "build": "rm -rf dist && pnpm run build:lib && pnpm run build:types && pnpm run build:themes-css",
+    "build": "node scripts/clean-dist.mjs && pnpm run build:lib && pnpm run build:types && pnpm run build:themes-css",
     "build:lib": "vite build",
     "build:types": "node scripts/build-types.mjs",
     "build:themes-css": "node scripts/build-theme-css.mjs",
