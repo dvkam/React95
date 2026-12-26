@@ -34,7 +34,13 @@ export default defineConfig({
     'array-callback-return': ['error', { allowImplicit: true }],
     eqeqeq: ['error', 'always', { null: 'ignore' }],
     'no-console': 'error',
-    'no-param-reassign': ['error', { props: true }],
+    'no-param-reassign': [
+      'error',
+      {
+        props: true,
+        ignorePropertyModificationsFor: ['acc', 'accumulator']
+      }
+    ],
     'no-unused-vars': [
       'error',
       {

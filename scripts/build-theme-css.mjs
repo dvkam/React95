@@ -1,0 +1,30 @@
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(currentDir, '..');
+const themesDistDir = path.join(rootDir, 'dist', 'themes');
+
+const { default: themes } = await import(
+  pathToFileURL(path.join(themesDistDir, 'index.js')).href
+);
+
+const { themeToCss, themesToCss } = await import(
+  pathToFileURL(path.join(themesDistDir, 'css.js')).href
+);
+
+const themeEntries = Object.entries(themes).sort(([a], [b]) =>
+  a.localeCompare(b)
+);
+
+await Promise.all([
+  ...themeEntries.map(([name, theme]) =>
+    writeFile(
+      path.join(themesDistDir, `${name}.css`),
+      themeToCss(theme),
+      'utf8'
+    )
+  ),
+  writeFile(path.join(themesDistDir, 'all.css'), themesToCss(themes), 'utf8')
+]);

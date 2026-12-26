@@ -29,7 +29,9 @@
     "/dist"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -48,6 +50,7 @@
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
     },
+    "./themes/*.css": "./dist/themes/*.css",
     "./themes/*.js": {
       "types": "./dist/themes/*.d.ts",
       "import": "./dist/themes/*.js"
@@ -60,6 +63,7 @@
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
     },
+    "./dist/themes/*.css": "./dist/themes/*.css",
     "./dist/themes/*.js": {
       "types": "./dist/themes/*.d.ts",
       "import": "./dist/themes/*.js"
@@ -80,9 +84,10 @@
   "scripts": {
     "start": "cross-env STORYBOOK_DISPLAY_WARNING=true DISPLAY_WARNING=true start-storybook -p 9009 --no-open",
     "build:storybook": "cross-env STORYBOOK_DISPLAY_WARNING=true DISPLAY_WARNING=true build-storybook -o ./storybook",
-    "build": "rm -rf dist && pnpm run build:lib && pnpm run build:types",
+    "build": "rm -rf dist && pnpm run build:lib && pnpm run build:types && pnpm run build:themes-css",
     "build:lib": "vite build",
     "build:types": "node scripts/build-types.mjs",
+    "build:themes-css": "node scripts/build-theme-css.mjs",
     "verify:package": "node scripts/verify-package.mjs",
     "test": "vitest run",
     "test:ci": "vitest run --maxWorkers=2",
@@ -153,6 +158,17 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "styled-components": ">= 5.3.3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "styled-components": {
+      "optional": true
+    }
   },
   "husky": {
     "hooks": {
