@@ -4,17 +4,18 @@ import type { CommonStyledProps, Sizes } from '../types';
 
 export const BUTTON_CLASS_NAME = 'react95-button';
 
-type ButtonProps = {
+const preventDisabledClick: React.MouseEventHandler<HTMLElement> = event => {
+  event.preventDefault();
+};
+
+type ButtonOwnProps = {
   active?: boolean;
   children?: React.ReactNode;
   disabled?: boolean;
   fullWidth?: boolean;
-  onClick?: React.ButtonHTMLAttributes<HTMLButtonElement>['onClick'];
-  onTouchStart?: React.ButtonHTMLAttributes<HTMLButtonElement>['onTouchStart'];
   primary?: boolean;
   size?: Sizes;
   square?: boolean;
-  type?: string;
 } & (
   | {
       variant?: 'default' | 'raised' | 'flat' | 'thin';
@@ -23,14 +24,46 @@ type ButtonProps = {
       /** @deprecated Use `thin` */
       variant?: 'menu';
     }
-) &
-  Omit<
-    React.ButtonHTMLAttributes<HTMLButtonElement>,
-    'disabled' | 'onClick' | 'onTouchStart' | 'type'
-  > &
+);
+
+type PolymorphicButtonProps<C extends React.ElementType = 'button'> =
+  ButtonOwnProps & {
+    /**
+     * "as" polymorphic prop allows to render a different HTML element or React component
+     * @see {@link https://styled-components.com/docs/api#as-polymorphic-prop}
+     */
+    as?: C;
+  } & Omit<React.ComponentPropsWithRef<C>, keyof ButtonOwnProps | 'as'>;
+
+type DefaultButtonProps = ButtonOwnProps &
+  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, keyof ButtonOwnProps> &
   CommonStyledProps;
 
-const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+type ButtonProps<C extends React.ElementType | undefined = undefined> = [
+  C
+] extends [React.ElementType]
+  ? PolymorphicButtonProps<C>
+  : DefaultButtonProps;
+
+type ButtonComponent = {
+  <C extends React.ElementType = 'button'>(
+    props: PolymorphicButtonProps<C>
+  ): React.ReactElement | null;
+  (props: DefaultButtonProps): React.ReactElement | null;
+  displayName?: string;
+};
+
+type InternalButtonProps = ButtonOwnProps & {
+  as?: React.ElementType;
+  className?: string;
+  onClick?: React.MouseEventHandler<HTMLElement>;
+  onTouchStart?: React.TouchEventHandler<HTMLElement>;
+  type?: string;
+  'aria-disabled'?: React.AriaAttributes['aria-disabled'];
+  [key: string]: unknown;
+};
+
+const ButtonImpl = forwardRef<HTMLElement, InternalButtonProps>(
   (
     {
       active = false,
@@ -51,20 +84,32 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const Component = as as React.ElementType;
+    const isNativeButtonElement = as === 'button';
     const isNonButtonIntrinsicElement =
-      typeof as === 'string' && as !== 'button';
+      typeof as === 'string' && !isNativeButtonElement;
+    const { 'aria-disabled': ariaDisabled, ...restProps } = otherProps;
+    const elementProps =
+      disabled && 'href' in restProps
+        ? Object.fromEntries(
+            Object.entries(restProps).filter(([key]) => key !== 'href')
+          )
+        : restProps;
     const hasButtonClass =
       typeof className === 'string' &&
       className.split(/\s+/).includes(BUTTON_CLASS_NAME);
-    const mergedClassName = className
-      ? hasButtonClass
-        ? className
-        : `${BUTTON_CLASS_NAME} ${className}`
-      : BUTTON_CLASS_NAME;
+    const mergedClassName =
+      typeof className === 'string' && className
+        ? hasButtonClass
+          ? className
+          : `${BUTTON_CLASS_NAME} ${className}`
+        : BUTTON_CLASS_NAME;
 
     return (
       <Component
-        {...otherProps}
+        {...elementProps}
+        aria-disabled={
+          isNativeButtonElement ? ariaDisabled : disabled ? true : ariaDisabled
+        }
         className={mergedClassName}
         data-active={active ? '' : undefined}
         data-disabled={disabled ? '' : undefined}
@@ -74,7 +119,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         data-square={square ? '' : undefined}
         data-variant={variant}
         disabled={isNonButtonIntrinsicElement ? undefined : disabled}
-        onClick={disabled ? undefined : onClick}
+        onClick={disabled ? preventDisabledClick : onClick}
         onTouchStart={onTouchStart}
         ref={ref}
         type={isNonButtonIntrinsicElement ? type : (type ?? 'button')}
@@ -85,9 +130,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   }
 );
 
-Button.displayName = 'Button';
+ButtonImpl.displayName = 'Button';
+
+const Button = ButtonImpl as ButtonComponent;
 
 /** @deprecated Use `Button` */
 export const StyledButton = Button;
 
-export { Button, type ButtonProps };
+export { Button, type ButtonOwnProps, type ButtonProps };
