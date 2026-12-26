@@ -1,7 +1,7 @@
 import { css } from 'styled-components';
 import styled from '../common/styled';
 
-import { Button } from '../Button/Button';
+import { Button } from '../Button/StyledButton';
 import {
   createDisabledTextStyles,
   createFlatBoxStyles,

@@ -53,8 +53,13 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const Component = as as React.ElementType;
     const isNonButtonIntrinsicElement =
       typeof as === 'string' && as !== 'button';
+    const hasButtonClass =
+      typeof className === 'string' &&
+      className.split(/\s+/).includes(BUTTON_CLASS_NAME);
     const mergedClassName = className
-      ? `${BUTTON_CLASS_NAME} ${className}`
+      ? hasButtonClass
+        ? className
+        : `${BUTTON_CLASS_NAME} ${className}`
       : BUTTON_CLASS_NAME;
 
     return (

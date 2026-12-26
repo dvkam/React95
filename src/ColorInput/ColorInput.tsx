@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
-import { Button } from '../Button/Button';
+import { Button } from '../Button/StyledButton';
 import { focusOutline } from '../common';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { noOp } from '../common/utils';

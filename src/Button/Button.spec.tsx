@@ -16,7 +16,12 @@ import { NumberInput } from '../NumberInput/NumberInput';
 import { Select } from '../Select/Select';
 import { WindowHeader } from '../Window/WindowHeader';
 
+import styled from '../common/styled';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from './Button';
+import {
+  Button as RootButton,
+  StyledButton as RootStyledButton
+} from './StyledButton';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const buttonCss = readFileSync(resolve(currentDir, 'Button.css'), 'utf8');
@@ -499,5 +504,86 @@ describe('<Button />', () => {
       fireEvent.click(okButton);
       expect(onAccept).toHaveBeenCalledWith('2026-12-25');
     });
+  });
+});
+
+describe('root styled-components compatibility', () => {
+  it('styles root Button with ThemeProvider tokens without a separate Button.css import', () => {
+    const { getByRole } = render(
+      <ThemeProvider theme={themes.tokyoDark}>
+        <RootButton>Tokyo</RootButton>
+      </ThemeProvider>
+    );
+    const button = getByRole('button', { name: 'Tokyo' });
+    const style = getComputedStyle(button);
+
+    expect(button).toHaveClass(BUTTON_CLASS_NAME);
+    expect(style.getPropertyValue('--react95-material').trim()).toBe(
+      themes.tokyoDark.material
+    );
+    expect(style.getPropertyValue('--react95-material-text').trim()).toBe(
+      themes.tokyoDark.materialText
+    );
+    expect(style.height).toBe('36px');
+  });
+
+  it('supports StyledButton selector interpolation and styled(StyledButton) with as="div"', () => {
+    const Container = styled.div`
+      ${RootStyledButton} {
+        margin-left: 4px;
+      }
+    `;
+    const CustomTrigger = styled(RootStyledButton)`
+      padding-left: 8px;
+    `;
+
+    const { getByTestId } = render(
+      <ThemeProvider theme={themes.tokyoDark}>
+        <Container>
+          <RootButton data-testid='interpolated'>Target</RootButton>
+          <CustomTrigger
+            as='div'
+            data-testid='custom-div'
+            variant='flat'
+            disabled
+          >
+            Div trigger
+          </CustomTrigger>
+        </Container>
+      </ThemeProvider>
+    );
+
+    const interpolated = getByTestId('interpolated');
+    const customDiv = getByTestId('custom-div');
+
+    expect(getComputedStyle(interpolated).marginLeft).toBe('4px');
+    expect(customDiv.tagName).toBe('DIV');
+    expect(customDiv).toHaveClass(BUTTON_CLASS_NAME);
+    expect(customDiv).toHaveAttribute('data-variant', 'flat');
+    expect(customDiv).toHaveAttribute('data-disabled', '');
+    expect(getComputedStyle(customDiv).paddingLeft).toBe('8px');
+  });
+
+  it('keeps NumberInput and Select button heights when Button.css is loaded last', () => {
+    const { getAllByRole, getByTestId } = render(
+      <ThemeProvider theme={themes.tokyoDark}>
+        <NumberInput defaultValue={5} />
+        <Select options={[{ value: 1, label: 'One' }]} defaultValue={1} />
+      </ThemeProvider>
+    );
+    const cleanup = injectStyle(buttonCss);
+
+    try {
+      const [upButton, downButton] = getAllByRole('button');
+      const selectTrigger = getByTestId('select-button');
+
+      expect(upButton).toBeDefined();
+      expect(downButton).toBeDefined();
+      expect(getComputedStyle(upButton as HTMLElement).height).toBe('50%');
+      expect(getComputedStyle(downButton as HTMLElement).height).toBe('50%');
+      expect(getComputedStyle(selectTrigger).height).toBe('100%');
+    } finally {
+      cleanup();
+    }
   });
 });
