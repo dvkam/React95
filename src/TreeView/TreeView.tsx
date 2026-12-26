@@ -3,8 +3,15 @@ import { css } from 'styled-components';
 import styled from '../common/styled';
 
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
-import { LabelText, StyledLabel } from '../common/SwitchBase';
-import type { CommonStyledProps } from '../types';
+import {
+  getSwitchBaseThemeVars,
+  LabelText,
+  scopeSwitchBaseCss,
+  StyledLabel,
+  type SwitchLabelProps
+} from '../common/SwitchBase';
+import switchBaseCss from '../common/SwitchBase.css?raw';
+import type { CommonStyledProps, Theme } from '../types';
 
 type TreeLeaf<T> = {
   disabled?: boolean;
@@ -188,7 +195,35 @@ const Summary = styled.summary`
   }
 `;
 
-const TitleWithIcon = styled(StyledLabel)`
+const scopedSwitchBaseCss = scopeSwitchBaseCss(switchBaseCss);
+
+const BaseStyledTitleLabel = styled(StyledLabel)`
+  ${scopedSwitchBaseCss}
+`;
+
+// Non-styled boundary keeps BaseStyledTitleLabel rules injected once globally
+// instead of duplicating them for every ThemeProvider theme.
+const UnstyledTitleLabelBoundary = forwardRef<HTMLElement, SwitchLabelProps>(
+  ({ as, ...props }, ref) => (
+    <BaseStyledTitleLabel
+      {...props}
+      forwardedAs={as as React.ElementType | undefined}
+      ref={ref}
+    />
+  )
+);
+
+const TitleWithIcon = styled(UnstyledTitleLabelBoundary)<{
+  $disabled: boolean;
+}>`
+  ${({ theme }) => {
+    const declarations = getSwitchBaseThemeVars(theme as Partial<Theme>);
+    return declarations
+      ? css`
+          ${declarations}
+        `
+      : '';
+  }}
   position: relative;
   z-index: 1;
   background: none;
@@ -257,8 +292,9 @@ function TreeBranch<T>({
         >
           {!hasItems ? (
             <TitleWithIcon
-              as='button'
+              forwardedAs='button'
               $disabled={isNodeDisabled}
+              disabled={isNodeDisabled}
               onClick={onClickLeaf}
             >
               {icon}
@@ -267,7 +303,10 @@ function TreeBranch<T>({
           ) : (
             <Details open={isMenuShown}>
               <Summary onClick={onClickSummary} $disabled={isNodeDisabled}>
-                <TitleWithIcon $disabled={isNodeDisabled}>
+                <TitleWithIcon
+                  $disabled={isNodeDisabled}
+                  disabled={isNodeDisabled}
+                >
                   {icon}
                   <Text>{item.label}</Text>
                 </TitleWithIcon>

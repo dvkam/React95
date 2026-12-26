@@ -1,0 +1,49 @@
+.react95-switch {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  margin: 8px 0;
+  cursor: pointer;
+  user-select: none;
+  font-size: 1rem;
+  color: var(--react95-material-text, #0a0a0a);
+}
+
+.react95-switch:where([data-disabled]) {
+  cursor: auto;
+  -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
+  color: var(--react95-material-text-disabled, #848584);
+  text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
+}
+
+[role='menuitem'] .react95-switch {
+  margin: 0;
+  height: 100%;
+}
+
+[role='menuitem']:hover .react95-switch:where(:not([data-disabled])) {
+  color: var(--react95-material-text-invert, #fefefe);
+}
+
+.react95-switch :where(.react95-switch__input) {
+  position: absolute;
+  left: 0;
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  z-index: -1;
+}
+
+.react95-switch :where(.react95-switch__label) {
+  display: inline-block;
+  line-height: 1;
+  padding: 2px;
+}
+
+.react95-switch .react95-switch__input:focus ~ .react95-switch__label,
+.react95-switch
+  .react95-switch__input:not(:disabled)
+  ~ .react95-switch__label:active {
+  outline: 2px dotted var(--react95-material-text, #0a0a0a);
+}
