@@ -131,7 +131,7 @@ function selectTab(id: TabId) {
               class="react95-tab"
               role="tab"
               :aria-selected="selectedTab === tab.id ? 'true' : 'false'"
-              :aria-controls="`panel-${tab.id}`"
+              aria-controls="example-tabpanel"
               :tabindex="selectedTab === tab.id ? 0 : -1"
               :disabled="tab.disabled"
               @click="selectTab(tab.id)"
@@ -142,7 +142,7 @@ function selectTab(id: TabId) {
         </div>
 
         <div
-          :id="`panel-${selectedTab}`"
+          id="example-tabpanel"
           class="react95-tab-body"
           role="tabpanel"
           :aria-labelledby="`tab-${selectedTab}`"
