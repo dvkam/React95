@@ -12,7 +12,9 @@ const Wrapper = styled.div`
   #cutout {
     background: ${({ theme }) => theme.canvas};
     padding: 2rem;
-    width: 300px;
+    width: 100%;
+    max-width: 300px;
+    box-sizing: border-box;
     & > div > * {
       margin-bottom: 1rem;
     }

@@ -11,15 +11,30 @@ const Wrapper = styled.div`
     display: flex;
     flex-direction: column;
     justify-content: space-around;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .col:first-child {
+    width: 300px;
   }
   .row {
     display: flex;
-    & > *:first-child {
-      margin-right: 5rem;
+    flex-wrap: wrap;
+    gap: 2rem 5rem;
+  }
+  @media (max-width: 600px) {
+    .col:first-child {
+      width: 100%;
+      padding: 0 15px;
+    }
+    .row {
+      gap: 2rem;
     }
   }
   #cutout {
-    width: 400px;
+    width: 100%;
+    max-width: 400px;
+    box-sizing: border-box;
   }
   #cutout > div {
     background: ${({ theme }) => theme.canvas};
@@ -48,11 +63,11 @@ export function Default() {
   return (
     <div className='row'>
       <div className='col'>
-        <Slider size='300px' defaultValue={30} />
+        <Slider size='100%' defaultValue={30} />
         <br />
         <Slider
           disabled
-          size='300px'
+          size='100%'
           min={0}
           max={6}
           step={1.5}
@@ -66,7 +81,7 @@ export function Default() {
         />
         <br />
         <Slider
-          size='300px'
+          size='100%'
           min={0}
           max={6}
           step={1}
@@ -81,7 +96,7 @@ export function Default() {
         />
         <br />
         <Slider
-          size='300px'
+          size='100%'
           min={1.35}
           max={6}
           step={null}
@@ -128,7 +143,7 @@ export function Flat() {
       </p>
       <Slider
         variant='flat'
-        size='300px'
+        size='min(300px, calc(100% - 30px))'
         min={0}
         max={6}
         step={1}
@@ -141,7 +156,7 @@ export function Flat() {
       <Slider
         disabled
         variant='flat'
-        size='300px'
+        size='min(300px, calc(100% - 30px))'
         min={0}
         max={6}
         step={1}

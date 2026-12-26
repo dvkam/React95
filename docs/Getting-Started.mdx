@@ -30,6 +30,14 @@ import 'react95/themes/all.css';
 
 Each stylesheet exposes all 30 `--react95-*` custom properties (such as `var(--react95-material)` and `var(--react95-material-text)`).
 
+To apply the same global CSS reset without React or `styled-components`, import the opt-in reset stylesheet before your component styles:
+
+```js
+import 'react95/reset.css';
+```
+
+In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
+
 ## Usage
 
 Apply style reset, wrap your app content with ThemeProvider with theme of your

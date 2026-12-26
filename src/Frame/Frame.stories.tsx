@@ -28,7 +28,13 @@ export function Default() {
     <Frame
       variant='outside'
       shadow
-      style={{ padding: '0.5rem', lineHeight: '1.5', width: 600 }}
+      style={{
+        padding: '0.5rem',
+        lineHeight: '1.5',
+        width: '100%',
+        maxWidth: 600,
+        boxSizing: 'border-box'
+      }}
     >
       <p style={{ padding: '0.5rem' }}>
         This is a frame of the &apos;window&apos; variant, the default. Notice
