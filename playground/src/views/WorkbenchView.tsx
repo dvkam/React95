@@ -13,6 +13,20 @@ import {
   Tabs,
   TextInput
 } from 'react95';
+import {
+  buildAppSetupSnippet,
+  buildComponentJsxSnippet,
+  buildManyOptions,
+  getButtonLabel,
+  getCheckboxLabel,
+  getEffectiveSelectValue,
+  getSelectOptions,
+  getTabPanels,
+  SELECT_MENU_MAX_HEIGHT,
+  SELECT_WIDTH,
+  TEXT_INPUT_MULTILINE_ROWS,
+  TEXT_INPUT_PLACEHOLDER
+} from '../snippets';
 import type { ThemeKey } from '../themes';
 import type { StressMode, WorkbenchComponentId } from '../types';
 
@@ -33,33 +47,6 @@ const STRESS_MODES: Array<{ id: StressMode; label: string }> = [
   { id: 'empty', label: 'Empty' },
   { id: 'many', label: '1,000 rows' }
 ];
-
-const DEMO_OPTIONS = [
-  { value: 'win95', label: 'Windows 95' },
-  { value: 'win98', label: 'Windows 98' },
-  { value: 'winme', label: 'Windows Me' },
-  { value: 'winnt', label: 'Windows NT 4.0' }
-];
-
-const WORST_OPTIONS = [
-  {
-    value: 'long-1',
-    label:
-      'Enterprise Configuration Profile for Multi-Region Failover Clusters (Rev 4.2)'
-  },
-  {
-    value: 'long-2',
-    label:
-      'UnbrokenIdentifierWithoutSpaces_2026_Production_Build_Artifact_Checksum'
-  }
-];
-
-function buildManyOptions() {
-  return Array.from({ length: 1000 }, (_, i) => ({
-    value: `item-${i + 1}`,
-    label: `Option ${i + 1}`
-  }));
-}
 
 const APPLICABLE_STRESS_MODES: Record<WorkbenchComponentId, StressMode[]> = {
   button: ['demo', 'worst'],
@@ -162,28 +149,23 @@ export function WorkbenchView({
 
   const manyOptions = useMemo(() => buildManyOptions(), []);
 
-  const selectOptions = useMemo(() => {
-    if (stress === 'empty') return [];
-    if (stress === 'worst') return WORST_OPTIONS;
-    if (stress === 'many') return manyOptions;
-    return DEMO_OPTIONS;
-  }, [stress, manyOptions]);
+  const selectOptions = useMemo(
+    () => getSelectOptions(stress, manyOptions),
+    [stress, manyOptions]
+  );
 
-  const effectiveSelectValue = useMemo(() => {
-    if (selectOptions.some(o => o.value === selectValue)) {
-      return selectValue;
-    }
-    return selectOptions[0]?.value ?? '';
-  }, [selectOptions, selectValue]);
+  const effectiveSelectValue = useMemo(
+    () => getEffectiveSelectValue(selectOptions, selectValue),
+    [selectOptions, selectValue]
+  );
 
-  const buttonLabel = useMemo(() => {
-    if (stress === 'empty') return 'OK';
-    if (stress === 'worst') {
-      return 'Apply network configuration and restart workstation service';
-    }
-    if (stress === 'many') return `Apply changes (${btnClicks} clicks)`;
-    return 'Save settings';
-  }, [stress, btnClicks]);
+  const buttonLabel = useMemo(
+    () => getButtonLabel(stress, btnClicks),
+    [stress, btnClicks]
+  );
+
+  const tabPanels = useMemo(() => getTabPanels(stress), [stress]);
+  const checkboxLabel = useMemo(() => getCheckboxLabel(stress), [stress]);
 
   const [prevStress, setPrevStress] = useState<StressMode>(stress);
   if (prevStress !== stress) {
@@ -203,68 +185,65 @@ export function WorkbenchView({
 
   const jsxSnippet = useMemo(() => {
     switch (activeComponent) {
-      case 'button': {
-        const props: string[] = [];
-        if (btnVariant !== 'default') props.push(`variant="${btnVariant}"`);
-        if (btnSize !== 'md') props.push(`size="${btnSize}"`);
-        if (btnPrimary) props.push('primary');
-        if (btnActive) props.push('active');
-        if (btnDisabled) props.push('disabled');
-        if (btnFullWidth) props.push('fullWidth');
-        const propStr = props.length ? ` ${props.join(' ')}` : '';
-        return `import { Button } from 'react95';\n\nexport function Example() {\n  return (\n    <Button${propStr}>\n      ${buttonLabel}\n    </Button>\n  );\n}`;
-      }
-      case 'textInput': {
-        const props: string[] = [];
-        if (inputVariant !== 'default') props.push(`variant="${inputVariant}"`);
-        if (inputMultiline) props.push('multiline rows={4}');
-        if (inputFullWidth) props.push('fullWidth');
-        if (inputDisabled) props.push('disabled');
-        props.push('value={value}');
-        props.push(
-          inputMultiline
-            ? 'onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setValue(e.target.value)}'
-            : 'onChange={(e: ChangeEvent<HTMLInputElement>) => setValue(e.target.value)}'
-        );
-        return `import { type ChangeEvent, useState } from 'react';\nimport { TextInput } from 'react95';\n\nexport function Example() {\n  const [value, setValue] = useState(${JSON.stringify(inputValue)});\n  return (\n    <TextInput\n      ${props.join('\n      ')}\n    />\n  );\n}`;
-      }
-      case 'select': {
-        const props: string[] = [];
-        if (selectVariant !== 'default')
-          props.push(`variant="${selectVariant}"`);
-        if (selectDisabled || selectOptions.length === 0)
-          props.push('disabled');
-        props.push('options={options}');
-        props.push('value={value}');
-        props.push('onChange={option => setValue(String(option.value))}');
-        props.push('menuMaxHeight={160}');
-        props.push('width={220}');
-        return `import { useState } from 'react';\nimport { Select } from 'react95';\n\nconst options = [\n  { value: 'win95', label: 'Windows 95' },\n  { value: 'win98', label: 'Windows 98' },\n  { value: 'winme', label: 'Windows Me' },\n  { value: 'winnt', label: 'Windows NT 4.0' }\n];\n\nexport function Example() {\n  const [value, setValue] = useState<string>('win95');\n  return (\n    <Select\n      ${props.join('\n      ')}\n    />\n  );\n}`;
-      }
-      case 'progressBar': {
-        const props: string[] = [];
-        if (progressVariant !== 'default')
-          props.push(`variant="${progressVariant}"`);
-        props.push(`value={${progressValue}}`);
-        if (progressHideValue) props.push('hideValue');
-        return `import { ProgressBar } from 'react95';\n\nexport function Example() {\n  return <ProgressBar ${props.join(' ')} />;\n}`;
-      }
-      case 'tabs': {
-        const rowProp = tabRows === 2 ? ' rows={2}' : '';
-        return `import { useState } from 'react';\nimport { Tabs, Tab, TabBody } from 'react95';\n\nexport function Example() {\n  const [activeTab, setActiveTab] = useState<number>(0);\n  return (\n    <div>\n      <Tabs\n        value={activeTab}\n        onChange={(value: number) => setActiveTab(value)}${rowProp}\n      >\n        <Tab value={0}>General</Tab>\n        <Tab value={1}>Display</Tab>\n        <Tab value={2}>Network</Tab>\n        <Tab value={3}>Sounds</Tab>\n      </Tabs>\n      <TabBody>Panel content for tab {activeTab}</TabBody>\n    </div>\n  );\n}`;
-      }
-      case 'choice': {
-        const common: string[] = [];
-        if (choiceVariant !== 'default')
-          common.push(`variant="${choiceVariant}"`);
-        if (choiceDisabled) common.push('disabled');
-        const commonStr = common.length ? ` ${common.join(' ')}` : '';
-        const indetStr = indeterminate ? ' indeterminate' : '';
-        return `import { type ChangeEvent, useState } from 'react';\nimport { Checkbox, Radio } from 'react95';\n\nexport function Example() {\n  const [checked, setChecked] = useState(true);\n  const [mode, setMode] = useState('standard');\n  return (\n    <div>\n      <Checkbox${commonStr}${indetStr}\n        checked={checked}\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setChecked(e.target.checked)}\n        label="Enable audio"\n      />\n      <Radio${commonStr}\n        checked={mode === 'standard'}\n        value="standard"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Standard"\n        name="mode"\n      />\n      <Radio${commonStr}\n        checked={mode === 'compact'}\n        value="compact"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Compact"\n        name="mode"\n      />\n    </div>\n  );\n}`;
-      }
+      case 'button':
+        return buildComponentJsxSnippet({
+          activeComponent: 'button',
+          variant: btnVariant,
+          size: btnSize,
+          primary: btnPrimary,
+          active: btnActive,
+          disabled: btnDisabled,
+          fullWidth: btnFullWidth,
+          label: buttonLabel
+        });
+      case 'textInput':
+        return buildComponentJsxSnippet({
+          activeComponent: 'textInput',
+          variant: inputVariant,
+          multiline: inputMultiline,
+          fullWidth: inputFullWidth,
+          disabled: inputDisabled,
+          value: inputValue
+        });
+      case 'select':
+        return buildComponentJsxSnippet({
+          activeComponent: 'select',
+          variant: selectVariant,
+          disabled: selectDisabled,
+          stress,
+          options: selectOptions,
+          value: effectiveSelectValue,
+          width: SELECT_WIDTH,
+          menuMaxHeight: SELECT_MENU_MAX_HEIGHT
+        });
+      case 'progressBar':
+        return buildComponentJsxSnippet({
+          activeComponent: 'progressBar',
+          variant: progressVariant,
+          value: progressValue,
+          hideValue: progressHideValue
+        });
+      case 'tabs':
+        return buildComponentJsxSnippet({
+          activeComponent: 'tabs',
+          rows: tabRows,
+          activeTab,
+          stress
+        });
+      case 'choice':
+        return buildComponentJsxSnippet({
+          activeComponent: 'choice',
+          variant: choiceVariant,
+          disabled: choiceDisabled,
+          checked: checkedA,
+          indeterminate,
+          radioValue,
+          checkboxLabel
+        });
     }
   }, [
     activeComponent,
+    stress,
     btnVariant,
     btnSize,
     btnPrimary,
@@ -279,43 +258,25 @@ export function WorkbenchView({
     inputValue,
     selectVariant,
     selectDisabled,
-    selectOptions.length,
+    selectOptions,
+    effectiveSelectValue,
     progressVariant,
     progressValue,
     progressHideValue,
     tabRows,
+    activeTab,
     choiceVariant,
     choiceDisabled,
-    indeterminate
+    checkedA,
+    indeterminate,
+    radioValue,
+    checkboxLabel
   ]);
 
-  const setupSnippet = useMemo(() => {
-    const compImportMap: Record<WorkbenchComponentId, string> = {
-      button: 'Button',
-      textInput: 'TextInput',
-      select: 'Select',
-      progressBar: 'ProgressBar',
-      tabs: 'Tabs, Tab, TabBody',
-      choice: 'Checkbox, Radio'
-    };
-    const imports = compImportMap[activeComponent];
-    return `import { createGlobalStyle, ThemeProvider } from 'styled-components';
-import { ${imports}, styleReset } from 'react95';
-import ${themeKey} from 'react95/dist/themes/${themeKey}';
-
-const GlobalStyles = createGlobalStyle\`
-  \${styleReset}
-\`;
-
-export function App() {
-  return (
-    <ThemeProvider theme={${themeKey}}>
-      <GlobalStyles />
-      {/* Render ${imports} here */}
-    </ThemeProvider>
+  const setupSnippet = useMemo(
+    () => buildAppSetupSnippet(activeComponent, themeKey),
+    [activeComponent, themeKey]
   );
-}`;
-  }, [activeComponent, themeKey]);
 
   const activeSnippet = codeTab === 'jsx' ? jsxSnippet : setupSnippet;
 
@@ -478,11 +439,11 @@ export function App() {
                     <TextInput
                       variant={inputVariant}
                       multiline
-                      rows={4}
+                      rows={TEXT_INPUT_MULTILINE_ROWS}
                       fullWidth={inputFullWidth}
                       disabled={inputDisabled}
                       value={inputValue}
-                      placeholder='Type text...'
+                      placeholder={TEXT_INPUT_PLACEHOLDER}
                       aria-label='Workbench multiline input'
                       onChange={e => setInputValue(e.target.value)}
                     />
@@ -492,7 +453,7 @@ export function App() {
                       fullWidth={inputFullWidth}
                       disabled={inputDisabled}
                       value={inputValue}
-                      placeholder='Type text...'
+                      placeholder={TEXT_INPUT_PLACEHOLDER}
                       aria-label='Workbench text input'
                       onChange={e => setInputValue(e.target.value)}
                     />
@@ -516,8 +477,8 @@ export function App() {
                     disabled={selectDisabled || selectOptions.length === 0}
                     options={selectOptions}
                     value={effectiveSelectValue}
-                    menuMaxHeight={160}
-                    width={240}
+                    menuMaxHeight={SELECT_MENU_MAX_HEIGHT}
+                    width={SELECT_WIDTH}
                     onChange={opt => {
                       setSelectValue(String(opt.value));
                       onStatus(`Selected option: ${opt.label || opt.value}.`);
@@ -560,37 +521,14 @@ export function App() {
                       onStatus(`Switched to tab ${Number(value) + 1}.`);
                     }}
                   >
-                    {(stress === 'worst'
-                      ? [
-                          'General workstation settings',
-                          'Display & color calibration',
-                          'Network & TCP/IP adapters',
-                          'System audio & alert schemes'
-                        ]
-                      : ['General', 'Display', 'Network', 'Sounds']
-                    ).map((label, index) => (
-                      <Tab key={index} value={index} title={label}>
-                        {label}
+                    {tabPanels.map((panel, index) => (
+                      <Tab key={panel.label} value={index} title={panel.label}>
+                        {panel.label}
                       </Tab>
                     ))}
                   </Tabs>
                   <TabBody style={{ minHeight: 74, fontSize: 13 }}>
-                    {activeTab === 0 &&
-                      (stress === 'worst'
-                        ? 'Long worst-case configuration panel: workstation hostname WORKSTATION-95-CORP-ALPHA, regional locale overrides, startup scripts, and legacy environment variables.'
-                        : 'Configure workstation name, startup tasks, and regional settings.')}
-                    {activeTab === 1 &&
-                      (stress === 'worst'
-                        ? 'Long worst-case display settings: 1024x768, 256-color palette fallback, 200% zoom scaling verification, and ThemeProvider token overrides.'
-                        : 'Resolution: 1024x768, 256 colors. Theme tokens come from ThemeProvider.')}
-                    {activeTab === 2 &&
-                      (stress === 'worst'
-                        ? 'Long worst-case network configuration: Primary adapter TCP/IP v4/v6 enabled, corporate DNS search suffixes, WINS fallback, and gateway routing table.'
-                        : 'Primary adapter: TCP/IP enabled. DNS and gateway settings active.')}
-                    {activeTab === 3 &&
-                      (stress === 'worst'
-                        ? 'Long worst-case audio configuration: Windows Default scheme, startup chime, critical alert bell, and accessibility visual flash fallback.'
-                        : 'System audio scheme: Windows Default. Startup chime enabled.')}
+                    {tabPanels[activeTab]?.body}
                   </TabBody>
                 </div>
               )}
@@ -611,11 +549,7 @@ export function App() {
                     checked={checkedA}
                     indeterminate={indeterminate}
                     onChange={() => setCheckedA(v => !v)}
-                    label={
-                      stress === 'worst'
-                        ? 'Synchronize all local environment variables across workstation profiles'
-                        : 'Enable startup sound'
-                    }
+                    label={checkboxLabel}
                   />
                   <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
                     <Radio
