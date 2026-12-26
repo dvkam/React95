@@ -38,7 +38,7 @@ export function handleTabKeyDown(event: TabKeyEvent) {
     .map(row =>
       Array.from(
         row.querySelectorAll<HTMLElement>(
-          ':scope > [role="tab"]:not(:disabled, [aria-disabled="true"], [hidden])'
+          ':scope > [role="tab"]:not(:disabled, [aria-disabled="true"], [data-disabled=""], [data-disabled="true"], [hidden])'
         )
       )
     )
