@@ -1,5 +1,5 @@
 import { cpSync, mkdirSync, readdirSync, statSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -79,14 +79,16 @@ export default defineConfig({
     },
     rolldownOptions: {
       external: id =>
-        !id.startsWith('.') && !id.startsWith('/') && !id.startsWith('\0'),
+        !id.startsWith('.') && !isAbsolute(id) && !id.startsWith('\0'),
       output: {
         preserveModules: true,
         preserveModulesRoot: 'src',
-        entryFileNames: chunkInfo =>
-          chunkInfo.name.startsWith('common/themes/')
-            ? `${chunkInfo.name.slice('common/'.length)}.js`
-            : '[name].js'
+        entryFileNames: chunkInfo => {
+          const normalizedName = chunkInfo.name.replaceAll('\\', '/');
+          return normalizedName.startsWith('common/themes/')
+            ? `${normalizedName.slice('common/'.length)}.js`
+            : '[name].js';
+        }
       }
     }
   }
