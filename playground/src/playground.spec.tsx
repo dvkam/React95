@@ -1231,6 +1231,10 @@ describe('React95 Playground regressions', () => {
     fireEvent.keyDown(input, { key: 'Home' });
     expect(input.getAttribute('aria-activedescendant')).toBe(options[0]?.id);
 
+    // Shift+End preserves filter text selection instead of jumping the list
+    fireEvent.keyDown(input, { key: 'End', shiftKey: true });
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0]?.id);
+
     fireEvent.keyDown(input, { key: 'PageDown' });
     expect(input.getAttribute('aria-activedescendant')).toBe(options[4]?.id);
 

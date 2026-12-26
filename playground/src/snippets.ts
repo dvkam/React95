@@ -684,10 +684,24 @@ export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
                 setActiveIndex(
                   i => (i - 1 + flatItems.length) % flatItems.length
                 );
-              } else if (e.key === 'Home' && flatItems.length > 0) {
+              } else if (
+                e.key === 'Home' &&
+                !e.shiftKey &&
+                !e.ctrlKey &&
+                !e.metaKey &&
+                !e.altKey &&
+                flatItems.length > 0
+              ) {
                 e.preventDefault();
                 setActiveIndex(0);
-              } else if (e.key === 'End' && flatItems.length > 0) {
+              } else if (
+                e.key === 'End' &&
+                !e.shiftKey &&
+                !e.ctrlKey &&
+                !e.metaKey &&
+                !e.altKey &&
+                flatItems.length > 0
+              ) {
                 e.preventDefault();
                 setActiveIndex(flatItems.length - 1);
               } else if (e.key === 'PageDown' && flatItems.length > 0) {
