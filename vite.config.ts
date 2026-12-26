@@ -54,6 +54,7 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(rootDir, 'src/index.ts'),
+        'Button/Button': resolve(rootDir, 'src/Button/Button.tsx'),
         ...themeEntries
       },
       formats: ['es']
