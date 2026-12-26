@@ -208,7 +208,14 @@ export function ExamplesView({
             Right-click the pad below for a React95 MenuList context menu, or
             open the token inspector drawer.
           </p>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: 8,
+              flexWrap: 'wrap',
+              alignItems: 'center'
+            }}
+          >
             <Button onClick={onOpenInspector}>Open edge drawer</Button>
             <Frame
               variant='field'
@@ -293,7 +300,7 @@ export function ExamplesView({
           </div>
           <div
             className='pg-split-handle'
-            role='separator'
+            role='slider'
             aria-orientation='vertical'
             aria-label='Resize panes'
             aria-valuenow={splitPct}

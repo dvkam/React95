@@ -54,6 +54,11 @@ export function ThemesView({
     });
   }, [search, category, showAll]);
 
+  const activeEntry = useMemo(
+    () => THEME_ENTRIES.find(entry => entry.key === themeKey),
+    [themeKey]
+  );
+
   const auditRows = useMemo(
     () => getThemeContrastAudit(activeTheme),
     [activeTheme]
@@ -92,20 +97,20 @@ export function ThemesView({
           role='radiogroup'
           aria-label='Theme category filter'
         >
-          {(
-            ['all', 'Classic', 'Dark', 'Light', 'High Contrast'] as const
-          ).map(cat => (
-            <Button
-              key={cat}
-              size='sm'
-              role='radio'
-              aria-checked={category === cat}
-              active={category === cat}
-              onClick={() => setCategory(cat)}
-            >
-              {cat === 'all' ? 'Featured (12)' : cat}
-            </Button>
-          ))}
+          {(['all', 'Classic', 'Dark', 'Light', 'High Contrast'] as const).map(
+            cat => (
+              <Button
+                key={cat}
+                size='sm'
+                role='radio'
+                aria-checked={category === cat}
+                active={category === cat}
+                onClick={() => setCategory(cat)}
+              >
+                {cat === 'all' ? 'Featured (12)' : cat}
+              </Button>
+            )
+          )}
         </div>
         <Button
           size='sm'
@@ -113,7 +118,9 @@ export function ThemesView({
           aria-pressed={showAll}
           onClick={() => setShowAll(v => !v)}
         >
-          {showAll ? `Showing all (${THEME_ENTRIES.length})` : `Show all ${THEME_ENTRIES.length}`}
+          {showAll
+            ? `Showing all (${THEME_ENTRIES.length})`
+            : `Show all ${THEME_ENTRIES.length}`}
         </Button>
       </div>
 
@@ -178,7 +185,8 @@ export function ThemesView({
                 </div>
                 <Button
                   size='sm'
-                  primary={isSelected}
+                  active={isSelected}
+                  aria-pressed={isSelected}
                   onClick={() => onSelectTheme(entry.key)}
                 >
                   {isSelected ? 'Selected' : 'Apply'}
@@ -189,7 +197,9 @@ export function ThemesView({
         })}
       </div>
 
-      <GroupBox label={`WCAG 2.1 contrast audit for ${themeKey}`}>
+      <GroupBox
+        label={`WCAG 2.1 contrast audit for ${activeEntry?.label ?? themeKey}`}
+      >
         <div className='pg-table-wrap'>
           <Table>
             <TableHead>

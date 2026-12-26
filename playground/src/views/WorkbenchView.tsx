@@ -185,7 +185,9 @@ export function WorkbenchView({
     return 'Save settings';
   }, [stress, btnClicks]);
 
-  useEffect(() => {
+  const [prevStress, setPrevStress] = useState<StressMode>(stress);
+  if (prevStress !== stress) {
+    setPrevStress(stress);
     if (stress === 'empty') {
       setInputValue('');
       setProgressValue(0);
@@ -197,7 +199,7 @@ export function WorkbenchView({
       setInputValue('C:\\WINDOWS\\SYSTEM32');
       setProgressValue(64);
     }
-  }, [stress]);
+  }
 
   const jsxSnippet = useMemo(() => {
     switch (activeComponent) {
@@ -326,8 +328,7 @@ export function App() {
       'Supports Space, Enter, Up, Down, Home, End, and Escape. Use menuMaxHeight for long option lists.',
     progressBar:
       'Displays progress as a continuous bar or tiled blocks. Keep value between 0 and 100.',
-    tabs:
-      'Use rows={2} for multi-row tab sets. Selected row moves to the bottom to connect with TabBody.',
+    tabs: 'Use rows={2} for multi-row tab sets. Selected row moves to the bottom to connect with TabBody.',
     choice:
       'Checkbox supports indeterminate state. Group Radio buttons with a shared name attribute.'
   };
@@ -445,8 +446,8 @@ export function App() {
                 maxWidth: zoom200
                   ? undefined
                   : activeComponent === 'tabs'
-                  ? 460
-                  : 380
+                    ? 460
+                    : 380
               }}
             >
               {activeComponent === 'button' && (
@@ -550,7 +551,7 @@ export function App() {
               )}
 
               {activeComponent === 'tabs' && (
-                <div style={{ width: '100%' }}>
+                <div className='pg-tabs-demo'>
                   <Tabs
                     value={activeTab}
                     rows={tabRows}
@@ -559,26 +560,19 @@ export function App() {
                       onStatus(`Switched to tab ${Number(value) + 1}.`);
                     }}
                   >
-                    <Tab value={0}>
-                      {stress === 'worst'
-                        ? 'General workstation settings'
-                        : 'General'}
-                    </Tab>
-                    <Tab value={1}>
-                      {stress === 'worst'
-                        ? 'Display & color calibration'
-                        : 'Display'}
-                    </Tab>
-                    <Tab value={2}>
-                      {stress === 'worst'
-                        ? 'Network & TCP/IP adapters'
-                        : 'Network'}
-                    </Tab>
-                    <Tab value={3}>
-                      {stress === 'worst'
-                        ? 'System audio & alert schemes'
-                        : 'Sounds'}
-                    </Tab>
+                    {(stress === 'worst'
+                      ? [
+                          'General workstation settings',
+                          'Display & color calibration',
+                          'Network & TCP/IP adapters',
+                          'System audio & alert schemes'
+                        ]
+                      : ['General', 'Display', 'Network', 'Sounds']
+                    ).map((label, index) => (
+                      <Tab key={index} value={index} title={label}>
+                        <span className='pg-tab-label'>{label}</span>
+                      </Tab>
+                    ))}
                   </Tabs>
                   <TabBody style={{ minHeight: 74, fontSize: 13 }}>
                     {activeTab === 0 &&
@@ -650,7 +644,11 @@ export function App() {
 
           <GroupBox label='Code output' className='pg-code-group'>
             <div className='pg-code-header'>
-              <div className='pg-segmented' role='tablist' aria-label='Code tabs'>
+              <div
+                className='pg-segmented'
+                role='tablist'
+                aria-label='Code tabs'
+              >
                 <Button
                   size='sm'
                   role='tab'
@@ -670,7 +668,12 @@ export function App() {
                   App setup
                 </Button>
               </div>
-              <Button size='sm' onClick={handleCopy}>
+              <Button
+                size='sm'
+                onClick={() => {
+                  void handleCopy();
+                }}
+              >
                 {copied ? 'Copied' : 'Copy'}
               </Button>
             </div>
@@ -687,7 +690,14 @@ export function App() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {activeComponent === 'button' && (
               <>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                    fontSize: 12
+                  }}
+                >
                   <span>variant</span>
                   <select
                     className='pg-native-select'
@@ -704,7 +714,14 @@ export function App() {
                     <option value='thin'>thin</option>
                   </select>
                 </label>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                    fontSize: 12
+                  }}
+                >
                   <span>size</span>
                   <select
                     className='pg-native-select'
@@ -743,7 +760,14 @@ export function App() {
 
             {activeComponent === 'textInput' && (
               <>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                    fontSize: 12
+                  }}
+                >
                   <span>variant</span>
                   <select
                     className='pg-native-select'
@@ -776,7 +800,14 @@ export function App() {
 
             {activeComponent === 'select' && (
               <>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                    fontSize: 12
+                  }}
+                >
                   <span>variant</span>
                   <select
                     className='pg-native-select'
@@ -799,7 +830,14 @@ export function App() {
 
             {activeComponent === 'progressBar' && (
               <>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                    fontSize: 12
+                  }}
+                >
                   <span>variant</span>
                   <select
                     className='pg-native-select'
@@ -833,7 +871,14 @@ export function App() {
             )}
 
             {activeComponent === 'tabs' && (
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+              <label
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                  fontSize: 12
+                }}
+              >
                 <span>rows</span>
                 <select
                   className='pg-native-select'
@@ -850,7 +895,14 @@ export function App() {
 
             {activeComponent === 'choice' && (
               <>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                    fontSize: 12
+                  }}
+                >
                   <span>variant</span>
                   <select
                     className='pg-native-select'
@@ -876,7 +928,10 @@ export function App() {
               </>
             )}
 
-            <Frame variant='status' style={{ padding: 8, fontSize: 12, lineHeight: 1.45 }}>
+            <Frame
+              variant='status'
+              style={{ padding: 8, fontSize: 12, lineHeight: 1.45 }}
+            >
               <strong>Accessibility:</strong> {a11yNotes[activeComponent]}
             </Frame>
           </div>

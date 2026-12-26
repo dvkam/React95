@@ -2,10 +2,7 @@ import { createGlobalStyle } from 'styled-components';
 import { styleReset } from 'react95';
 import msSansSerif from '../../src/assets/fonts/dist/ms_sans_serif.woff2';
 import msSansSerifBold from '../../src/assets/fonts/dist/ms_sans_serif_bold.woff2';
-import {
-  getReadableSelectedColors,
-  getReadableSidebarColors
-} from './themes';
+import { getReadableSelectedColors, getReadableSidebarColors } from './themes';
 
 export const PlaygroundGlobalStyles = createGlobalStyle`
   ${styleReset}
@@ -69,13 +66,11 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     color: inherit;
   }
 
-  .pg-menubar button[aria-current='page'],
-  .pg-segmented button[aria-checked='true'],
-  .pg-segmented button[aria-selected='true'],
-  .pg-segmented button[aria-pressed='true'],
-  .pg-toolbar-row button[aria-pressed='true'],
-  .pg-main button[aria-pressed='true'],
-  .pg-taskbar button[aria-expanded='true'],
+  .pg-desktop button[aria-current='page'],
+  .pg-desktop button[aria-checked='true'],
+  .pg-desktop button[aria-selected='true'],
+  .pg-desktop button[aria-pressed='true'],
+  .pg-desktop button[aria-expanded='true'],
   .pg-taskbar-active {
     background: ${({ theme }) => getReadableSelectedColors(theme).bg} !important;
     background-image: none !important;
@@ -355,6 +350,32 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     min-width: 100%;
     max-width: none;
     align-items: flex-start;
+  }
+
+  .pg-tabs-demo {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .pg-tabs-demo [role='tablist'] {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .pg-tabs-demo [role='tab'] {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .pg-tab-label {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .pg-code-header {

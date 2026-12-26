@@ -88,19 +88,23 @@ export function App() {
   const mainRef = useRef<HTMLElement | null>(null);
 
   const activeTheme = useMemo(() => getThemeByKey(themeKey), [themeKey]);
+  const activeThemeLabel = useMemo(
+    () => THEME_ENTRIES.find(t => t.key === themeKey)?.label ?? themeKey,
+    [themeKey]
+  );
 
   const activeOverlay =
     modal?.kind === 'alert'
       ? 'alert'
       : cmdkOpen
-      ? 'cmdk'
-      : modal
-      ? 'modal'
-      : drawer.open
-      ? 'drawer'
-      : startOpen
-      ? 'start'
-      : null;
+        ? 'cmdk'
+        : modal
+          ? 'modal'
+          : drawer.open
+            ? 'drawer'
+            : startOpen
+              ? 'start'
+              : null;
 
   useEffect(() => {
     mainRef.current?.scrollTo?.({ top: 0, left: 0 });
@@ -116,7 +120,10 @@ export function App() {
   }, [reducedMotion]);
 
   useEffect(() => {
-    const id = window.setInterval(() => setClock(formatClock(new Date())), 30000);
+    const id = window.setInterval(
+      () => setClock(formatClock(new Date())),
+      30000
+    );
     return () => window.clearInterval(id);
   }, []);
 
@@ -138,7 +145,8 @@ export function App() {
 
   const handleSelectTheme = useCallback((key: ThemeKey) => {
     setThemeKey(key);
-    setStatusText(`Theme switched to ${key}.`);
+    const label = THEME_ENTRIES.find(t => t.key === key)?.label ?? key;
+    setStatusText(`Theme switched to ${label}.`);
   }, []);
 
   const handleNavigate = useCallback((view: ViewId) => {
@@ -264,9 +272,6 @@ export function App() {
       <div
         className='pg-desktop'
         data-reduced-motion={reducedMotion ? 'true' : 'false'}
-        onClick={() => {
-          if (startOpen) setStartOpen(false);
-        }}
       >
         <Window
           className='pg-app-window'
@@ -311,7 +316,11 @@ export function App() {
             </div>
           </WindowHeader>
 
-          <div className='pg-menubar' role='menubar' aria-label='Playground menu'>
+          <div
+            className='pg-menubar'
+            role='menubar'
+            aria-label='Playground menu'
+          >
             <div className='pg-menubar-items'>
               <Button
                 variant='thin'
@@ -434,7 +443,7 @@ export function App() {
                   </option>
                 ))}
                 {!FEATURED_THEME_KEYS.includes(themeKey) && (
-                  <option value={themeKey}>{themeKey}</option>
+                  <option value={themeKey}>{activeThemeLabel}</option>
                 )}
               </select>
               <Button
@@ -550,7 +559,7 @@ export function App() {
               className='pg-tabular'
               style={{ padding: '2px 8px' }}
             >
-              Theme: {themeKey}
+              Theme: {activeThemeLabel}
             </Frame>
             <Frame
               variant='status'

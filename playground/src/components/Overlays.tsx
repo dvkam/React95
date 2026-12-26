@@ -34,7 +34,10 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(
     container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
   ).filter(el => {
-    if (el.hasAttribute('disabled') || el.getAttribute('aria-hidden') === 'true') {
+    if (
+      el.hasAttribute('disabled') ||
+      el.getAttribute('aria-hidden') === 'true'
+    ) {
       return false;
     }
     const style = window.getComputedStyle(el);
@@ -266,19 +269,38 @@ export function KeyboardMenu({
     return () => document.removeEventListener('keydown', onKeyDown, true);
   }, [open, isActive, actionableItems, activeIndex, onClose]);
 
-  if (!open) return null;
+  const actionIndexById = useMemo(() => {
+    const map = new Map<string, number>();
+    let idx = 0;
+    for (const entry of items) {
+      if (!entry.separator) {
+        map.set(entry.id, idx);
+        idx += 1;
+      }
+    }
+    return map;
+  }, [items]);
 
-  let actionIdx = -1;
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = backdropRef.current;
+    if (!open || !el) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (e.target === el) {
+        restoreOnCloseRef.current = true;
+        onClose();
+      }
+    };
+    el.addEventListener('click', handleOutside);
+    return () => el.removeEventListener('click', handleOutside);
+  }, [open, onClose]);
+
+  if (!open) return null;
 
   return (
     <div
+      ref={backdropRef}
       style={{ position: 'fixed', inset: 0, zIndex: 40 }}
-      onClick={e => {
-        if (e.target === e.currentTarget) {
-          restoreOnCloseRef.current = true;
-          onClose();
-        }
-      }}
       onContextMenu={e => {
         e.preventDefault();
         restoreOnCloseRef.current = true;
@@ -297,17 +319,12 @@ export function KeyboardMenu({
             : undefined
         }
       >
-        <MenuList
-          role='menu'
-          aria-label={ariaLabel}
-          style={{ minWidth }}
-        >
+        <MenuList role='menu' aria-label={ariaLabel} style={{ minWidth }}>
           {items.map(entry => {
             if (entry.separator) {
               return <Separator key={entry.id} />;
             }
-            actionIdx += 1;
-            const currentIdx = actionIdx;
+            const currentIdx = actionIndexById.get(entry.id) ?? 0;
             const isCurrent = currentIdx === activeIndex;
             return (
               <MenuListItem
@@ -374,12 +391,24 @@ export function CommandPalette({
     initialFocusRef: inputRef
   });
 
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open && !prevOpen) {
+    setPrevOpen(true);
+    setQuery(initialQuery);
+    setActiveIndex(0);
+  } else if (!open && prevOpen) {
+    setPrevOpen(false);
+  }
+
   useEffect(() => {
-    if (open) {
-      setQuery(initialQuery);
-      setActiveIndex(0);
-    }
-  }, [open, initialQuery]);
+    const el = dialogRef.current;
+    if (!open || !el) return;
+    const handleBackdropClick = (e: MouseEvent) => {
+      if (e.target === el) onClose();
+    };
+    el.addEventListener('click', handleBackdropClick);
+    return () => el.removeEventListener('click', handleBackdropClick);
+  }, [open, onClose]);
 
   // Dialog-level Escape works regardless of whether focus is on input or Close button
   useEffect(() => {
@@ -469,7 +498,12 @@ export function CommandPalette({
       }
     ];
 
-    return [...navCommands, ...compCommands, ...actionCommands, ...themeCommands];
+    return [
+      ...navCommands,
+      ...compCommands,
+      ...actionCommands,
+      ...themeCommands
+    ];
   }, [onNavigate, onSelectComponent, onSelectTheme, onFireAlert]);
 
   const filtered = useMemo(() => {
@@ -483,16 +517,13 @@ export function CommandPalette({
       .slice(0, 24);
   }, [commands, query]);
 
-  useEffect(() => {
-    if (activeIndex >= filtered.length) {
-      setActiveIndex(0);
-    }
-  }, [filtered.length, activeIndex]);
+  const safeActiveIndex =
+    filtered.length === 0 ? 0 : Math.min(activeIndex, filtered.length - 1);
 
   useEffect(() => {
     if (!open || filtered.length === 0) return;
-    optionRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' });
-  }, [open, activeIndex, filtered.length]);
+    optionRefs.current[safeActiveIndex]?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, safeActiveIndex, filtered.length]);
 
   const selectedColors = useMemo(
     () => getReadableSelectedColors(theme),
@@ -501,8 +532,10 @@ export function CommandPalette({
 
   if (!open) return null;
 
-  const activeItem = filtered[activeIndex];
-  const activeOptionId = activeItem ? `pg-cmdk-option-${activeItem.id}` : undefined;
+  const activeItem = filtered[safeActiveIndex];
+  const activeOptionId = activeItem
+    ? `pg-cmdk-option-${activeItem.id}`
+    : undefined;
 
   const runItem = (item: CommandItem | undefined) => {
     if (!item) return;
@@ -518,9 +551,6 @@ export function CommandPalette({
       role='dialog'
       aria-modal='true'
       aria-labelledby='pg-cmdk-title'
-      onClick={e => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <Window className='pg-cmdk-window'>
         <WindowHeader className='pg-window-header'>
@@ -593,14 +623,14 @@ export function CommandPalette({
                 No matching commands.
               </div>
             ) : (
-              <ul
+              <div
                 id='pg-cmdk-listbox'
                 role='listbox'
                 aria-label='Available commands'
-                style={{ listStyle: 'none', margin: 0, padding: 0 }}
+                style={{ margin: 0, padding: 0 }}
               >
                 {filtered.map((item, idx) => {
-                  const isSelected = idx === activeIndex;
+                  const isSelected = idx === safeActiveIndex;
                   return (
                     <MenuListItem
                       key={item.id}
@@ -624,25 +654,29 @@ export function CommandPalette({
                       onClick={() => runItem(item)}
                     >
                       <span>{item.label}</span>
-                      <span style={{ opacity: isSelected ? 0.95 : 0.75, fontSize: 11 }}>
+                      <span
+                        style={{
+                          opacity: isSelected ? 0.95 : 0.75,
+                          fontSize: 11
+                        }}
+                      >
                         {item.hint || item.group}
                       </span>
                     </MenuListItem>
                   );
                 })}
-              </ul>
+              </div>
             )}
           </Frame>
           <Frame variant='status' style={{ padding: '4px 8px', fontSize: 12 }}>
             <span className='pg-tabular'>
-              {filtered.length}{' '}
-              {filtered.length === 1 ? 'command' : 'commands'}. Use Up, Down,
-              Enter, or Escape.
+              {filtered.length} {filtered.length === 1 ? 'command' : 'commands'}
+              . Use Up, Down, Enter, or Escape.
             </span>
           </Frame>
           <div className='pg-sr-only' aria-live='polite' aria-atomic='true'>
             {activeItem
-              ? `${activeItem.label}, ${activeIndex + 1} of ${filtered.length}`
+              ? `${activeItem.label}, ${safeActiveIndex + 1} of ${filtered.length}`
               : 'No matching commands'}
           </div>
         </WindowContent>
@@ -678,6 +712,16 @@ export function ModalDialog({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [modal, isActive, onClose]);
 
+  useEffect(() => {
+    const el = dialogRef.current;
+    if (!modal || modal.kind !== 'modal' || !el) return;
+    const handleBackdropClick = (e: MouseEvent) => {
+      if (e.target === el) onClose();
+    };
+    el.addEventListener('click', handleBackdropClick);
+    return () => el.removeEventListener('click', handleBackdropClick);
+  }, [modal, onClose]);
+
   if (!modal) return null;
 
   return (
@@ -688,22 +732,24 @@ export function ModalDialog({
       role={modal.kind === 'alert' ? 'alertdialog' : 'dialog'}
       aria-modal='true'
       aria-labelledby='pg-modal-title'
-      onClick={e => {
-        if (e.target === e.currentTarget && modal.kind === 'modal') {
-          onClose();
-        }
-      }}
     >
       <Window className='pg-modal-window'>
         <WindowHeader className='pg-window-header'>
           <span id='pg-modal-title'>{modal.title}</span>
           {modal.kind === 'modal' && (
-            <Button size='sm' square aria-label='Close dialog' onClick={onClose}>
+            <Button
+              size='sm'
+              square
+              aria-label='Close dialog'
+              onClick={onClose}
+            >
               x
             </Button>
           )}
         </WindowHeader>
-        <WindowContent style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <WindowContent
+          style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+        >
           <div>
             <div style={{ fontWeight: 700, marginBottom: 4 }}>
               {modal.heading}
@@ -774,6 +820,16 @@ export function EdgeDrawer({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [drawer.open, isActive, onClose]);
 
+  useEffect(() => {
+    const el = drawerRef.current;
+    if (!drawer.open || !el) return;
+    const handleBackdropClick = (e: MouseEvent) => {
+      if (e.target === el) onClose();
+    };
+    el.addEventListener('click', handleBackdropClick);
+    return () => el.removeEventListener('click', handleBackdropClick);
+  }, [drawer.open, onClose]);
+
   if (!drawer.open) return null;
 
   const side = drawer.mode === 'mobile-nav' ? 'left' : 'right';
@@ -799,9 +855,6 @@ export function EdgeDrawer({
       role='dialog'
       aria-modal='true'
       aria-labelledby='pg-drawer-title'
-      onClick={e => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <Window className='pg-drawer-panel'>
         <WindowHeader className='pg-window-header'>
@@ -809,8 +862,8 @@ export function EdgeDrawer({
             {drawer.mode === 'mobile-nav'
               ? 'Playground navigation'
               : drawer.focusComponent
-              ? `Inspect ${drawer.focusComponent}`
-              : 'Theme token inspector'}
+                ? `Inspect ${drawer.focusComponent}`
+                : 'Theme token inspector'}
           </span>
           <Button size='sm' square aria-label='Close drawer' onClick={onClose}>
             x
@@ -851,11 +904,16 @@ export function EdgeDrawer({
             </>
           ) : (
             <>
-              <Frame variant='status' style={{ padding: '6px 8px', fontSize: 12 }}>
+              <Frame
+                variant='status'
+                style={{ padding: '6px 8px', fontSize: 12 }}
+              >
                 Active theme: <strong>{themeKey}</strong>
               </Frame>
               <Frame variant='field' style={{ padding: 8 }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div
+                  style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+                >
                   {tokenKeys.map(token => (
                     <div
                       key={token}
@@ -992,20 +1050,13 @@ export function TrayAlertStack({
   if (alerts.length === 0) return null;
 
   const clearDrag = (pointerId?: number) => {
-    if (
-      pointerId === undefined ||
-      dragStart.current?.pointerId === pointerId
-    ) {
+    if (pointerId === undefined || dragStart.current?.pointerId === pointerId) {
       dragStart.current = null;
     }
   };
 
   return (
-    <div
-      className='pg-toast-stack'
-      aria-live='polite'
-      aria-label='Tray alerts'
-    >
+    <div className='pg-toast-stack' aria-live='polite' aria-label='Tray alerts'>
       {alerts.map(alert => (
         <div
           key={alert.id}
@@ -1028,7 +1079,11 @@ export function TrayAlertStack({
           }}
           onPointerUp={e => {
             const start = dragStart.current;
-            if (!start || start.id !== alert.id || start.pointerId !== e.pointerId) {
+            if (
+              !start ||
+              start.id !== alert.id ||
+              start.pointerId !== e.pointerId
+            ) {
               return;
             }
             dragStart.current = null;

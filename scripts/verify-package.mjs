@@ -42,7 +42,7 @@ const commonThemeFiles = readdirSync(join(distDir, 'common/themes')).sort();
 assert.deepEqual(
   commonThemeFiles,
   ['css.d.ts', 'css.d.ts.map', 'types.d.ts', 'types.d.ts.map'],
-  `Unexpected files in dist/common/themes: ${commonThemeFiles}`
+  `Unexpected files in dist/common/themes: ${commonThemeFiles.join(', ')}`
 );
 
 // 3. Verify packed tarball in an isolated consumer with native Node ESM,
@@ -263,7 +263,7 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
   assert.deepEqual(
     installedTopLevel,
     ['react95'],
-    `Unexpected packages installed for CSS-only consumer: ${installedTopLevel}`
+    `Unexpected packages installed for CSS-only consumer: ${installedTopLevel.join(', ')}`
   );
   writeFileSync(
     join(cssOnlyDir, 'src/css-only-check.mjs'),

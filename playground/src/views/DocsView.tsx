@@ -46,9 +46,11 @@ pnpm run build
 pnpm pack
 # Then install the packed tarball in your consumer app:
 pnpm add ./react95-0.1.0.tgz react react-dom styled-components@5.3.11
+pnpm add -D @types/styled-components
 
 # Upstream npm release (different package version from this fork):
 # pnpm add react95 react react-dom styled-components@5.3.11
+# pnpm add -D @types/styled-components
 
 # Run this playground from the repository root:
 pnpm run playground`;
@@ -124,14 +126,17 @@ export function App() {
         >
           <span style={{ fontSize: 12 }}>
             Verified runtime: <strong>latest major React (React 19)</strong>,{' '}
-            <strong>react-dom</strong>, and{' '}
-            <strong>styled-components@5.3.11</strong> (use 5.3.11 while the
-            current styled-components 5 runtime remains; React 16 support is
-            dropped).
+            <strong>react-dom</strong>,{' '}
+            <strong>styled-components@5.3.11</strong>, and{' '}
+            <strong>@types/styled-components</strong> for TypeScript (use 5.3.11
+            while the current styled-components 5 runtime remains; React 16
+            support is dropped).
           </span>
           <Button
             size='sm'
-            onClick={() => copyText('install', installSnippet)}
+            onClick={() => {
+              void copyText('install', installSnippet);
+            }}
           >
             {copiedId === 'install' ? 'Copied' : 'Copy'}
           </Button>
@@ -159,7 +164,12 @@ export function App() {
             Add Vite client types or a <code>*.woff2</code> module declaration
             when importing bundled fonts in TypeScript.
           </span>
-          <Button size='sm' onClick={() => copyText('fonts', fontTypesSnippet)}>
+          <Button
+            size='sm'
+            onClick={() => {
+              void copyText('fonts', fontTypesSnippet);
+            }}
+          >
             {copiedId === 'fonts' ? 'Copied' : 'Copy'}
           </Button>
         </div>
@@ -179,7 +189,12 @@ export function App() {
             marginBottom: 6
           }}
         >
-          <Button size='sm' onClick={() => copyText('setup', setupSnippet)}>
+          <Button
+            size='sm'
+            onClick={() => {
+              void copyText('setup', setupSnippet);
+            }}
+          >
             {copiedId === 'setup' ? 'Copied' : 'Copy'}
           </Button>
         </div>

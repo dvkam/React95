@@ -134,7 +134,9 @@ export function parseColorStopsToRgb(
   return stops;
 }
 
-export function parseColorToRgb(color: string): [number, number, number] | null {
+export function parseColorToRgb(
+  color: string
+): [number, number, number] | null {
   const stops = parseColorStopsToRgb(color);
   return stops[0] ?? null;
 }

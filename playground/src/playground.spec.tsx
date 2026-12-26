@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  within
-} from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from './App';
 import {
   getContrastRatio,
@@ -20,9 +14,12 @@ function flushRaf() {
 }
 
 describe('React95 Playground regressions', () => {
+  let scrollIntoViewMock: ReturnType<typeof vi.fn<() => void>>;
+
   beforeEach(() => {
-    Element.prototype.scrollIntoView = vi.fn();
-    Element.prototype.scrollTo = vi.fn();
+    scrollIntoViewMock = vi.fn<() => void>();
+    Element.prototype.scrollIntoView = scrollIntoViewMock;
+    Element.prototype.scrollTo = vi.fn<() => void>();
   });
 
   it('operates Start menu and Shift+F10 context menu with keyboard and restores focus', async () => {
@@ -82,7 +79,9 @@ describe('React95 Playground regressions', () => {
     await act(async () => {
       await flushRaf();
     });
-    expect(screen.queryByRole('menu', { name: 'Example context menu' })).toBeNull();
+    expect(
+      screen.queryByRole('menu', { name: 'Example context menu' })
+    ).toBeNull();
     expect(document.activeElement).toBe(ctxPad);
   });
 
@@ -96,7 +95,9 @@ describe('React95 Playground regressions', () => {
 
     // Ctrl+K during blocking alert must not open CommandPalette
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-    expect(screen.queryByRole('combobox', { name: 'Filter commands' })).toBeNull();
+    expect(
+      screen.queryByRole('combobox', { name: 'Filter commands' })
+    ).toBeNull();
 
     // Close alert dialog via Cancel
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -110,13 +111,17 @@ describe('React95 Playground regressions', () => {
     await act(async () => {
       await flushRaf();
     });
-    expect(screen.getByRole('combobox', { name: 'Filter commands' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Filter commands' })
+    ).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
     await act(async () => {
       await flushRaf();
     });
-    expect(screen.queryByRole('combobox', { name: 'Filter commands' })).toBeNull();
+    expect(
+      screen.queryByRole('combobox', { name: 'Filter commands' })
+    ).toBeNull();
     expect(screen.getByText('Theme token inspector')).toBeInTheDocument();
   });
 
@@ -137,7 +142,7 @@ describe('React95 Playground regressions', () => {
     expect(activeId).toBeTruthy();
     const activeOption = document.getElementById(activeId as string);
     expect(activeOption).toHaveAttribute('aria-selected', 'true');
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoViewMock).toHaveBeenCalled();
 
     // Tab to close button, then Escape must still close palette
     const closeBtn = screen.getByRole('button', {
@@ -145,25 +150,31 @@ describe('React95 Playground regressions', () => {
     });
     closeBtn.focus();
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('combobox', { name: 'Filter commands' })).toBeNull();
+    expect(
+      screen.queryByRole('combobox', { name: 'Filter commands' })
+    ).toBeNull();
   });
 
   it('gives focus a meaningful destination when opener unmounts (Menu -> Inspector and Examples -> Theme studio)', async () => {
     render(<App />);
 
     // 1. Mobile Menu -> Open token inspector
-    fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open navigation menu' })
+    );
     await act(async () => {
       await flushRaf();
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Open token inspector' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open token inspector' })
+    );
     await act(async () => {
       await flushRaf();
     });
     expect(document.activeElement).not.toBe(document.body);
-    expect(
-      screen.getByRole('dialog').contains(document.activeElement)
-    ).toBe(true);
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(
+      true
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Close drawer' }));
 
     // 2. Examples -> Open Run / Command -> Open Theme studio
@@ -180,7 +191,9 @@ describe('React95 Playground regressions', () => {
     await act(async () => {
       await flushRaf();
     });
-    expect(screen.getByRole('heading', { name: 'Theme studio' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Theme studio' })
+    ).toBeInTheDocument();
     expect(document.activeElement).not.toBe(document.body);
   });
 
@@ -267,7 +280,7 @@ describe('React95 Playground regressions', () => {
 
     // Split pane touch drag and pointercancel cleanup
     fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
-    const splitHandle = screen.getByRole('separator', {
+    const splitHandle = screen.getByRole('slider', {
       name: 'Resize panes'
     });
     const splitContainer = splitHandle.parentElement as HTMLElement;
@@ -312,5 +325,26 @@ describe('React95 Playground regressions', () => {
     expect(
       screen.getByRole('button', { name: 'Showing all (59)' })
     ).toHaveAttribute('aria-pressed', 'true');
+
+    // Non-featured theme card Selected button exposes aria-pressed and toolbar/status use readable names
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search themes' }), {
+      target: { value: 'Violet Dark' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(screen.getByRole('button', { name: 'Selected' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    const themeSelect = screen.getByRole('combobox', {
+      name: 'Select theme'
+    }) as HTMLSelectElement;
+    expect(themeSelect.selectedOptions[0]?.textContent).toBe('Violet Dark');
+    expect(screen.getByText('Theme: Violet Dark')).toBeInTheDocument();
+
+    // Docs install snippet includes @types/styled-components
+    fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
+    expect(
+      screen.getByText(/pnpm add -D @types\/styled-components/)
+    ).toBeInTheDocument();
   });
 });
