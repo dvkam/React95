@@ -9,6 +9,11 @@ import { createRequire } from 'node:module';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import {
+  getStandaloneCssCopies,
+  getStandaloneViteEntries,
+  validateStandaloneControls
+} from './scripts/standalone-controls.ts';
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 const themesDir = resolve(rootDir, 'src/common/themes');
@@ -45,6 +50,10 @@ function minifyRawCss(): Plugin {
   };
 }
 
+validateStandaloneControls();
+
+const standaloneEntries = getStandaloneViteEntries(rootDir);
+const standaloneCssCopies = getStandaloneCssCopies(rootDir);
 const themeEntries = Object.fromEntries(
   readdirSync(themesDir)
     .filter(
@@ -64,58 +73,20 @@ function copyStaticAssets(): Plugin {
   return {
     name: 'copy-static-assets',
     closeBundle() {
-      const numberInputDest = resolve(rootDir, 'dist/NumberInput');
       const fontsDest = resolve(rootDir, 'dist/fonts');
       const imagesDest = resolve(rootDir, 'dist/images');
-      const anchorDest = resolve(rootDir, 'dist/Anchor');
-      const buttonDest = resolve(rootDir, 'dist/Button');
-      const windowDest = resolve(rootDir, 'dist/Window');
-      const checkboxDest = resolve(rootDir, 'dist/Checkbox');
-      const groupBoxDest = resolve(rootDir, 'dist/GroupBox');
-      const scrollViewDest = resolve(rootDir, 'dist/ScrollView');
-      mkdirSync(numberInputDest, { recursive: true });
       mkdirSync(fontsDest, { recursive: true });
       mkdirSync(imagesDest, { recursive: true });
-      mkdirSync(anchorDest, { recursive: true });
-      mkdirSync(buttonDest, { recursive: true });
-      mkdirSync(windowDest, { recursive: true });
-      mkdirSync(checkboxDest, { recursive: true });
-      mkdirSync(groupBoxDest, { recursive: true });
-      mkdirSync(scrollViewDest, { recursive: true });
-      cpSync(
-        resolve(rootDir, 'src/NumberInput/NumberInput.css'),
-        resolve(numberInputDest, 'NumberInput.css')
-      );
       cpSync(resolve(rootDir, 'src/assets/fonts/dist'), fontsDest, {
         recursive: true
       });
       cpSync(resolve(rootDir, 'src/assets/images'), imagesDest, {
         recursive: true
       });
-      cpSync(
-        resolve(rootDir, 'src/Anchor/Anchor.css'),
-        resolve(anchorDest, 'Anchor.css')
-      );
-      cpSync(
-        resolve(rootDir, 'src/Button/Button.css'),
-        resolve(buttonDest, 'Button.css')
-      );
-      cpSync(
-        resolve(rootDir, 'src/Window/Window.css'),
-        resolve(windowDest, 'Window.css')
-      );
-      cpSync(
-        resolve(rootDir, 'src/Checkbox/Checkbox.css'),
-        resolve(checkboxDest, 'Checkbox.css')
-      );
-      cpSync(
-        resolve(rootDir, 'src/GroupBox/GroupBox.css'),
-        resolve(groupBoxDest, 'GroupBox.css')
-      );
-      cpSync(
-        resolve(rootDir, 'src/ScrollView/ScrollView.css'),
-        resolve(scrollViewDest, 'ScrollView.css')
-      );
+      for (const { src, dest } of standaloneCssCopies) {
+        mkdirSync(dirname(dest), { recursive: true });
+        cpSync(src, dest);
+      }
     }
   };
 }
@@ -129,12 +100,7 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(rootDir, 'src/index.ts'),
-        'NumberInput/NumberInput': resolve(
-          rootDir,
-          'src/NumberInput/NumberInput.tsx'
-        ),
-        'Button/Button': resolve(rootDir, 'src/Button/Button.tsx'),
-        'Window/Window': resolve(rootDir, 'src/Window/Window.tsx'),
+        ...standaloneEntries,
         ...themeEntries
       },
       formats: ['es']

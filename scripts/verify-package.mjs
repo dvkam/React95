@@ -20,6 +20,13 @@ import {
   resolvePackageBin,
   runPackageManager
 } from './portable.mjs';
+import {
+  STANDALONE_CONTROLS,
+  buildPackageExports,
+  collectStaticExportTargets,
+  getControlCssExports,
+  validateStandaloneControls
+} from './standalone-controls.ts';
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const distDir = resolve(rootDir, 'dist');
@@ -37,6 +44,267 @@ function walk(dir) {
   return files;
 }
 
+function toIdentifierSuffix(slug) {
+  return slug.replace(/[^a-zA-Z0-9]/g, '_');
+}
+
+function buildStandaloneRuntimeChecksSource(controls) {
+  const imports = [];
+  const assertions = [];
+
+  for (const control of controls) {
+    const suffix = toIdentifierSuffix(control.slug);
+    const ns = `standalone_${suffix}`;
+    imports.push(`import * as ${ns} from 'react95/${control.slug}';`);
+
+    for (const component of control.components) {
+      assertions.push(
+        `assert.ok(${ns}.${component}, 'Missing ${component} in react95/${control.slug}');`
+      );
+    }
+    for (const [constName, expectedValue] of Object.entries(
+      control.classNames ?? {}
+    )) {
+      assertions.push(
+        `assert.equal(${ns}.${constName}, ${JSON.stringify(expectedValue)});`
+      );
+      assertions.push(
+        `assert.equal(react95.${constName}, ${JSON.stringify(expectedValue)});`
+      );
+    }
+    for (const [alias, target] of control.aliases ?? []) {
+      assertions.push(`assert.equal(${ns}.${alias}, ${ns}.${target});`);
+      assertions.push(`assert.equal(react95.${alias}, react95.${target});`);
+    }
+    for (const component of control.distinctFromRoot ?? []) {
+      assertions.push(
+        `assert.notEqual(react95.${component}, ${ns}.${component});`
+      );
+    }
+  }
+
+  return {
+    imports: imports.join('\n'),
+    assertions: assertions.join('\n')
+  };
+}
+
+function buildStandaloneConsumerScript(controls) {
+  const imports = [];
+  const checks = [];
+
+  for (const control of controls) {
+    const suffix = toIdentifierSuffix(control.slug);
+    const ns = `standalone_${suffix}`;
+    imports.push(`import * as ${ns} from 'react95/${control.slug}';`);
+
+    for (const [constName, expectedValue] of Object.entries(
+      control.classNames ?? {}
+    )) {
+      checks.push(
+        `assert.equal(${ns}.${constName}, ${JSON.stringify(expectedValue)});`
+      );
+    }
+    for (const [alias, target] of control.aliases ?? []) {
+      checks.push(`assert.equal(${ns}.${alias}, ${ns}.${target});`);
+    }
+    if (control.smokeCheck) {
+      const { component, props, children, expectedHtml } = control.smokeCheck;
+      const htmlVar = `html_${suffix}`;
+      checks.push(
+        `const ${htmlVar} = renderToStaticMarkup(React.createElement(${ns}.${component}, ${JSON.stringify(props ?? null)}, ${children !== undefined ? JSON.stringify(children) : 'undefined'}));`
+      );
+      checks.push(
+        `assert.ok(!${htmlVar}.includes('<style'), 'Standalone react95/${control.slug} unexpectedly emitted <style>');`
+      );
+      for (const snippet of expectedHtml) {
+        checks.push(
+          `assert.ok(${htmlVar}.includes(${JSON.stringify(snippet)}), \`react95/${control.slug} missing ${snippet}: \${${htmlVar}}\`);`
+        );
+      }
+    }
+  }
+
+  return `import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+${imports.join('\n')}
+
+${checks.join('\n')}
+
+const standaloneNumberInputHtml = renderToStaticMarkup(
+  React.createElement(standalone_number_input.NumberInput, {
+    'aria-label': 'Quantity',
+    defaultValue: 3,
+    id: 'standalone-qty',
+    min: 0,
+    max: 6,
+    step: 1.5,
+    variant: 'flat',
+    width: 130
+  })
+);
+assert.ok(
+  standaloneNumberInputHtml.includes('class="react95-number-input"') &&
+    standaloneNumberInputHtml.includes('data-variant="flat"') &&
+    standaloneNumberInputHtml.includes('value="3"') &&
+    standaloneNumberInputHtml.includes('min="0"') &&
+    standaloneNumberInputHtml.includes('max="6"') &&
+    standaloneNumberInputHtml.includes('step="1.5"') &&
+    standaloneNumberInputHtml.includes('aria-label="Increment"') &&
+    standaloneNumberInputHtml.includes('aria-label="Decrement"') &&
+    /<input[^>]*aria-label="Quantity"[^>]*id="standalone-qty"|<input[^>]*id="standalone-qty"[^>]*aria-label="Quantity"/.test(
+      standaloneNumberInputHtml
+    ) &&
+    !standaloneNumberInputHtml.includes('<style'),
+  standaloneNumberInputHtml
+);
+
+const standaloneGroupBoxAriaOnlyHtml = renderToStaticMarkup(
+  React.createElement(
+    standalone_groupbox.GroupBox,
+    { label: 'Standalone Box', variant: 'flat', 'aria-disabled': 'true' },
+    'Body'
+  )
+);
+assert.ok(
+  standaloneGroupBoxAriaOnlyHtml.includes('class="react95-groupbox"') &&
+    standaloneGroupBoxAriaOnlyHtml.includes('class="react95-groupbox-legend"') &&
+    standaloneGroupBoxAriaOnlyHtml.includes('data-variant="flat"') &&
+    standaloneGroupBoxAriaOnlyHtml.includes('aria-disabled="true"') &&
+    !/<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(
+      standaloneGroupBoxAriaOnlyHtml
+    ) &&
+    standaloneGroupBoxAriaOnlyHtml.includes('Standalone Box') &&
+    standaloneGroupBoxAriaOnlyHtml.includes('Body'),
+  standaloneGroupBoxAriaOnlyHtml
+);
+const standaloneGroupBoxDisabledHtml = renderToStaticMarkup(
+  React.createElement(
+    standalone_groupbox.GroupBox,
+    { label: 'Disabled Box', disabled: true },
+    'Body'
+  )
+);
+assert.ok(
+  /<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(
+    standaloneGroupBoxDisabledHtml
+  ) &&
+    standaloneGroupBoxDisabledHtml.includes('aria-disabled="true"') &&
+    standaloneGroupBoxDisabledHtml.includes('data-disabled=""'),
+  standaloneGroupBoxDisabledHtml
+);
+const standaloneGroupBoxDisabledDivHtml = renderToStaticMarkup(
+  React.createElement(
+    standalone_groupbox.GroupBox,
+    { as: 'div', label: 'Div Box', disabled: true },
+    'Body'
+  )
+);
+assert.ok(
+  !/<div\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(
+    standaloneGroupBoxDisabledDivHtml
+  ) &&
+    standaloneGroupBoxDisabledDivHtml.includes('aria-disabled="true"') &&
+    standaloneGroupBoxDisabledDivHtml.includes('data-disabled=""'),
+  standaloneGroupBoxDisabledDivHtml
+);
+
+const standaloneTabsTree = renderToStaticMarkup(
+  React.createElement(
+    standalone_tabs.Tabs,
+    { value: 1 },
+    React.createElement(standalone_tabs.Tab, { value: 1 }, 'Settings')
+  )
+);
+assert.ok(standaloneTabsTree.includes('aria-selected="true"'));
+assert.ok(!standaloneTabsTree.includes('<style'));
+
+const standaloneWindowTree = renderToStaticMarkup(
+  React.createElement(
+    standalone_window.Window,
+    { resizable: true, shadow: false },
+    React.createElement(standalone_window.WindowHeader, { active: false }, 'Standalone Window'),
+    React.createElement(standalone_window.WindowContent, null, 'Window Body')
+  )
+);
+assert.ok(
+  standaloneWindowTree.includes('class="react95-window"') &&
+    standaloneWindowTree.includes('class="react95-window-header"') &&
+    standaloneWindowTree.includes('class="react95-window-content"') &&
+    standaloneWindowTree.includes('class="react95-window-resize-handle"') &&
+    standaloneWindowTree.includes('data-active="false"') &&
+    standaloneWindowTree.includes('data-shadow="false"') &&
+    !standaloneWindowTree.includes('<style'),
+  standaloneWindowTree
+);
+`;
+}
+
+function buildStandaloneTypeChecksSource(controls) {
+  const imports = [];
+  const statements = [];
+
+  for (const control of controls) {
+    const suffix = toIdentifierSuffix(control.slug);
+    const componentSpecifiers = control.components.map(
+      name => `${name} as Standalone_${suffix}_${name}`
+    );
+    const classNameSpecifiers = Object.keys(control.classNames ?? {}).map(
+      name => `${name} as standalone_${suffix}_${name}`
+    );
+    const typeSpecifiers = (control.propTypes ?? []).map(
+      name => `type ${name} as Standalone_${suffix}_${name}`
+    );
+    imports.push(
+      `import {\n  ${[...componentSpecifiers, ...classNameSpecifiers, ...typeSpecifiers].join(',\n  ')}\n} from 'react95/${control.slug}';`
+    );
+
+    for (const constName of Object.keys(control.classNames ?? {})) {
+      statements.push(
+        `const _class_${suffix}_${constName}: string = standalone_${suffix}_${constName};`
+      );
+      statements.push(`void _class_${suffix}_${constName};`);
+    }
+    for (const component of control.components) {
+      statements.push(`void Standalone_${suffix}_${component};`);
+    }
+    for (const propType of control.propTypes ?? []) {
+      statements.push(
+        `type _Prop_${suffix}_${propType} = Standalone_${suffix}_${propType};`
+      );
+    }
+    for (const extra of control.extraEntries ?? []) {
+      const extraSubpath = extra.exportPath.replace(/^\.\//, '');
+      const extraSuffix = toIdentifierSuffix(extraSubpath);
+      if (extra.namedExports && extra.namedExports.length > 0) {
+        imports.push(
+          `import { ${extra.namedExports.map(name => `${name} as extra_${extraSuffix}_${name}`).join(', ')} } from 'react95/${extraSubpath}';`
+        );
+        for (const name of extra.namedExports) {
+          statements.push(`void extra_${extraSuffix}_${name};`);
+        }
+      }
+    }
+  }
+
+  return {
+    imports: imports.join('\n'),
+    statements: statements.join('\n')
+  };
+}
+
+validateStandaloneControls();
+
+const rootPackageJson = JSON.parse(
+  readFileSync(join(rootDir, 'package.json'), 'utf8')
+);
+assert.deepEqual(
+  rootPackageJson.exports,
+  buildPackageExports(),
+  'package.json exports are out of sync with scripts/standalone-controls.ts. Run "pnpm run sync:exports".'
+);
+
 const distFiles = walk(distDir);
 
 // 1. ESM-only output
@@ -52,6 +320,9 @@ assert.deepEqual(
   ['css.d.ts', 'css.d.ts.map', 'types.d.ts', 'types.d.ts.map'],
   `Unexpected files in dist/common/themes: ${commonThemeFiles.join(', ')}`
 );
+
+const viteBin = resolvePackageBin('vite', 'vite');
+const tscBin = resolvePackageBin('typescript', 'tsc');
 
 // 3. Verify packed tarball in an isolated consumer with native Node ESM,
 //    default Vite SSR (no ssr.noExternal override), and TypeScript 7.1
@@ -79,6 +350,26 @@ try {
   const pkgDir = join(consumerNodeModules, 'react95');
   extractTarGz(join(workDir, tgzFile), pkgDir, { strip: 1 });
 
+  // Verify every static export target in package.json exists in the packed tarball.
+  const packedPackageJson = JSON.parse(
+    readFileSync(join(pkgDir, 'package.json'), 'utf8')
+  );
+  const staticExportTargets = collectStaticExportTargets(
+    packedPackageJson.exports
+  );
+  assert.ok(
+    staticExportTargets.length > 0,
+    'No static export targets found in packed package.json'
+  );
+  for (const { subpath, condition, target } of staticExportTargets) {
+    const normalizedRel = target.replace(/^\.\//, '');
+    const targetPath = join(pkgDir, ...normalizedRel.split('/'));
+    assert.ok(
+      existsSync(targetPath),
+      `Packed tarball missing target "${target}" for export "${subpath}" (${condition})`
+    );
+  }
+
   for (const dep of [
     'react',
     'react-dom',
@@ -105,6 +396,23 @@ try {
     JSON.stringify({ name: 'react95-verify-consumer', type: 'module' }, null, 2)
   );
 
+  const standaloneRuntime =
+    buildStandaloneRuntimeChecksSource(STANDALONE_CONTROLS);
+  const standaloneCssAssetSpecifiers = STANDALONE_CONTROLS.flatMap(control =>
+    Object.keys(getControlCssExports(control)).map(
+      subpath => `react95/${subpath.replace(/^\.\//, '')}`
+    )
+  );
+  const runtimeAssets = [
+    'react95/reset.css',
+    'react95/dist/reset.css',
+    ...standaloneCssAssetSpecifiers,
+    'react95/fonts/ms_sans_serif.woff2',
+    'react95/dist/fonts/ms_sans_serif.woff2',
+    'react95/images/logo.png',
+    'react95/dist/images/logo.png'
+  ];
+
   writeFileSync(
     join(consumerDir, 'src/runtime-check.mjs'),
     `import assert from 'node:assert/strict';
@@ -114,39 +422,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import styledModule, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
-import {
-  ANCHOR_CLASS_NAME as standaloneAnchorClassName,
-  Anchor as StandaloneAnchor
-} from 'react95/anchor';
-import {
-  NUMBER_INPUT_CLASS_NAME as standaloneNumberInputClassName,
-  NumberInput as StandaloneNumberInput
-} from 'react95/number-input';
-import { Tab, TabBody, Tabs } from 'react95/tabs';
-import {
-  BUTTON_CLASS_NAME as standaloneButtonClassName,
-  Button as StandaloneButton,
-  StyledButton as StandaloneStyledButton
-} from 'react95/button';
-import {
-  WINDOW_CLASS_NAME as standaloneWindowClassName,
-  WINDOW_CONTENT_CLASS_NAME as standaloneWindowContentClassName,
-  WINDOW_HEADER_CLASS_NAME as standaloneWindowHeaderClassName,
-  WINDOW_RESIZE_HANDLE_CLASS_NAME as standaloneWindowResizeHandleClassName,
-  Window as StandaloneWindow,
-  WindowContent as StandaloneWindowContent,
-  WindowHeader as StandaloneWindowHeader
-} from 'react95/window';
-import {
-  GROUP_BOX_CLASS_NAME as standaloneGroupBoxClassName,
-  GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
-  GroupBox as StandaloneGroupBox
-} from 'react95/groupbox';
-import {
-  SCROLL_VIEW_CLASS_NAME as standaloneScrollViewClassName,
-  SCROLL_VIEW_CONTENT_CLASS_NAME as standaloneScrollViewContentClassName,
-  ScrollView as StandaloneScrollView
-} from 'react95/scrollview';
+${standaloneRuntime.imports}
 import themes from 'react95/themes';
 import {
   THEME_ATTRIBUTE,
@@ -220,10 +496,10 @@ try {
 } finally {
   tabsSheet.seal();
 }
-const standaloneTabs = renderToStaticMarkup(tabsTree({ Tab, Tabs }));
+const standaloneTabs = renderToStaticMarkup(tabsTree({ Tab: standalone_tabs.Tab, Tabs: standalone_tabs.Tabs }));
 assert.ok(standaloneTabs.includes('aria-selected="true"'));
 assert.ok(!standaloneTabs.includes('<style'));
-assert.ok(renderToStaticMarkup(React.createElement(TabBody)).includes('react95-tab-body'));
+assert.ok(renderToStaticMarkup(React.createElement(standalone_tabs.TabBody)).includes('react95-tab-body'));
 const themeNames = Object.keys(themes);
 assert.equal(themeNames.length, 59);
 assert.equal(THEME_ATTRIBUTE, 'data-react95-theme');
@@ -238,28 +514,8 @@ assert.deepEqual(originalJs, themes.original);
 assert.deepEqual(originalDist, themes.original);
 assert.deepEqual(originalDistJs, themes.original);
 
-assert.equal(standaloneAnchorClassName, 'react95-anchor');
-assert.equal(react95.ANCHOR_CLASS_NAME, 'react95-anchor');
-assert.notEqual(react95.Anchor, StandaloneAnchor);
-assert.equal(standaloneButtonClassName, 'react95-button');
-assert.equal(react95.BUTTON_CLASS_NAME, 'react95-button');
-assert.equal(StandaloneStyledButton, StandaloneButton);
-assert.equal(react95.StyledButton, react95.Button);
-assert.notEqual(react95.Button, StandaloneButton);
-assert.equal(standaloneGroupBoxClassName, 'react95-groupbox');
-assert.equal(standaloneGroupBoxLegendClassName, 'react95-groupbox-legend');
-assert.equal(react95.GROUP_BOX_CLASS_NAME, 'react95-groupbox');
-assert.equal(react95.GROUP_BOX_LEGEND_CLASS_NAME, 'react95-groupbox-legend');
-assert.notEqual(react95.GroupBox, StandaloneGroupBox);
-assert.equal(standaloneScrollViewClassName, 'react95-scrollview');
-assert.equal(standaloneScrollViewContentClassName, 'react95-scrollview-content');
-assert.equal(react95.SCROLL_VIEW_CLASS_NAME, 'react95-scrollview');
-assert.equal(react95.SCROLL_VIEW_CONTENT_CLASS_NAME, 'react95-scrollview-content');
-assert.notEqual(react95.ScrollView, StandaloneScrollView);
+${standaloneRuntime.assertions}
 
-assert.equal(standaloneNumberInputClassName, 'react95-number-input');
-assert.equal(react95.NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
-assert.notEqual(react95.NumberInput, StandaloneNumberInput);
 const numberInputSheet = new ServerStyleSheet();
 try {
   const CustomNumberInput = styled(react95.NumberInput)\`
@@ -328,52 +584,8 @@ try {
 } finally {
   numberInputSheet.seal();
 }
-const standaloneNumberInputHtml = renderToStaticMarkup(
-  React.createElement(StandaloneNumberInput, { defaultValue: 3, width: 130 })
-);
-assert.ok(standaloneNumberInputHtml.includes('react95-number-input'));
-assert.ok(!standaloneNumberInputHtml.includes('<style'));
 
-assert.equal(standaloneWindowClassName, 'react95-window');
-assert.equal(standaloneWindowHeaderClassName, 'react95-window-header');
-assert.equal(standaloneWindowContentClassName, 'react95-window-content');
-assert.equal(
-  standaloneWindowResizeHandleClassName,
-  'react95-window-resize-handle'
-);
-assert.equal(react95.WINDOW_CLASS_NAME, 'react95-window');
-assert.equal(react95.WINDOW_HEADER_CLASS_NAME, 'react95-window-header');
-assert.equal(react95.WINDOW_CONTENT_CLASS_NAME, 'react95-window-content');
-assert.notEqual(react95.Window, StandaloneWindow);
-assert.notEqual(react95.WindowHeader, StandaloneWindowHeader);
-assert.notEqual(react95.WindowContent, StandaloneWindowContent);
-
-for (const asset of [
-  'react95/reset.css',
-  'react95/dist/reset.css',
-  'react95/anchor.css',
-  'react95/Anchor/Anchor.css',
-  'react95/dist/Anchor/Anchor.css',
-  'react95/number-input.css',
-  'react95/NumberInput/NumberInput.css',
-  'react95/dist/NumberInput/NumberInput.css',
-  'react95/button.css',
-  'react95/Button/Button.css',
-  'react95/dist/Button/Button.css',
-  'react95/window.css',
-  'react95/Window/Window.css',
-  'react95/dist/Window/Window.css',
-  'react95/groupbox.css',
-  'react95/GroupBox/GroupBox.css',
-  'react95/dist/GroupBox/GroupBox.css',
-  'react95/scrollview.css',
-  'react95/ScrollView/ScrollView.css',
-  'react95/dist/ScrollView/ScrollView.css',
-  'react95/fonts/ms_sans_serif.woff2',
-  'react95/dist/fonts/ms_sans_serif.woff2',
-  'react95/images/logo.png',
-  'react95/dist/images/logo.png'
-]) {
+for (const asset of ${JSON.stringify(runtimeAssets, null, 2)}) {
   assert.ok(existsSync(fileURLToPath(import.meta.resolve(asset))), asset);
 }
 
@@ -431,6 +643,7 @@ const html = renderToStaticMarkup(
         null,
         React.createElement(react95.Anchor, { href: 'https://example.com' }, 'Link'),
         React.createElement(react95.Button, null, 'Click'),
+        React.createElement(react95.Checkbox, { label: 'Check' }),
         React.createElement(react95.GroupBox, { label: 'Box' }, 'Inside'),
         React.createElement(react95.ScrollView, null, 'Scrolled'),
         React.createElement(react95.Slider, { defaultValue: 50 })
@@ -446,6 +659,7 @@ assert.ok(
     html.includes('react95-window-header') &&
     html.includes('react95-window-content') &&
     !html.includes('<style') &&
+    html.includes('react95-checkbox') &&
     html.includes('react95-groupbox') &&
     html.includes('react95-scrollview') &&
     html.includes('Scrolled') &&
@@ -605,7 +819,6 @@ try {
   });
 
   // Default Vite SSR build (no ssr.noExternal override) + Node execution
-  const viteBin = resolvePackageBin('vite', 'vite');
   execNodeCli(
     viteBin,
     ['build', '--ssr', 'src/runtime-check.mjs', '--outDir', 'dist-ssr'],
@@ -616,14 +829,17 @@ try {
     stdio: 'inherit'
   });
 
-  // Vite client build verifying CSS sideEffects keep imported theme stylesheets
+  // Vite client build verifying CSS sideEffects keep imported theme and control stylesheets
   writeFileSync(
     join(consumerDir, 'index.html'),
     '<!doctype html><html><body><script type="module" src="/src/css-entry.js"></script></body></html>'
   );
+  const allStandaloneCssImports = STANDALONE_CONTROLS.map(
+    control => `import 'react95/${control.slug}.css';`
+  ).join('\n');
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\nimport 'react95/groupbox.css';\nimport 'react95/scrollview.css';\n"
+    `import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n${allStandaloneCssImports}\n`
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -639,16 +855,18 @@ try {
     .join('\n');
   assert.ok(
     bundledCss.includes('border-collapse:collapse') &&
-      bundledCss.includes('react95-number-input') &&
       bundledCss.includes('--react95-material') &&
-      bundledCss.includes('data-react95-theme') &&
-      bundledCss.includes('react95-anchor') &&
-      bundledCss.includes('react95-button') &&
-      bundledCss.includes('react95-window-header') &&
-      bundledCss.includes('react95-groupbox') &&
-      bundledCss.includes('react95-scrollview'),
-    'Bundled Vite CSS missing expected reset, --react95-* tokens, or component styles'
+      bundledCss.includes('data-react95-theme'),
+    'Bundled Vite CSS missing expected reset or --react95-* tokens'
   );
+  for (const control of STANDALONE_CONTROLS) {
+    for (const marker of control.cssMarkers) {
+      assert.ok(
+        bundledCss.includes(marker),
+        `Bundled Vite CSS missing marker "${marker}" for react95/${control.slug}.css`
+      );
+    }
+  }
 
   // Verify raw CSS modules are minified and scoped compat entries stay pure
   for (const rawCssModule of [
@@ -759,10 +977,10 @@ createRoot(document.getElementById('root')).render(
     'Unused Anchor styles leaked into packed Tabs store bundle'
   );
 
-  // Standalone react95/button consumer (React + react-dom only, NO styled-components)
-  const standaloneButtonDir = join(workDir, 'consumer-standalone-button');
-  const standaloneNodeModules = join(standaloneButtonDir, 'node_modules');
-  mkdirSync(join(standaloneButtonDir, 'src'), { recursive: true });
+  // Standalone controls consumer (React + react-dom only, NO styled-components)
+  const standaloneDir = join(workDir, 'consumer-standalone-controls');
+  const standaloneNodeModules = join(standaloneDir, 'node_modules');
+  mkdirSync(join(standaloneDir, 'src'), { recursive: true });
   mkdirSync(standaloneNodeModules, { recursive: true });
   const standalonePkgDir = join(standaloneNodeModules, 'react95');
   extractTarGz(join(workDir, tgzFile), standalonePkgDir, { strip: 1 });
@@ -774,203 +992,22 @@ createRoot(document.getElementById('root')).render(
   }
   assert.ok(
     !existsSync(join(standaloneNodeModules, 'styled-components')),
-    'Standalone button consumer unexpectedly has styled-components'
+    'Standalone controls consumer unexpectedly has styled-components'
   );
   writeFileSync(
-    join(standaloneButtonDir, 'package.json'),
+    join(standaloneDir, 'package.json'),
     JSON.stringify(
-      { name: 'react95-standalone-button-consumer', type: 'module' },
+      { name: 'react95-standalone-controls-consumer', type: 'module' },
       null,
       2
     )
   );
   writeFileSync(
-    join(standaloneButtonDir, 'src/button-check.mjs'),
-    `import assert from 'node:assert/strict';
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { ANCHOR_CLASS_NAME, Anchor } from 'react95/anchor';
-import { BUTTON_CLASS_NAME, Button, StyledButton } from 'react95/button';
-import { NUMBER_INPUT_CLASS_NAME, NumberInput } from 'react95/number-input';
-import {
-  WINDOW_CLASS_NAME,
-  WINDOW_CONTENT_CLASS_NAME,
-  WINDOW_HEADER_CLASS_NAME,
-  WINDOW_RESIZE_HANDLE_CLASS_NAME,
-  Window,
-  WindowContent,
-  WindowHeader
-} from 'react95/window';
-
-assert.equal(ANCHOR_CLASS_NAME, 'react95-anchor');
-const anchorHtml = renderToStaticMarkup(
-  React.createElement(
-    Anchor,
-    { href: 'https://example.com', underline: false },
-    'Standalone link'
-  )
-);
-assert.ok(
-  anchorHtml.includes('class="react95-anchor"') &&
-    anchorHtml.includes('data-underline="false"') &&
-    anchorHtml.includes('href="https://example.com"') &&
-    anchorHtml.includes('Standalone link'),
-  anchorHtml
-);
-assert.equal(BUTTON_CLASS_NAME, 'react95-button');
-assert.equal(StyledButton, Button);
-const html = renderToStaticMarkup(
-  React.createElement(Button, { active: true, variant: 'raised' }, 'Standalone')
-);
-assert.ok(
-  html.includes('class="react95-button"') &&
-    html.includes('data-active=""') &&
-    html.includes('data-variant="raised"') &&
-    html.includes('Standalone'),
-  html
-);
-assert.equal(NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
-const numberInputHtml = renderToStaticMarkup(
-  React.createElement(NumberInput, {
-    'aria-label': 'Quantity',
-    defaultValue: 3,
-    id: 'standalone-qty',
-    min: 0,
-    max: 6,
-    step: 1.5,
-    variant: 'flat',
-    width: 130
-  })
-);
-assert.ok(
-  numberInputHtml.includes('class="react95-number-input"') &&
-    numberInputHtml.includes('data-variant="flat"') &&
-    numberInputHtml.includes('value="3"') &&
-    numberInputHtml.includes('min="0"') &&
-    numberInputHtml.includes('max="6"') &&
-    numberInputHtml.includes('step="1.5"') &&
-    numberInputHtml.includes('aria-label="Increment"') &&
-    numberInputHtml.includes('aria-label="Decrement"') &&
-    /<input[^>]*aria-label="Quantity"[^>]*id="standalone-qty"|<input[^>]*id="standalone-qty"[^>]*aria-label="Quantity"/.test(
-      numberInputHtml
-    ) &&
-    !numberInputHtml.includes('<style'),
-  numberInputHtml
-);
-
-assert.equal(WINDOW_CLASS_NAME, 'react95-window');
-assert.equal(WINDOW_HEADER_CLASS_NAME, 'react95-window-header');
-assert.equal(WINDOW_CONTENT_CLASS_NAME, 'react95-window-content');
-assert.equal(WINDOW_RESIZE_HANDLE_CLASS_NAME, 'react95-window-resize-handle');
-const windowHtml = renderToStaticMarkup(
-  React.createElement(
-    Window,
-    { resizable: true, shadow: false },
-    React.createElement(WindowHeader, { active: false }, 'store.exe'),
-    React.createElement(WindowContent, null, 'Body')
-  )
-);
-assert.ok(
-  windowHtml.includes('class="react95-window"') &&
-    windowHtml.includes('data-shadow="false"') &&
-    windowHtml.includes('class="react95-window-header"') &&
-    windowHtml.includes('data-active="false"') &&
-    windowHtml.includes('class="react95-window-content"') &&
-    windowHtml.includes('class="react95-window-resize-handle"') &&
-    !windowHtml.includes('<style'),
-  windowHtml
-);
-`
+    join(standaloneDir, 'src/standalone-check.mjs'),
+    buildStandaloneConsumerScript(STANDALONE_CONTROLS)
   );
-  execFileSync(process.execPath, ['src/button-check.mjs'], {
-    cwd: standaloneButtonDir,
-    stdio: 'inherit'
-  });
-  writeFileSync(
-    join(standaloneButtonDir, 'src/groupbox-check.mjs'),
-    `import assert from 'node:assert/strict';
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  GROUP_BOX_CLASS_NAME,
-  GROUP_BOX_LEGEND_CLASS_NAME,
-  GroupBox
-} from 'react95/groupbox';
-
-assert.equal(GROUP_BOX_CLASS_NAME, 'react95-groupbox');
-assert.equal(GROUP_BOX_LEGEND_CLASS_NAME, 'react95-groupbox-legend');
-const html = renderToStaticMarkup(
-  React.createElement(
-    GroupBox,
-    { label: 'Standalone Box', variant: 'flat', 'aria-disabled': 'true' },
-    'Body'
-  )
-);
-assert.ok(
-  html.includes('class="react95-groupbox"') &&
-    html.includes('class="react95-groupbox-legend"') &&
-    html.includes('data-variant="flat"') &&
-    html.includes('aria-disabled="true"') &&
-    !/<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(html) &&
-    html.includes('Standalone Box') &&
-    html.includes('Body'),
-  html
-);
-const disabledHtml = renderToStaticMarkup(
-  React.createElement(GroupBox, { label: 'Disabled Box', disabled: true }, 'Body')
-);
-assert.ok(
-  /<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(disabledHtml) &&
-    disabledHtml.includes('aria-disabled="true"') &&
-    disabledHtml.includes('data-disabled=""'),
-  disabledHtml
-);
-const disabledDivHtml = renderToStaticMarkup(
-  React.createElement(
-    GroupBox,
-    { as: 'div', label: 'Div Box', disabled: true },
-    'Body'
-  )
-);
-assert.ok(
-  !/<div\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(disabledDivHtml) &&
-    disabledDivHtml.includes('aria-disabled="true"') &&
-    disabledDivHtml.includes('data-disabled=""'),
-  disabledDivHtml
-);
-`
-  );
-  execFileSync(process.execPath, ['src/groupbox-check.mjs'], {
-    cwd: standaloneButtonDir,
-    stdio: 'inherit'
-  });
-  writeFileSync(
-    join(standaloneButtonDir, 'src/scrollview-check.mjs'),
-    `import assert from 'node:assert/strict';
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  SCROLL_VIEW_CLASS_NAME,
-  SCROLL_VIEW_CONTENT_CLASS_NAME,
-  ScrollView
-} from 'react95/scrollview';
-
-assert.equal(SCROLL_VIEW_CLASS_NAME, 'react95-scrollview');
-assert.equal(SCROLL_VIEW_CONTENT_CLASS_NAME, 'react95-scrollview-content');
-const html = renderToStaticMarkup(
-  React.createElement(ScrollView, { shadow: false }, 'Standalone Scroll')
-);
-assert.ok(
-  html.includes('class="react95-scrollview"') &&
-    html.includes('class="react95-scrollview-content"') &&
-    html.includes('data-shadow="false"') &&
-    html.includes('Standalone Scroll'),
-  html
-);
-`
-  );
-  execFileSync(process.execPath, ['src/scrollview-check.mjs'], {
-    cwd: standaloneButtonDir,
+  execFileSync(process.execPath, ['src/standalone-check.mjs'], {
+    cwd: standaloneDir,
     stdio: 'inherit'
   });
 
@@ -1005,16 +1042,37 @@ assert.ok(
     ['react95'],
     `Unexpected packages installed for CSS-only consumer: ${installedTopLevel.join(', ')}`
   );
+
+  const frameworkNeutralImports = [];
+  const frameworkNeutralAssertions = [];
+  for (const control of STANDALONE_CONTROLS) {
+    for (const extra of control.extraEntries ?? []) {
+      if (!extra.frameworkNeutral) {
+        continue;
+      }
+      const subpath = extra.exportPath.replace(/^\.\//, '');
+      const ns = `neutral_${toIdentifierSuffix(subpath)}`;
+      frameworkNeutralImports.push(
+        `import * as ${ns} from 'react95/${subpath}';`
+      );
+      for (const name of extra.namedExports ?? []) {
+        frameworkNeutralAssertions.push(
+          `assert.equal(typeof ${ns}.${name}, 'function');`
+        );
+      }
+    }
+  }
+
   writeFileSync(
     join(cssOnlyDir, 'src/css-only-check.mjs'),
     `import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { handleTabKeyDown } from 'react95/tabs/keyboard';
+${frameworkNeutralImports.join('\n')}
 import themes from 'react95/themes';
 import { themeToCss, themesToCss } from 'react95/themes/css';
 
-assert.equal(typeof handleTabKeyDown, 'function');
+${frameworkNeutralAssertions.join('\n')}
 const names = Object.keys(themes);
 assert.equal(names.length, 59);
 for (const name of names) {
@@ -1060,7 +1118,7 @@ assert.equal(
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/scrollview.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    `${allStandaloneCssImports}\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n`
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
@@ -1076,32 +1134,14 @@ assert.equal(
       cssOnlyBundled.includes('data-react95-theme'),
     'CSS-only Vite client build missing expected --react95-* tokens'
   );
-
-  assert.ok(
-    cssOnlyBundled.includes('.react95-anchor'),
-    'Vite dropped Anchor CSS'
-  );
-  assert.ok(
-    cssOnlyBundled.includes('.react95-scrollview') &&
-      cssOnlyBundled.includes('.react95-scrollview-content'),
-    'Vite dropped ScrollView CSS'
-  );
-  assert.ok(
-    cssOnlyBundled.includes('.react95-tab-body') &&
-      cssOnlyBundled.includes('.react95-tab[hidden]') &&
-      cssOnlyBundled.includes('.react95-tab-body[hidden]'),
-    'Vite dropped Tabs CSS'
-  );
-  assert.ok(
-    cssOnlyBundled.includes('.react95-number-input__field'),
-    'Vite dropped NumberInput CSS'
-  );
-  assert.ok(
-    cssOnlyBundled.includes('.react95-window') &&
-      cssOnlyBundled.includes('.react95-window-header') &&
-      cssOnlyBundled.includes('.react95-window-content'),
-    'Vite dropped Window CSS'
-  );
+  for (const control of STANDALONE_CONTROLS) {
+    for (const marker of control.cssMarkers) {
+      assert.ok(
+        cssOnlyBundled.includes(marker),
+        `CSS-only Vite build dropped "${marker}" from react95/${control.slug}.css`
+      );
+    }
+  }
   const globalResetTableRule =
     /(?:^|[}\s])table\{border-collapse:collapse;border-spacing:0\}/;
   const globalResetQuotesRule = /(?:^|[}\s])blockquote,q\{quotes:none\}/;
@@ -1113,7 +1153,7 @@ assert.equal(
 
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/reset.css';\nimport 'react95/number-input.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\n"
+    `import 'react95/reset.css';\n${allStandaloneCssImports}\nimport 'react95/themes/original.css';\n`
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
     cwd: cssOnlyDir,
@@ -1130,27 +1170,37 @@ assert.equal(
     .join('\n');
   assert.ok(
     globalResetTableRule.test(cssOnlyBundledWithReset) &&
-      globalResetQuotesRule.test(cssOnlyBundledWithReset) &&
-      cssOnlyBundledWithReset.includes('.react95-tab-body') &&
-      cssOnlyBundledWithReset.includes('.react95-window-header'),
-    'Vite dropped opt-in react95/reset.css, Tabs CSS, or Window CSS'
+      globalResetQuotesRule.test(cssOnlyBundledWithReset),
+    'Vite dropped opt-in react95/reset.css'
   );
+  for (const control of STANDALONE_CONTROLS) {
+    for (const marker of control.cssMarkers) {
+      assert.ok(
+        cssOnlyBundledWithReset.includes(marker),
+        `CSS-only Vite build with reset dropped "${marker}" from react95/${control.slug}.css`
+      );
+    }
+  }
 
-  // The Tabs entry needs React but not styled-components.
+  // Standalone React entries need React but not styled-components.
   linkDirectory(
     join(rootDir, 'node_modules', 'react'),
     join(cssOnlyNodeModules, 'react')
   );
-  execFileSync(
-    process.execPath,
-    ['--input-type=module', '-e', "import 'react95/tabs'"],
-    {
-      cwd: cssOnlyDir,
-      stdio: 'inherit'
-    }
-  );
+  for (const control of STANDALONE_CONTROLS) {
+    execFileSync(
+      process.execPath,
+      ['--input-type=module', '-e', `import 'react95/${control.slug}'`],
+      {
+        cwd: cssOnlyDir,
+        stdio: 'inherit'
+      }
+    );
+  }
 
   // TypeScript 7.1 checks (nodenext + bundler, including react95/dist/types and CSS helpers)
+  const standaloneTypeChecks =
+    buildStandaloneTypeChecksSource(STANDALONE_CONTROLS);
   writeFileSync(
     join(consumerDir, 'src/types-check.tsx'),
     `import { ThemeProvider } from 'styled-components';
@@ -1161,6 +1211,9 @@ import {
   BUTTON_CLASS_NAME,
   Button,
   type ButtonProps,
+  CHECKBOX_CLASS_NAME,
+  Checkbox,
+  type CheckboxProps,
   Cutout,
   Fieldset,
   GROUP_BOX_CLASS_NAME,
@@ -1184,14 +1237,14 @@ import {
   type ThemeCssVarName,
   type ThemeToCssOptions,
   type ThemesToCssOptions,
-  Window,
   WINDOW_CLASS_NAME,
   WINDOW_CONTENT_CLASS_NAME,
   WINDOW_HEADER_CLASS_NAME,
   WINDOW_RESIZE_HANDLE_CLASS_NAME,
+  Window,
   WindowContent,
-  WindowHeader,
   type WindowContentProps,
+  WindowHeader,
   type WindowHeaderProps,
   type WindowProps,
   cssVarTheme,
@@ -1201,47 +1254,7 @@ import {
   themeTokenToCssVar,
   themesToCss
 } from 'react95';
-import {
-  ANCHOR_CLASS_NAME as standaloneAnchorClassName,
-  Anchor as StandaloneAnchor,
-  type AnchorProps as StandaloneAnchorProps
-} from 'react95/anchor';
-import {
-  NUMBER_INPUT_CLASS_NAME as standaloneNumberInputClassName,
-  NumberInput as StandaloneNumberInput,
-  type NumberInputProps as StandaloneNumberInputProps
-} from 'react95/number-input';
-import { Tab, TabBody, Tabs } from 'react95/tabs';
-import {
-  BUTTON_CLASS_NAME as standaloneButtonClassName,
-  Button as StandaloneButton,
-  type ButtonProps as StandaloneButtonProps,
-  StyledButton as StandaloneStyledButton
-} from 'react95/button';
-import {
-  WINDOW_CLASS_NAME as standaloneWindowClassName,
-  WINDOW_CONTENT_CLASS_NAME as standaloneWindowContentClassName,
-  WINDOW_HEADER_CLASS_NAME as standaloneWindowHeaderClassName,
-  WINDOW_RESIZE_HANDLE_CLASS_NAME as standaloneWindowResizeHandleClassName,
-  Window as StandaloneWindow,
-  WindowContent as StandaloneWindowContent,
-  WindowHeader as StandaloneWindowHeader,
-  type WindowContentProps as StandaloneWindowContentProps,
-  type WindowHeaderProps as StandaloneWindowHeaderProps,
-  type WindowProps as StandaloneWindowProps
-} from 'react95/window';
-import {
-  GROUP_BOX_CLASS_NAME as standaloneGroupBoxClassName,
-  GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
-  GroupBox as StandaloneGroupBox,
-  type GroupBoxProps as StandaloneGroupBoxProps
-} from 'react95/groupbox';
-import {
-  SCROLL_VIEW_CLASS_NAME as standaloneScrollViewClassName,
-  SCROLL_VIEW_CONTENT_CLASS_NAME as standaloneScrollViewContentClassName,
-  ScrollView as StandaloneScrollView,
-  type ScrollViewProps as StandaloneScrollViewProps
-} from 'react95/scrollview';
+${standaloneTypeChecks.imports}
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
 import themes from 'react95/themes';
@@ -1259,8 +1272,9 @@ import {
 import original from 'react95/themes/original';
 import originalDist from 'react95/dist/themes/original';
 
-const tabs = <Tabs value={1}><Tab value={1}>Settings</Tab></Tabs>;
-const panel = <TabBody>Settings</TabBody>;
+${standaloneTypeChecks.statements}
+const tabs = <Standalone_tabs_Tabs value={1}><Standalone_tabs_Tab value={1}>Settings</Standalone_tabs_Tab></Standalone_tabs_Tabs>;
+const panel = <Standalone_tabs_TabBody>Settings</Standalone_tabs_TabBody>;
 void [tabs, panel];
 const color: Color = original.material;
 const t1: Theme = themes.original;
@@ -1289,51 +1303,59 @@ const cssText: string =
   subKey +
   themeToCssVariables(t1)[varName];
 const anchorProps: AnchorProps = { underline: false };
-const standaloneAnchorProps: StandaloneAnchorProps = { underline: true };
-const anchorClass: string = ANCHOR_CLASS_NAME + standaloneAnchorClassName;
+const standaloneAnchorProps: Standalone_anchor_AnchorProps = { underline: true };
+const anchorClass: string = ANCHOR_CLASS_NAME + standalone_anchor_ANCHOR_CLASS_NAME;
 const props: ButtonProps = { primary: true };
-const standaloneProps: StandaloneButtonProps = { primary: true };
+const standaloneProps: Standalone_button_ButtonProps = { primary: true };
+const checkboxProps: CheckboxProps = { label: 'Check' };
+const standaloneCheckboxProps: Standalone_checkbox_CheckboxProps = {
+  label: 'Standalone Check'
+};
 const numberInputProps: NumberInputProps = { defaultValue: 3, width: 130 };
-const standaloneNumberInputProps: StandaloneNumberInputProps = {
+const standaloneNumberInputProps: Standalone_number_input_NumberInputProps = {
   defaultValue: 3,
   variant: 'flat'
 };
 const numberInputClass: string =
-  NUMBER_INPUT_CLASS_NAME + standaloneNumberInputClassName;
+  NUMBER_INPUT_CLASS_NAME + standalone_number_input_NUMBER_INPUT_CLASS_NAME;
 const windowProps: WindowProps = { resizable: true, shadow: false };
-const standaloneWindowProps: StandaloneWindowProps = { resizable: true };
+const standaloneWindowProps: Standalone_window_WindowProps = { resizable: true };
 const windowHeaderProps: WindowHeaderProps = { active: false };
-const standaloneWindowHeaderProps: StandaloneWindowHeaderProps = {
+const standaloneWindowHeaderProps: Standalone_window_WindowHeaderProps = {
   active: true
 };
 const windowContentProps: WindowContentProps = {};
-const standaloneWindowContentProps: StandaloneWindowContentProps = {};
+const standaloneWindowContentProps: Standalone_window_WindowContentProps = {};
 const windowClasses: string =
   WINDOW_CLASS_NAME +
   WINDOW_HEADER_CLASS_NAME +
   WINDOW_CONTENT_CLASS_NAME +
   WINDOW_RESIZE_HANDLE_CLASS_NAME +
-  standaloneWindowClassName +
-  standaloneWindowHeaderClassName +
-  standaloneWindowContentClassName +
-  standaloneWindowResizeHandleClassName;
+  standalone_window_WINDOW_CLASS_NAME +
+  standalone_window_WINDOW_HEADER_CLASS_NAME +
+  standalone_window_WINDOW_CONTENT_CLASS_NAME +
+  standalone_window_WINDOW_RESIZE_HANDLE_CLASS_NAME;
 const groupBoxProps: GroupBoxProps = { label: 'Box', variant: 'flat' };
-const standaloneGroupBoxProps: StandaloneGroupBoxProps = {
+const standaloneGroupBoxProps: Standalone_groupbox_GroupBoxProps = {
   label: 'Standalone Box'
 };
 const scrollViewProps: ScrollViewProps = { shadow: false };
-const standaloneScrollViewProps: StandaloneScrollViewProps = { shadow: true };
-const buttonClass: string =
+const standaloneScrollViewProps: Standalone_scrollview_ScrollViewProps = {
+  shadow: true
+};
+const controlClasses: string =
   BUTTON_CLASS_NAME +
-  standaloneButtonClassName +
+  standalone_button_BUTTON_CLASS_NAME +
+  CHECKBOX_CLASS_NAME +
+  standalone_checkbox_CHECKBOX_CLASS_NAME +
   GROUP_BOX_CLASS_NAME +
   GROUP_BOX_LEGEND_CLASS_NAME +
-  standaloneGroupBoxClassName +
-  standaloneGroupBoxLegendClassName +
+  standalone_groupbox_GROUP_BOX_CLASS_NAME +
+  standalone_groupbox_GROUP_BOX_LEGEND_CLASS_NAME +
   SCROLL_VIEW_CLASS_NAME +
   SCROLL_VIEW_CONTENT_CLASS_NAME +
-  standaloneScrollViewClassName +
-  standaloneScrollViewContentClassName;
+  standalone_scrollview_SCROLL_VIEW_CLASS_NAME +
+  standalone_scrollview_SCROLL_VIEW_CONTENT_CLASS_NAME;
 type _W = WindowsTheme;
 
 export function App() {
@@ -1342,7 +1364,7 @@ export function App() {
       <Window
         {...windowProps}
         data-anchor-class={anchorClass}
-        data-button-class={buttonClass}
+        data-control-classes={controlClasses}
         data-number-input-class={numberInputClass}
         data-window-classes={windowClasses}
         data-color={color}
@@ -1350,39 +1372,39 @@ export function App() {
       >
         <WindowHeader {...windowHeaderProps}>Title</WindowHeader>
         <WindowContent {...windowContentProps}>
-          <Anchor href='#' {...anchorProps}>
-            Link
-          </Anchor>
-          <StandaloneAnchor href='#' {...standaloneAnchorProps}>
+          <Anchor href='#' {...anchorProps}>Link</Anchor>
+          <Standalone_anchor_Anchor href='#' {...standaloneAnchorProps}>
             Standalone Link
-          </StandaloneAnchor>
+          </Standalone_anchor_Anchor>
           <NumberInput {...numberInputProps} />
-          <StandaloneNumberInput {...standaloneNumberInputProps} />
+          <Standalone_number_input_NumberInput {...standaloneNumberInputProps} />
           <Button {...props}>OK</Button>
           <StyledButton {...props}>Styled</StyledButton>
-          <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
-          <StandaloneStyledButton {...standaloneProps}>
+          <Standalone_button_Button {...standaloneProps}>Standalone</Standalone_button_Button>
+          <Standalone_button_StyledButton {...standaloneProps}>
             Standalone Styled
-          </StandaloneStyledButton>
-          <StandaloneWindow {...standaloneWindowProps}>
-            <StandaloneWindowHeader {...standaloneWindowHeaderProps}>
+          </Standalone_button_StyledButton>
+          <Checkbox {...checkboxProps} />
+          <Standalone_checkbox_Checkbox {...standaloneCheckboxProps} />
+          <Standalone_window_Window {...standaloneWindowProps}>
+            <Standalone_window_WindowHeader {...standaloneWindowHeaderProps}>
               Standalone
-            </StandaloneWindowHeader>
-            <StandaloneWindowContent {...standaloneWindowContentProps}>
+            </Standalone_window_WindowHeader>
+            <Standalone_window_WindowContent {...standaloneWindowContentProps}>
               Body
-            </StandaloneWindowContent>
-          </StandaloneWindow>
+            </Standalone_window_WindowContent>
+          </Standalone_window_Window>
           <GroupBox {...groupBoxProps}>Root Box</GroupBox>
           <Fieldset label='Legacy'>Legacy Box</Fieldset>
-          <StandaloneGroupBox {...standaloneGroupBoxProps}>
+          <Standalone_groupbox_GroupBox {...standaloneGroupBoxProps}>
             Standalone Box
-          </StandaloneGroupBox>
+          </Standalone_groupbox_GroupBox>
           <ScrollView {...scrollViewProps}>Root Scroll</ScrollView>
           <StyledScrollView shadow>Root Frame</StyledScrollView>
           <Cutout>Legacy Cutout</Cutout>
-          <StandaloneScrollView {...standaloneScrollViewProps}>
+          <Standalone_scrollview_ScrollView {...standaloneScrollViewProps}>
             Standalone Scroll
-          </StandaloneScrollView>
+          </Standalone_scrollview_ScrollView>
         </WindowContent>
       </Window>
     </ThemeProvider>
@@ -1391,7 +1413,6 @@ export function App() {
 `
   );
 
-  const tscBin = resolvePackageBin('typescript', 'tsc');
   for (const mode of ['nodenext', 'bundler']) {
     const cfg = join(consumerDir, `tsconfig.${mode}.json`);
     writeFileSync(
@@ -1413,7 +1434,9 @@ export function App() {
     execNodeCli(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
   }
 
-  console.log('verify-package: all checks passed');
+  console.log(
+    `verify-package: all checks passed (${STANDALONE_CONTROLS.length} standalone controls, ${staticExportTargets.length} static export targets)`
+  );
 } finally {
   removeDir(workDir);
 }
