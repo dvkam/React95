@@ -190,8 +190,8 @@ describe('<Window />', () => {
         );
         const styleTags = sheet.getStyleTags();
 
-        expect(html).toContain('data-href="react95-window"');
-        expect(html).toContain('.react95-window');
+        expect(html).not.toContain('<style');
+        expect(styleTags).toContain('padding:4px;');
         expect(styleTags).not.toContain(
           '--react95-border-light:var(--react95-border-light'
         );
@@ -210,25 +210,46 @@ describe('<Window />', () => {
       }
     });
 
-    it('emits Window styles and ThemeProvider variables during ServerStyleSheet SSR', () => {
+    it('keeps consumer styled(Window) overrides after base rules without duplicating base CSS per theme in ServerStyleSheet SSR', () => {
+      const OverrideWindow = styled(RootWindow)`
+        padding: 20px;
+        border: 6px solid rgb(1, 2, 3);
+        background: rgb(10, 20, 30);
+        box-shadow: none;
+      `;
       const sheet = new ServerStyleSheet();
       try {
         const html = renderToString(
           sheet.collectStyles(
-            <ThemeProvider theme={themes.highContrast}>
-              <RootWindow>SSR Window</RootWindow>
-            </ThemeProvider>
+            <>
+              <ThemeProvider theme={themes.original}>
+                <RootWindow>Light Window</RootWindow>
+              </ThemeProvider>
+              <ThemeProvider theme={themes.highContrast}>
+                <OverrideWindow>Dark Window</OverrideWindow>
+              </ThemeProvider>
+            </>
           )
         );
         const styleTags = sheet.getStyleTags();
 
         expect(html).toContain(WINDOW_CLASS_NAME);
-        expect(html).toContain('data-href="react95-window"');
+        expect(html).not.toContain('<style');
+        expect(styleTags.match(/padding:4px;/g) ?? []).toHaveLength(1);
         expect(styleTags).toContain(
           `--react95-material:${themes.highContrast.material};`
         );
         expect(styleTags).toContain(
           `--react95-material-text:${themes.highContrast.materialText};`
+        );
+        expect(styleTags.indexOf('padding:20px;')).toBeGreaterThan(
+          styleTags.indexOf('padding:4px;')
+        );
+        expect(
+          styleTags.indexOf('border:6px solid rgb(1,2,3);')
+        ).toBeGreaterThan(styleTags.indexOf('border-width:2px;'));
+        expect(styleTags.indexOf('box-shadow:none;')).toBeGreaterThan(
+          styleTags.indexOf('padding:4px;')
         );
       } finally {
         sheet.seal();

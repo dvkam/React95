@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { css } from 'styled-components';
 
 import styled from '../common/styled';
 import { themeCssVars, type ThemeColorKey } from '../common/themes/css';
@@ -34,6 +35,46 @@ const WINDOW_HEADER_THEME_KEYS: readonly ThemeColorKey[] = [
   'material'
 ];
 
+function extractComponentCss(
+  rawCss: string,
+  matchRule: (selector: string) => boolean,
+  selfSelector: RegExp
+): string {
+  if (typeof rawCss !== 'string') {
+    return '';
+  }
+
+  return Array.from(rawCss.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+    .flatMap(([, selector = '', body = '']) => {
+      const trimmed = selector.trim();
+      return matchRule(trimmed)
+        ? [`${trimmed.replace(selfSelector, '&')} {${body}}`]
+        : [];
+    })
+    .join('\n');
+}
+
+const scopedWindowCss = extractComponentCss(
+  windowCss,
+  selector =>
+    selector.startsWith('.react95-window') &&
+    !selector.startsWith('.react95-window-header') &&
+    !selector.startsWith('.react95-window-content'),
+  /\.react95-window(?![\w-])/g
+);
+
+const scopedWindowHeaderCss = extractComponentCss(
+  windowCss,
+  selector => selector.startsWith('.react95-window-header'),
+  /\.react95-window-header(?![\w-])/g
+);
+
+const scopedWindowContentCss = extractComponentCss(
+  windowCss,
+  selector => selector.startsWith('.react95-window-content'),
+  /\.react95-window-content(?![\w-])/g
+);
+
 function referencesCssVar(value: string, cssVar: string): boolean {
   const escaped = cssVar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`var\\(\\s*${escaped}(?:\\s*[,)])`).test(value);
@@ -51,29 +92,70 @@ function themeToCssVarDeclarations(
     .flatMap(key => {
       const cssVar = themeCssVars[key];
       const value = theme[key];
-      return typeof value === 'string' && !referencesCssVar(value, cssVar)
+      return typeof value === 'string' &&
+        value.length > 0 &&
+        !referencesCssVar(value, cssVar)
         ? [`${cssVar}: ${value};`]
         : [];
     })
     .join('\n');
 }
 
-const StyledWindowBridge = styled(BaseWindow)`
-  ${({ theme }) => themeToCssVarDeclarations(theme, WINDOW_THEME_KEYS)}
+const BaseStyledWindow = styled(BaseWindow)`
+  ${scopedWindowCss}
 `;
 
-const StyledWindowHeaderBridge = styled(BaseWindowHeader)`
-  ${({ theme }) => themeToCssVarDeclarations(theme, WINDOW_HEADER_THEME_KEYS)}
+// Non-styled boundary prevents styled-components from folding BaseStyledWindow
+// into StyledWindowBridge, so the shared base rules are injected once globally
+// instead of duplicated for every ThemeProvider theme.
+const BaseWindowLayer = forwardRef<HTMLDivElement, WindowProps>(
+  ({ as, ...props }, ref) => (
+    <BaseStyledWindow {...props} forwardedAs={as} ref={ref} />
+  )
+);
+
+const StyledWindowBridge = styled(BaseWindowLayer)`
+  ${({ theme }) => {
+    const declarations = themeToCssVarDeclarations(theme, WINDOW_THEME_KEYS);
+    return declarations
+      ? css`
+          ${declarations}
+        `
+      : '';
+  }}
+`;
+
+const BaseStyledWindowHeader = styled(BaseWindowHeader)`
+  ${scopedWindowHeaderCss}
+`;
+
+const BaseWindowHeaderLayer = forwardRef<HTMLDivElement, WindowHeaderProps>(
+  ({ as, ...props }, ref) => (
+    <BaseStyledWindowHeader {...props} forwardedAs={as} ref={ref} />
+  )
+);
+
+const StyledWindowHeaderBridge = styled(BaseWindowHeaderLayer)`
+  ${({ theme }) => {
+    const declarations = themeToCssVarDeclarations(
+      theme,
+      WINDOW_HEADER_THEME_KEYS
+    );
+    return declarations
+      ? css`
+          ${declarations}
+        `
+      : '';
+  }}
+`;
+
+const BaseStyledWindowContent = styled(BaseWindowContent)`
+  ${scopedWindowContentCss}
 `;
 
 const Window = forwardRef<HTMLDivElement, WindowProps>(
   ({ as, ...props }, ref) => (
-    <>
-      <style href='react95-window' precedence='default'>
-        {windowCss}
-      </style>
-      <StyledWindowBridge {...props} forwardedAs={as} ref={ref} />
-    </>
+    <StyledWindowBridge {...props} forwardedAs={as} ref={ref} />
   )
 );
 
@@ -81,25 +163,15 @@ Window.displayName = 'Window';
 
 const WindowHeader = forwardRef<HTMLDivElement, WindowHeaderProps>(
   ({ as, ...props }, ref) => (
-    <>
-      <style href='react95-window' precedence='default'>
-        {windowCss}
-      </style>
-      <StyledWindowHeaderBridge {...props} forwardedAs={as} ref={ref} />
-    </>
+    <StyledWindowHeaderBridge {...props} forwardedAs={as} ref={ref} />
   )
 );
 
 WindowHeader.displayName = 'WindowHeader';
 
 const WindowContent = forwardRef<HTMLDivElement, WindowContentProps>(
-  (props, ref) => (
-    <>
-      <style href='react95-window' precedence='default'>
-        {windowCss}
-      </style>
-      <BaseWindowContent {...props} ref={ref} />
-    </>
+  ({ as, ...props }, ref) => (
+    <BaseStyledWindowContent {...props} forwardedAs={as} ref={ref} />
   )
 );
 

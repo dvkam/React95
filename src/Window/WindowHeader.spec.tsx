@@ -157,26 +157,40 @@ describe('<WindowHeader />', () => {
       expect(directEl).toHaveClass(WINDOW_HEADER_CLASS_NAME);
     });
 
-    it('emits WindowHeader theme vars during ServerStyleSheet SSR and skips self-referential cssVarTheme vars', () => {
+    it('keeps consumer styled(WindowHeader) overrides after base rules without duplicating base CSS per theme in ServerStyleSheet SSR', () => {
+      const OverrideHeader = styled(RootWindowHeader)`
+        height: 42px;
+        background: rgb(40, 50, 60);
+        color: rgb(250, 251, 252);
+      `;
       const sheet = new ServerStyleSheet();
       try {
         const html = renderToString(
           sheet.collectStyles(
-            <ThemeProvider
-              theme={{
-                ...cssVarTheme,
-                headerBackground: 'var(--react95-header-background, #000080)',
-                headerText: '#ffeedd'
-              }}
-            >
-              <RootWindowHeader>store.exe</RootWindowHeader>
-            </ThemeProvider>
+            <>
+              <ThemeProvider theme={themes.original}>
+                <RootWindowHeader>Original</RootWindowHeader>
+              </ThemeProvider>
+              <ThemeProvider
+                theme={{
+                  ...cssVarTheme,
+                  headerBackground: 'var(--react95-header-background, #000080)',
+                  headerText: '#ffeedd'
+                }}
+              >
+                <OverrideHeader>store.exe</OverrideHeader>
+              </ThemeProvider>
+            </>
           )
         );
         const styleTags = sheet.getStyleTags();
 
         expect(html).toContain(WINDOW_HEADER_CLASS_NAME);
-        expect(html).toContain('data-href="react95-window"');
+        expect(html).not.toContain('<style');
+        expect(styleTags.match(/line-height:33px;/g) ?? []).toHaveLength(1);
+        expect(styleTags.indexOf('height:42px;')).toBeGreaterThan(
+          styleTags.indexOf('line-height:33px;')
+        );
         expect(styleTags).not.toContain(
           '--react95-header-background:var(--react95-header-background'
         );

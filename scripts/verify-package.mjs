@@ -97,7 +97,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
+import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
 import {
@@ -260,10 +260,76 @@ assert.ok(
     html.includes('react95-window') &&
     html.includes('react95-window-header') &&
     html.includes('react95-window-content') &&
-    html.includes('.react95-window') &&
+    !html.includes('<style') &&
     html.includes('react95-groupbox') &&
     html.includes('Inside')
 );
+
+const sc = styled.default ?? styled;
+const StyledOverrideWindow = sc(react95.Window)\`
+  padding: 20px;
+  border: 6px solid rgb(1, 2, 3);
+  background: rgb(10, 20, 30);
+  box-shadow: none;
+\`;
+const StyledOverrideWindowHeader = sc(react95.WindowHeader)\`
+  height: 42px;
+  background: rgb(40, 50, 60);
+  color: rgb(250, 251, 252);
+\`;
+const StyledOverrideWindowContent = sc(react95.WindowContent)\`
+  padding: 32px;
+\`;
+const windowSheet = new ServerStyleSheet();
+try {
+  const windowSsrHtml = renderToStaticMarkup(
+    windowSheet.collectStyles(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          ThemeProvider,
+          { theme: original },
+          React.createElement(
+            react95.Window,
+            null,
+            React.createElement(react95.WindowHeader, null, 'Light'),
+            React.createElement(react95.WindowContent, null, 'Body A')
+          )
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: themes.tokyoDark },
+          React.createElement(
+            StyledOverrideWindow,
+            null,
+            React.createElement(StyledOverrideWindowHeader, null, 'Dark'),
+            React.createElement(StyledOverrideWindowContent, null, 'Body B')
+          )
+        )
+      )
+    )
+  );
+  assert.ok(!windowSsrHtml.includes('<style'));
+  const windowStyleTags = windowSheet.getStyleTags();
+  assert.equal((windowStyleTags.match(/padding:4px;/g) ?? []).length, 1);
+  assert.equal((windowStyleTags.match(/line-height:33px;/g) ?? []).length, 1);
+  assert.equal((windowStyleTags.match(/padding:16px;/g) ?? []).length, 1);
+  assert.ok(
+    windowStyleTags.indexOf('padding:20px;') >
+      windowStyleTags.indexOf('padding:4px;')
+  );
+  assert.ok(
+    windowStyleTags.indexOf('height:42px;') >
+      windowStyleTags.indexOf('line-height:33px;')
+  );
+  assert.ok(
+    windowStyleTags.indexOf('padding:32px;') >
+      windowStyleTags.indexOf('padding:16px;')
+  );
+} finally {
+  windowSheet.seal();
+}
 
 const groupBoxSheet = new ServerStyleSheet();
 try {

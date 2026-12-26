@@ -56,26 +56,36 @@ describe('<WindowContent />', () => {
 
   it('supports styled(WindowContent) and ServerStyleSheet SSR from root entry', () => {
     const CustomContent = styled(RootWindowContent)`
-      padding: 8px;
+      padding: 32px;
     `;
     const { container } = renderWithTheme(
       <CustomContent>Root Body</CustomContent>
     );
     const contentEl = container.firstChild as HTMLDivElement;
     expect(contentEl).toHaveClass(WINDOW_CONTENT_CLASS_NAME);
-    expect(getComputedStyle(contentEl).padding).toBe('8px');
+    expect(getComputedStyle(contentEl).padding).toBe('32px');
 
     const sheet = new ServerStyleSheet();
     try {
       const html = renderToString(
         sheet.collectStyles(
-          <ThemeProvider theme={themes.original}>
-            <RootWindowContent>SSR Body</RootWindowContent>
-          </ThemeProvider>
+          <>
+            <ThemeProvider theme={themes.original}>
+              <RootWindowContent>SSR Body</RootWindowContent>
+            </ThemeProvider>
+            <ThemeProvider theme={themes.tokyoDark}>
+              <CustomContent>Override Body</CustomContent>
+            </ThemeProvider>
+          </>
         )
       );
+      const styleTags = sheet.getStyleTags();
       expect(html).toContain(WINDOW_CONTENT_CLASS_NAME);
-      expect(html).toContain('data-href="react95-window"');
+      expect(html).not.toContain('<style');
+      expect(styleTags.match(/padding:16px;/g) ?? []).toHaveLength(1);
+      expect(styleTags.indexOf('padding:32px;')).toBeGreaterThan(
+        styleTags.indexOf('padding:16px;')
+      );
     } finally {
       sheet.seal();
     }
