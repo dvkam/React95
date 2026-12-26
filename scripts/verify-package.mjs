@@ -142,6 +142,11 @@ import {
   GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
   GroupBox as StandaloneGroupBox
 } from 'react95/groupbox';
+import {
+  SCROLL_VIEW_CLASS_NAME as standaloneScrollViewClassName,
+  SCROLL_VIEW_CONTENT_CLASS_NAME as standaloneScrollViewContentClassName,
+  ScrollView as StandaloneScrollView
+} from 'react95/scrollview';
 import themes from 'react95/themes';
 import {
   THEME_ATTRIBUTE,
@@ -246,6 +251,11 @@ assert.equal(standaloneGroupBoxLegendClassName, 'react95-groupbox-legend');
 assert.equal(react95.GROUP_BOX_CLASS_NAME, 'react95-groupbox');
 assert.equal(react95.GROUP_BOX_LEGEND_CLASS_NAME, 'react95-groupbox-legend');
 assert.notEqual(react95.GroupBox, StandaloneGroupBox);
+assert.equal(standaloneScrollViewClassName, 'react95-scrollview');
+assert.equal(standaloneScrollViewContentClassName, 'react95-scrollview-content');
+assert.equal(react95.SCROLL_VIEW_CLASS_NAME, 'react95-scrollview');
+assert.equal(react95.SCROLL_VIEW_CONTENT_CLASS_NAME, 'react95-scrollview-content');
+assert.notEqual(react95.ScrollView, StandaloneScrollView);
 
 assert.equal(standaloneNumberInputClassName, 'react95-number-input');
 assert.equal(react95.NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
@@ -358,6 +368,9 @@ for (const asset of [
   'react95/groupbox.css',
   'react95/GroupBox/GroupBox.css',
   'react95/dist/GroupBox/GroupBox.css',
+  'react95/scrollview.css',
+  'react95/ScrollView/ScrollView.css',
+  'react95/dist/ScrollView/ScrollView.css',
   'react95/fonts/ms_sans_serif.woff2',
   'react95/dist/fonts/ms_sans_serif.woff2',
   'react95/images/logo.png',
@@ -421,6 +434,7 @@ const html = renderToStaticMarkup(
         React.createElement(react95.Anchor, { href: 'https://example.com' }, 'Link'),
         React.createElement(react95.Button, null, 'Click'),
         React.createElement(react95.GroupBox, { label: 'Box' }, 'Inside'),
+        React.createElement(react95.ScrollView, null, 'Scrolled'),
         React.createElement(react95.Slider, { defaultValue: 50 })
       )
     )
@@ -435,6 +449,8 @@ assert.ok(
     html.includes('react95-window-content') &&
     !html.includes('<style') &&
     html.includes('react95-groupbox') &&
+    html.includes('react95-scrollview') &&
+    html.includes('Scrolled') &&
     html.includes('Inside')
 );
 
@@ -542,6 +558,45 @@ try {
 } finally {
   groupBoxSheet.seal();
 }
+
+const scrollViewSheet = new ServerStyleSheet();
+try {
+  const scrollViewHtml = renderToStaticMarkup(
+    scrollViewSheet.collectStyles(
+      React.createElement(
+        ThemeProvider,
+        { theme: themes.tokyoDark },
+        React.createElement(
+          react95.StyledScrollView,
+          { as: 'section', shadow: true },
+          'Packed Frame'
+        ),
+        React.createElement(
+          react95.ScrollView,
+          { as: 'article', shadow: false },
+          'Packed View'
+        )
+      )
+    )
+  );
+  assert.ok(
+    scrollViewHtml.includes('<section ') &&
+      scrollViewHtml.includes('Packed Frame') &&
+      scrollViewHtml.includes('<article ') &&
+      scrollViewHtml.includes('data-shadow="false"') &&
+      scrollViewHtml.includes('Packed View') &&
+      !scrollViewHtml.includes(' as='),
+    scrollViewHtml
+  );
+  const scrollViewStyles = scrollViewSheet.getStyleTags();
+  assert.ok(
+    scrollViewStyles.includes('var(--react95-border-dark,#848584)') &&
+      scrollViewStyles.includes(themes.tokyoDark.borderDark),
+    scrollViewStyles
+  );
+} finally {
+  scrollViewSheet.seal();
+}
 `
   );
 
@@ -570,7 +625,7 @@ try {
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/reset.css';\nimport 'react95/common.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\nimport 'react95/groupbox.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/common.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\nimport 'react95/groupbox.css';\nimport 'react95/scrollview.css';\n"
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -596,7 +651,8 @@ try {
       bundledCss.includes('react95-anchor') &&
       bundledCss.includes('react95-button') &&
       bundledCss.includes('react95-window-header') &&
-      bundledCss.includes('react95-groupbox'),
+      bundledCss.includes('react95-groupbox') &&
+      bundledCss.includes('react95-scrollview'),
     'Bundled Vite CSS missing expected reset, --react95-* tokens, or component styles'
   );
 
@@ -785,6 +841,35 @@ assert.ok(
     cwd: standaloneButtonDir,
     stdio: 'inherit'
   });
+  writeFileSync(
+    join(standaloneButtonDir, 'src/scrollview-check.mjs'),
+    `import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  SCROLL_VIEW_CLASS_NAME,
+  SCROLL_VIEW_CONTENT_CLASS_NAME,
+  ScrollView
+} from 'react95/scrollview';
+
+assert.equal(SCROLL_VIEW_CLASS_NAME, 'react95-scrollview');
+assert.equal(SCROLL_VIEW_CONTENT_CLASS_NAME, 'react95-scrollview-content');
+const html = renderToStaticMarkup(
+  React.createElement(ScrollView, { shadow: false }, 'Standalone Scroll')
+);
+assert.ok(
+  html.includes('class="react95-scrollview"') &&
+    html.includes('class="react95-scrollview-content"') &&
+    html.includes('data-shadow="false"') &&
+    html.includes('Standalone Scroll'),
+  html
+);
+`
+  );
+  execFileSync(process.execPath, ['src/scrollview-check.mjs'], {
+    cwd: standaloneButtonDir,
+    stdio: 'inherit'
+  });
 
   // Fresh default npm install in a CSS-only consumer (no React, react-dom, or styled-components)
   const cssOnlyDir = join(workDir, 'consumer-css-only');
@@ -890,7 +975,7 @@ assert.equal(
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/scrollview.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
@@ -910,6 +995,11 @@ assert.equal(
   assert.ok(
     cssOnlyBundled.includes('.react95-anchor'),
     'Vite dropped Anchor CSS'
+  );
+  assert.ok(
+    cssOnlyBundled.includes('.react95-scrollview') &&
+      cssOnlyBundled.includes('.react95-scrollview-content'),
+    'Vite dropped ScrollView CSS'
   );
   assert.ok(
     cssOnlyBundled.includes('.react95-tab-body') &&
@@ -986,6 +1076,7 @@ import {
   BUTTON_CLASS_NAME,
   Button,
   type ButtonProps,
+  Cutout,
   Fieldset,
   GROUP_BOX_CLASS_NAME,
   GROUP_BOX_LEGEND_CLASS_NAME,
@@ -994,7 +1085,12 @@ import {
   NUMBER_INPUT_CLASS_NAME,
   NumberInput,
   type NumberInputProps,
+  SCROLL_VIEW_CLASS_NAME,
+  SCROLL_VIEW_CONTENT_CLASS_NAME,
+  ScrollView,
+  type ScrollViewProps,
   StyledButton,
+  StyledScrollView,
   styleReset,
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
@@ -1055,6 +1151,12 @@ import {
   GroupBox as StandaloneGroupBox,
   type GroupBoxProps as StandaloneGroupBoxProps
 } from 'react95/groupbox';
+import {
+  SCROLL_VIEW_CLASS_NAME as standaloneScrollViewClassName,
+  SCROLL_VIEW_CONTENT_CLASS_NAME as standaloneScrollViewContentClassName,
+  ScrollView as StandaloneScrollView,
+  type ScrollViewProps as StandaloneScrollViewProps
+} from 'react95/scrollview';
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
 import themes from 'react95/themes';
@@ -1134,13 +1236,19 @@ const groupBoxProps: GroupBoxProps = { label: 'Box', variant: 'flat' };
 const standaloneGroupBoxProps: StandaloneGroupBoxProps = {
   label: 'Standalone Box'
 };
+const scrollViewProps: ScrollViewProps = { shadow: false };
+const standaloneScrollViewProps: StandaloneScrollViewProps = { shadow: true };
 const buttonClass: string =
   BUTTON_CLASS_NAME +
   standaloneButtonClassName +
   GROUP_BOX_CLASS_NAME +
   GROUP_BOX_LEGEND_CLASS_NAME +
   standaloneGroupBoxClassName +
-  standaloneGroupBoxLegendClassName;
+  standaloneGroupBoxLegendClassName +
+  SCROLL_VIEW_CLASS_NAME +
+  SCROLL_VIEW_CONTENT_CLASS_NAME +
+  standaloneScrollViewClassName +
+  standaloneScrollViewContentClassName;
 type _W = WindowsTheme;
 
 export function App() {
@@ -1184,6 +1292,12 @@ export function App() {
           <StandaloneGroupBox {...standaloneGroupBoxProps}>
             Standalone Box
           </StandaloneGroupBox>
+          <ScrollView {...scrollViewProps}>Root Scroll</ScrollView>
+          <StyledScrollView shadow>Root Frame</StyledScrollView>
+          <Cutout>Legacy Cutout</Cutout>
+          <StandaloneScrollView {...standaloneScrollViewProps}>
+            Standalone Scroll
+          </StandaloneScrollView>
         </WindowContent>
       </Window>
     </ThemeProvider>

@@ -101,6 +101,112 @@ export function App() {
   );
 }`;
 
+  const commandPaletteSnippet = `import { useEffect, useState } from 'react';
+import {
+  Button,
+  Frame,
+  MenuListItem,
+  TextInput,
+  Window,
+  WindowContent,
+  WindowHeader
+} from 'react95';
+
+const COMMANDS = [
+  { id: 'theme-dark', label: 'Switch theme: Tokyo Dark', group: 'Themes' },
+  { id: 'open-docs', label: 'Open Docs and setup', group: 'Views' }
+];
+
+export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setOpen(v => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  if (!open) return null;
+
+  const filtered = COMMANDS.filter(item =>
+    item.label.toLowerCase().includes(query.trim().toLowerCase())
+  );
+  const safeIndex = Math.min(activeIndex, Math.max(0, filtered.length - 1));
+  const activeOption = filtered[safeIndex];
+
+  return (
+    <div role='dialog' aria-modal='true' aria-labelledby='cmd-title'>
+      <Window style={{ width: 520, maxWidth: '100%' }}>
+        <WindowHeader style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span id='cmd-title'>Run / Command</span>
+          <Button size='sm' square aria-label='Close' onClick={() => setOpen(false)}>
+            x
+          </Button>
+        </WindowHeader>
+        <WindowContent style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <TextInput
+            fullWidth
+            autoFocus
+            role='combobox'
+            aria-expanded={open}
+            aria-controls='cmd-listbox'
+            aria-autocomplete='list'
+            aria-activedescendant={activeOption ? \`opt-\${activeOption.id}\` : undefined}
+            value={query}
+            placeholder='Type a command...'
+            onChange={e => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
+            onKeyDown={e => {
+              if (e.key === 'ArrowDown' && filtered.length > 0) {
+                e.preventDefault();
+                setActiveIndex(i => (i + 1) % filtered.length);
+              } else if (e.key === 'ArrowUp' && filtered.length > 0) {
+                e.preventDefault();
+                setActiveIndex(i => (i - 1 + filtered.length) % filtered.length);
+              } else if (e.key === 'Enter' && activeOption) {
+                e.preventDefault();
+                onRun(activeOption.id);
+                setOpen(false);
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                setOpen(false);
+              }
+            }}
+          />
+          <Frame variant='field' style={{ maxHeight: 240, overflowY: 'auto', padding: 4 }}>
+            <div id='cmd-listbox' role='listbox' aria-label='Commands'>
+              {filtered.map((item, idx) => (
+                <MenuListItem
+                  key={item.id}
+                  id={\`opt-\${item.id}\`}
+                  role='option'
+                  aria-selected={idx === safeIndex}
+                  size='sm'
+                  onClick={() => {
+                    onRun(item.id);
+                    setOpen(false);
+                  }}
+                >
+                  {item.label}
+                </MenuListItem>
+              ))}
+            </div>
+          </Frame>
+        </WindowContent>
+      </Window>
+    </div>
+  );
+}`;
+
   return (
     <>
       <div className='pg-page-head'>
@@ -204,6 +310,110 @@ export function App() {
         >
           <pre className='pg-code-block'>{setupSnippet}</pre>
         </Frame>
+      </GroupBox>
+
+      <GroupBox label='Command palette pattern'>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 6,
+            flexWrap: 'wrap'
+          }}
+        >
+          <span style={{ fontSize: 12 }}>
+            The playground command palette composes <code>Window</code>,{' '}
+            <code>TextInput</code>, <code>Frame</code>, and{' '}
+            <code>MenuListItem</code> with a WAI-ARIA combobox and listbox, 0ms
+            open timing, fuzzy scoring, grouped results, recent history, and
+            nested pages.
+          </span>
+          <Button
+            size='sm'
+            onClick={() => {
+              void copyText('cmdk', commandPaletteSnippet);
+            }}
+          >
+            {copiedId === 'cmdk' ? 'Copied' : 'Copy'}
+          </Button>
+        </div>
+        <Frame
+          variant='field'
+          style={{ padding: 0, display: 'block', width: '100%' }}
+        >
+          <pre className='pg-code-block'>{commandPaletteSnippet}</pre>
+        </Frame>
+      </GroupBox>
+
+      <GroupBox label='Command palette keyboard and ARIA contract'>
+        <div className='pg-table-wrap'>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeadCell>Key or attribute</TableHeadCell>
+                <TableHeadCell>Behavior</TableHeadCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              <TableRow>
+                <TableDataCell>
+                  <kbd className='pg-kbd'>Ctrl+K</kbd> or{' '}
+                  <kbd className='pg-kbd'>Cmd+K</kbd>
+                </TableDataCell>
+                <TableDataCell>
+                  Toggles the Run / Command dialog in 0ms unless a blocking
+                  alert dialog is open.
+                </TableDataCell>
+              </TableRow>
+              <TableRow>
+                <TableDataCell>
+                  <kbd className='pg-kbd'>Up</kbd>,{' '}
+                  <kbd className='pg-kbd'>Down</kbd>,{' '}
+                  <kbd className='pg-kbd'>Home</kbd>,{' '}
+                  <kbd className='pg-kbd'>End</kbd>,{' '}
+                  <kbd className='pg-kbd'>PageUp</kbd>,{' '}
+                  <kbd className='pg-kbd'>PageDown</kbd>
+                </TableDataCell>
+                <TableDataCell>
+                  Moves the active option while keeping keyboard focus in the
+                  filter input and scrolling the option into view.
+                </TableDataCell>
+              </TableRow>
+              <TableRow>
+                <TableDataCell>
+                  <kbd className='pg-kbd'>Enter</kbd> and{' '}
+                  <kbd className='pg-kbd'>Backspace</kbd>
+                </TableDataCell>
+                <TableDataCell>
+                  Enter runs the active command or opens a nested directory.
+                  Backspace on an empty input returns to the parent level.
+                </TableDataCell>
+              </TableRow>
+              <TableRow>
+                <TableDataCell>
+                  <kbd className='pg-kbd'>Escape</kbd>
+                </TableDataCell>
+                <TableDataCell>
+                  Closes the palette from any focused control inside the dialog
+                  and restores focus to the trigger.
+                </TableDataCell>
+              </TableRow>
+              <TableRow>
+                <TableDataCell>
+                  <code>role=&quot;combobox&quot;</code>,{' '}
+                  <code>aria-activedescendant</code>,{' '}
+                  <code>role=&quot;group&quot;</code>
+                </TableDataCell>
+                <TableDataCell>
+                  Links the filter input to the active option inside grouped
+                  listbox sections and announces counts in a polite live region.
+                </TableDataCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
       </GroupBox>
 
       <GroupBox label='Motion timing rules'>

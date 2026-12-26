@@ -3,7 +3,7 @@ import { css } from 'styled-components';
 import styled from '../common/styled';
 
 import { blockSizes } from '../common/system';
-import { StyledScrollView } from '../ScrollView/ScrollView';
+import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonStyledProps } from '../types';
 
 type ProgressBarProps = {

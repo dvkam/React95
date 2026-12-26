@@ -101,6 +101,13 @@
     "./groupbox.css": "./dist/GroupBox/GroupBox.css",
     "./GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
     "./dist/GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
+    "./scrollview": {
+      "types": "./dist/ScrollView/ScrollView.d.ts",
+      "import": "./dist/ScrollView/ScrollView.js"
+    },
+    "./scrollview.css": "./dist/ScrollView/ScrollView.css",
+    "./ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
+    "./dist/ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"

@@ -4,6 +4,7 @@ import '../src/NumberInput/NumberInput.css';
 import '../src/Button/Button.css';
 import '../src/Window/Window.css';
 import '../src/Checkbox/Checkbox.css';
+import '../src/ScrollView/ScrollView.css';
 import { withGlobalStyle } from './decorators/withGlobalStyle';
 import { withThemesProvider } from './theme-picker/ThemeProvider';
 

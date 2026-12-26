@@ -14,7 +14,7 @@ import {
   themesToCss
 } from './css';
 import { Button } from '../../Button/Button';
-import { ScrollView } from '../../ScrollView/ScrollView';
+import { ScrollView } from '../../ScrollView/ScrollViewCompat';
 import type { Theme } from './types';
 
 const parseCssBlocks = (cssText: string): Map<string, Map<string, string>> => {
@@ -193,7 +193,7 @@ describe('framework neutral CSS themes', () => {
       .map(el => el.textContent ?? '')
       .join('\n');
 
-    expect(injectedStyles).toContain('var(--react95-material-text)');
+    expect(injectedStyles).toMatch(/var\(--react95-material-text\b/);
     expect(injectedStyles).not.toContain('data:image/svg+xml');
   });
 });
