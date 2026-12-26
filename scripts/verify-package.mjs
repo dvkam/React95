@@ -97,7 +97,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
+import styledModule, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
 import {
   ANCHOR_CLASS_NAME as standaloneAnchorClassName,
@@ -131,15 +131,62 @@ import originalJs from 'react95/themes/original.js';
 import originalDist from 'react95/dist/themes/original';
 import originalDistJs from 'react95/dist/themes/original.js';
 
+const styled =
+  typeof styledModule === 'function' ? styledModule : styledModule.default;
 const tabsTree = components => React.createElement(
   components.Tabs, { value: 1 },
   React.createElement(components.Tab, { value: 1 }, 'Settings')
 );
-const rootTabs = renderToStaticMarkup(React.createElement(
-  ThemeProvider, { theme: original }, tabsTree(react95)
-));
-assert.ok(rootTabs.includes('.react95-tab-row'));
-assert.ok(rootTabs.includes('--react95-material:' + original.material));
+const CustomTabs = styled(react95.Tabs)\`margin-top:24px;\`;
+const CustomTab = styled(react95.Tab)\`padding:12px 24px;\`;
+const CustomTabBody = styled(react95.TabBody)\`padding:32px;\`;
+const tabsSheet = new ServerStyleSheet();
+try {
+  const rootTabs = renderToStaticMarkup(
+    tabsSheet.collectStyles(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          ThemeProvider,
+          { theme: original },
+          React.createElement(
+            CustomTabs,
+            { value: 1 },
+            React.createElement(CustomTab, { value: 1 }, 'Settings')
+          ),
+          React.createElement(CustomTabBody, null, 'Panel')
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: themes.blue },
+          tabsTree(react95),
+          React.createElement(react95.TabBody, null, 'Blue panel')
+        )
+      )
+    )
+  );
+  const tabsStyleTags = tabsSheet.getStyleTags();
+  assert.ok(!rootTabs.includes('<style'));
+  assert.ok(tabsStyleTags.includes('.react95-tab-row'));
+  assert.ok(tabsStyleTags.includes('--react95-material:' + original.material));
+  assert.equal((tabsStyleTags.match(/padding-block:\\s*4px 6px/g) ?? []).length, 1);
+  assert.ok(
+    tabsStyleTags.indexOf('padding-block:4px 6px') <
+      tabsStyleTags.indexOf('margin-top:24px')
+  );
+  assert.ok(
+    tabsStyleTags.indexOf('padding:8px 16px') <
+      tabsStyleTags.indexOf('padding:12px 24px')
+  );
+  assert.ok(
+    tabsStyleTags.indexOf('padding:16px') <
+      tabsStyleTags.indexOf('padding:32px')
+  );
+  assert.equal((tabsStyleTags.match(/\\[hidden\\]\\{display:none;\\}/g) ?? []).length, 2);
+} finally {
+  tabsSheet.seal();
+}
 const standaloneTabs = renderToStaticMarkup(tabsTree({ Tab, Tabs }));
 assert.ok(standaloneTabs.includes('aria-selected="true"'));
 assert.ok(!standaloneTabs.includes('<style'));
@@ -543,7 +590,9 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
     'Vite dropped Anchor CSS'
   );
   assert.ok(
-    cssOnlyBundled.includes('.react95-tab-body'),
+    cssOnlyBundled.includes('.react95-tab-body') &&
+      cssOnlyBundled.includes('.react95-tab[hidden]') &&
+      cssOnlyBundled.includes('.react95-tab-body[hidden]'),
     'Vite dropped Tabs CSS'
   );
 
