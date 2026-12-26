@@ -132,6 +132,84 @@ ${imports.join('\n')}
 
 ${checks.join('\n')}
 
+const standaloneNumberInputHtml = renderToStaticMarkup(
+  React.createElement(standalone_number_input.NumberInput, {
+    'aria-label': 'Quantity',
+    defaultValue: 3,
+    id: 'standalone-qty',
+    min: 0,
+    max: 6,
+    step: 1.5,
+    variant: 'flat',
+    width: 130
+  })
+);
+assert.ok(
+  standaloneNumberInputHtml.includes('class="react95-number-input"') &&
+    standaloneNumberInputHtml.includes('data-variant="flat"') &&
+    standaloneNumberInputHtml.includes('value="3"') &&
+    standaloneNumberInputHtml.includes('min="0"') &&
+    standaloneNumberInputHtml.includes('max="6"') &&
+    standaloneNumberInputHtml.includes('step="1.5"') &&
+    standaloneNumberInputHtml.includes('aria-label="Increment"') &&
+    standaloneNumberInputHtml.includes('aria-label="Decrement"') &&
+    /<input[^>]*aria-label="Quantity"[^>]*id="standalone-qty"|<input[^>]*id="standalone-qty"[^>]*aria-label="Quantity"/.test(
+      standaloneNumberInputHtml
+    ) &&
+    !standaloneNumberInputHtml.includes('<style'),
+  standaloneNumberInputHtml
+);
+
+const standaloneGroupBoxAriaOnlyHtml = renderToStaticMarkup(
+  React.createElement(
+    standalone_groupbox.GroupBox,
+    { label: 'Standalone Box', variant: 'flat', 'aria-disabled': 'true' },
+    'Body'
+  )
+);
+assert.ok(
+  standaloneGroupBoxAriaOnlyHtml.includes('class="react95-groupbox"') &&
+    standaloneGroupBoxAriaOnlyHtml.includes('class="react95-groupbox-legend"') &&
+    standaloneGroupBoxAriaOnlyHtml.includes('data-variant="flat"') &&
+    standaloneGroupBoxAriaOnlyHtml.includes('aria-disabled="true"') &&
+    !/<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(
+      standaloneGroupBoxAriaOnlyHtml
+    ) &&
+    standaloneGroupBoxAriaOnlyHtml.includes('Standalone Box') &&
+    standaloneGroupBoxAriaOnlyHtml.includes('Body'),
+  standaloneGroupBoxAriaOnlyHtml
+);
+const standaloneGroupBoxDisabledHtml = renderToStaticMarkup(
+  React.createElement(
+    standalone_groupbox.GroupBox,
+    { label: 'Disabled Box', disabled: true },
+    'Body'
+  )
+);
+assert.ok(
+  /<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(
+    standaloneGroupBoxDisabledHtml
+  ) &&
+    standaloneGroupBoxDisabledHtml.includes('aria-disabled="true"') &&
+    standaloneGroupBoxDisabledHtml.includes('data-disabled=""'),
+  standaloneGroupBoxDisabledHtml
+);
+const standaloneGroupBoxDisabledDivHtml = renderToStaticMarkup(
+  React.createElement(
+    standalone_groupbox.GroupBox,
+    { as: 'div', label: 'Div Box', disabled: true },
+    'Body'
+  )
+);
+assert.ok(
+  !/<div\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(
+    standaloneGroupBoxDisabledDivHtml
+  ) &&
+    standaloneGroupBoxDisabledDivHtml.includes('aria-disabled="true"') &&
+    standaloneGroupBoxDisabledDivHtml.includes('data-disabled=""'),
+  standaloneGroupBoxDisabledDivHtml
+);
+
 const standaloneTabsTree = renderToStaticMarkup(
   React.createElement(
     standalone_tabs.Tabs,
@@ -567,6 +645,7 @@ const html = renderToStaticMarkup(
         React.createElement(react95.Button, null, 'Click'),
         React.createElement(react95.Checkbox, { label: 'Check' }),
         React.createElement(react95.GroupBox, { label: 'Box' }, 'Inside'),
+        React.createElement(react95.ScrollView, null, 'Scrolled'),
         React.createElement(react95.Slider, { defaultValue: 50 })
       )
     )
@@ -582,6 +661,8 @@ assert.ok(
     !html.includes('<style') &&
     html.includes('react95-checkbox') &&
     html.includes('react95-groupbox') &&
+    html.includes('react95-scrollview') &&
+    html.includes('Scrolled') &&
     html.includes('Inside')
 );
 
@@ -688,6 +769,45 @@ try {
   assert.ok(!styleTags.includes('box-sizing:border-box'));
 } finally {
   groupBoxSheet.seal();
+}
+
+const scrollViewSheet = new ServerStyleSheet();
+try {
+  const scrollViewHtml = renderToStaticMarkup(
+    scrollViewSheet.collectStyles(
+      React.createElement(
+        ThemeProvider,
+        { theme: themes.tokyoDark },
+        React.createElement(
+          react95.StyledScrollView,
+          { as: 'section', shadow: true },
+          'Packed Frame'
+        ),
+        React.createElement(
+          react95.ScrollView,
+          { as: 'article', shadow: false },
+          'Packed View'
+        )
+      )
+    )
+  );
+  assert.ok(
+    scrollViewHtml.includes('<section ') &&
+      scrollViewHtml.includes('Packed Frame') &&
+      scrollViewHtml.includes('<article ') &&
+      scrollViewHtml.includes('data-shadow="false"') &&
+      scrollViewHtml.includes('Packed View') &&
+      !scrollViewHtml.includes(' as='),
+    scrollViewHtml
+  );
+  const scrollViewStyles = scrollViewSheet.getStyleTags();
+  assert.ok(
+    scrollViewStyles.includes('var(--react95-border-dark,#848584)') &&
+      scrollViewStyles.includes(themes.tokyoDark.borderDark),
+    scrollViewStyles
+  );
+} finally {
+  scrollViewSheet.seal();
 }
 `
   );
@@ -977,6 +1097,7 @@ import {
   CHECKBOX_CLASS_NAME,
   Checkbox,
   type CheckboxProps,
+  Cutout,
   Fieldset,
   GROUP_BOX_CLASS_NAME,
   GROUP_BOX_LEGEND_CLASS_NAME,
@@ -985,7 +1106,12 @@ import {
   NUMBER_INPUT_CLASS_NAME,
   NumberInput,
   type NumberInputProps,
+  SCROLL_VIEW_CLASS_NAME,
+  SCROLL_VIEW_CONTENT_CLASS_NAME,
+  ScrollView,
+  type ScrollViewProps,
   StyledButton,
+  StyledScrollView,
   styleReset,
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
@@ -1096,6 +1222,10 @@ const groupBoxProps: GroupBoxProps = { label: 'Box', variant: 'flat' };
 const standaloneGroupBoxProps: Standalone_groupbox_GroupBoxProps = {
   label: 'Standalone Box'
 };
+const scrollViewProps: ScrollViewProps = { shadow: false };
+const standaloneScrollViewProps: Standalone_scrollview_ScrollViewProps = {
+  shadow: true
+};
 const controlClasses: string =
   BUTTON_CLASS_NAME +
   standalone_button_BUTTON_CLASS_NAME +
@@ -1104,7 +1234,11 @@ const controlClasses: string =
   GROUP_BOX_CLASS_NAME +
   GROUP_BOX_LEGEND_CLASS_NAME +
   standalone_groupbox_GROUP_BOX_CLASS_NAME +
-  standalone_groupbox_GROUP_BOX_LEGEND_CLASS_NAME;
+  standalone_groupbox_GROUP_BOX_LEGEND_CLASS_NAME +
+  SCROLL_VIEW_CLASS_NAME +
+  SCROLL_VIEW_CONTENT_CLASS_NAME +
+  standalone_scrollview_SCROLL_VIEW_CLASS_NAME +
+  standalone_scrollview_SCROLL_VIEW_CONTENT_CLASS_NAME;
 type _W = WindowsTheme;
 
 export function App() {
@@ -1148,6 +1282,12 @@ export function App() {
           <Standalone_groupbox_GroupBox {...standaloneGroupBoxProps}>
             Standalone Box
           </Standalone_groupbox_GroupBox>
+          <ScrollView {...scrollViewProps}>Root Scroll</ScrollView>
+          <StyledScrollView shadow>Root Frame</StyledScrollView>
+          <Cutout>Legacy Cutout</Cutout>
+          <Standalone_scrollview_ScrollView {...standaloneScrollViewProps}>
+            Standalone Scroll
+          </Standalone_scrollview_ScrollView>
         </WindowContent>
       </Window>
     </ThemeProvider>

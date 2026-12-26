@@ -11,8 +11,8 @@ import {
   Window,
   WindowHeader
 } from 'react95';
+import { CommandPalette } from './components/CommandPalette';
 import {
-  CommandPalette,
   EdgeDrawer,
   ModalDialog,
   StartMenuPopover,
@@ -80,6 +80,7 @@ export function App() {
   const [startOpen, setStartOpen] = useState(false);
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [cmdkInitialQuery, setCmdkInitialQuery] = useState('');
+  const [cmdkInitialPageId, setCmdkInitialPageId] = useState('root');
   const [modal, setModal] = useState<ModalConfig | null>(null);
   const [drawer, setDrawer] = useState<DrawerState>({ open: false });
   const [alerts, setAlerts] = useState<TrayAlert[]>([]);
@@ -136,6 +137,7 @@ export function App() {
         }
         setStartOpen(false);
         setCmdkInitialQuery('');
+        setCmdkInitialPageId('root');
         setCmdkOpen(v => !v);
       }
     };
@@ -174,6 +176,25 @@ export function App() {
     },
     [handleDismissAlert]
   );
+
+  const openCommandPalette = useCallback(
+    (query = '', pageId = 'root') => {
+      if (modal?.kind === 'alert') return;
+      setStartOpen(false);
+      setCmdkInitialQuery(query);
+      setCmdkInitialPageId(pageId);
+      setCmdkOpen(true);
+    },
+    [modal]
+  );
+
+  const handleResetWorkbench = useCallback(() => {
+    setWorkbenchStress('demo');
+    setWorkbenchRtl(false);
+    setWorkbenchZoom200(false);
+    setWorkbenchResetKey(k => k + 1);
+    setStatusText('Workbench settings reset.');
+  }, []);
 
   const handleReset = useCallback(() => {
     setThemeKey('original');
@@ -325,10 +346,7 @@ export function App() {
               <Button
                 variant='thin'
                 size='sm'
-                onClick={() => {
-                  setCmdkInitialQuery('');
-                  setCmdkOpen(true);
-                }}
+                onClick={() => openCommandPalette()}
               >
                 Command
               </Button>
@@ -400,13 +418,7 @@ export function App() {
               >
                 Menu
               </Button>
-              <Button
-                size='sm'
-                onClick={() => {
-                  setCmdkInitialQuery('');
-                  setCmdkOpen(true);
-                }}
-              >
+              <Button size='sm' onClick={() => openCommandPalette()}>
                 <span className='pg-hide-sm'>Run / Command</span>
                 <kbd className='pg-kbd'>Ctrl+K</kbd>
               </Button>
@@ -502,11 +514,8 @@ export function App() {
               )}
               {activeView === 'examples' && (
                 <ExamplesView
-                  onOpenCmdk={q => {
-                    if (modal?.kind === 'alert') return;
-                    setCmdkInitialQuery(q || '');
-                    setCmdkOpen(true);
-                  }}
+                  theme={activeTheme}
+                  onOpenCmdk={(q, pageId) => openCommandPalette(q, pageId)}
                   onFireAlert={handleFireAlert}
                   onOpenModal={setModal}
                   onOpenInspector={() =>
@@ -529,10 +538,7 @@ export function App() {
                       focusComponent: name
                     })
                   }
-                  onOpenCmdk={() => {
-                    setCmdkInitialQuery('');
-                    setCmdkOpen(true);
-                  }}
+                  onOpenCmdk={() => openCommandPalette('', 'components')}
                 />
               )}
               {activeView === 'themes' && (
@@ -610,10 +616,7 @@ export function App() {
             <Button
               size='sm'
               className='pg-hide-sm'
-              onClick={() => {
-                setCmdkInitialQuery('');
-                setCmdkOpen(true);
-              }}
+              onClick={() => openCommandPalette()}
             >
               Ctrl+K
             </Button>
@@ -655,10 +658,7 @@ export function App() {
         isActive={activeOverlay === 'start'}
         onClose={() => setStartOpen(false)}
         onNavigate={handleNavigate}
-        onOpenCmdk={() => {
-          setCmdkInitialQuery('');
-          setCmdkOpen(true);
-        }}
+        onOpenCmdk={() => openCommandPalette()}
         onFireAlert={handleFireAlert}
       />
 
@@ -666,12 +666,57 @@ export function App() {
         open={cmdkOpen}
         isActive={activeOverlay === 'cmdk'}
         theme={activeTheme}
+        activeThemeKey={themeKey}
+        reducedMotion={reducedMotion}
+        workbenchRtl={workbenchRtl}
+        workbenchZoom200={workbenchZoom200}
+        workbenchStress={workbenchStress}
         initialQuery={cmdkInitialQuery}
+        initialPageId={cmdkInitialPageId}
         onClose={() => setCmdkOpen(false)}
         onNavigate={handleNavigate}
         onSelectComponent={setActiveComponent}
+        onInspectComponent={name =>
+          setDrawer({
+            open: true,
+            mode: 'inspector',
+            focusComponent: name
+          })
+        }
         onSelectTheme={handleSelectTheme}
         onFireAlert={handleFireAlert}
+        onOpenInspector={() => setDrawer({ open: true, mode: 'inspector' })}
+        onToggleReducedMotion={() => {
+          const next = !reducedMotion;
+          setReducedMotion(next);
+          setStatusText(
+            next ? 'Reduced motion enabled.' : 'Standard motion restored.'
+          );
+        }}
+        onToggleRtl={() => {
+          const next = !workbenchRtl;
+          setWorkbenchRtl(next);
+          setStatusText(
+            next
+              ? 'Workbench direction set to RTL.'
+              : 'Workbench direction set to LTR.'
+          );
+        }}
+        onToggleZoom200={() => {
+          const next = !workbenchZoom200;
+          setWorkbenchZoom200(next);
+          setStatusText(
+            next
+              ? 'Workbench stage zoom set to 200%.'
+              : 'Workbench stage zoom reset to 100%.'
+          );
+        }}
+        onChangeStress={mode => {
+          setWorkbenchStress(mode);
+          setStatusText(`Workbench stress mode set to ${mode}.`);
+        }}
+        onResetWorkbench={handleResetWorkbench}
+        onReset={handleReset}
       />
 
       <ModalDialog

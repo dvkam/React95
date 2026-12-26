@@ -22,7 +22,7 @@ import useEventCallback from '../common/hooks/useEventCallback';
 import useForkRef from '../common/hooks/useForkRef';
 import { useIsFocusVisible } from '../common/hooks/useIsFocusVisible';
 import { clamp, getSize, roundValueToStep } from '../common/utils';
-import { StyledScrollView } from '../ScrollView/ScrollView';
+import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonStyledProps } from '../types';
 
 export type SliderOnChangeHandler = (value: number) => void;

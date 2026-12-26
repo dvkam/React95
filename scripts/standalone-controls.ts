@@ -153,7 +153,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     distinctFromRoot: ['NumberInput'],
     classNames: { NUMBER_INPUT_CLASS_NAME: 'react95-number-input' },
     propTypes: ['NumberInputProps'],
-    cssMarkers: ['.react95-number-input'],
+    cssMarkers: ['.react95-number-input', '.react95-number-input__field'],
     smokeCheck: {
       component: 'NumberInput',
       props: { defaultValue: 3, width: 130 },
@@ -161,6 +161,30 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'react95-number-input',
         'aria-label="Increment"',
         'aria-label="Decrement"'
+      ]
+    }
+  },
+  {
+    slug: 'scrollview',
+    source: 'ScrollView/ScrollView.tsx',
+    css: { kind: 'static', source: 'ScrollView/ScrollView.css' },
+    components: ['ScrollView'],
+    distinctFromRoot: ['ScrollView'],
+    classNames: {
+      SCROLL_VIEW_CLASS_NAME: 'react95-scrollview',
+      SCROLL_VIEW_CONTENT_CLASS_NAME: 'react95-scrollview-content'
+    },
+    propTypes: ['ScrollViewProps'],
+    cssMarkers: ['.react95-scrollview', '.react95-scrollview-content'],
+    smokeCheck: {
+      component: 'ScrollView',
+      props: { shadow: false },
+      children: 'Standalone Scroll',
+      expectedHtml: [
+        'class="react95-scrollview"',
+        'class="react95-scrollview-content"',
+        'data-shadow="false"',
+        'Standalone Scroll'
       ]
     }
   },

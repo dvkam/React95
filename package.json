@@ -83,6 +83,13 @@
     "./number-input.css": "./dist/NumberInput/NumberInput.css",
     "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
+    "./scrollview": {
+      "types": "./dist/ScrollView/ScrollView.d.ts",
+      "import": "./dist/ScrollView/ScrollView.js"
+    },
+    "./scrollview.css": "./dist/ScrollView/ScrollView.css",
+    "./ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
+    "./dist/ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
     "./tabs": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"

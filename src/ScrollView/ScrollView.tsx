@@ -1,7 +1,9 @@
 import { forwardRef } from 'react';
-import styled from '../common/styled';
-import { insetShadow, createScrollbars } from '../common';
+
 import type { CommonStyledProps } from '../types';
+
+export const SCROLL_VIEW_CLASS_NAME = 'react95-scrollview';
+export const SCROLL_VIEW_CONTENT_CLASS_NAME = 'react95-scrollview-content';
 
 type ScrollViewProps = {
   children?: React.ReactNode;
@@ -9,53 +11,36 @@ type ScrollViewProps = {
 } & React.HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
 
-export const StyledScrollView = styled.div<Pick<ScrollViewProps, 'shadow'>>`
-  position: relative;
-  box-sizing: border-box;
-  padding: 2px;
-  font-size: 1rem;
-  border-style: solid;
-  border-width: 2px;
-  border-left-color: ${({ theme }) => theme.borderDark};
-  border-top-color: ${({ theme }) => theme.borderDark};
-  border-right-color: ${({ theme }) => theme.borderLightest};
-  border-bottom-color: ${({ theme }) => theme.borderLightest};
-  line-height: 1.5;
-  &:before {
-    position: absolute;
-    left: 0;
-    top: 0;
-    content: '';
-    width: calc(100% - 4px);
-    height: calc(100% - 4px);
-
-    border-style: solid;
-    border-width: 2px;
-    border-left-color: ${({ theme }) => theme.borderDarkest};
-    border-top-color: ${({ theme }) => theme.borderDarkest};
-    border-right-color: ${({ theme }) => theme.borderLight};
-    border-bottom-color: ${({ theme }) => theme.borderLight};
-
-    pointer-events: none;
-    ${props => props.shadow && `box-shadow:${insetShadow};`}
-  }
-`;
-
-const Content = styled.div`
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  padding: 4px;
-  overflow: auto;
-  ${createScrollbars()}
-`;
-
 const ScrollView = forwardRef<HTMLDivElement, ScrollViewProps>(
-  ({ children, shadow = true, ...otherProps }, ref) => {
+  (
+    {
+      as = 'div',
+      children,
+      className,
+      shadow = true,
+      ...otherProps
+    }: ScrollViewProps,
+    ref
+  ) => {
+    const Component = as as React.ElementType;
+    const hasScrollViewClass =
+      typeof className === 'string' &&
+      className.split(/\s+/).includes(SCROLL_VIEW_CLASS_NAME);
+    const mergedClassName = className
+      ? hasScrollViewClass
+        ? className
+        : `${SCROLL_VIEW_CLASS_NAME} ${className}`
+      : SCROLL_VIEW_CLASS_NAME;
+
     return (
-      <StyledScrollView ref={ref} shadow={shadow} {...otherProps}>
-        <Content>{children}</Content>
-      </StyledScrollView>
+      <Component
+        {...otherProps}
+        className={mergedClassName}
+        data-shadow={shadow ? undefined : 'false'}
+        ref={ref}
+      >
+        <div className={SCROLL_VIEW_CONTENT_CLASS_NAME}>{children}</div>
+      </Component>
     );
   }
 );

@@ -1,4 +1,7 @@
-import { ScrollView, type ScrollViewProps } from '../ScrollView/ScrollView';
+import {
+  ScrollView,
+  type ScrollViewProps
+} from '../ScrollView/ScrollViewCompat';
 
 /** @deprecated Use `ScrollViewProps` */
 export type CutoutProps = ScrollViewProps;
