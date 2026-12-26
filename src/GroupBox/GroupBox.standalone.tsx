@@ -39,11 +39,11 @@ const GroupBox = forwardRef<HTMLFieldSetElement, GroupBoxProps>(
 
     return (
       <Component
-        {...otherProps}
         aria-disabled={disabled}
-        className={mergedClassName}
         data-disabled={disabled ? '' : undefined}
         data-variant={variant}
+        {...otherProps}
+        className={mergedClassName}
         ref={ref}
       >
         {hasLabel ? (
