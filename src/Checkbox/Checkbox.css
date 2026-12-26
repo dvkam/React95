@@ -13,7 +13,7 @@
 .react95-checkbox:where([data-disabled]) {
   --react95-checkbox-mark-color: var(--react95-checkmark-disabled, #848584);
   cursor: auto;
-  -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
+  -webkit-text-fill-color: currentColor;
   color: var(--react95-material-text-disabled, #848584);
   text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
 }
@@ -21,7 +21,7 @@
 .react95-checkbox:where(:has(> .react95-checkbox__input:disabled)) {
   --react95-checkbox-mark-color: var(--react95-checkmark-disabled, #848584);
   cursor: auto;
-  -webkit-text-fill-color: var(--react95-material-text-disabled, #848584);
+  -webkit-text-fill-color: currentColor;
   color: var(--react95-material-text-disabled, #848584);
   text-shadow: 1px 1px var(--react95-material-text-disabled-shadow, #fefefe);
 }
