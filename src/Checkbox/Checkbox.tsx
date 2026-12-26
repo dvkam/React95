@@ -1,18 +1,16 @@
-import { forwardRef, useCallback } from 'react';
-import { css } from 'styled-components';
-import styled from '../common/styled';
+import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
+import type {
+  ChangeEvent,
+  ChangeEventHandler,
+  CSSProperties,
+  InputHTMLAttributes,
+  MouseEvent
+} from 'react';
 
-import { createHatchedBackground } from '../common';
-import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
-import {
-  LabelText,
-  size,
-  StyledInput,
-  StyledLabel
-} from '../common/SwitchBase';
+import useForkRef from '../common/hooks/useForkRef';
 import { noOp } from '../common/utils';
-import { StyledScrollView } from '../ScrollView/ScrollView';
-import type { CommonThemeProps } from '../types';
+
+export const CHECKBOX_CLASS_NAME = 'react95-checkbox';
 
 type CheckboxProps = {
   checked?: boolean;
@@ -22,12 +20,12 @@ type CheckboxProps = {
   indeterminate?: boolean;
   label?: number | string;
   name?: string;
-  onChange?: React.ChangeEventHandler<HTMLInputElement>;
-  style?: React.CSSProperties;
+  onChange?: ChangeEventHandler<HTMLInputElement>;
+  style?: CSSProperties;
   value?: number | string;
   variant?: 'default' | 'flat';
 } & Omit<
-  React.InputHTMLAttributes<HTMLInputElement>,
+  InputHTMLAttributes<HTMLInputElement>,
   | 'checked'
   | 'className'
   | 'defaultChecked'
@@ -39,104 +37,10 @@ type CheckboxProps = {
   | 'value'
 >;
 
-type CheckmarkProps = {
-  $disabled: boolean;
-  variant: 'default' | 'flat';
-};
-
-const sharedCheckboxStyles = css`
-  width: ${size}px;
-  height: ${size}px;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  margin-right: 0.5rem;
-`;
-const StyledCheckbox = styled(StyledScrollView)<CommonThemeProps>`
-  ${sharedCheckboxStyles}
-  width: ${size}px;
-  height: ${size}px;
-  background: ${({ $disabled, theme }) =>
-    $disabled ? theme.material : theme.canvas};
-  &:before {
-    box-shadow: none;
-  }
-`;
-const StyledFlatCheckbox = styled.div<CommonThemeProps>`
-  position: relative;
-  box-sizing: border-box;
-  display: inline-block;
-  background: ${({ $disabled, theme }) =>
-    $disabled ? theme.flatLight : theme.canvas};
-  ${sharedCheckboxStyles}
-  width: ${size - 4}px;
-  height: ${size - 4}px;
-  outline: none;
-  border: 2px solid ${({ theme }) => theme.flatDark};
-  background: ${({ $disabled, theme }) =>
-    $disabled ? theme.flatLight : theme.canvas};
-`;
-
-const CheckmarkIcon = styled.span.attrs(() => ({
-  'data-testid': 'checkmarkIcon'
-}))<CheckmarkProps>`
-  display: inline-block;
-  position: relative;
-  width: 100%;
-  height: 100%;
-  &:after {
-    content: '';
-    display: block;
-    position: absolute;
-    left: 50%;
-    top: calc(50% - 1px);
-    width: 3px;
-    height: 7px;
-
-    border: solid
-      ${({ $disabled, theme }) =>
-        $disabled ? theme.checkmarkDisabled : theme.checkmark};
-    border-width: 0 3px 3px 0;
-    transform: translate(-50%, -50%) rotate(45deg);
-
-    border-color: ${p =>
-      p.$disabled ? p.theme.checkmarkDisabled : p.theme.checkmark};
-  }
-`;
-const IndeterminateIcon = styled.span.attrs(() => ({
-  'data-testid': 'indeterminateIcon'
-}))<CheckmarkProps>`
-  display: inline-block;
-  position: relative;
-
-  width: 100%;
-  height: 100%;
-
-  &:after {
-    content: '';
-    display: block;
-
-    width: 100%;
-    height: 100%;
-
-    ${({ $disabled, theme }) =>
-      createHatchedBackground({
-        mainColor: $disabled ? theme.checkmarkDisabled : theme.checkmark
-      })}
-    background-position:
-      0px 0px,
-      2px 2px;
-  }
-`;
-
-const CheckboxComponents = {
-  flat: StyledFlatCheckbox,
-  default: StyledCheckbox
-};
-
 const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   (
     {
+      'aria-checked': ariaChecked,
       checked,
       className = '',
       defaultChecked = false,
@@ -144,6 +48,8 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       indeterminate = false,
       label = '',
       onChange = noOp,
+      onClick,
+      readOnly,
       style = {},
       value,
       variant = 'default',
@@ -151,49 +57,167 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     },
     ref
   ) => {
-    const [state, setState] = useControlledOrUncontrolled({
-      defaultValue: defaultChecked,
-      onChange,
-      readOnly: otherProps.readOnly ?? disabled,
-      value: checked
+    const isControlled = checked !== undefined;
+    const [uncontrolledChecked, setUncontrolledChecked] = useState(() =>
+      Boolean(defaultChecked)
+    );
+    const isChecked = isControlled ? Boolean(checked) : uncontrolledChecked;
+
+    const inputRef = useRef<HTMLInputElement>(null);
+    const mergedRef = useForkRef(inputRef, ref);
+
+    const latestRef = useRef({
+      indeterminate: Boolean(indeterminate),
+      isChecked,
+      isControlled
     });
 
-    const handleChange = useCallback(
-      (e: React.ChangeEvent<HTMLInputElement>) => {
-        const newState = e.target.checked;
-        setState(newState);
-        onChange(e);
+    useEffect(() => {
+      latestRef.current = {
+        indeterminate: Boolean(indeterminate),
+        isChecked,
+        isControlled
+      };
+      if (inputRef.current) {
+        inputRef.current.indeterminate = Boolean(indeterminate);
+      }
+    }, [indeterminate, isChecked, isControlled]);
+
+    useEffect(() => {
+      const input = inputRef.current;
+      const form = input?.form;
+      if (!input || !form) {
+        return undefined;
+      }
+
+      let resetTimer: ReturnType<typeof setTimeout> | undefined;
+
+      const handleReset = (event: Event) => {
+        if (resetTimer !== undefined) {
+          clearTimeout(resetTimer);
+        }
+        resetTimer = setTimeout(() => {
+          resetTimer = undefined;
+          if (event.defaultPrevented) {
+            return;
+          }
+          const currentInput = inputRef.current;
+          if (!currentInput) {
+            return;
+          }
+          const latest = latestRef.current;
+          if (latest.isControlled) {
+            currentInput.checked = latest.isChecked;
+          } else {
+            setUncontrolledChecked(currentInput.checked);
+          }
+          currentInput.indeterminate = latest.indeterminate;
+        }, 0);
+      };
+
+      form.addEventListener('reset', handleReset);
+      return () => {
+        form.removeEventListener('reset', handleReset);
+        if (resetTimer !== undefined) {
+          clearTimeout(resetTimer);
+        }
+      };
+    }, [otherProps.form]);
+
+    const handleClick = useCallback(
+      (e: MouseEvent<HTMLInputElement>) => {
+        if (readOnly) {
+          e.preventDefault();
+        }
+        onClick?.(e);
       },
-      [onChange, setState]
+      [onClick, readOnly]
     );
 
-    const CheckboxComponent = CheckboxComponents[variant];
+    const handleChange = useCallback(
+      (e: ChangeEvent<HTMLInputElement>) => {
+        if (disabled || readOnly) {
+          if (!isControlled) {
+            // oxlint-disable-next-line no-param-reassign
+            e.target.checked = uncontrolledChecked;
+          }
+          return;
+        }
+        if (!isControlled) {
+          setUncontrolledChecked(e.target.checked);
+        }
+        if (indeterminate) {
+          // oxlint-disable-next-line no-param-reassign
+          e.target.indeterminate = true;
+        }
+        onChange(e);
+      },
+      [
+        disabled,
+        indeterminate,
+        isControlled,
+        onChange,
+        readOnly,
+        uncontrolledChecked
+      ]
+    );
 
-    let Icon = null;
+    const mergedClassName = className
+      ? `${CHECKBOX_CLASS_NAME} ${className}`
+      : CHECKBOX_CLASS_NAME;
+
+    const hasLabel = label !== '' && label !== undefined && label !== null;
+
+    let icon = null;
     if (indeterminate) {
-      Icon = IndeterminateIcon;
-    } else if (state) {
-      Icon = CheckmarkIcon;
+      icon = (
+        <span
+          className={`${CHECKBOX_CLASS_NAME}__indeterminate`}
+          data-testid='indeterminateIcon'
+        />
+      );
+    } else if (isChecked) {
+      icon = (
+        <span
+          className={`${CHECKBOX_CLASS_NAME}__checkmark`}
+          data-testid='checkmarkIcon'
+        />
+      );
     }
 
+    const inputCheckedProps = isControlled
+      ? { checked: isChecked }
+      : { defaultChecked };
+
     return (
-      <StyledLabel $disabled={disabled} className={className} style={style}>
-        <StyledInput
+      <label
+        className={mergedClassName}
+        data-disabled={disabled ? '' : undefined}
+        data-indeterminate={indeterminate ? '' : undefined}
+        data-variant={variant}
+        style={style}
+      >
+        <input
+          aria-checked={indeterminate ? 'mixed' : ariaChecked}
+          className={`${CHECKBOX_CLASS_NAME}__input`}
           disabled={disabled}
           onChange={disabled ? undefined : handleChange}
-          readOnly={disabled}
+          onClick={handleClick}
+          readOnly={readOnly ?? disabled}
           type='checkbox'
           value={value}
-          checked={state}
           data-indeterminate={indeterminate}
-          ref={ref}
+          ref={mergedRef}
+          {...inputCheckedProps}
           {...otherProps}
         />
-        <CheckboxComponent $disabled={disabled} role='presentation'>
-          {Icon && <Icon $disabled={disabled} variant={variant} />}
-        </CheckboxComponent>
-        {label && <LabelText>{label}</LabelText>}
-      </StyledLabel>
+        <span className={`${CHECKBOX_CLASS_NAME}__box`} role='presentation'>
+          {icon}
+        </span>
+        {hasLabel && (
+          <span className={`${CHECKBOX_CLASS_NAME}__label`}>{label}</span>
+        )}
+      </label>
     );
   }
 );

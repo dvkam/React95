@@ -24,7 +24,7 @@ export * from './Anchor/Anchor';
 export * from './AppBar/AppBar';
 export * from './Avatar/Avatar';
 export * from './Button/StyledButton';
-export * from './Checkbox/Checkbox';
+export * from './Checkbox/CheckboxCompat';
 export * from './ColorInput/ColorInput';
 export * from './Counter/Counter';
 export * from './DatePicker/DatePicker';
