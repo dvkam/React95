@@ -17,8 +17,11 @@ import {
   buildComponentJsxSnippet,
   buildManyOptions,
   DEMO_OPTIONS,
+  SELECT_ARIA_LABEL,
   SELECT_MENU_MAX_HEIGHT,
   SELECT_WIDTH,
+  TEXT_INPUT_ARIA_LABEL,
+  TEXT_INPUT_MULTILINE_ARIA_LABEL,
   WORST_OPTIONS
 } from './snippets';
 import {
@@ -587,6 +590,18 @@ describe('React95 Playground regressions', () => {
         fullWidth: true,
         label: 'Save <settings> & {apply}'
       }),
+      'button-many.tsx': buildComponentJsxSnippet({
+        activeComponent: 'button',
+        variant: 'default',
+        size: 'md',
+        primary: false,
+        active: false,
+        disabled: false,
+        fullWidth: false,
+        label: 'Apply changes (3 clicks)',
+        stress: 'many',
+        clicks: 3
+      }),
       'text-input-single.tsx': buildComponentJsxSnippet({
         activeComponent: 'textInput',
         variant: 'default',
@@ -751,7 +766,7 @@ describe('React95 Playground regressions', () => {
       </ThemeProvider>
     );
     const manyTrigger = screen.getByRole('button', {
-      name: 'Workbench select'
+      name: SELECT_ARIA_LABEL
     });
     expect(manyTrigger).toHaveTextContent('Option 3');
     fireEvent.mouseDown(manyTrigger);
@@ -761,7 +776,7 @@ describe('React95 Playground regressions', () => {
     expect(manyTrigger).toHaveTextContent('Option 5');
     unmountMany();
 
-    // 2. Select Empty snippet renders disabled and safe to interact with
+    // 2. Select Empty snippet renders disabled with accessible name and safe to interact with
     const SelectEmptyExample = await compileSnippetToComponent(
       buildComponentJsxSnippet({
         activeComponent: 'select',
@@ -778,12 +793,84 @@ describe('React95 Playground regressions', () => {
       </ThemeProvider>
     );
     const emptyTrigger = screen.getByRole('button', {
-      name: 'Workbench select'
+      name: SELECT_ARIA_LABEL
     });
     expect(emptyTrigger).toHaveAttribute('aria-disabled', 'true');
     fireEvent.mouseDown(emptyTrigger);
     expect(screen.queryByRole('listbox')).toBeNull();
     unmountEmpty();
+
+    // 3. TextInput single-line & multiline snippets preserve preview accessible names
+    const TextInputSingleExample = await compileSnippetToComponent(
+      buildComponentJsxSnippet({
+        activeComponent: 'textInput',
+        variant: 'default',
+        multiline: false,
+        fullWidth: true,
+        disabled: false,
+        value: 'hello'
+      })
+    );
+    const { unmount: unmountSingleInput } = render(
+      <ThemeProvider theme={original}>
+        <TextInputSingleExample />
+      </ThemeProvider>
+    );
+    const singleInput = screen.getByRole('textbox', {
+      name: TEXT_INPUT_ARIA_LABEL
+    }) as HTMLInputElement;
+    expect(singleInput.value).toBe('hello');
+    fireEvent.change(singleInput, { target: { value: 'updated' } });
+    expect(singleInput.value).toBe('updated');
+    unmountSingleInput();
+
+    const TextInputMultiExample = await compileSnippetToComponent(
+      buildComponentJsxSnippet({
+        activeComponent: 'textInput',
+        variant: 'flat',
+        multiline: true,
+        fullWidth: true,
+        disabled: false,
+        value: 'line 1'
+      })
+    );
+    const { unmount: unmountMultiInput } = render(
+      <ThemeProvider theme={original}>
+        <TextInputMultiExample />
+      </ThemeProvider>
+    );
+    const multiInput = screen.getByRole('textbox', {
+      name: TEXT_INPUT_MULTILINE_ARIA_LABEL
+    }) as HTMLTextAreaElement;
+    expect(multiInput.value).toBe('line 1');
+    unmountMultiInput();
+
+    // 4. Button 1,000 rows snippet initializes counter from preview count and increments on click
+    const ButtonManyExample = await compileSnippetToComponent(
+      buildComponentJsxSnippet({
+        activeComponent: 'button',
+        variant: 'default',
+        size: 'md',
+        primary: false,
+        active: false,
+        disabled: false,
+        fullWidth: false,
+        label: 'Apply changes (3 clicks)',
+        stress: 'many',
+        clicks: 3
+      })
+    );
+    const { unmount: unmountButtonMany } = render(
+      <ThemeProvider theme={original}>
+        <ButtonManyExample />
+      </ThemeProvider>
+    );
+    const counterButton = screen.getByRole('button', {
+      name: 'Apply changes (3 clicks)'
+    });
+    fireEvent.click(counterButton);
+    expect(counterButton).toHaveTextContent('Apply changes (4 clicks)');
+    unmountButtonMany();
 
     // 3. Tabs snippet renders with activeTab=2 and switches panels on click
     const TabsExample = await compileSnippetToComponent(

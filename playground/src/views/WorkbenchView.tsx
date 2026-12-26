@@ -25,6 +25,8 @@ import {
   SELECT_ARIA_LABEL,
   SELECT_MENU_MAX_HEIGHT,
   SELECT_WIDTH,
+  TEXT_INPUT_ARIA_LABEL,
+  TEXT_INPUT_MULTILINE_ARIA_LABEL,
   TEXT_INPUT_MULTILINE_ROWS,
   TEXT_INPUT_PLACEHOLDER
 } from '../snippets';
@@ -195,7 +197,9 @@ export function WorkbenchView({
           active: btnActive,
           disabled: btnDisabled,
           fullWidth: btnFullWidth,
-          label: buttonLabel
+          label: buttonLabel,
+          stress,
+          clicks: btnClicks
         });
       case 'textInput':
         return buildComponentJsxSnippet({
@@ -251,6 +255,7 @@ export function WorkbenchView({
     btnActive,
     btnDisabled,
     btnFullWidth,
+    btnClicks,
     buttonLabel,
     inputVariant,
     inputMultiline,
@@ -445,7 +450,7 @@ export function WorkbenchView({
                       disabled={inputDisabled}
                       value={inputValue}
                       placeholder={TEXT_INPUT_PLACEHOLDER}
-                      aria-label='Workbench multiline input'
+                      aria-label={TEXT_INPUT_MULTILINE_ARIA_LABEL}
                       onChange={e => setInputValue(e.target.value)}
                     />
                   ) : (
@@ -455,7 +460,7 @@ export function WorkbenchView({
                       disabled={inputDisabled}
                       value={inputValue}
                       placeholder={TEXT_INPUT_PLACEHOLDER}
-                      aria-label='Workbench text input'
+                      aria-label={TEXT_INPUT_ARIA_LABEL}
                       onChange={e => setInputValue(e.target.value)}
                     />
                   )}

@@ -15,6 +15,8 @@ export const SELECT_ARIA_LABEL = 'Workbench select';
 export const SELECT_WIDTH = 240;
 export const SELECT_MENU_MAX_HEIGHT = 160;
 export const MANY_OPTIONS_COUNT = 1000;
+export const TEXT_INPUT_ARIA_LABEL = 'Workbench text input';
+export const TEXT_INPUT_MULTILINE_ARIA_LABEL = 'Workbench multiline input';
 export const TEXT_INPUT_PLACEHOLDER = 'Type text...';
 export const TEXT_INPUT_MULTILINE_ROWS = 4;
 
@@ -166,6 +168,8 @@ export type WorkbenchSnippetState =
       disabled: boolean;
       fullWidth: boolean;
       label: string;
+      stress?: StressMode;
+      clicks?: number;
     }
   | {
       activeComponent: 'textInput';
@@ -221,10 +225,19 @@ export function buildComponentJsxSnippet(state: WorkbenchSnippetState): string {
       if (state.active) props.push('active');
       if (state.disabled) props.push('disabled');
       if (state.fullWidth) props.push('fullWidth');
+      if (state.stress === 'many') {
+        const initialClicks = state.clicks ?? 0;
+        props.push('onClick={() => setClicks(c => c + 1)}');
+        const propStr = props.length ? ` ${props.join(' ')}` : '';
+        return `import { useState } from 'react';\nimport { Button } from 'react95';\n\nexport function Example() {\n  const [clicks, setClicks] = useState(${initialClicks});\n  return (\n    <Button${propStr}>\n      Apply changes ({clicks} clicks)\n    </Button>\n  );\n}`;
+      }
       const propStr = props.length ? ` ${props.join(' ')}` : '';
       return `import { Button } from 'react95';\n\nexport function Example() {\n  return (\n    <Button${propStr}>\n      ${formatJsxText(state.label)}\n    </Button>\n  );\n}`;
     }
     case 'textInput': {
+      const ariaLabel = state.multiline
+        ? TEXT_INPUT_MULTILINE_ARIA_LABEL
+        : TEXT_INPUT_ARIA_LABEL;
       const props: string[] = [];
       if (state.variant !== 'default') {
         props.push(`variant=${JSON.stringify(state.variant)}`);
@@ -236,6 +249,7 @@ export function buildComponentJsxSnippet(state: WorkbenchSnippetState): string {
       if (state.disabled) props.push('disabled');
       props.push('value={value}');
       props.push(`placeholder=${formatJsxAttrValue(TEXT_INPUT_PLACEHOLDER)}`);
+      props.push(`aria-label=${formatJsxAttrValue(ariaLabel)}`);
       props.push(
         state.multiline
           ? 'onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setValue(e.target.value)}'
