@@ -28,14 +28,15 @@ const CHECKBOX_THEME_KEYS: readonly ThemeColorKey[] = [
 ];
 
 function themeToCheckboxVars(theme: Partial<Theme> | undefined): string {
-  if (!theme || theme.name === 'cssVars') {
+  if (!theme) {
     return '';
   }
 
   return CHECKBOX_THEME_KEYS.flatMap(key => {
+    const cssVar = themeCssVars[key];
     const value = theme[key];
-    return typeof value === 'string' && !value.startsWith('var(--react95-')
-      ? [`${themeCssVars[key]}: ${value};`]
+    return typeof value === 'string' && value.trim() !== `var(${cssVar})`
+      ? [`${cssVar}: ${value};`]
       : [];
   }).join('\n');
 }

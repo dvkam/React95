@@ -441,12 +441,18 @@ describe('root Checkbox compatibility export', () => {
     ).toBe(themes.tokyoDark.canvas);
   });
 
-  it('skips theme variable overrides when ThemeProvider uses cssVarTheme', () => {
+  it('skips self-referential cssVarTheme vars while preserving overrides and cross-token refs', () => {
     const sheet = new ServerStyleSheet();
     try {
       const html = renderToString(
         sheet.collectStyles(
-          <ThemeProvider theme={cssVarTheme}>
+          <ThemeProvider
+            theme={{
+              ...cssVarTheme,
+              checkmark: '#ff00ff',
+              canvas: 'var(--react95-material)'
+            }}
+          >
             <RootCheckbox label='CSS var theme' checked readOnly />
           </ThemeProvider>
         )
@@ -455,8 +461,10 @@ describe('root Checkbox compatibility export', () => {
       expect(html).toContain('data-href="react95-checkbox"');
       expect(html).toContain('.react95-checkbox');
       expect(styleTags).not.toContain(
-        '--react95-checkmark:var(--react95-checkmark)'
+        '--react95-material:var(--react95-material)'
       );
+      expect(styleTags).toContain('--react95-checkmark:#ff00ff;');
+      expect(styleTags).toContain('--react95-canvas:var(--react95-material);');
     } finally {
       sheet.seal();
     }
