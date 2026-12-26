@@ -27,6 +27,11 @@ const CHECKBOX_THEME_KEYS: readonly ThemeColorKey[] = [
   'materialTextInvert'
 ];
 
+function referencesCssVar(value: string, cssVar: string): boolean {
+  const escaped = cssVar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`var\\(\\s*${escaped}(?:\\s*[,)])`).test(value);
+}
+
 function themeToCheckboxVars(theme: Partial<Theme> | undefined): string {
   if (!theme) {
     return '';
@@ -35,7 +40,7 @@ function themeToCheckboxVars(theme: Partial<Theme> | undefined): string {
   return CHECKBOX_THEME_KEYS.flatMap(key => {
     const cssVar = themeCssVars[key];
     const value = theme[key];
-    return typeof value === 'string' && value.trim() !== `var(${cssVar})`
+    return typeof value === 'string' && !referencesCssVar(value, cssVar)
       ? [`${cssVar}: ${value};`]
       : [];
   }).join('\n');
