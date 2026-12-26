@@ -1,5 +1,4 @@
 import { DecoratorFn, Parameters } from '@storybook/react';
-import '../src/GroupBox/GroupBox.css';
 import { withGlobalStyle } from './decorators/withGlobalStyle';
 import { withThemesProvider } from './theme-picker/ThemeProvider';
 

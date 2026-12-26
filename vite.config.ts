@@ -47,11 +47,6 @@ function copyStaticAssets(): Plugin {
 
 export default defineConfig({
   plugins: [copyStaticAssets()],
-  oxc: {
-    jsx: {
-      runtime: 'classic'
-    }
-  },
   build: {
     target: 'es2026',
     sourcemap: true,

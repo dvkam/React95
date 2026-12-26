@@ -1,9 +1,7 @@
-import React from 'react';
+import { forwardRef } from 'react';
 import styled from '../common/styled';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
-
-const { forwardRef } = React;
 
 type AvatarProps = {
   alt?: string;

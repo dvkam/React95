@@ -1,11 +1,9 @@
-import React from 'react';
+import { forwardRef } from 'react';
 import styled from '../common/styled';
 
 import { createBorderStyles, createBoxStyles, focusOutline } from '../common';
 import { blockSizes } from '../common/system';
 import type { CommonStyledProps } from '../types';
-
-const { forwardRef } = React;
 
 type TabProps = {
   children?: React.ReactNode;
