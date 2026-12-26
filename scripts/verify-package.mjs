@@ -424,6 +424,7 @@ const disabledLinkHtml = renderToStaticMarkup(
 assert.ok(
   disabledLinkHtml.includes('aria-disabled="true"') &&
     disabledLinkHtml.includes('data-disabled=""') &&
+    !disabledLinkHtml.includes('href=') &&
     !disabledLinkHtml.includes(' disabled=""') &&
     !disabledLinkHtml.includes('type="button"'),
   disabledLinkHtml

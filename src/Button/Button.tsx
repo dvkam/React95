@@ -58,9 +58,16 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const Component = as as React.ElementType;
     const isNativeButtonElement = as === 'button';
+    const isAnchorElement = as === 'a';
     const isNonButtonIntrinsicElement =
       typeof as === 'string' && !isNativeButtonElement;
     const { 'aria-disabled': ariaDisabled, ...restProps } = otherProps;
+    const elementProps =
+      isAnchorElement && disabled && 'href' in restProps
+        ? Object.fromEntries(
+            Object.entries(restProps).filter(([key]) => key !== 'href')
+          )
+        : restProps;
     const hasButtonClass =
       typeof className === 'string' &&
       className.split(/\s+/).includes(BUTTON_CLASS_NAME);
@@ -72,7 +79,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     return (
       <Component
-        {...restProps}
+        {...elementProps}
         aria-disabled={
           isNativeButtonElement ? ariaDisabled : disabled ? true : ariaDisabled
         }

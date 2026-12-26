@@ -736,7 +736,7 @@ describe('polymorphic Button activation and default type parity', () => {
 
       const anchor = getByTestId('poly-anchor');
       expect(anchor.tagName).toBe('A');
-      expect(anchor).toHaveAttribute('href', '#destination');
+      expect(anchor).not.toHaveAttribute('href');
       expect(anchor).toHaveAttribute('aria-disabled', 'true');
       expect(anchor).toHaveAttribute('data-disabled', '');
       expect(anchor).not.toHaveAttribute('disabled');
@@ -770,6 +770,7 @@ describe('polymorphic Button activation and default type parity', () => {
         )
       );
       const enabledAnchor = getByTestId('poly-anchor');
+      expect(enabledAnchor).toHaveAttribute('href', '#destination');
       expect(enabledAnchor).toHaveAttribute('type', 'text/html');
       expect(enabledAnchor).not.toHaveAttribute('aria-disabled');
 
