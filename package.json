@@ -49,6 +49,10 @@
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
     },
+    "./tabs/keyboard": {
+      "types": "./dist/Tabs/keyboard.d.ts",
+      "import": "./dist/Tabs/keyboard.js"
+    },
     "./tabs.css": "./dist/tabs.css",
     "./types": {
       "types": "./dist/types.d.ts"

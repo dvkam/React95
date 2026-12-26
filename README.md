@@ -53,9 +53,9 @@ Every theme defines 30 `--react95-*` custom properties (for example `var(--react
 
 ### Tabs in this fork
 
-Import both stylesheets even if you already use `ThemeProvider`. Tabs now reads CSS variables instead of the provider. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.
+Existing imports from `react95` still use `ThemeProvider`. React 19 adds the shared stylesheet once, so these consumers need no CSS imports.
 
-The `react95/tabs` entry only needs React. The root entry still exports the same components.
+To use Tabs without styled-components, import from `react95/tabs` and load both stylesheets. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.
 
 ```jsx
 import { useState } from 'react';
@@ -71,7 +71,7 @@ function Settings() {
         <Tab type="button" id="display" value="display" aria-controls="settings">Display</Tab>
         <Tab type="button" id="mouse" value="mouse" aria-controls="settings">Mouse</Tab>
       </Tabs>
-      <TabBody id="settings" role="tabpanel" aria-labelledby={selected}>
+      <TabBody tabIndex={0} id="settings" role="tabpanel" aria-labelledby={selected}>
         {selected === 'display' ? 'Resolution' : 'Pointer speed'}
       </TabBody>
     </>
@@ -79,32 +79,46 @@ function Settings() {
 }
 ```
 
-For plain HTML, serve both CSS files from the build. Native buttons handle Enter and Space. Your code updates the selection and panel content.
+For plain HTML, serve the CSS and keyboard module from the build. Left and Right wrap in the original order. Home and End select the first and last enabled tabs. Up and Down switch rows. Native buttons handle Enter and Space.
 
 ```html
 <link rel="stylesheet" href="dist/themes/original.css">
 <link rel="stylesheet" href="dist/tabs.css">
-<div class="react95-tabs" role="tablist" aria-label="Settings">
-  <div class="react95-tab-row">
-    <button type="button" class="react95-tab" role="tab" id="display" aria-controls="settings" aria-selected="true">Display</button>
-    <button type="button" class="react95-tab" role="tab" id="mouse" aria-controls="settings" aria-selected="false">Mouse</button>
+<div class="react95-tabs" id="options" role="tablist" aria-label="Settings" data-multi-row="true">
+  <div class="react95-tab-row" data-row-index="1">
+    <button type="button" class="react95-tab" role="tab" id="sound" aria-controls="settings" aria-selected="false" tabindex="-1">Sound</button>
+    <button type="button" class="react95-tab" role="tab" id="printer" aria-controls="settings" aria-selected="false" tabindex="-1" disabled>Printer</button>
+  </div>
+  <div class="react95-tab-row" data-row-index="0">
+    <button type="button" class="react95-tab" role="tab" id="display" aria-controls="settings" aria-selected="true" tabindex="0">Display</button>
+    <button type="button" class="react95-tab" role="tab" id="mouse" aria-controls="settings" aria-selected="false" tabindex="-1">Mouse</button>
   </div>
 </div>
-<div class="react95-tab-body" id="settings" role="tabpanel" aria-labelledby="display">Resolution</div>
-<script>
+<div class="react95-tab-body" id="settings" role="tabpanel" aria-labelledby="display" tabindex="0">Resolution</div>
+<script type="module">
+  import { handleTabKeyDown } from './dist/Tabs/keyboard.js';
+
+  const list = document.getElementById('options');
   const panel = document.getElementById('settings');
-  const tabs = document.querySelectorAll('[role="tab"][aria-controls="settings"]');
+  const tabs = list.querySelectorAll('[role="tab"]');
+  const content = { display: 'Resolution', mouse: 'Pointer speed', sound: 'Volume' };
+  list.addEventListener('keydown', handleTabKeyDown);
   for (const tab of tabs) {
     tab.onclick = () => {
-      for (const item of tabs) item.setAttribute('aria-selected', String(item === tab));
+      for (const item of tabs) {
+        item.setAttribute('aria-selected', String(item === tab));
+        item.tabIndex = item === tab ? 0 : -1;
+      }
       panel.setAttribute('aria-labelledby', tab.id);
-      panel.textContent = tab.id === 'display' ? 'Resolution' : 'Pointer speed';
+      panel.textContent = content[tab.id];
+      if (tab.parentElement !== list.lastElementChild) list.append(tab.parentElement);
+      tab.focus();
     };
   }
 </script>
 ```
 
-For multiple rows, set `data-multi-row="true"` on the tablist and move the selected row to the end. React handles this when you set `rows` above one.
+Bundlers can import `handleTabKeyDown` from `react95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
 
 ### Other React components
 

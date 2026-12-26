@@ -2,6 +2,7 @@ import React, { forwardRef, useMemo } from 'react';
 
 import { noOp } from '../common/utils';
 import type { CommonStyledProps } from '../types';
+import { handleTabKeyDown } from './keyboard';
 import type { TabProps } from './Tab';
 
 type TabsProps = {
@@ -25,6 +26,7 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
     {
       value,
       onChange = noOp,
+      onKeyDown,
       children,
       rows = 1,
       as: Component = 'div',
@@ -35,22 +37,32 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
   ) => {
     // split tabs into equal rows and assign key to each row
     const tabRowsToRender = useMemo(() => {
-      const childrenWithProps =
-        React.Children.map(children, child => {
-          if (!React.isValidElement<TabProps>(child)) {
-            return null;
-          }
-          const tabProps = {
-            selected: child.props.value === value,
-            onClick: onChange
-          };
-          return React.cloneElement(child, tabProps);
-        }) ?? [];
+      const tabs = React.Children.toArray(children).filter(
+        (child): child is React.ReactElement<TabProps> =>
+          React.isValidElement<TabProps>(child)
+      );
+      const enabled = ({ props }: React.ReactElement<TabProps>) =>
+        !props.disabled &&
+        props['aria-disabled'] !== true &&
+        props['aria-disabled'] !== 'true' &&
+        !props.hidden;
+      const current =
+        tabs.find(tab => enabled(tab) && tab.props.value === value) ??
+        tabs.find(enabled);
+      const childrenWithProps = tabs.map(tab =>
+        React.cloneElement(tab, {
+          selected: tab.props.value === value,
+          tabIndex: tab === current ? 0 : -1,
+          onClick: onChange
+        })
+      );
 
-      const tabRows = splitToChunks(childrenWithProps, rows).map((tabs, i) => ({
-        key: i,
-        tabs
-      }));
+      const tabRows = splitToChunks(childrenWithProps, rows).map(
+        (items, i) => ({
+          key: i,
+          tabs: items
+        })
+      );
 
       // move row containing currently selected tab to the bottom
       const currentlySelectedRowIndex = tabRows.findIndex(tabRow =>
@@ -69,11 +81,20 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
         className={className ? `react95-tabs ${className}` : 'react95-tabs'}
         {...otherProps}
         data-multi-row={rows > 1 || undefined}
+        onKeyDown={(event: React.KeyboardEvent<HTMLButtonElement>) => {
+          onKeyDown?.(event);
+          handleTabKeyDown(event);
+        }}
         role='tablist'
         ref={ref}
       >
         {tabRowsToRender.map(row => (
-          <div key={row.key} className='react95-tab-row' data-testid='tab-row'>
+          <div
+            key={row.key}
+            data-row-index={row.key}
+            className='react95-tab-row'
+            data-testid='tab-row'
+          >
             {row.tabs}
           </div>
         ))}

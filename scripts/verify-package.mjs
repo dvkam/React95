@@ -117,9 +117,19 @@ import originalJs from 'react95/themes/original.js';
 import originalDist from 'react95/dist/themes/original';
 import originalDistJs from 'react95/dist/themes/original.js';
 
-assert.equal(Tab, react95.Tab);
-assert.equal(TabBody, react95.TabBody);
-assert.equal(Tabs, react95.Tabs);
+const tabsTree = components => React.createElement(
+  components.Tabs, { value: 1 },
+  React.createElement(components.Tab, { value: 1 }, 'Settings')
+);
+const rootTabs = renderToStaticMarkup(React.createElement(
+  ThemeProvider, { theme: original }, tabsTree(react95)
+));
+assert.ok(rootTabs.includes('.react95-tab-row'));
+assert.ok(rootTabs.includes('--react95-material:' + original.material));
+const standaloneTabs = renderToStaticMarkup(tabsTree({ Tab, Tabs }));
+assert.ok(standaloneTabs.includes('aria-selected="true"'));
+assert.ok(!standaloneTabs.includes('<style'));
+assert.ok(renderToStaticMarkup(React.createElement(TabBody)).includes('react95-tab-body'));
 const themeNames = Object.keys(themes);
 assert.equal(themeNames.length, 59);
 assert.equal(THEME_ATTRIBUTE, 'data-react95-theme');
@@ -274,9 +284,11 @@ assert.ok(html.includes('Title') && html.includes('Link') && html.includes('Clic
     `import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { handleTabKeyDown } from 'react95/tabs/keyboard';
 import themes from 'react95/themes';
 import { themeToCss, themesToCss } from 'react95/themes/css';
 
+assert.equal(typeof handleTabKeyDown, 'function');
 const names = Object.keys(themes);
 assert.equal(names.length, 59);
 for (const name of names) {

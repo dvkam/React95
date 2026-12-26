@@ -1,4 +1,4 @@
-.react95-tabs {
+export const tabsCss = `.react95-tabs {
   position: relative;
 }
 
@@ -63,12 +63,22 @@
   font-family: inherit;
 }
 
+.react95-tab:focus {
+  outline: none;
+}
+
 .react95-tab:is(:focus, :active)::after {
   content: '';
   position: absolute;
   inset: 0;
   outline: 2px dotted var(--react95-material-text);
   outline-offset: -6px;
+}
+
+@media (forced-colors: active) {
+  .react95-tab:is(:focus, :active)::after {
+    outline-color: ButtonText;
+  }
 }
 
 .react95-tab[aria-selected='true'] {
@@ -93,3 +103,4 @@
   bottom: -4px;
   left: 2px;
 }
+`;

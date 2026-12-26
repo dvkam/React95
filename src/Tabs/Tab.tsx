@@ -28,8 +28,11 @@ const Tab = forwardRef<HTMLButtonElement, TabProps>(
     return (
       <Component
         className={className ? `react95-tab ${className}` : 'react95-tab'}
+        type={Component === 'button' ? 'button' : undefined}
         aria-selected={selected}
         onClick={(e: React.MouseEvent<HTMLButtonElement>) =>
+          otherProps['aria-disabled'] !== true &&
+          otherProps['aria-disabled'] !== 'true' &&
           onClick?.(value, e)
         }
         ref={ref}
