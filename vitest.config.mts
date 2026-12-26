@@ -15,7 +15,7 @@ export default defineConfig({
     include: [
       'src/**/*.spec.{ts,tsx}',
       'playground/src/**/*.spec.{ts,tsx}',
-      'scripts/**/*.spec.mjs'
+      'scripts/**/*.spec.{mjs,ts}'
     ],
     setupFiles: ['./test/setup-test.ts'],
     coverage: {
