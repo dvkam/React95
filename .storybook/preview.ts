@@ -1,6 +1,7 @@
 import type { Preview } from '@storybook/react-vite';
 import '../src/Anchor/Anchor.css';
 import '../src/Button/Button.css';
+import '../src/Window/Window.css';
 import '../src/Checkbox/Checkbox.css';
 import { withGlobalStyle } from './decorators/withGlobalStyle';
 import { withThemesProvider } from './theme-picker/ThemeProvider';

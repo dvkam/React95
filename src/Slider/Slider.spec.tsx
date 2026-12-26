@@ -1,7 +1,9 @@
 // Pretty much straight out copied from https://github.com/mui-org/material-ui 😂
 import { fireEvent } from '@testing-library/react';
+import { createRef } from 'react';
+import { ThemeProvider } from 'styled-components';
 
-import { renderWithTheme, Touch } from '../../test/utils';
+import { renderWithTheme, theme, Touch } from '../../test/utils';
 import { Slider } from './Slider';
 
 function createTouches(
@@ -415,6 +417,72 @@ describe('<Slider />', () => {
       } finally {
         matchesSpy.mockRestore();
       }
+    });
+  });
+
+  describe('React 19 ref cleanup', () => {
+    it('runs callback ref cleanups on replacement and unmount', () => {
+      const cleanupFirst = vi.fn();
+      const cleanupSecond = vi.fn();
+      const firstCallback = vi.fn((_: HTMLDivElement | null) => {
+        return cleanupFirst;
+      });
+      const secondCallback = vi.fn((_: HTMLDivElement | null) => {
+        return cleanupSecond;
+      });
+
+      const { container, rerender, unmount } = renderWithTheme(
+        <Slider defaultValue={0} ref={firstCallback} />
+      );
+      const sliderRoot = container.firstElementChild as HTMLDivElement;
+
+      expect(firstCallback).toHaveBeenCalledTimes(1);
+      expect(firstCallback).toHaveBeenCalledWith(sliderRoot);
+      expect(cleanupFirst).not.toHaveBeenCalled();
+
+      rerender(
+        <ThemeProvider theme={theme}>
+          <Slider defaultValue={0} ref={secondCallback} />
+        </ThemeProvider>
+      );
+
+      expect(cleanupFirst).toHaveBeenCalledTimes(1);
+      expect(firstCallback).toHaveBeenCalledTimes(1);
+      expect(secondCallback).toHaveBeenCalledTimes(1);
+      expect(secondCallback).toHaveBeenCalledWith(sliderRoot);
+      expect(cleanupSecond).not.toHaveBeenCalled();
+
+      unmount();
+
+      expect(cleanupFirst).toHaveBeenCalledTimes(1);
+      expect(cleanupSecond).toHaveBeenCalledTimes(1);
+      expect(secondCallback).toHaveBeenCalledTimes(1);
+    });
+
+    it('clears object refs and calls legacy callback refs with null on replacement and unmount', () => {
+      const objectRef = createRef<HTMLDivElement>();
+      const legacyCallback = vi.fn((_: HTMLDivElement | null) => {
+        return undefined;
+      });
+
+      const { container, rerender, unmount } = renderWithTheme(
+        <Slider defaultValue={0} ref={objectRef} />
+      );
+      const sliderRoot = container.firstElementChild as HTMLDivElement;
+      expect(objectRef.current).toBe(sliderRoot);
+
+      rerender(
+        <ThemeProvider theme={theme}>
+          <Slider defaultValue={0} ref={legacyCallback} />
+        </ThemeProvider>
+      );
+      expect(objectRef.current).toBeNull();
+      expect(legacyCallback).toHaveBeenCalledTimes(1);
+      expect(legacyCallback).toHaveBeenCalledWith(sliderRoot);
+
+      unmount();
+      expect(legacyCallback).toHaveBeenCalledTimes(2);
+      expect(legacyCallback).toHaveBeenLastCalledWith(null);
     });
   });
 });

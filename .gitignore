@@ -27,7 +27,6 @@
 /examples/*/dist
 /examples/*/node_modules
 /examples/*/pnpm-lock.yaml
-
 # misc
 .DS_Store
 .env.local
