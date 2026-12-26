@@ -30,6 +30,7 @@ function copyStaticAssets(): Plugin {
       const imagesDest = resolve(rootDir, 'dist/images');
       const anchorDest = resolve(rootDir, 'dist/Anchor');
       const buttonDest = resolve(rootDir, 'dist/Button');
+      const windowDest = resolve(rootDir, 'dist/Window');
       const checkboxDest = resolve(rootDir, 'dist/Checkbox');
       const groupBoxDest = resolve(rootDir, 'dist/GroupBox');
       mkdirSync(numberInputDest, { recursive: true });
@@ -37,6 +38,7 @@ function copyStaticAssets(): Plugin {
       mkdirSync(imagesDest, { recursive: true });
       mkdirSync(anchorDest, { recursive: true });
       mkdirSync(buttonDest, { recursive: true });
+      mkdirSync(windowDest, { recursive: true });
       mkdirSync(checkboxDest, { recursive: true });
       mkdirSync(groupBoxDest, { recursive: true });
       cpSync(
@@ -56,6 +58,10 @@ function copyStaticAssets(): Plugin {
       cpSync(
         resolve(rootDir, 'src/Button/Button.css'),
         resolve(buttonDest, 'Button.css')
+      );
+      cpSync(
+        resolve(rootDir, 'src/Window/Window.css'),
+        resolve(windowDest, 'Window.css')
       );
       cpSync(
         resolve(rootDir, 'src/Checkbox/Checkbox.css'),
@@ -83,6 +89,7 @@ export default defineConfig({
           'src/NumberInput/NumberInput.tsx'
         ),
         'Button/Button': resolve(rootDir, 'src/Button/Button.tsx'),
+        'Window/Window': resolve(rootDir, 'src/Window/Window.tsx'),
         ...themeEntries
       },
       formats: ['es']

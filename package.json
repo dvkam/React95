@@ -78,6 +78,13 @@
     "./button.css": "./dist/Button/Button.css",
     "./Button/Button.css": "./dist/Button/Button.css",
     "./dist/Button/Button.css": "./dist/Button/Button.css",
+    "./window": {
+      "types": "./dist/Window/Window.d.ts",
+      "import": "./dist/Window/Window.js"
+    },
+    "./window.css": "./dist/Window/Window.css",
+    "./Window/Window.css": "./dist/Window/Window.css",
+    "./dist/Window/Window.css": "./dist/Window/Window.css",
     "./checkbox": {
       "types": "./dist/Checkbox/Checkbox.d.ts",
       "import": "./dist/Checkbox/Checkbox.js"

@@ -6,7 +6,7 @@ import { NumberInput } from '../NumberInput/NumberInputCompat';
 import { ScrollView } from '../ScrollView/ScrollView';
 import { Select } from '../Select/Select';
 import { Toolbar } from '../Toolbar/Toolbar';
-import { Window, WindowContent, WindowHeader } from '../Window/Window';
+import { Window, WindowContent, WindowHeader } from '../Window/WindowCompat';
 
 type DatePickerProps = {
   className?: string;
