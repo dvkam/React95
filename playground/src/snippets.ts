@@ -11,6 +11,7 @@ export type TabPanelItem = {
   body: string;
 };
 
+export const SELECT_ARIA_LABEL = 'Workbench select';
 export const SELECT_WIDTH = 240;
 export const SELECT_MENU_MAX_HEIGHT = 160;
 export const MANY_OPTIONS_COUNT = 1000;
@@ -246,7 +247,9 @@ export function buildComponentJsxSnippet(state: WorkbenchSnippetState): string {
       const width = state.width ?? SELECT_WIDTH;
       const menuMaxHeight = state.menuMaxHeight ?? SELECT_MENU_MAX_HEIGHT;
       const isDisabled = state.disabled || state.options.length === 0;
-      const props: string[] = [];
+      const props: string[] = [
+        `aria-label=${formatJsxAttrValue(SELECT_ARIA_LABEL)}`
+      ];
       if (state.variant !== 'default') {
         props.push(`variant=${JSON.stringify(state.variant)}`);
       }

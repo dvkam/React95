@@ -750,7 +750,9 @@ describe('React95 Playground regressions', () => {
         <SelectManyExample />
       </ThemeProvider>
     );
-    const manyTrigger = screen.getByRole('button', { name: 'Option 3' });
+    const manyTrigger = screen.getByRole('button', {
+      name: 'Workbench select'
+    });
     expect(manyTrigger).toHaveTextContent('Option 3');
     fireEvent.mouseDown(manyTrigger);
     const option5 = screen.getByRole('option', { name: 'Option 5' });
@@ -775,7 +777,9 @@ describe('React95 Playground regressions', () => {
         <SelectEmptyExample />
       </ThemeProvider>
     );
-    const emptyTrigger = screen.getByRole('button');
+    const emptyTrigger = screen.getByRole('button', {
+      name: 'Workbench select'
+    });
     expect(emptyTrigger).toHaveAttribute('aria-disabled', 'true');
     fireEvent.mouseDown(emptyTrigger);
     expect(screen.queryByRole('listbox')).toBeNull();

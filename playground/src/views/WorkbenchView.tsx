@@ -22,6 +22,7 @@ import {
   getEffectiveSelectValue,
   getSelectOptions,
   getTabPanels,
+  SELECT_ARIA_LABEL,
   SELECT_MENU_MAX_HEIGHT,
   SELECT_WIDTH,
   TEXT_INPUT_MULTILINE_ROWS,
@@ -472,7 +473,7 @@ export function WorkbenchView({
                   }}
                 >
                   <Select
-                    aria-label='Workbench select'
+                    aria-label={SELECT_ARIA_LABEL}
                     variant={selectVariant}
                     disabled={selectDisabled || selectOptions.length === 0}
                     options={selectOptions}
