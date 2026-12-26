@@ -231,6 +231,11 @@ const html = renderToStaticMarkup(
         null,
         React.createElement(react95.Anchor, { href: 'https://example.com' }, 'Link'),
         React.createElement(react95.Button, null, 'Click'),
+        React.createElement(
+          react95.Button,
+          { as: 'div', disabled: true },
+          'Disabled div'
+        ),
         React.createElement(react95.GroupBox, { label: 'Box' }, 'Inside'),
         React.createElement(react95.Slider, { defaultValue: 50 })
       )
@@ -241,6 +246,8 @@ assert.ok(
   html.includes('Title') &&
     html.includes('Link') &&
     html.includes('Click') &&
+    html.includes('aria-disabled="true"') &&
+    !html.includes('<div disabled=""') &&
     html.includes('react95-groupbox') &&
     html.includes('Inside')
 );
@@ -406,6 +413,20 @@ assert.ok(
     html.includes('data-variant="raised"') &&
     html.includes('Standalone'),
   html
+);
+const disabledLinkHtml = renderToStaticMarkup(
+  React.createElement(
+    Button,
+    { as: 'a', disabled: true, href: '#disabled' },
+    'Disabled link'
+  )
+);
+assert.ok(
+  disabledLinkHtml.includes('aria-disabled="true"') &&
+    disabledLinkHtml.includes('data-disabled=""') &&
+    !disabledLinkHtml.includes(' disabled=""') &&
+    !disabledLinkHtml.includes('type="button"'),
+  disabledLinkHtml
 );
 `
   );

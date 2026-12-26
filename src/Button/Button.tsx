@@ -4,6 +4,12 @@ import type { CommonStyledProps, Sizes } from '../types';
 
 export const BUTTON_CLASS_NAME = 'react95-button';
 
+const preventDisabledClick: React.MouseEventHandler<
+  HTMLButtonElement
+> = event => {
+  event.preventDefault();
+};
+
 type ButtonProps = {
   active?: boolean;
   children?: React.ReactNode;
@@ -51,8 +57,10 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const Component = as as React.ElementType;
+    const isNativeButtonElement = as === 'button';
     const isNonButtonIntrinsicElement =
-      typeof as === 'string' && as !== 'button';
+      typeof as === 'string' && !isNativeButtonElement;
+    const { 'aria-disabled': ariaDisabled, ...restProps } = otherProps;
     const hasButtonClass =
       typeof className === 'string' &&
       className.split(/\s+/).includes(BUTTON_CLASS_NAME);
@@ -64,7 +72,10 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     return (
       <Component
-        {...otherProps}
+        {...restProps}
+        aria-disabled={
+          isNativeButtonElement ? ariaDisabled : disabled ? true : ariaDisabled
+        }
         className={mergedClassName}
         data-active={active ? '' : undefined}
         data-disabled={disabled ? '' : undefined}
@@ -74,7 +85,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         data-square={square ? '' : undefined}
         data-variant={variant}
         disabled={isNonButtonIntrinsicElement ? undefined : disabled}
-        onClick={disabled ? undefined : onClick}
+        onClick={disabled ? preventDisabledClick : onClick}
         onTouchStart={onTouchStart}
         ref={ref}
         type={isNonButtonIntrinsicElement ? type : (type ?? 'button')}

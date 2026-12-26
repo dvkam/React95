@@ -35,6 +35,9 @@ const scopedButtonCss =
         .replaceAll(':where(', '&:where(')
     : '';
 
+const isSelfReferencingCssVar = (cssVar: string, value: string) =>
+  new RegExp(`var\\(\\s*${cssVar}(?:\\s*,|\\s*\\))`).test(value);
+
 const getThemeCssVarOverrides = (theme?: Partial<Theme>) => {
   if (!theme) {
     return '';
@@ -46,7 +49,7 @@ const getThemeCssVarOverrides = (theme?: Partial<Theme>) => {
     if (
       typeof value === 'string' &&
       value.length > 0 &&
-      value !== `var(${cssVar})`
+      !isSelfReferencingCssVar(cssVar, value)
     ) {
       return `${declarations}${cssVar}: ${value};\n`;
     }
@@ -54,24 +57,18 @@ const getThemeCssVarOverrides = (theme?: Partial<Theme>) => {
   }, '');
 };
 
-const StyledButton = styled(BaseButton).attrs<ButtonProps>(
-  ({
-    active = false,
-    disabled = false,
-    fullWidth = false,
-    primary = false,
-    size = 'md',
-    square = false,
-    variant = 'default'
-  }) => ({
-    className: BUTTON_CLASS_NAME,
-    'data-active': active ? '' : undefined,
-    'data-disabled': disabled ? '' : undefined,
-    'data-full-width': fullWidth ? '' : undefined,
-    'data-primary': primary ? '' : undefined,
-    'data-size': size,
-    'data-square': square ? '' : undefined,
-    'data-variant': variant
+type StyledButtonAttrProps = ButtonProps & {
+  $as?: React.ElementType;
+  forwardedAs?: ButtonProps['as'];
+};
+
+// Keep BaseButton as the rendered styled target when consumers pass `as` or
+// `forwardedAs` so disabled activation guards, accessible attributes, and the
+// default `type="button"` run consistently for root and extended buttons.
+const StyledButton = styled(BaseButton).attrs<StyledButtonAttrProps>(
+  ({ as, forwardedAs }) => ({
+    $as: BaseButton,
+    forwardedAs: forwardedAs ?? as
   })
 )<ButtonProps>`
   ${({ theme }) => {
