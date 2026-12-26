@@ -120,3 +120,39 @@ jobs:
 
       - name: Build Storybook
         run: pnpm run build:storybook
+
+  windows-build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Git Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type Check
+        run: pnpm run typescript
+
+      - name: Build library
+        run: pnpm run build
+
+      - name: Verify packed package
+        run: pnpm run verify:package
+
+      - name: Build Storybook
+        run: pnpm run build:storybook
+
+      - name: Build playground
+        run: pnpm run build:playground

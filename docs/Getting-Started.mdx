@@ -30,6 +30,30 @@ import 'react95/themes/all.css';
 
 Each stylesheet exposes all 30 `--react95-*` custom properties (such as `var(--react95-material)` and `var(--react95-material-text)`).
 
+To apply the same global CSS reset without React or `styled-components`, import the opt-in reset stylesheet before your component styles:
+
+```js
+import 'react95/reset.css';
+```
+
+In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
+
+## Standalone styles in Vue and other frameworks
+
+Vue 3 and other non-React apps can import the standalone component stylesheets and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
+
+```js
+import 'react95/themes/all.css';
+import 'react95/anchor.css';
+import 'react95/button.css';
+import 'react95/checkbox.css';
+import 'react95/groupbox.css';
+import 'react95/tabs.css';
+import { handleTabKeyDown } from 'react95/tabs/keyboard';
+```
+
+Set `data-react95-theme="<name>"` on an ancestor element to switch themes at runtime, or import a single file such as `react95/themes/original.css` when your app only uses one theme. The repository includes a working Vue 3.5 and Vite 8 consumer app under `examples/vue`.
+
 ## Usage
 
 Apply style reset, wrap your app content with ThemeProvider with theme of your

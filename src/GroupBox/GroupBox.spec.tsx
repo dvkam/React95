@@ -8,6 +8,7 @@ import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
 import { renderWithTheme } from '../../test/utils';
 import { Checkbox } from '../Checkbox/Checkbox';
+import { TextInput } from '../TextInput/TextInput';
 import themes from '../common/themes';
 import { cssVarTheme, themeToCss, themesToCss } from '../common/themes/css';
 import { Fieldset } from '../legacy/Fieldset';
@@ -88,15 +89,27 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     );
   });
 
-  it('preserves explicit aria-disabled when disabled prop is omitted', () => {
-    const { container } = renderWithTheme(
-      <GroupBox aria-disabled='true' label='Explicit disabled'>
-        Content
-      </GroupBox>
+  it('preserves explicit aria-disabled when disabled prop is omitted without natively disabling descendants', () => {
+    const { container, getByRole } = renderWithTheme(
+      <form>
+        <GroupBox aria-disabled='true' label='Explicit disabled'>
+          <input name='username' defaultValue='alice' />
+          <button type='submit'>Save</button>
+        </GroupBox>
+      </form>
     );
-    const groupBox = container.firstChild as HTMLFieldSetElement;
+    const form = container.querySelector('form') as HTMLFormElement;
+    const groupBox = form.querySelector('fieldset') as HTMLFieldSetElement;
+    const input = form.querySelector('input') as HTMLInputElement;
+    const button = getByRole('button', { name: 'Save' }) as HTMLButtonElement;
 
     expect(groupBox).toHaveAttribute('aria-disabled', 'true');
+    expect(groupBox).not.toHaveAttribute('disabled');
+    expect(groupBox.disabled).toBe(false);
+    expect(groupBox).not.toHaveAttribute('data-disabled');
+    expect(input).not.toBeDisabled();
+    expect(button).not.toBeDisabled();
+    expect(new FormData(form).get('username')).toBe('alice');
   });
 
   it('supports variable-backed custom themes including shared-prefix var() overrides', () => {
@@ -244,41 +257,208 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     expect(customEl.querySelector('legend')?.textContent).toBe('Custom');
   });
 
-  it('supports interactive Checkbox in legend to toggle disabled state', () => {
+  it('supports interactive Checkbox in legend to toggle disabled state and descendant controls', () => {
     function ToggleGroupBox() {
       const [disabled, setDisabled] = useState(true);
       return (
-        <GroupBox
-          disabled={disabled}
-          label={
-            <Checkbox
-              label='Enable'
-              checked={!disabled}
-              onChange={() => setDisabled(prev => !prev)}
-            />
-          }
-        >
-          <span>Content</span>
-        </GroupBox>
+        <form>
+          <GroupBox
+            disabled={disabled}
+            label={
+              <Checkbox
+                name='legendToggle'
+                label='Enable'
+                checked={!disabled}
+                onChange={() => setDisabled(prev => !prev)}
+              />
+            }
+          >
+            <input name='username' defaultValue='alice' />
+            <button type='submit'>Save</button>
+            <Checkbox name='enabledFlag' label='Enabled' defaultChecked />
+            <TextInput name='bio' defaultValue='retro' />
+          </GroupBox>
+        </form>
       );
     }
 
     const { container, getByRole } = renderWithTheme(<ToggleGroupBox />);
+    const form = container.querySelector('form') as HTMLFormElement;
     const groupBox = container.querySelector(
       `.${GROUP_BOX_CLASS_NAME}`
     ) as HTMLFieldSetElement;
-    const checkbox = getByRole('checkbox', { name: 'Enable' });
+    const legendCheckbox = getByRole('checkbox', {
+      name: 'Enable'
+    }) as HTMLInputElement;
+    const usernameInput = form.querySelector(
+      'input[name="username"]'
+    ) as HTMLInputElement;
+    const saveButton = getByRole('button', {
+      name: 'Save'
+    }) as HTMLButtonElement;
+    const bodyCheckbox = getByRole('checkbox', {
+      name: 'Enabled'
+    }) as HTMLInputElement;
+    const textInput = form.querySelector(
+      'input[name="bio"]'
+    ) as HTMLInputElement;
 
+    expect(groupBox.disabled).toBe(true);
+    expect(groupBox).toHaveAttribute('disabled');
     expect(groupBox).toHaveAttribute('aria-disabled', 'true');
     expect(groupBox).toHaveAttribute('data-disabled', '');
 
-    fireEvent.click(checkbox);
+    expect(legendCheckbox).not.toBeDisabled();
+    expect(usernameInput).toBeDisabled();
+    expect(saveButton).toBeDisabled();
+    expect(bodyCheckbox).toBeDisabled();
+    expect(textInput).toBeDisabled();
+
+    legendCheckbox.focus();
+    expect(document.activeElement).toBe(legendCheckbox);
+
+    const disabledFormData = new FormData(form);
+    expect(disabledFormData.has('username')).toBe(false);
+    expect(disabledFormData.has('enabledFlag')).toBe(false);
+    expect(disabledFormData.has('bio')).toBe(false);
+
+    fireEvent.click(legendCheckbox);
+    expect(groupBox.disabled).toBe(false);
+    expect(groupBox).not.toHaveAttribute('disabled');
     expect(groupBox).toHaveAttribute('aria-disabled', 'false');
     expect(groupBox).not.toHaveAttribute('data-disabled');
+    expect(usernameInput).not.toBeDisabled();
+    expect(saveButton).not.toBeDisabled();
+    expect(bodyCheckbox).not.toBeDisabled();
+    expect(textInput).not.toBeDisabled();
 
-    fireEvent.click(checkbox);
+    const enabledFormData = new FormData(form);
+    expect(enabledFormData.get('username')).toBe('alice');
+    expect(enabledFormData.get('enabledFlag')).toBe('on');
+    expect(enabledFormData.get('bio')).toBe('retro');
+
+    fireEvent.click(legendCheckbox);
+    expect(groupBox.disabled).toBe(true);
+    expect(groupBox).toHaveAttribute('disabled');
     expect(groupBox).toHaveAttribute('aria-disabled', 'true');
     expect(groupBox).toHaveAttribute('data-disabled', '');
+    expect(usernameInput).toBeDisabled();
+  });
+
+  it('enforces native fieldset disabled semantics for root GroupBox, Fieldset alias, and nested fieldsets', () => {
+    const onSave = vi.fn();
+    const { container, getByRole } = renderWithTheme(
+      <form>
+        <GroupBox disabled label='Settings'>
+          <input name='username' defaultValue='alice' />
+          <button type='button' onClick={onSave}>
+            Save
+          </button>
+          <Checkbox name='enabled' label='Enabled' defaultChecked />
+          <TextInput name='notes' defaultValue='hello' />
+          <GroupBox label='Nested'>
+            <input name='nestedField' defaultValue='inner' />
+          </GroupBox>
+        </GroupBox>
+        <GroupBox label='Outer enabled'>
+          <input name='outerField' defaultValue='outer' />
+          <Fieldset disabled variant='flat' label='Inner disabled'>
+            <input name='innerDisabledField' defaultValue='locked' />
+          </Fieldset>
+        </GroupBox>
+      </form>
+    );
+
+    const form = container.querySelector('form') as HTMLFormElement;
+    const fieldsets = Array.from(form.querySelectorAll('fieldset'));
+    expect(fieldsets).toHaveLength(4);
+    const [settingsBox, nestedBox, outerEnabledBox, innerDisabledBox] =
+      fieldsets;
+    if (!settingsBox || !nestedBox || !outerEnabledBox || !innerDisabledBox) {
+      throw new Error('Expected four fieldsets');
+    }
+    const saveButton = getByRole('button', { name: 'Save' });
+    const nestedInput = form.querySelector(
+      'input[name="nestedField"]'
+    ) as HTMLInputElement;
+    const outerInput = form.querySelector(
+      'input[name="outerField"]'
+    ) as HTMLInputElement;
+    const innerDisabledInput = form.querySelector(
+      'input[name="innerDisabledField"]'
+    ) as HTMLInputElement;
+
+    expect(settingsBox.disabled).toBe(true);
+    expect(saveButton).toBeDisabled();
+    expect(saveButton.matches(':disabled')).toBe(true);
+    expect(nestedBox.disabled).toBe(false);
+    expect(nestedInput).toBeDisabled();
+    expect(outerEnabledBox.disabled).toBe(false);
+    expect(outerInput).not.toBeDisabled();
+    expect(innerDisabledBox.disabled).toBe(true);
+    expect(innerDisabledInput).toBeDisabled();
+
+    saveButton.click();
+    expect(onSave).not.toHaveBeenCalled();
+
+    const data = new FormData(form);
+    expect(data.has('username')).toBe(false);
+    expect(data.has('enabled')).toBe(false);
+    expect(data.has('notes')).toBe(false);
+    expect(data.has('nestedField')).toBe(false);
+    expect(data.get('outerField')).toBe('outer');
+    expect(data.has('innerDisabledField')).toBe(false);
+  });
+
+  it('does not forward disabled attribute to non-fieldset polymorphic root targets', () => {
+    const CustomRoot = forwardRef<
+      HTMLDivElement,
+      HTMLAttributes<HTMLDivElement>
+    >((props, ref) => <div data-custom='yes' ref={ref} {...props} />);
+    CustomRoot.displayName = 'CustomRoot';
+
+    const { container } = renderWithTheme(
+      <div>
+        <GroupBox as='div' disabled label='Div box'>
+          <input name='divInput' />
+        </GroupBox>
+        <GroupBox as='section' disabled label='Section box'>
+          Body
+        </GroupBox>
+        <GroupBox as={CustomRoot} disabled label='Custom box'>
+          Body
+        </GroupBox>
+        <GroupBox as='fieldset' disabled label='Explicit fieldset'>
+          <input name='fieldsetInput' />
+        </GroupBox>
+      </div>
+    );
+
+    const divBox = container.querySelector(
+      `div.${GROUP_BOX_CLASS_NAME}:not([data-custom])`
+    ) as HTMLDivElement;
+    const sectionBox = container.querySelector(
+      `section.${GROUP_BOX_CLASS_NAME}`
+    ) as HTMLElement;
+    const customBox = container.querySelector(
+      `[data-custom="yes"].${GROUP_BOX_CLASS_NAME}`
+    ) as HTMLDivElement;
+    const fieldsetBox = container.querySelector(
+      `fieldset.${GROUP_BOX_CLASS_NAME}`
+    ) as HTMLFieldSetElement;
+
+    for (const nonFieldset of [divBox, sectionBox, customBox]) {
+      expect(nonFieldset).not.toHaveAttribute('disabled');
+      expect(nonFieldset).toHaveAttribute('aria-disabled', 'true');
+      expect(nonFieldset).toHaveAttribute('data-disabled', '');
+    }
+
+    expect(fieldsetBox.disabled).toBe(true);
+    expect(fieldsetBox).toHaveAttribute('disabled');
+    expect(
+      fieldsetBox.querySelector('input[name="fieldsetInput"]')
+    ).toBeDisabled();
+    expect(divBox.querySelector('input[name="divInput"]')).not.toBeDisabled();
   });
 });
 
@@ -481,6 +661,60 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
     }
   });
 
+  it('applies native fieldset disabled semantics in standalone entry and omits disabled on non-fieldset targets', () => {
+    const { container, rerender } = render(
+      <form>
+        <StandaloneGroupBox
+          disabled
+          label={<input type='checkbox' name='legendControl' defaultChecked />}
+        >
+          <input name='standaloneInput' defaultValue='val' />
+          <button type='submit'>Submit</button>
+        </StandaloneGroupBox>
+      </form>
+    );
+
+    const form = container.querySelector('form') as HTMLFormElement;
+    const fieldset = form.querySelector('fieldset') as HTMLFieldSetElement;
+    const legendControl = form.querySelector(
+      'input[name="legendControl"]'
+    ) as HTMLInputElement;
+    const bodyInput = form.querySelector(
+      'input[name="standaloneInput"]'
+    ) as HTMLInputElement;
+    const button = form.querySelector('button') as HTMLButtonElement;
+
+    expect(fieldset.disabled).toBe(true);
+    expect(fieldset).toHaveAttribute('disabled');
+    expect(fieldset).toHaveAttribute('aria-disabled', 'true');
+    expect(fieldset).toHaveAttribute('data-disabled', '');
+    expect(legendControl).not.toBeDisabled();
+    expect(bodyInput).toBeDisabled();
+    expect(button).toBeDisabled();
+
+    const disabledData = new FormData(form);
+    expect(disabledData.get('legendControl')).toBe('on');
+    expect(disabledData.has('standaloneInput')).toBe(false);
+
+    rerender(
+      <form>
+        <StandaloneGroupBox as='div' disabled label='Non-fieldset'>
+          <input name='standaloneInput' defaultValue='val' />
+        </StandaloneGroupBox>
+      </form>
+    );
+
+    const divBox = form.querySelector(
+      `div.${GROUP_BOX_CLASS_NAME}`
+    ) as HTMLDivElement;
+    expect(divBox).not.toHaveAttribute('disabled');
+    expect(divBox).toHaveAttribute('aria-disabled', 'true');
+    expect(divBox).toHaveAttribute('data-disabled', '');
+    expect(
+      divBox.querySelector('input[name="standaloneInput"]')
+    ).not.toBeDisabled();
+  });
+
   it('renders deterministic SSR markup without ThemeProvider', () => {
     const element = (
       <StandaloneGroupBox variant='flat' label='Settings' disabled>
@@ -496,9 +730,27 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
     expect(ssrHtml).toContain('data-variant="flat"');
     expect(ssrHtml).toContain('data-disabled=""');
     expect(ssrHtml).toContain('aria-disabled="true"');
+    expect(ssrHtml).toMatch(/<fieldset\b[^>]*\sdisabled(?:="")?[\s>]/);
     expect(staticHtml).toContain(
       `<legend class="${GROUP_BOX_LEGEND_CLASS_NAME}">Settings</legend>`
     );
     expect(staticHtml).toContain('<span>Body</span>');
+
+    const ariaOnlyHtml = renderToStaticMarkup(
+      <StandaloneGroupBox aria-disabled='true' label='Aria only'>
+        <span>Body</span>
+      </StandaloneGroupBox>
+    );
+    expect(ariaOnlyHtml).toContain('aria-disabled="true"');
+    expect(ariaOnlyHtml).not.toMatch(/<fieldset\b[^>]*\sdisabled(?:="")?[\s>]/);
+
+    const divDisabledHtml = renderToStaticMarkup(
+      <StandaloneGroupBox as='div' disabled label='Div disabled'>
+        <span>Body</span>
+      </StandaloneGroupBox>
+    );
+    expect(divDisabledHtml).toContain('aria-disabled="true"');
+    expect(divDisabledHtml).toContain('data-disabled=""');
+    expect(divDisabledHtml).not.toMatch(/<div\b[^>]*\sdisabled(?:="")?[\s>]/);
   });
 });

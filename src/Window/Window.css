@@ -1,0 +1,78 @@
+.react95-window {
+  position: relative;
+  padding: 4px;
+  font-size: 1rem;
+  box-sizing: border-box;
+  display: inline-block;
+  background: var(--react95-material, #c6c6c6);
+  color: var(--react95-material-text, #0a0a0a);
+  border-style: solid;
+  border-width: 2px;
+  border-left-color: var(--react95-border-light, #dfdfdf);
+  border-top-color: var(--react95-border-light, #dfdfdf);
+  border-right-color: var(--react95-border-darkest, #0a0a0a);
+  border-bottom-color: var(--react95-border-darkest, #0a0a0a);
+  box-shadow:
+    4px 4px 10px 0 rgba(0, 0, 0, 0.35),
+    inset 1px 1px 0px 1px var(--react95-border-lightest, #fefefe),
+    inset -1px -1px 0 1px var(--react95-border-dark, #848584);
+}
+
+.react95-window:where([data-shadow='false']) {
+  box-shadow:
+    inset 1px 1px 0px 1px var(--react95-border-lightest, #fefefe),
+    inset -1px -1px 0 1px var(--react95-border-dark, #848584);
+}
+
+.react95-window-resize-handle {
+  display: inline-block;
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  width: 25px;
+  height: 25px;
+  background-image: linear-gradient(
+    135deg,
+    var(--react95-border-lightest, #fefefe) 16.67%,
+    var(--react95-material, #c6c6c6) 16.67%,
+    var(--react95-material, #c6c6c6) 33.33%,
+    var(--react95-border-dark, #848584) 33.33%,
+    var(--react95-border-dark, #848584) 50%,
+    var(--react95-border-lightest, #fefefe) 50%,
+    var(--react95-border-lightest, #fefefe) 66.67%,
+    var(--react95-material, #c6c6c6) 66.67%,
+    var(--react95-material, #c6c6c6) 83.33%,
+    var(--react95-border-dark, #848584) 83.33%,
+    var(--react95-border-dark, #848584) 100%
+  );
+  background-size: 8.49px 8.49px;
+  clip-path: polygon(100% 0px, 0px 100%, 100% 100%);
+  cursor: nwse-resize;
+}
+
+.react95-window-header {
+  height: 33px;
+  line-height: 33px;
+  padding-left: 0.25rem;
+  padding-right: 3px;
+  font-weight: bold;
+  border: 2px solid var(--react95-material, #c6c6c6);
+  background: var(--react95-header-background, #060084);
+  color: var(--react95-header-text, #fefefe);
+}
+
+.react95-window-header:where([data-active='false']) {
+  background: var(--react95-header-not-active-background, #7f787f);
+  color: var(--react95-header-not-active-text, #c6c6c6);
+}
+
+.react95-window-header .react95-button {
+  padding-left: 0;
+  padding-right: 0;
+  height: 27px;
+  width: 31px;
+}
+
+.react95-window-content {
+  padding: 16px;
+}

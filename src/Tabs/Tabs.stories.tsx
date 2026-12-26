@@ -1,5 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
-import React, { useState } from 'react';
+import React, { useId, useState, useSyncExternalStore } from 'react';
 import {
   Anchor,
   Checkbox,
@@ -27,6 +27,7 @@ export default {
 } as Meta<typeof Tabs>;
 
 export function Default() {
+  const amountInputId = useId();
   const [state, setState] = useState({
     activeTab: 0
   });
@@ -41,7 +42,7 @@ export function Default() {
 
   const { activeTab } = state;
   return (
-    <Window style={{ width: 350 }}>
+    <Window style={{ width: '100%', maxWidth: 350 }}>
       <WindowHeader>store.exe</WindowHeader>
       <WindowContent>
         <Tabs value={activeTab} onChange={handleChange}>
@@ -53,8 +54,18 @@ export function Default() {
           {activeTab === 0 && (
             <div>
               <GroupBox label='Order:'>
-                <div style={{ padding: '0.5em 0 0.5em 0' }}>Amount:</div>
-                <NumberInput width='100%' min={0} defaultValue={0} />
+                <label
+                  htmlFor={amountInputId}
+                  style={{ display: 'block', padding: '0.5em 0 0.5em 0' }}
+                >
+                  Amount:
+                </label>
+                <NumberInput
+                  id={amountInputId}
+                  width='100%'
+                  min={0}
+                  defaultValue={0}
+                />
                 <br />
                 <Checkbox
                   name='shipping'
@@ -86,19 +97,42 @@ Default.story = {
   name: 'default'
 };
 
+const narrowQuery = '(max-width: 600px)';
+
+function subscribeNarrow(callback: () => void) {
+  if (typeof window === 'undefined' || !window.matchMedia) {
+    return () => undefined;
+  }
+  const mediaQuery = window.matchMedia(narrowQuery);
+  mediaQuery.addEventListener('change', callback);
+  return () => mediaQuery.removeEventListener('change', callback);
+}
+
+function getIsNarrow() {
+  if (typeof window === 'undefined' || !window.matchMedia) {
+    return false;
+  }
+  return window.matchMedia(narrowQuery).matches;
+}
+
 export function MultiRow() {
   const [state, setState] = useState({
     activeTab: 'Shoes'
   });
+  const isNarrow = useSyncExternalStore(
+    subscribeNarrow,
+    getIsNarrow,
+    () => false
+  );
 
   const handleChange = (value: string) => setState({ activeTab: value });
 
   const { activeTab } = state;
   return (
-    <Window style={{ width: 450 }}>
+    <Window style={{ width: '100%', maxWidth: 450 }}>
       <WindowHeader>store.exe</WindowHeader>
       <WindowContent>
-        <Tabs rows={2} value={activeTab} onChange={handleChange}>
+        <Tabs rows={isNarrow ? 3 : 2} value={activeTab} onChange={handleChange}>
           <Tab value='Shoes'>Shoes</Tab>
           <Tab value='Accesories'>Accesories</Tab>
           <Tab value='Clothing'>Clothing</Tab>

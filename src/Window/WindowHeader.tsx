@@ -1,48 +1,38 @@
-import { forwardRef } from 'react';
-import { css } from 'styled-components';
-import styled from '../common/styled';
-import { BUTTON_CLASS_NAME } from '../Button/Button';
+import {
+  forwardRef,
+  type ElementType,
+  type HTMLAttributes,
+  type ReactNode
+} from 'react';
 import type { CommonStyledProps } from '../types';
 
+export const WINDOW_HEADER_CLASS_NAME = 'react95-window-header';
+
 type WindowHeaderProps = {
-  children?: React.ReactNode;
+  children?: ReactNode;
   active?: boolean;
-} & React.HTMLAttributes<HTMLDivElement> &
+} & HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
 
-const StyledWindowHeader = styled.div<Pick<WindowHeaderProps, 'active'>>`
-  height: 33px;
-  line-height: 33px;
-  padding-left: 0.25rem;
-  padding-right: 3px;
-  font-weight: bold;
-  border: 2px solid ${({ theme }) => theme.material};
-  ${({ active }) =>
-    active === false
-      ? css`
-          background: ${({ theme }) => theme.headerNotActiveBackground};
-          color: ${({ theme }) => theme.headerNotActiveText};
-        `
-      : css`
-          background: ${({ theme }) => theme.headerBackground};
-          color: ${({ theme }) => theme.headerText};
-        `}
-
-  .${BUTTON_CLASS_NAME} {
-    padding-left: 0;
-    padding-right: 0;
-    height: 27px;
-    width: 31px;
-  }
-`;
-
-// TODO - should we add some aria label indicating if window is currently active?
 const WindowHeader = forwardRef<HTMLDivElement, WindowHeaderProps>(
-  function WindowHeader({ active = true, children, ...otherProps }, ref) {
+  function WindowHeader(
+    { active = true, as, children, className = '', ...otherProps },
+    ref
+  ) {
+    const Component = (as ?? 'div') as ElementType;
+    const mergedClassName = className
+      ? `${WINDOW_HEADER_CLASS_NAME} ${className}`
+      : WINDOW_HEADER_CLASS_NAME;
+
     return (
-      <StyledWindowHeader active={active} ref={ref} {...otherProps}>
+      <Component
+        ref={ref}
+        className={mergedClassName}
+        data-active={active ? 'true' : 'false'}
+        {...otherProps}
+      >
         {children}
-      </StyledWindowHeader>
+      </Component>
     );
   }
 );

@@ -13,7 +13,9 @@ const Wrapper = styled.div`
   padding: 5rem;
   #cutout {
     padding: 1rem;
-    width: 400px;
+    width: 100%;
+    max-width: 400px;
+    box-sizing: border-box;
     background: ${({ theme }) => theme.canvas};
   }
 `;
@@ -34,7 +36,7 @@ export function Default() {
   const reset = () => setState({ value: '' });
 
   return (
-    <div style={{ width: 400 }}>
+    <div style={{ width: '100%', maxWidth: 400 }}>
       <div style={{ display: 'flex' }}>
         <TextInput
           value={state.value}

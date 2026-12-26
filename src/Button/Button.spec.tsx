@@ -12,9 +12,9 @@ import { blockSizes } from '../common/system';
 import themes from '../common/themes';
 import { cssVarTheme, themeToCss, themesToCss } from '../common/themes/css';
 import { DatePicker__UNSTABLE as DatePicker } from '../DatePicker/DatePicker';
-import { NumberInput } from '../NumberInput/NumberInput';
+import { NumberInput } from '../NumberInput/NumberInputCompat';
 import { Select } from '../Select/Select';
-import { WindowHeader } from '../Window/WindowHeader';
+import { WindowHeader } from '../Window/WindowCompat';
 
 import styled from '../common/styled';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from './Button';
