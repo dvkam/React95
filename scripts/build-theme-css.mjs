@@ -1,3 +1,4 @@
+import styleReset from '../dist/common/styleReset.js';
 import { tabsCss } from '../dist/Tabs/styles.js';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -20,6 +21,11 @@ const themeEntries = Object.entries(themes).sort(([a], [b]) =>
 );
 
 await Promise.all([
+  writeFile(
+    path.join(rootDir, 'dist', 'reset.css'),
+    `${styleReset.trim()}\n`,
+    'utf8'
+  ),
   writeFile(path.join(rootDir, 'dist', 'tabs.css'), tabsCss, 'utf8'),
   ...themeEntries.map(([name, theme]) =>
     writeFile(

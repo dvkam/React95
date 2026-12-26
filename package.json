@@ -40,6 +40,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./reset.css": "./dist/reset.css",
+    "./dist/reset.css": "./dist/reset.css",
     "./tabs": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
