@@ -97,7 +97,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
+import styledPkg, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
 import {
   NUMBER_INPUT_CLASS_NAME as standaloneNumberInputClassName,
@@ -172,15 +172,55 @@ assert.notEqual(react95.GroupBox, StandaloneGroupBox);
 assert.equal(standaloneNumberInputClassName, 'react95-number-input');
 assert.equal(react95.NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
 assert.notEqual(react95.NumberInput, StandaloneNumberInput);
-const rootNumberInputHtml = renderToStaticMarkup(
-  React.createElement(
-    ThemeProvider,
-    { theme: original },
-    React.createElement(react95.NumberInput, { defaultValue: 3, width: 130 })
-  )
-);
-assert.ok(rootNumberInputHtml.includes('react95-number-input'));
-assert.ok(rootNumberInputHtml.includes('.react95-number-input__field'));
+const styled = styledPkg.default ?? styledPkg;
+const numberInputSheet = new ServerStyleSheet();
+try {
+  const CustomNumberInput = styled(react95.NumberInput)\`
+    display: flex;
+    align-items: flex-start;
+    margin-top: 12px;
+  \`;
+  const customTheme = {
+    ...themes.tokyoDark,
+    material: 'var(--react95-material-dark)',
+    borderDark: 'var(--react95-border-darkest)'
+  };
+  const rootNumberInputHtml = renderToStaticMarkup(
+    numberInputSheet.collectStyles(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          ThemeProvider,
+          { theme: original },
+          React.createElement(CustomNumberInput, { defaultValue: 3, width: 130 })
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: themes.tokyoDark },
+          React.createElement(react95.NumberInput, { defaultValue: 4, width: 130 })
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: customTheme },
+          React.createElement(react95.NumberInput, { defaultValue: 5, width: 130 })
+        )
+      )
+    )
+  );
+  assert.ok(rootNumberInputHtml.includes('react95-number-input'));
+  assert.ok(!rootNumberInputHtml.includes('<style'));
+  const styleTags = numberInputSheet.getStyleTags();
+  assert.equal((styleTags.match(/min-height:\\s*36px/g) ?? []).length, 1);
+  assert.ok(styleTags.includes(themes.tokyoDark.material));
+  assert.ok(styleTags.includes('var(--react95-material-dark)'));
+  assert.ok(styleTags.includes('var(--react95-border-darkest)'));
+  assert.ok(
+    styleTags.indexOf('display:flex') > styleTags.indexOf('display:inline-flex')
+  );
+} finally {
+  numberInputSheet.seal();
+}
 const standaloneNumberInputHtml = renderToStaticMarkup(
   React.createElement(StandaloneNumberInput, { defaultValue: 3, width: 130 })
 );

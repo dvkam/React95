@@ -390,8 +390,8 @@ describe('<NumberInput />', () => {
           )
         );
         const styleTags = sheet.getStyleTags();
-        expect(html).toContain('data-href="react95-number-input"');
-        expect(html).toContain('.react95-number-input__field');
+        expect(html).not.toContain('<style');
+        expect(styleTags).toContain('.react95-number-input__field');
         expect(styleTags).not.toContain(
           '--react95-material:var(--react95-material)'
         );
@@ -410,20 +410,35 @@ describe('<NumberInput />', () => {
       }
     });
 
-    it('emits NumberInput styles and ThemeProvider variables during ServerStyleSheet SSR', () => {
+    it('emits deduplicated base CSS once across multiple ThemeProvider themes during ServerStyleSheet SSR', () => {
       const sheet = new ServerStyleSheet();
       try {
         const html = renderToString(
           sheet.collectStyles(
-            <ThemeProvider theme={themes.highContrast}>
-              <RootNumberInput defaultValue={1995} width={130} />
-            </ThemeProvider>
+            <div>
+              <ThemeProvider theme={themes.original}>
+                <RootNumberInput defaultValue={1} width={130} />
+              </ThemeProvider>
+              <ThemeProvider theme={themes.tokyoDark}>
+                <RootNumberInput defaultValue={2} width={130} />
+              </ThemeProvider>
+              <ThemeProvider theme={themes.highContrast}>
+                <RootNumberInput defaultValue={1995} width={130} />
+              </ThemeProvider>
+            </div>
           )
         );
         const styleTags = sheet.getStyleTags();
         expect(html).toContain(NUMBER_INPUT_CLASS_NAME);
-        expect(html).toContain('data-href="react95-number-input"');
-        expect(html).toContain('.react95-number-input__button');
+        expect(html).not.toContain('<style');
+        expect(styleTags).toContain('.react95-number-input__button');
+        expect((styleTags.match(/min-height:\s*36px/g) ?? []).length).toBe(1);
+        expect(styleTags).toContain(
+          `--react95-canvas:${themes.original.canvas};`
+        );
+        expect(styleTags).toContain(
+          `--react95-canvas:${themes.tokyoDark.canvas};`
+        );
         expect(styleTags).toContain(
           `--react95-canvas:${themes.highContrast.canvas};`
         );
@@ -431,6 +446,54 @@ describe('<NumberInput />', () => {
           `--react95-material:${themes.highContrast.material};`
         );
       } finally {
+        sheet.seal();
+      }
+    });
+
+    it('preserves styled(NumberInput) consumer overrides in ServerStyleSheet SSR before hydration', () => {
+      const CustomNumberInput = styled(RootNumberInput)`
+        display: flex;
+        align-items: flex-start;
+        margin-top: 12px;
+      `;
+      const sheet = new ServerStyleSheet();
+      let styleEl: HTMLStyleElement | null = null;
+      let host: HTMLDivElement | null = null;
+      try {
+        const html = renderToString(
+          sheet.collectStyles(
+            <ThemeProvider theme={themes.original}>
+              <CustomNumberInput defaultValue={3} width={130} />
+            </ThemeProvider>
+          )
+        );
+        const styleTags = sheet.getStyleTags();
+        expect(html).not.toContain('<style');
+        expect(styleTags.indexOf('display:inline-flex')).toBeGreaterThan(-1);
+        expect(styleTags.indexOf('display:flex')).toBeGreaterThan(
+          styleTags.indexOf('display:inline-flex')
+        );
+
+        const cssContent = styleTags.replace(/<\/?style[^>]*>/g, '');
+        styleEl = document.createElement('style');
+        styleEl.textContent = cssContent;
+        document.head.appendChild(styleEl);
+
+        host = document.createElement('div');
+        host.innerHTML = html;
+        document.body.appendChild(host);
+
+        const root = host.querySelector(
+          `.${NUMBER_INPUT_CLASS_NAME}`
+        ) as HTMLElement;
+        expect(root).toBeTruthy();
+        const computed = getComputedStyle(root);
+        expect(computed.display).toBe('flex');
+        expect(computed.alignItems).toBe('flex-start');
+        expect(computed.marginTop).toBe('12px');
+      } finally {
+        styleEl?.remove();
+        host?.remove();
         sheet.seal();
       }
     });
