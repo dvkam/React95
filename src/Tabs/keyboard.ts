@@ -68,5 +68,9 @@ export function handleTabKeyDown(event: TabKeyEvent) {
   if (next && next !== target) {
     next.focus();
     next.click();
+    // Selection changes the tab's width and can move its row.
+    queueMicrotask(() => {
+      next.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    });
   }
 }

@@ -1,8 +1,8 @@
 export const tabsCss = `.react95-tabs {
   position: relative;
   overflow-x: auto;
-  padding-block: 4px 2px;
-  margin-block: -4px -2px;
+  padding-block: 4px 6px;
+  margin-block: -4px -6px;
   scroll-padding-inline: 8px;
 }
 
