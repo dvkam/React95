@@ -48,7 +48,9 @@ export const createHatchedBackground = ({
   ].join(',')};
   background-color: ${secondaryColor};
   background-size: ${`${pixelSize * 2}px ${pixelSize * 2}px`};
-  background-position: 0 0, ${`${pixelSize}px ${pixelSize}px`};
+  background-position:
+    0 0,
+    ${`${pixelSize}px ${pixelSize}px`};
 `;
 
 export const createFlatBoxStyles = () => css<CommonThemeProps>`
@@ -208,51 +210,51 @@ const createTriangleArrowStyles = (
   switch (direction) {
     case 'up':
       return css`
-        background-image: linear-gradient(
-            to bottom right,
-            transparent 50%,
-            ${color} 50%
-          ),
+        background-image:
+          linear-gradient(to bottom right, transparent 50%, ${color} 50%),
           linear-gradient(to bottom left, transparent 50%, ${color} 50%);
-        background-size: 6px 6px, 6px 6px;
-        background-position: 5px calc(8px + ${arrowOffset}),
+        background-size:
+          6px 6px,
+          6px 6px;
+        background-position:
+          5px calc(8px + ${arrowOffset}),
           11px calc(8px + ${arrowOffset});
       `;
     case 'left':
       return css`
-        background-image: linear-gradient(
-            to bottom right,
-            transparent 50%,
-            ${color} 50%
-          ),
+        background-image:
+          linear-gradient(to bottom right, transparent 50%, ${color} 50%),
           linear-gradient(to top right, transparent 50%, ${color} 50%);
-        background-size: 6px 6px, 6px 6px;
-        background-position: 8px calc(5px + ${arrowOffset}),
+        background-size:
+          6px 6px,
+          6px 6px;
+        background-position:
+          8px calc(5px + ${arrowOffset}),
           8px calc(11px + ${arrowOffset});
       `;
     case 'right':
       return css`
-        background-image: linear-gradient(
-            to bottom left,
-            transparent 50%,
-            ${color} 50%
-          ),
+        background-image:
+          linear-gradient(to bottom left, transparent 50%, ${color} 50%),
           linear-gradient(to top left, transparent 50%, ${color} 50%);
-        background-size: 6px 6px, 6px 6px;
-        background-position: 8px calc(5px + ${arrowOffset}),
+        background-size:
+          6px 6px,
+          6px 6px;
+        background-position:
+          8px calc(5px + ${arrowOffset}),
           8px calc(11px + ${arrowOffset});
       `;
     case 'down':
     default:
       return css`
-        background-image: linear-gradient(
-            to top right,
-            transparent 50%,
-            ${color} 50%
-          ),
+        background-image:
+          linear-gradient(to top right, transparent 50%, ${color} 50%),
           linear-gradient(to top left, transparent 50%, ${color} 50%);
-        background-size: 6px 6px, 6px 6px;
-        background-position: 5px calc(8px + ${arrowOffset}),
+        background-size:
+          6px 6px,
+          6px 6px;
+        background-position:
+          5px calc(8px + ${arrowOffset}),
           11px calc(8px + ${arrowOffset});
       `;
   }
@@ -272,10 +274,12 @@ export const createScrollbars = (variant = 'default') => css`
   }
   ::-webkit-scrollbar-thumb {
     ${createBoxStyles()}
-    ${variant === 'flat'
-      ? createFlatBoxStyles()
-      : createBorderStyles({ style: 'window' })}
-      outline-offset: -2px;
+    ${
+      variant === 'flat'
+        ? createFlatBoxStyles()
+        : createBorderStyles({ style: 'window' })
+    }
+    outline-offset: -2px;
   }
 
   ::-webkit-scrollbar-corner {
@@ -283,10 +287,12 @@ export const createScrollbars = (variant = 'default') => css`
   }
   ::-webkit-scrollbar-button {
     ${createBoxStyles()}
-    ${variant === 'flat'
-      ? createFlatBoxStyles()
-      : createBorderStyles({ style: 'window' })}
-      display: block;
+    ${
+      variant === 'flat'
+        ? createFlatBoxStyles()
+        : createBorderStyles({ style: 'window' })
+    }
+    display: block;
     outline-offset: -2px;
     height: 26px;
     width: 26px;
@@ -294,9 +300,11 @@ export const createScrollbars = (variant = 'default') => css`
   }
   ::-webkit-scrollbar-button:active {
     --react95-scrollbar-arrow-offset: 1px;
-    ${variant === 'default'
-      ? createBorderStyles({ style: 'window', invert: true })
-      : ''}
+    ${
+      variant === 'default'
+        ? createBorderStyles({ style: 'window', invert: true })
+        : ''
+    }
   }
 
   ::-webkit-scrollbar-button:horizontal:increment:start,
