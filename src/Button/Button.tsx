@@ -1,10 +1,9 @@
-import React from 'react';
+import { forwardRef } from 'react';
 import { noOp } from '../common/utils';
 import type { CommonStyledProps, Sizes } from '../types';
 
-const { forwardRef } = React;
-
 export const BUTTON_CLASS_NAME = 'react95-button';
+
 type ButtonProps = {
   active?: boolean;
   children?: React.ReactNode;

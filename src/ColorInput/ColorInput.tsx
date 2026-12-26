@@ -1,4 +1,4 @@
-import React from 'react';
+import { forwardRef } from 'react';
 import { css } from 'styled-components';
 import styled from '../common/styled';
 import { Button } from '../Button/Button';
@@ -7,8 +7,6 @@ import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontro
 import { noOp } from '../common/utils';
 import { Separator } from '../Separator/Separator';
 import type { CommonStyledProps } from '../types';
-
-const { forwardRef } = React;
 
 type ColorInputProps = {
   defaultValue?: string;

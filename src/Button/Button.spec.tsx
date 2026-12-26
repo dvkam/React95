@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import React, { createRef } from 'react';
+import { createRef, forwardRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { fireEvent, render } from '@testing-library/react';
 import { ThemeProvider } from 'styled-components';
@@ -216,16 +216,21 @@ describe('<Button />', () => {
     });
 
     it('forwards callback refs on mount and unmount', () => {
-      const refCallback = vi.fn();
+      let capturedNode: HTMLButtonElement | null = null;
+      const refCallback = vi.fn((node: HTMLButtonElement | null) => {
+        capturedNode = node;
+      });
       const { getByRole, unmount } = render(
         <Button ref={refCallback}>Callback ref</Button>
       );
       const button = getByRole('button');
 
-      expect(refCallback).toHaveBeenCalledWith(button);
+      expect(refCallback).toHaveBeenCalledTimes(1);
+      expect(capturedNode).toBe(button);
 
       unmount();
-      expect(refCallback).toHaveBeenLastCalledWith(null);
+      expect(refCallback).toHaveBeenCalledTimes(2);
+      expect(capturedNode).toBeNull();
     });
   });
 
@@ -452,7 +457,7 @@ describe('<Button />', () => {
     });
 
     it('preserves disabled and default type="button" when `as` wraps a native button', () => {
-      const CustomButton = React.forwardRef<
+      const CustomButton = forwardRef<
         HTMLButtonElement,
         React.ButtonHTMLAttributes<HTMLButtonElement>
         // eslint-disable-next-line react/button-has-type
