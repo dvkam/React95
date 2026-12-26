@@ -1,6 +1,4 @@
-import React from 'react';
-
-const { useMemo } = React;
+import { useMemo } from 'react';
 
 function makeId() {
   const chars =

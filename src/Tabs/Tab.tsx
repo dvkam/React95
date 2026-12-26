@@ -1,8 +1,6 @@
-import React from 'react';
+import { forwardRef } from 'react';
 
 import type { CommonStyledProps } from '../types';
-
-const { forwardRef } = React;
 
 type TabProps = {
   children?: React.ReactNode;

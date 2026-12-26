@@ -1,10 +1,8 @@
-import React from 'react';
+import React, { forwardRef, useMemo } from 'react';
 
 import { noOp } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 import type { TabProps } from './Tab';
-
-const { forwardRef, useMemo } = React;
 
 type TabsProps = {
   value?: TabProps['value'];

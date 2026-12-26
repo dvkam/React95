@@ -1,4 +1,4 @@
-import React from 'react';
+import { createRef } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 
 import { Tab, TabBody, Tabs } from './Tabs';
@@ -6,9 +6,9 @@ import { renderWithTheme } from '../../test/utils';
 
 describe('<Tabs />', () => {
   it('keeps refs, classes and accessible relationships without a provider', () => {
-    const list = React.createRef<HTMLDivElement>();
-    const tab = React.createRef<HTMLButtonElement>();
-    const panel = React.createRef<HTMLDivElement>();
+    const list = createRef<HTMLDivElement>();
+    const tab = createRef<HTMLButtonElement>();
+    const panel = createRef<HTMLDivElement>();
     const onChange = vi.fn();
     const { getByRole } = render(
       <>
