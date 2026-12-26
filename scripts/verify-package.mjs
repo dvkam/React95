@@ -301,6 +301,8 @@ assert.ok(standaloneNumberInputHtml.includes('react95-number-input'));
 assert.ok(!standaloneNumberInputHtml.includes('<style'));
 
 for (const asset of [
+  'react95/reset.css',
+  'react95/dist/reset.css',
   'react95/anchor.css',
   'react95/Anchor/Anchor.css',
   'react95/dist/Anchor/Anchor.css',
@@ -321,6 +323,14 @@ for (const asset of [
   assert.ok(existsSync(fileURLToPath(import.meta.resolve(asset))), asset);
 }
 
+const expectedResetCss = \`\${react95.styleReset.trim()}\\n\`;
+for (const specifier of ['react95/reset.css', 'react95/dist/reset.css']) {
+  const resolvedUrl = new URL(import.meta.resolve(specifier));
+  const resolvedPath = fileURLToPath(resolvedUrl);
+  assert.ok(resolvedUrl.pathname.endsWith('/dist/reset.css'), specifier);
+  assert.equal(readFileSync(resolvedPath, 'utf8'), expectedResetCss, specifier);
+}
+
 const verifiedStylesheets = new Set();
 for (const name of themeNames) {
   const expectedCss = themeToCss(themes[name]);
@@ -328,8 +338,12 @@ for (const name of themeNames) {
     \`react95/themes/\${name}.css\`,
     \`react95/dist/themes/\${name}.css\`
   ]) {
-    const resolvedPath = fileURLToPath(import.meta.resolve(specifier));
-    assert.ok(resolvedPath.endsWith(\`/dist/themes/\${name}.css\`), specifier);
+    const resolvedUrl = new URL(import.meta.resolve(specifier));
+    const resolvedPath = fileURLToPath(resolvedUrl);
+    assert.ok(
+      resolvedUrl.pathname.endsWith(\`/dist/themes/\${name}.css\`),
+      specifier
+    );
     assert.ok(existsSync(resolvedPath), \`Missing stylesheet for \${specifier}\`);
     assert.equal(readFileSync(resolvedPath, 'utf8'), expectedCss, specifier);
     verifiedStylesheets.add(resolvedPath);
@@ -341,8 +355,9 @@ for (const specifier of [
   'react95/themes/all.css',
   'react95/dist/themes/all.css'
 ]) {
-  const resolvedPath = fileURLToPath(import.meta.resolve(specifier));
-  assert.ok(resolvedPath.endsWith('/dist/themes/all.css'), specifier);
+  const resolvedUrl = new URL(import.meta.resolve(specifier));
+  const resolvedPath = fileURLToPath(resolvedUrl);
+  assert.ok(resolvedUrl.pathname.endsWith('/dist/themes/all.css'), specifier);
   assert.ok(existsSync(resolvedPath), \`Missing stylesheet for \${specifier}\`);
   assert.equal(readFileSync(resolvedPath, 'utf8'), expectedAllCss, specifier);
   verifiedStylesheets.add(resolvedPath);
@@ -443,7 +458,7 @@ try {
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/button.css';\nimport 'react95/groupbox.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/button.css';\nimport 'react95/groupbox.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -458,13 +473,14 @@ try {
     .map(file => readFileSync(join(clientAssetsDir, file), 'utf8'))
     .join('\n');
   assert.ok(
-    bundledCss.includes('react95-number-input') &&
+    bundledCss.includes('border-collapse:collapse') &&
+      bundledCss.includes('react95-number-input') &&
       bundledCss.includes('--react95-material') &&
       bundledCss.includes('data-react95-theme') &&
       bundledCss.includes('react95-anchor') &&
       bundledCss.includes('react95-button') &&
       bundledCss.includes('react95-groupbox'),
-    'Bundled Vite CSS missing expected --react95-* tokens or component styles'
+    'Bundled Vite CSS missing expected reset, --react95-* tokens, or component styles'
   );
 
   // Standalone react95/button consumer (React + react-dom only, NO styled-components)
@@ -671,6 +687,20 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
   assert.ok(existsSync(filePath), spec);
   assert.equal(readFileSync(filePath, 'utf8'), expectedAll, spec);
 }
+const resetCss = readFileSync(
+  fileURLToPath(import.meta.resolve('react95/reset.css')),
+  'utf8'
+);
+assert.ok(
+  resetCss.includes('border-collapse: collapse;') &&
+    resetCss.includes('-moz-appearance: textfield;'),
+  'react95/reset.css missing expected reset rules'
+);
+assert.equal(
+  readFileSync(fileURLToPath(import.meta.resolve('react95/dist/reset.css')), 'utf8'),
+  resetCss,
+  'react95/dist/reset.css does not match react95/reset.css'
+);
 `
   );
   execFileSync(process.execPath, ['src/css-only-check.mjs'], {
@@ -714,6 +744,37 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
     cssOnlyBundled.includes('.react95-number-input__field'),
     'Vite dropped NumberInput CSS'
   );
+  const globalResetTableRule =
+    /(?:^|[}\s])table\{border-collapse:collapse;border-spacing:0\}/;
+  const globalResetQuotesRule = /(?:^|[}\s])blockquote,q\{quotes:none\}/;
+  assert.ok(
+    !globalResetTableRule.test(cssOnlyBundled) &&
+      !globalResetQuotesRule.test(cssOnlyBundled),
+    'Reset CSS should remain opt-in when react95/reset.css is not imported'
+  );
+
+  writeFileSync(
+    join(cssOnlyDir, 'src/main.js'),
+    "import 'react95/reset.css';\nimport 'react95/number-input.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\n"
+  );
+  execFileSync(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
+    cwd: cssOnlyDir,
+    stdio: 'inherit'
+  });
+  const cssOnlyResetAssetsDir = join(
+    cssOnlyDir,
+    'dist-client-with-reset',
+    'assets'
+  );
+  const cssOnlyBundledWithReset = readdirSync(cssOnlyResetAssetsDir)
+    .filter(file => file.endsWith('.css'))
+    .map(file => readFileSync(join(cssOnlyResetAssetsDir, file), 'utf8'))
+    .join('\n');
+  assert.ok(
+    globalResetTableRule.test(cssOnlyBundledWithReset) &&
+      globalResetQuotesRule.test(cssOnlyBundledWithReset),
+    'Vite dropped opt-in react95/reset.css'
+  );
 
   // The Tabs entry needs React but not styled-components.
   symlinkSync(
@@ -750,6 +811,7 @@ import {
   NumberInput,
   type NumberInputProps,
   StyledButton,
+  styleReset,
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
   THEME_CSS_VAR_PREFIX,
@@ -823,6 +885,7 @@ const subCssOpts: SubpathThemeToCssOptions = cssOpts;
 const allCssOpts: ThemesToCssOptions = { defaultTheme: 'original' };
 const distAllCssOpts: DistThemesToCssOptions = allCssOpts;
 const cssText: string =
+  styleReset +
   themeToCss(t1, cssOpts) +
   subpathThemeToCss(t2, subCssOpts) +
   themesToCss(themes, allCssOpts) +
