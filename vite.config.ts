@@ -1,10 +1,20 @@
 import { cpSync, mkdirSync, readdirSync, statSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import {
+  getStandaloneCssCopies,
+  getStandaloneViteEntries,
+  validateStandaloneControls
+} from './scripts/standalone-controls.ts';
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 const themesDir = resolve(rootDir, 'src/common/themes');
+
+validateStandaloneControls();
+
+const standaloneEntries = getStandaloneViteEntries(rootDir);
+const standaloneCssCopies = getStandaloneCssCopies(rootDir);
 
 const themeEntries = Object.fromEntries(
   readdirSync(themesDir)
@@ -27,38 +37,18 @@ function copyStaticAssets(): Plugin {
     closeBundle() {
       const fontsDest = resolve(rootDir, 'dist/fonts');
       const imagesDest = resolve(rootDir, 'dist/images');
-      const anchorDest = resolve(rootDir, 'dist/Anchor');
-      const buttonDest = resolve(rootDir, 'dist/Button');
-      const checkboxDest = resolve(rootDir, 'dist/Checkbox');
-      const groupBoxDest = resolve(rootDir, 'dist/GroupBox');
       mkdirSync(fontsDest, { recursive: true });
       mkdirSync(imagesDest, { recursive: true });
-      mkdirSync(anchorDest, { recursive: true });
-      mkdirSync(buttonDest, { recursive: true });
-      mkdirSync(checkboxDest, { recursive: true });
-      mkdirSync(groupBoxDest, { recursive: true });
       cpSync(resolve(rootDir, 'src/assets/fonts/dist'), fontsDest, {
         recursive: true
       });
       cpSync(resolve(rootDir, 'src/assets/images'), imagesDest, {
         recursive: true
       });
-      cpSync(
-        resolve(rootDir, 'src/Anchor/Anchor.css'),
-        resolve(anchorDest, 'Anchor.css')
-      );
-      cpSync(
-        resolve(rootDir, 'src/Button/Button.css'),
-        resolve(buttonDest, 'Button.css')
-      );
-      cpSync(
-        resolve(rootDir, 'src/Checkbox/Checkbox.css'),
-        resolve(checkboxDest, 'Checkbox.css')
-      );
-      cpSync(
-        resolve(rootDir, 'src/GroupBox/GroupBox.css'),
-        resolve(groupBoxDest, 'GroupBox.css')
-      );
+      for (const { src, dest } of standaloneCssCopies) {
+        mkdirSync(dirname(dest), { recursive: true });
+        cpSync(src, dest);
+      }
     }
   };
 }
@@ -72,21 +62,23 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(rootDir, 'src/index.ts'),
-        'Button/Button': resolve(rootDir, 'src/Button/Button.tsx'),
+        ...standaloneEntries,
         ...themeEntries
       },
       formats: ['es']
     },
     rolldownOptions: {
       external: id =>
-        !id.startsWith('.') && !id.startsWith('/') && !id.startsWith('\0'),
+        !id.startsWith('.') && !isAbsolute(id) && !id.startsWith('\0'),
       output: {
         preserveModules: true,
         preserveModulesRoot: 'src',
-        entryFileNames: chunkInfo =>
-          chunkInfo.name.startsWith('common/themes/')
-            ? `${chunkInfo.name.slice('common/'.length)}.js`
-            : '[name].js'
+        entryFileNames: chunkInfo => {
+          const normalizedName = chunkInfo.name.replace(/\\/g, '/');
+          return normalizedName.startsWith('common/themes/')
+            ? `${normalizedName.slice('common/'.length)}.js`
+            : '[name].js';
+        }
       }
     }
   }

@@ -42,6 +42,12 @@
     },
     "./reset.css": "./dist/reset.css",
     "./dist/reset.css": "./dist/reset.css",
+    "./types": {
+      "types": "./dist/types.d.ts"
+    },
+    "./dist/types": {
+      "types": "./dist/types.d.ts"
+    },
     "./anchor": {
       "types": "./dist/Anchor/Anchor.d.ts",
       "import": "./dist/Anchor/Anchor.js"
@@ -49,21 +55,6 @@
     "./anchor.css": "./dist/Anchor/Anchor.css",
     "./Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
     "./dist/Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
-    "./tabs": {
-      "types": "./dist/Tabs/Tabs.d.ts",
-      "import": "./dist/Tabs/Tabs.js"
-    },
-    "./tabs/keyboard": {
-      "types": "./dist/Tabs/keyboard.d.ts",
-      "import": "./dist/Tabs/keyboard.js"
-    },
-    "./tabs.css": "./dist/tabs.css",
-    "./types": {
-      "types": "./dist/types.d.ts"
-    },
-    "./dist/types": {
-      "types": "./dist/types.d.ts"
-    },
     "./button": {
       "types": "./dist/Button/Button.d.ts",
       "import": "./dist/Button/Button.js"
@@ -85,6 +76,15 @@
     "./groupbox.css": "./dist/GroupBox/GroupBox.css",
     "./GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
     "./dist/GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
+    "./tabs": {
+      "types": "./dist/Tabs/Tabs.d.ts",
+      "import": "./dist/Tabs/Tabs.js"
+    },
+    "./tabs/keyboard": {
+      "types": "./dist/Tabs/keyboard.d.ts",
+      "import": "./dist/Tabs/keyboard.js"
+    },
+    "./tabs.css": "./dist/tabs.css",
     "./themes": {
       "types": "./dist/themes/index.d.ts",
       "import": "./dist/themes/index.js"
@@ -130,6 +130,7 @@
     "build:lib": "vite build",
     "build:types": "node scripts/build-types.mjs",
     "build:themes-css": "node scripts/build-theme-css.mjs",
+    "sync:exports": "node scripts/sync-package-exports.mjs",
     "verify:package": "node scripts/verify-package.mjs",
     "test": "vitest run",
     "test:ci": "vitest run --maxWorkers=2",

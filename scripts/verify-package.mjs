@@ -9,12 +9,22 @@ import {
   symlinkSync,
   writeFileSync
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  STANDALONE_CONTROLS,
+  buildPackageExports,
+  collectStaticExportTargets,
+  getControlCssExports,
+  validateStandaloneControls
+} from './standalone-controls.ts';
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const distDir = resolve(rootDir, 'dist');
+const require = createRequire(import.meta.url);
+const isWindows = process.platform === 'win32';
 
 function walk(dir) {
   const files = [];
@@ -28,6 +38,190 @@ function walk(dir) {
   }
   return files;
 }
+
+function resolveBinEntry(pkgName, binName = pkgName) {
+  const pkgJsonPath = require.resolve(`${pkgName}/package.json`);
+  const pkgJson = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
+  const relBin =
+    typeof pkgJson.bin === 'string' ? pkgJson.bin : pkgJson.bin?.[binName];
+  assert.ok(relBin, `Could not resolve bin "${binName}" for "${pkgName}"`);
+  return resolve(dirname(pkgJsonPath), relBin);
+}
+
+function runPackageManager(bin, args, options) {
+  if (isWindows) {
+    return execFileSync(`${bin}.cmd`, args, { ...options, shell: true });
+  }
+  return execFileSync(bin, args, options);
+}
+
+function linkDirectory(target, linkPath) {
+  symlinkSync(target, linkPath, isWindows ? 'junction' : 'dir');
+}
+
+function toIdentifierSuffix(slug) {
+  return slug.replace(/[^a-zA-Z0-9]/g, '_');
+}
+
+function buildStandaloneRuntimeChecksSource(controls) {
+  const imports = [];
+  const assertions = [];
+
+  for (const control of controls) {
+    const suffix = toIdentifierSuffix(control.slug);
+    const ns = `standalone_${suffix}`;
+    imports.push(`import * as ${ns} from 'react95/${control.slug}';`);
+
+    for (const component of control.components) {
+      assertions.push(
+        `assert.ok(${ns}.${component}, 'Missing ${component} in react95/${control.slug}');`
+      );
+    }
+    for (const [constName, expectedValue] of Object.entries(
+      control.classNames ?? {}
+    )) {
+      assertions.push(
+        `assert.equal(${ns}.${constName}, ${JSON.stringify(expectedValue)});`
+      );
+      assertions.push(
+        `assert.equal(react95.${constName}, ${JSON.stringify(expectedValue)});`
+      );
+    }
+    for (const [alias, target] of control.aliases ?? []) {
+      assertions.push(`assert.equal(${ns}.${alias}, ${ns}.${target});`);
+      assertions.push(`assert.equal(react95.${alias}, react95.${target});`);
+    }
+    for (const component of control.distinctFromRoot ?? []) {
+      assertions.push(
+        `assert.notEqual(react95.${component}, ${ns}.${component});`
+      );
+    }
+  }
+
+  return {
+    imports: imports.join('\n'),
+    assertions: assertions.join('\n')
+  };
+}
+
+function buildStandaloneConsumerScript(controls) {
+  const imports = [];
+  const checks = [];
+
+  for (const control of controls) {
+    const suffix = toIdentifierSuffix(control.slug);
+    const ns = `standalone_${suffix}`;
+    imports.push(`import * as ${ns} from 'react95/${control.slug}';`);
+
+    for (const [constName, expectedValue] of Object.entries(
+      control.classNames ?? {}
+    )) {
+      checks.push(
+        `assert.equal(${ns}.${constName}, ${JSON.stringify(expectedValue)});`
+      );
+    }
+    for (const [alias, target] of control.aliases ?? []) {
+      checks.push(`assert.equal(${ns}.${alias}, ${ns}.${target});`);
+    }
+    if (control.smokeCheck) {
+      const { component, props, children, expectedHtml } = control.smokeCheck;
+      const htmlVar = `html_${suffix}`;
+      checks.push(
+        `const ${htmlVar} = renderToStaticMarkup(React.createElement(${ns}.${component}, ${JSON.stringify(props ?? null)}, ${children !== undefined ? JSON.stringify(children) : 'undefined'}));`
+      );
+      checks.push(
+        `assert.ok(!${htmlVar}.includes('<style'), 'Standalone react95/${control.slug} unexpectedly emitted <style>');`
+      );
+      for (const snippet of expectedHtml) {
+        checks.push(
+          `assert.ok(${htmlVar}.includes(${JSON.stringify(snippet)}), \`react95/${control.slug} missing ${snippet}: \${${htmlVar}}\`);`
+        );
+      }
+    }
+  }
+
+  return `import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+${imports.join('\n')}
+
+${checks.join('\n')}
+
+const standaloneTabsTree = renderToStaticMarkup(
+  React.createElement(
+    standalone_tabs.Tabs,
+    { value: 1 },
+    React.createElement(standalone_tabs.Tab, { value: 1 }, 'Settings')
+  )
+);
+assert.ok(standaloneTabsTree.includes('aria-selected="true"'));
+assert.ok(!standaloneTabsTree.includes('<style'));
+`;
+}
+
+function buildStandaloneTypeChecksSource(controls) {
+  const imports = [];
+  const statements = [];
+
+  for (const control of controls) {
+    const suffix = toIdentifierSuffix(control.slug);
+    const componentSpecifiers = control.components.map(
+      name => `${name} as Standalone_${suffix}_${name}`
+    );
+    const classNameSpecifiers = Object.keys(control.classNames ?? {}).map(
+      name => `${name} as standalone_${suffix}_${name}`
+    );
+    const typeSpecifiers = (control.propTypes ?? []).map(
+      name => `type ${name} as Standalone_${suffix}_${name}`
+    );
+    imports.push(
+      `import {\n  ${[...componentSpecifiers, ...classNameSpecifiers, ...typeSpecifiers].join(',\n  ')}\n} from 'react95/${control.slug}';`
+    );
+
+    for (const constName of Object.keys(control.classNames ?? {})) {
+      statements.push(
+        `const _class_${suffix}_${constName}: string = standalone_${suffix}_${constName};`
+      );
+      statements.push(`void _class_${suffix}_${constName};`);
+    }
+    for (const component of control.components) {
+      statements.push(`void Standalone_${suffix}_${component};`);
+    }
+    for (const propType of control.propTypes ?? []) {
+      statements.push(
+        `type _Prop_${suffix}_${propType} = Standalone_${suffix}_${propType};`
+      );
+    }
+    for (const extra of control.extraEntries ?? []) {
+      const extraSubpath = extra.exportPath.replace(/^\.\//, '');
+      const extraSuffix = toIdentifierSuffix(extraSubpath);
+      if (extra.namedExports && extra.namedExports.length > 0) {
+        imports.push(
+          `import { ${extra.namedExports.map(name => `${name} as extra_${extraSuffix}_${name}`).join(', ')} } from 'react95/${extraSubpath}';`
+        );
+        for (const name of extra.namedExports) {
+          statements.push(`void extra_${extraSuffix}_${name};`);
+        }
+      }
+    }
+  }
+
+  return {
+    imports: imports.join('\n'),
+    statements: statements.join('\n')
+  };
+}
+
+validateStandaloneControls();
+
+const rootPackageJson = JSON.parse(
+  readFileSync(join(rootDir, 'package.json'), 'utf8')
+);
+assert.deepEqual(
+  rootPackageJson.exports,
+  buildPackageExports(),
+  'package.json exports are out of sync with scripts/standalone-controls.ts. Run "pnpm run sync:exports".'
+);
 
 const distFiles = walk(distDir);
 
@@ -45,6 +239,9 @@ assert.deepEqual(
   `Unexpected files in dist/common/themes: ${commonThemeFiles.join(', ')}`
 );
 
+const viteCli = resolveBinEntry('vite');
+const tscCli = resolveBinEntry('typescript', 'tsc');
+
 // 3. Verify packed tarball in an isolated consumer with native Node ESM,
 //    default Vite SSR (no ssr.noExternal override), and TypeScript 7.1
 const workDir = join(tmpdir(), `react95-verify-${process.pid}-${Date.now()}`);
@@ -55,7 +252,7 @@ try {
   mkdirSync(join(consumerDir, 'src'), { recursive: true });
   mkdirSync(consumerNodeModules, { recursive: true });
 
-  const tgzOutput = execFileSync(
+  const tgzOutput = runPackageManager(
     'pnpm',
     ['pack', '--pack-destination', workDir],
     { cwd: rootDir, encoding: 'utf8' }
@@ -67,9 +264,35 @@ try {
   mkdirSync(pkgDir, { recursive: true });
   execFileSync(
     'tar',
-    ['-xzf', join(workDir, tgzFile), '--strip-components=1', '-C', pkgDir],
+    [
+      '-xzf',
+      tgzFile,
+      '--strip-components=1',
+      '-C',
+      relative(workDir, pkgDir).replace(/\\/g, '/')
+    ],
     { cwd: workDir }
   );
+
+  // Verify every static export target in package.json exists in the packed tarball.
+  const packedPackageJson = JSON.parse(
+    readFileSync(join(pkgDir, 'package.json'), 'utf8')
+  );
+  const staticExportTargets = collectStaticExportTargets(
+    packedPackageJson.exports
+  );
+  assert.ok(
+    staticExportTargets.length > 0,
+    'No static export targets found in packed package.json'
+  );
+  for (const { subpath, condition, target } of staticExportTargets) {
+    const normalizedRel = target.replace(/^\.\//, '');
+    const targetPath = join(pkgDir, ...normalizedRel.split('/'));
+    assert.ok(
+      existsSync(targetPath),
+      `Packed tarball missing target "${target}" for export "${subpath}" (${condition})`
+    );
+  }
 
   for (const dep of [
     'react',
@@ -81,7 +304,7 @@ try {
   ]) {
     const srcDep = join(rootDir, 'node_modules', dep);
     if (existsSync(srcDep)) {
-      symlinkSync(srcDep, join(consumerNodeModules, dep), 'dir');
+      linkDirectory(srcDep, join(consumerNodeModules, dep));
     }
   }
 
@@ -89,6 +312,23 @@ try {
     join(consumerDir, 'package.json'),
     JSON.stringify({ name: 'react95-verify-consumer', type: 'module' }, null, 2)
   );
+
+  const standaloneRuntime =
+    buildStandaloneRuntimeChecksSource(STANDALONE_CONTROLS);
+  const standaloneCssAssetSpecifiers = STANDALONE_CONTROLS.flatMap(control =>
+    Object.keys(getControlCssExports(control)).map(
+      subpath => `react95/${subpath.replace(/^\.\//, '')}`
+    )
+  );
+  const runtimeAssets = [
+    'react95/reset.css',
+    'react95/dist/reset.css',
+    ...standaloneCssAssetSpecifiers,
+    'react95/fonts/ms_sans_serif.woff2',
+    'react95/dist/fonts/ms_sans_serif.woff2',
+    'react95/images/logo.png',
+    'react95/dist/images/logo.png'
+  ];
 
   writeFileSync(
     join(consumerDir, 'src/runtime-check.mjs'),
@@ -99,21 +339,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import styledModule, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
-import {
-  ANCHOR_CLASS_NAME as standaloneAnchorClassName,
-  Anchor as StandaloneAnchor
-} from 'react95/anchor';
-import { Tab, TabBody, Tabs } from 'react95/tabs';
-import {
-  BUTTON_CLASS_NAME as standaloneButtonClassName,
-  Button as StandaloneButton,
-  StyledButton as StandaloneStyledButton
-} from 'react95/button';
-import {
-  GROUP_BOX_CLASS_NAME as standaloneGroupBoxClassName,
-  GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
-  GroupBox as StandaloneGroupBox
-} from 'react95/groupbox';
+${standaloneRuntime.imports}
 import themes from 'react95/themes';
 import {
   THEME_ATTRIBUTE,
@@ -187,10 +413,10 @@ try {
 } finally {
   tabsSheet.seal();
 }
-const standaloneTabs = renderToStaticMarkup(tabsTree({ Tab, Tabs }));
+const standaloneTabs = renderToStaticMarkup(tabsTree({ Tab: standalone_tabs.Tab, Tabs: standalone_tabs.Tabs }));
 assert.ok(standaloneTabs.includes('aria-selected="true"'));
 assert.ok(!standaloneTabs.includes('<style'));
-assert.ok(renderToStaticMarkup(React.createElement(TabBody)).includes('react95-tab-body'));
+assert.ok(renderToStaticMarkup(React.createElement(standalone_tabs.TabBody)).includes('react95-tab-body'));
 const themeNames = Object.keys(themes);
 assert.equal(themeNames.length, 59);
 assert.equal(THEME_ATTRIBUTE, 'data-react95-theme');
@@ -205,37 +431,9 @@ assert.deepEqual(originalJs, themes.original);
 assert.deepEqual(originalDist, themes.original);
 assert.deepEqual(originalDistJs, themes.original);
 
-assert.equal(standaloneAnchorClassName, 'react95-anchor');
-assert.equal(react95.ANCHOR_CLASS_NAME, 'react95-anchor');
-assert.notEqual(react95.Anchor, StandaloneAnchor);
-assert.equal(standaloneButtonClassName, 'react95-button');
-assert.equal(react95.BUTTON_CLASS_NAME, 'react95-button');
-assert.equal(StandaloneStyledButton, StandaloneButton);
-assert.equal(react95.StyledButton, react95.Button);
-assert.notEqual(react95.Button, StandaloneButton);
-assert.equal(standaloneGroupBoxClassName, 'react95-groupbox');
-assert.equal(standaloneGroupBoxLegendClassName, 'react95-groupbox-legend');
-assert.equal(react95.GROUP_BOX_CLASS_NAME, 'react95-groupbox');
-assert.equal(react95.GROUP_BOX_LEGEND_CLASS_NAME, 'react95-groupbox-legend');
-assert.notEqual(react95.GroupBox, StandaloneGroupBox);
+${standaloneRuntime.assertions}
 
-for (const asset of [
-  'react95/reset.css',
-  'react95/dist/reset.css',
-  'react95/anchor.css',
-  'react95/Anchor/Anchor.css',
-  'react95/dist/Anchor/Anchor.css',
-  'react95/button.css',
-  'react95/Button/Button.css',
-  'react95/dist/Button/Button.css',
-  'react95/groupbox.css',
-  'react95/GroupBox/GroupBox.css',
-  'react95/dist/GroupBox/GroupBox.css',
-  'react95/fonts/ms_sans_serif.woff2',
-  'react95/dist/fonts/ms_sans_serif.woff2',
-  'react95/images/logo.png',
-  'react95/dist/images/logo.png'
-]) {
+for (const asset of ${JSON.stringify(runtimeAssets, null, 2)}) {
   assert.ok(existsSync(fileURLToPath(import.meta.resolve(asset))), asset);
 }
 
@@ -293,6 +491,7 @@ const html = renderToStaticMarkup(
         null,
         React.createElement(react95.Anchor, { href: 'https://example.com' }, 'Link'),
         React.createElement(react95.Button, null, 'Click'),
+        React.createElement(react95.Checkbox, { label: 'Check' }),
         React.createElement(react95.GroupBox, { label: 'Box' }, 'Inside'),
         React.createElement(react95.Slider, { defaultValue: 50 })
       )
@@ -303,6 +502,7 @@ assert.ok(
   html.includes('Title') &&
     html.includes('Link') &&
     html.includes('Click') &&
+    html.includes('react95-checkbox') &&
     html.includes('react95-groupbox') &&
     html.includes('Inside')
 );
@@ -356,10 +556,16 @@ try {
   });
 
   // Default Vite SSR build (no ssr.noExternal override) + Node execution
-  const viteBin = join(rootDir, 'node_modules/.bin/vite');
   execFileSync(
-    viteBin,
-    ['build', '--ssr', 'src/runtime-check.mjs', '--outDir', 'dist-ssr'],
+    process.execPath,
+    [
+      viteCli,
+      'build',
+      '--ssr',
+      'src/runtime-check.mjs',
+      '--outDir',
+      'dist-ssr'
+    ],
     { cwd: consumerDir, stdio: 'inherit' }
   );
   execFileSync(process.execPath, ['dist-ssr/runtime-check.js'], {
@@ -367,19 +573,26 @@ try {
     stdio: 'inherit'
   });
 
-  // Vite client build verifying CSS sideEffects keep imported theme stylesheets
+  // Vite client build verifying CSS sideEffects keep imported theme and control stylesheets
   writeFileSync(
     join(consumerDir, 'index.html'),
     '<!doctype html><html><body><script type="module" src="/src/css-entry.js"></script></body></html>'
   );
+  const allStandaloneCssImports = STANDALONE_CONTROLS.map(
+    control => `import 'react95/${control.slug}.css';`
+  ).join('\n');
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/groupbox.css';\n"
+    `import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n${allStandaloneCssImports}\n`
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
-    cwd: consumerDir,
-    stdio: 'inherit'
-  });
+  execFileSync(
+    process.execPath,
+    [viteCli, 'build', '--outDir', 'dist-client'],
+    {
+      cwd: consumerDir,
+      stdio: 'inherit'
+    }
+  );
   const clientAssetsDir = join(consumerDir, 'dist-client', 'assets');
   const bundledCssFiles = readdirSync(clientAssetsDir).filter(file =>
     file.endsWith('.css')
@@ -391,17 +604,22 @@ try {
   assert.ok(
     bundledCss.includes('border-collapse:collapse') &&
       bundledCss.includes('--react95-material') &&
-      bundledCss.includes('data-react95-theme') &&
-      bundledCss.includes('react95-anchor') &&
-      bundledCss.includes('react95-button') &&
-      bundledCss.includes('react95-groupbox'),
-    'Bundled Vite CSS missing expected reset, --react95-* tokens, or component styles'
+      bundledCss.includes('data-react95-theme'),
+    'Bundled Vite CSS missing expected reset or --react95-* tokens'
   );
+  for (const control of STANDALONE_CONTROLS) {
+    for (const marker of control.cssMarkers) {
+      assert.ok(
+        bundledCss.includes(marker),
+        `Bundled Vite CSS missing marker "${marker}" for react95/${control.slug}.css`
+      );
+    }
+  }
 
-  // Standalone react95/button consumer (React + react-dom only, NO styled-components)
-  const standaloneButtonDir = join(workDir, 'consumer-standalone-button');
-  const standaloneNodeModules = join(standaloneButtonDir, 'node_modules');
-  mkdirSync(join(standaloneButtonDir, 'src'), { recursive: true });
+  // Standalone controls consumer (React + react-dom only, NO styled-components)
+  const standaloneDir = join(workDir, 'consumer-standalone-controls');
+  const standaloneNodeModules = join(standaloneDir, 'node_modules');
+  mkdirSync(join(standaloneDir, 'src'), { recursive: true });
   mkdirSync(standaloneNodeModules, { recursive: true });
   const standalonePkgDir = join(standaloneNodeModules, 'react95');
   mkdirSync(standalonePkgDir, { recursive: true });
@@ -409,106 +627,37 @@ try {
     'tar',
     [
       '-xzf',
-      join(workDir, tgzFile),
+      tgzFile,
       '--strip-components=1',
       '-C',
-      standalonePkgDir
+      relative(workDir, standalonePkgDir).replace(/\\/g, '/')
     ],
     { cwd: workDir }
   );
   for (const dep of ['react', 'react-dom']) {
-    symlinkSync(
+    linkDirectory(
       join(rootDir, 'node_modules', dep),
-      join(standaloneNodeModules, dep),
-      'dir'
+      join(standaloneNodeModules, dep)
     );
   }
   assert.ok(
     !existsSync(join(standaloneNodeModules, 'styled-components')),
-    'Standalone button consumer unexpectedly has styled-components'
+    'Standalone controls consumer unexpectedly has styled-components'
   );
   writeFileSync(
-    join(standaloneButtonDir, 'package.json'),
+    join(standaloneDir, 'package.json'),
     JSON.stringify(
-      { name: 'react95-standalone-button-consumer', type: 'module' },
+      { name: 'react95-standalone-controls-consumer', type: 'module' },
       null,
       2
     )
   );
   writeFileSync(
-    join(standaloneButtonDir, 'src/button-check.mjs'),
-    `import assert from 'node:assert/strict';
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { ANCHOR_CLASS_NAME, Anchor } from 'react95/anchor';
-import { BUTTON_CLASS_NAME, Button, StyledButton } from 'react95/button';
-
-assert.equal(ANCHOR_CLASS_NAME, 'react95-anchor');
-const anchorHtml = renderToStaticMarkup(
-  React.createElement(
-    Anchor,
-    { href: 'https://example.com', underline: false },
-    'Standalone link'
-  )
-);
-assert.ok(
-  anchorHtml.includes('class="react95-anchor"') &&
-    anchorHtml.includes('data-underline="false"') &&
-    anchorHtml.includes('href="https://example.com"') &&
-    anchorHtml.includes('Standalone link'),
-  anchorHtml
-);
-assert.equal(BUTTON_CLASS_NAME, 'react95-button');
-assert.equal(StyledButton, Button);
-const html = renderToStaticMarkup(
-  React.createElement(Button, { active: true, variant: 'raised' }, 'Standalone')
-);
-assert.ok(
-  html.includes('class="react95-button"') &&
-    html.includes('data-active=""') &&
-    html.includes('data-variant="raised"') &&
-    html.includes('Standalone'),
-  html
-);
-`
+    join(standaloneDir, 'src/standalone-check.mjs'),
+    buildStandaloneConsumerScript(STANDALONE_CONTROLS)
   );
-  execFileSync(process.execPath, ['src/button-check.mjs'], {
-    cwd: standaloneButtonDir,
-    stdio: 'inherit'
-  });
-  writeFileSync(
-    join(standaloneButtonDir, 'src/groupbox-check.mjs'),
-    `import assert from 'node:assert/strict';
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  GROUP_BOX_CLASS_NAME,
-  GROUP_BOX_LEGEND_CLASS_NAME,
-  GroupBox
-} from 'react95/groupbox';
-
-assert.equal(GROUP_BOX_CLASS_NAME, 'react95-groupbox');
-assert.equal(GROUP_BOX_LEGEND_CLASS_NAME, 'react95-groupbox-legend');
-const html = renderToStaticMarkup(
-  React.createElement(
-    GroupBox,
-    { label: 'Standalone Box', variant: 'flat', 'aria-disabled': 'true' },
-    'Body'
-  )
-);
-assert.ok(
-  html.includes('class="react95-groupbox"') &&
-    html.includes('class="react95-groupbox-legend"') &&
-    html.includes('data-variant="flat"') &&
-    html.includes('aria-disabled="true"') &&
-    html.includes('Standalone Box') &&
-    html.includes('Body'),
-  html
-);
-`
-  );
-  execFileSync(process.execPath, ['src/groupbox-check.mjs'], {
-    cwd: standaloneButtonDir,
+  execFileSync(process.execPath, ['src/standalone-check.mjs'], {
+    cwd: standaloneDir,
     stdio: 'inherit'
   });
 
@@ -523,7 +672,7 @@ assert.ok(
       2
     )
   );
-  execFileSync(
+  runPackageManager(
     'npm',
     ['install', '--no-audit', '--no-fund', join(workDir, tgzFile)],
     { cwd: cssOnlyDir, stdio: 'inherit' }
@@ -543,16 +692,37 @@ assert.ok(
     ['react95'],
     `Unexpected packages installed for CSS-only consumer: ${installedTopLevel.join(', ')}`
   );
+
+  const frameworkNeutralImports = [];
+  const frameworkNeutralAssertions = [];
+  for (const control of STANDALONE_CONTROLS) {
+    for (const extra of control.extraEntries ?? []) {
+      if (!extra.frameworkNeutral) {
+        continue;
+      }
+      const subpath = extra.exportPath.replace(/^\.\//, '');
+      const ns = `neutral_${toIdentifierSuffix(subpath)}`;
+      frameworkNeutralImports.push(
+        `import * as ${ns} from 'react95/${subpath}';`
+      );
+      for (const name of extra.namedExports ?? []) {
+        frameworkNeutralAssertions.push(
+          `assert.equal(typeof ${ns}.${name}, 'function');`
+        );
+      }
+    }
+  }
+
   writeFileSync(
     join(cssOnlyDir, 'src/css-only-check.mjs'),
     `import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { handleTabKeyDown } from 'react95/tabs/keyboard';
+${frameworkNeutralImports.join('\n')}
 import themes from 'react95/themes';
 import { themeToCss, themesToCss } from 'react95/themes/css';
 
-assert.equal(typeof handleTabKeyDown, 'function');
+${frameworkNeutralAssertions.join('\n')}
 const names = Object.keys(themes);
 assert.equal(names.length, 59);
 for (const name of names) {
@@ -598,12 +768,16 @@ assert.equal(
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/anchor.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    `${allStandaloneCssImports}\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n`
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
-    cwd: cssOnlyDir,
-    stdio: 'inherit'
-  });
+  execFileSync(
+    process.execPath,
+    [viteCli, 'build', '--outDir', 'dist-client'],
+    {
+      cwd: cssOnlyDir,
+      stdio: 'inherit'
+    }
+  );
   const cssOnlyAssetsDir = join(cssOnlyDir, 'dist-client', 'assets');
   const cssOnlyBundled = readdirSync(cssOnlyAssetsDir)
     .filter(file => file.endsWith('.css'))
@@ -614,17 +788,14 @@ assert.equal(
       cssOnlyBundled.includes('data-react95-theme'),
     'CSS-only Vite client build missing expected --react95-* tokens'
   );
-
-  assert.ok(
-    cssOnlyBundled.includes('.react95-anchor'),
-    'Vite dropped Anchor CSS'
-  );
-  assert.ok(
-    cssOnlyBundled.includes('.react95-tab-body') &&
-      cssOnlyBundled.includes('.react95-tab[hidden]') &&
-      cssOnlyBundled.includes('.react95-tab-body[hidden]'),
-    'Vite dropped Tabs CSS'
-  );
+  for (const control of STANDALONE_CONTROLS) {
+    for (const marker of control.cssMarkers) {
+      assert.ok(
+        cssOnlyBundled.includes(marker),
+        `CSS-only Vite build dropped "${marker}" from react95/${control.slug}.css`
+      );
+    }
+  }
   const globalResetTableRule =
     /(?:^|[}\s])table\{border-collapse:collapse;border-spacing:0\}/;
   const globalResetQuotesRule = /(?:^|[}\s])blockquote,q\{quotes:none\}/;
@@ -638,10 +809,14 @@ assert.equal(
     join(cssOnlyDir, 'src/main.js'),
     "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
-    cwd: cssOnlyDir,
-    stdio: 'inherit'
-  });
+  execFileSync(
+    process.execPath,
+    [viteCli, 'build', '--outDir', 'dist-client-with-reset'],
+    {
+      cwd: cssOnlyDir,
+      stdio: 'inherit'
+    }
+  );
   const cssOnlyResetAssetsDir = join(
     cssOnlyDir,
     'dist-client-with-reset',
@@ -657,22 +832,25 @@ assert.equal(
     'Vite dropped opt-in react95/reset.css'
   );
 
-  // The Tabs entry needs React but not styled-components.
-  symlinkSync(
+  // Standalone React entries need React but not styled-components.
+  linkDirectory(
     join(rootDir, 'node_modules/react'),
-    join(cssOnlyNodeModules, 'react'),
-    'dir'
+    join(cssOnlyNodeModules, 'react')
   );
-  execFileSync(
-    process.execPath,
-    ['--input-type=module', '-e', "import 'react95/tabs'"],
-    {
-      cwd: cssOnlyDir,
-      stdio: 'inherit'
-    }
-  );
+  for (const control of STANDALONE_CONTROLS) {
+    execFileSync(
+      process.execPath,
+      ['--input-type=module', '-e', `import 'react95/${control.slug}'`],
+      {
+        cwd: cssOnlyDir,
+        stdio: 'inherit'
+      }
+    );
+  }
 
   // TypeScript 7.1 checks (nodenext + bundler, including react95/dist/types and CSS helpers)
+  const standaloneTypeChecks =
+    buildStandaloneTypeChecksSource(STANDALONE_CONTROLS);
   writeFileSync(
     join(consumerDir, 'src/types-check.tsx'),
     `import { ThemeProvider } from 'styled-components';
@@ -683,6 +861,9 @@ import {
   BUTTON_CLASS_NAME,
   Button,
   type ButtonProps,
+  CHECKBOX_CLASS_NAME,
+  Checkbox,
+  type CheckboxProps,
   Fieldset,
   GROUP_BOX_CLASS_NAME,
   GROUP_BOX_LEGEND_CLASS_NAME,
@@ -705,24 +886,7 @@ import {
   themeTokenToCssVar,
   themesToCss
 } from 'react95';
-import {
-  ANCHOR_CLASS_NAME as standaloneAnchorClassName,
-  Anchor as StandaloneAnchor,
-  type AnchorProps as StandaloneAnchorProps
-} from 'react95/anchor';
-import { Tab, TabBody, Tabs } from 'react95/tabs';
-import {
-  BUTTON_CLASS_NAME as standaloneButtonClassName,
-  Button as StandaloneButton,
-  type ButtonProps as StandaloneButtonProps,
-  StyledButton as StandaloneStyledButton
-} from 'react95/button';
-import {
-  GROUP_BOX_CLASS_NAME as standaloneGroupBoxClassName,
-  GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
-  GroupBox as StandaloneGroupBox,
-  type GroupBoxProps as StandaloneGroupBoxProps
-} from 'react95/groupbox';
+${standaloneTypeChecks.imports}
 import type { Color, Theme } from 'react95/types';
 import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
 import themes from 'react95/themes';
@@ -740,8 +904,9 @@ import {
 import original from 'react95/themes/original';
 import originalDist from 'react95/dist/themes/original';
 
-const tabs = <Tabs value={1}><Tab value={1}>Settings</Tab></Tabs>;
-const panel = <TabBody>Settings</TabBody>;
+${standaloneTypeChecks.statements}
+const tabs = <Standalone_tabs_Tabs value={1}><Standalone_tabs_Tab value={1}>Settings</Standalone_tabs_Tab></Standalone_tabs_Tabs>;
+const panel = <Standalone_tabs_TabBody>Settings</Standalone_tabs_TabBody>;
 void [tabs, panel];
 const color: Color = original.material;
 const t1: Theme = themes.original;
@@ -770,21 +935,27 @@ const cssText: string =
   subKey +
   themeToCssVariables(t1)[varName];
 const anchorProps: AnchorProps = { underline: false };
-const standaloneAnchorProps: StandaloneAnchorProps = { underline: true };
-const anchorClass: string = ANCHOR_CLASS_NAME + standaloneAnchorClassName;
+const standaloneAnchorProps: Standalone_anchor_AnchorProps = { underline: true };
+const anchorClass: string = ANCHOR_CLASS_NAME + standalone_anchor_ANCHOR_CLASS_NAME;
 const props: ButtonProps = { primary: true };
-const standaloneProps: StandaloneButtonProps = { primary: true };
+const standaloneProps: Standalone_button_ButtonProps = { primary: true };
+const checkboxProps: CheckboxProps = { label: 'Check' };
+const standaloneCheckboxProps: Standalone_checkbox_CheckboxProps = {
+  label: 'Standalone Check'
+};
 const groupBoxProps: GroupBoxProps = { label: 'Box', variant: 'flat' };
-const standaloneGroupBoxProps: StandaloneGroupBoxProps = {
+const standaloneGroupBoxProps: Standalone_groupbox_GroupBoxProps = {
   label: 'Standalone Box'
 };
-const buttonClass: string =
+const controlClasses: string =
   BUTTON_CLASS_NAME +
-  standaloneButtonClassName +
+  standalone_button_BUTTON_CLASS_NAME +
+  CHECKBOX_CLASS_NAME +
+  standalone_checkbox_CHECKBOX_CLASS_NAME +
   GROUP_BOX_CLASS_NAME +
   GROUP_BOX_LEGEND_CLASS_NAME +
-  standaloneGroupBoxClassName +
-  standaloneGroupBoxLegendClassName;
+  standalone_groupbox_GROUP_BOX_CLASS_NAME +
+  standalone_groupbox_GROUP_BOX_LEGEND_CLASS_NAME;
 type _W = WindowsTheme;
 
 export function App() {
@@ -792,25 +963,27 @@ export function App() {
     <ThemeProvider theme={t1 || t2 || t3 || t4}>
       <Window
         data-anchor-class={anchorClass}
-        data-button-class={buttonClass}
+        data-control-classes={controlClasses}
         data-color={color}
         data-css-len={cssText.length}
       >
         <Anchor href='#' {...anchorProps}>Link</Anchor>
-        <StandaloneAnchor href='#' {...standaloneAnchorProps}>
+        <Standalone_anchor_Anchor href='#' {...standaloneAnchorProps}>
           Standalone Link
-        </StandaloneAnchor>
+        </Standalone_anchor_Anchor>
         <Button {...props}>OK</Button>
         <StyledButton {...props}>Styled</StyledButton>
-        <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
-        <StandaloneStyledButton {...standaloneProps}>
+        <Standalone_button_Button {...standaloneProps}>Standalone</Standalone_button_Button>
+        <Standalone_button_StyledButton {...standaloneProps}>
           Standalone Styled
-        </StandaloneStyledButton>
+        </Standalone_button_StyledButton>
+        <Checkbox {...checkboxProps} />
+        <Standalone_checkbox_Checkbox {...standaloneCheckboxProps} />
         <GroupBox {...groupBoxProps}>Root Box</GroupBox>
         <Fieldset label='Legacy'>Legacy Box</Fieldset>
-        <StandaloneGroupBox {...standaloneGroupBoxProps}>
+        <Standalone_groupbox_GroupBox {...standaloneGroupBoxProps}>
           Standalone Box
-        </StandaloneGroupBox>
+        </Standalone_groupbox_GroupBox>
       </Window>
     </ThemeProvider>
   );
@@ -818,7 +991,6 @@ export function App() {
 `
   );
 
-  const tscBin = join(rootDir, 'node_modules/.bin/tsc');
   for (const mode of ['nodenext', 'bundler']) {
     const cfg = join(consumerDir, `tsconfig.${mode}.json`);
     writeFileSync(
@@ -837,10 +1009,20 @@ export function App() {
         include: ['src/types-check.tsx']
       })
     );
-    execFileSync(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
+    execFileSync(process.execPath, [tscCli, '-p', cfg], {
+      cwd: consumerDir,
+      stdio: 'inherit'
+    });
   }
 
-  console.log('verify-package: all checks passed');
+  console.log(
+    `verify-package: all checks passed (${STANDALONE_CONTROLS.length} standalone controls, ${staticExportTargets.length} static export targets)`
+  );
 } finally {
-  rmSync(workDir, { recursive: true, force: true });
+  rmSync(workDir, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 100
+  });
 }
