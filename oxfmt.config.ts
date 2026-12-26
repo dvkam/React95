@@ -19,6 +19,9 @@ export default defineConfig({
   ignorePatterns: [
     'coverage',
     'dist',
+    'examples/*/dist',
+    'examples/*/node_modules',
+    'examples/*/pnpm-lock.yaml',
     'playground-dist',
     'storybook',
     'pnpm-lock.yaml'
