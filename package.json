@@ -49,6 +49,13 @@
     "./anchor.css": "./dist/Anchor/Anchor.css",
     "./Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
     "./dist/Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
+    "./number-input": {
+      "types": "./dist/NumberInput/NumberInput.d.ts",
+      "import": "./dist/NumberInput/NumberInput.js"
+    },
+    "./number-input.css": "./dist/NumberInput/NumberInput.css",
+    "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
+    "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./tabs": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
@@ -140,7 +147,7 @@
     "playground": "vite --config playground/vite.config.mjs",
     "build:playground": "vite build --config playground/vite.config.mjs",
     "preview:playground": "vite preview --config playground/vite.config.mjs",
-    "build": "rm -rf dist && pnpm run build:lib && pnpm run build:types && pnpm run build:themes-css",
+    "build": "node scripts/clean-dist.mjs && pnpm run build:lib && pnpm run build:types && pnpm run build:themes-css",
     "build:lib": "vite build",
     "build:types": "node scripts/build-types.mjs",
     "build:themes-css": "node scripts/build-theme-css.mjs",

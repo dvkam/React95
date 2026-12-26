@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useMemo, useState } from 'react';
 import styled from '../common/styled';
 
 import { Button } from '../Button/StyledButton';
-import { NumberInput } from '../NumberInput/NumberInput';
+import { NumberInput } from '../NumberInput/NumberInputCompat';
 import { ScrollView } from '../ScrollView/ScrollViewCompat';
 import { Select } from '../Select/Select';
 import { Toolbar } from '../Toolbar/Toolbar';

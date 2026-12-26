@@ -3,15 +3,23 @@ import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync,
-  symlinkSync,
+  realpathSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  execNodeCli,
+  extractTarGz,
+  linkDirectory,
+  removeDir,
+  resolvePackageBin,
+  runPackageManager
+} from './portable.mjs';
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const distDir = resolve(rootDir, 'dist');
@@ -38,7 +46,7 @@ const cjsOrMjs = distFiles.filter(
 assert.deepEqual(cjsOrMjs, [], `Unexpected CJS/MJS files: ${cjsOrMjs}`);
 
 // 2. No duplicate theme declarations under dist/common/themes
-const commonThemeFiles = readdirSync(join(distDir, 'common/themes')).sort();
+const commonThemeFiles = readdirSync(join(distDir, 'common', 'themes')).sort();
 assert.deepEqual(
   commonThemeFiles,
   ['css.d.ts', 'css.d.ts.map', 'types.d.ts', 'types.d.ts.map'],
@@ -47,7 +55,9 @@ assert.deepEqual(
 
 // 3. Verify packed tarball in an isolated consumer with native Node ESM,
 //    default Vite SSR (no ssr.noExternal override), and TypeScript 7.1
-const workDir = join(tmpdir(), `react95-verify-${process.pid}-${Date.now()}`);
+const workDir = mkdtempSync(
+  join(realpathSync.native(tmpdir()), 'react95 verify ')
+);
 const consumerDir = join(workDir, 'consumer');
 const consumerNodeModules = join(consumerDir, 'node_modules');
 
@@ -55,33 +65,38 @@ try {
   mkdirSync(join(consumerDir, 'src'), { recursive: true });
   mkdirSync(consumerNodeModules, { recursive: true });
 
-  const tgzOutput = execFileSync(
+  const tgzOutput = runPackageManager(
     'pnpm',
     ['pack', '--pack-destination', workDir],
     { cwd: rootDir, encoding: 'utf8' }
   );
   const tgzFile = readdirSync(workDir).find(file => file.endsWith('.tgz'));
-  assert.ok(tgzFile, `pnpm pack did not produce a tarball:\n${tgzOutput}`);
+  assert.ok(
+    tgzFile,
+    `pnpm pack did not produce a tarball:\n${String(tgzOutput)}`
+  );
 
   const pkgDir = join(consumerNodeModules, 'react95');
-  mkdirSync(pkgDir, { recursive: true });
-  execFileSync(
-    'tar',
-    ['-xzf', join(workDir, tgzFile), '--strip-components=1', '-C', pkgDir],
-    { cwd: workDir }
-  );
+  extractTarGz(join(workDir, tgzFile), pkgDir, { strip: 1 });
 
   for (const dep of [
     'react',
     'react-dom',
     'styled-components',
-    '@types',
     'typescript',
     'vite'
   ]) {
     const srcDep = join(rootDir, 'node_modules', dep);
     if (existsSync(srcDep)) {
-      symlinkSync(srcDep, join(consumerNodeModules, dep), 'dir');
+      linkDirectory(srcDep, join(consumerNodeModules, dep));
+    }
+  }
+  const srcTypesDir = join(rootDir, 'node_modules', '@types');
+  if (existsSync(srcTypesDir)) {
+    const consumerTypesDir = join(consumerNodeModules, '@types');
+    mkdirSync(consumerTypesDir, { recursive: true });
+    for (const entry of readdirSync(srcTypesDir)) {
+      linkDirectory(join(srcTypesDir, entry), join(consumerTypesDir, entry));
     }
   }
 
@@ -103,6 +118,10 @@ import {
   ANCHOR_CLASS_NAME as standaloneAnchorClassName,
   Anchor as StandaloneAnchor
 } from 'react95/anchor';
+import {
+  NUMBER_INPUT_CLASS_NAME as standaloneNumberInputClassName,
+  NumberInput as StandaloneNumberInput
+} from 'react95/number-input';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
 import {
   BUTTON_CLASS_NAME as standaloneButtonClassName,
@@ -238,6 +257,83 @@ assert.equal(react95.SCROLL_VIEW_CLASS_NAME, 'react95-scrollview');
 assert.equal(react95.SCROLL_VIEW_CONTENT_CLASS_NAME, 'react95-scrollview-content');
 assert.notEqual(react95.ScrollView, StandaloneScrollView);
 
+assert.equal(standaloneNumberInputClassName, 'react95-number-input');
+assert.equal(react95.NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
+assert.notEqual(react95.NumberInput, StandaloneNumberInput);
+const numberInputSheet = new ServerStyleSheet();
+try {
+  const CustomNumberInput = styled(react95.NumberInput)\`
+    display: flex;
+    align-items: flex-start;
+    margin-top: 12px;
+  \`;
+  const customTheme = {
+    ...themes.tokyoDark,
+    material: 'var(--react95-material-dark)',
+    borderDark: 'var(--react95-border-darkest)'
+  };
+  const rootNumberInputHtml = renderToStaticMarkup(
+    numberInputSheet.collectStyles(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          ThemeProvider,
+          { theme: original },
+          React.createElement(CustomNumberInput, {
+            'aria-label': 'Quantity',
+            defaultValue: 3,
+            id: 'root-qty',
+            min: 0,
+            max: 6,
+            step: 1.5,
+            width: 130
+          })
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: themes.tokyoDark },
+          React.createElement(react95.NumberInput, { defaultValue: 4, width: 130 })
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: customTheme },
+          React.createElement(react95.NumberInput, { defaultValue: 5, width: 130 })
+        )
+      )
+    )
+  );
+  assert.ok(rootNumberInputHtml.includes('react95-number-input'));
+  assert.ok(rootNumberInputHtml.includes('aria-label="Increment"'));
+  assert.ok(rootNumberInputHtml.includes('aria-label="Decrement"'));
+  assert.ok(
+    /<input[^>]*aria-label="Quantity"[^>]*id="root-qty"|<input[^>]*id="root-qty"[^>]*aria-label="Quantity"/.test(
+      rootNumberInputHtml
+    )
+  );
+  assert.ok(
+    rootNumberInputHtml.includes('min="0"') &&
+      rootNumberInputHtml.includes('max="6"') &&
+      rootNumberInputHtml.includes('step="1.5"')
+  );
+  assert.ok(!rootNumberInputHtml.includes('<style'));
+  const styleTags = numberInputSheet.getStyleTags();
+  assert.equal((styleTags.match(/min-height:\\s*36px/g) ?? []).length, 1);
+  assert.ok(styleTags.includes(themes.tokyoDark.material));
+  assert.ok(styleTags.includes('var(--react95-material-dark)'));
+  assert.ok(styleTags.includes('var(--react95-border-darkest)'));
+  assert.ok(
+    styleTags.indexOf('display:flex') > styleTags.indexOf('display:inline-flex')
+  );
+} finally {
+  numberInputSheet.seal();
+}
+const standaloneNumberInputHtml = renderToStaticMarkup(
+  React.createElement(StandaloneNumberInput, { defaultValue: 3, width: 130 })
+);
+assert.ok(standaloneNumberInputHtml.includes('react95-number-input'));
+assert.ok(!standaloneNumberInputHtml.includes('<style'));
+
 assert.equal(standaloneWindowClassName, 'react95-window');
 assert.equal(standaloneWindowHeaderClassName, 'react95-window-header');
 assert.equal(standaloneWindowContentClassName, 'react95-window-content');
@@ -258,6 +354,9 @@ for (const asset of [
   'react95/anchor.css',
   'react95/Anchor/Anchor.css',
   'react95/dist/Anchor/Anchor.css',
+  'react95/number-input.css',
+  'react95/NumberInput/NumberInput.css',
+  'react95/dist/NumberInput/NumberInput.css',
   'react95/button.css',
   'react95/Button/Button.css',
   'react95/dist/Button/Button.css',
@@ -506,8 +605,8 @@ try {
   });
 
   // Default Vite SSR build (no ssr.noExternal override) + Node execution
-  const viteBin = join(rootDir, 'node_modules/.bin/vite');
-  execFileSync(
+  const viteBin = resolvePackageBin('vite', 'vite');
+  execNodeCli(
     viteBin,
     ['build', '--ssr', 'src/runtime-check.mjs', '--outDir', 'dist-ssr'],
     { cwd: consumerDir, stdio: 'inherit' }
@@ -524,9 +623,9 @@ try {
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\nimport 'react95/groupbox.css';\nimport 'react95/scrollview.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\nimport 'react95/groupbox.css';\nimport 'react95/scrollview.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
     stdio: 'inherit'
   });
@@ -540,6 +639,7 @@ try {
     .join('\n');
   assert.ok(
     bundledCss.includes('border-collapse:collapse') &&
+      bundledCss.includes('react95-number-input') &&
       bundledCss.includes('--react95-material') &&
       bundledCss.includes('data-react95-theme') &&
       bundledCss.includes('react95-anchor') &&
@@ -556,23 +656,11 @@ try {
   mkdirSync(join(standaloneButtonDir, 'src'), { recursive: true });
   mkdirSync(standaloneNodeModules, { recursive: true });
   const standalonePkgDir = join(standaloneNodeModules, 'react95');
-  mkdirSync(standalonePkgDir, { recursive: true });
-  execFileSync(
-    'tar',
-    [
-      '-xzf',
-      join(workDir, tgzFile),
-      '--strip-components=1',
-      '-C',
-      standalonePkgDir
-    ],
-    { cwd: workDir }
-  );
+  extractTarGz(join(workDir, tgzFile), standalonePkgDir, { strip: 1 });
   for (const dep of ['react', 'react-dom']) {
-    symlinkSync(
+    linkDirectory(
       join(rootDir, 'node_modules', dep),
-      join(standaloneNodeModules, dep),
-      'dir'
+      join(standaloneNodeModules, dep)
     );
   }
   assert.ok(
@@ -594,6 +682,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ANCHOR_CLASS_NAME, Anchor } from 'react95/anchor';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from 'react95/button';
+import { NUMBER_INPUT_CLASS_NAME, NumberInput } from 'react95/number-input';
 import {
   WINDOW_CLASS_NAME,
   WINDOW_CONTENT_CLASS_NAME,
@@ -630,6 +719,34 @@ assert.ok(
     html.includes('data-variant="raised"') &&
     html.includes('Standalone'),
   html
+);
+assert.equal(NUMBER_INPUT_CLASS_NAME, 'react95-number-input');
+const numberInputHtml = renderToStaticMarkup(
+  React.createElement(NumberInput, {
+    'aria-label': 'Quantity',
+    defaultValue: 3,
+    id: 'standalone-qty',
+    min: 0,
+    max: 6,
+    step: 1.5,
+    variant: 'flat',
+    width: 130
+  })
+);
+assert.ok(
+  numberInputHtml.includes('class="react95-number-input"') &&
+    numberInputHtml.includes('data-variant="flat"') &&
+    numberInputHtml.includes('value="3"') &&
+    numberInputHtml.includes('min="0"') &&
+    numberInputHtml.includes('max="6"') &&
+    numberInputHtml.includes('step="1.5"') &&
+    numberInputHtml.includes('aria-label="Increment"') &&
+    numberInputHtml.includes('aria-label="Decrement"') &&
+    /<input[^>]*aria-label="Quantity"[^>]*id="standalone-qty"|<input[^>]*id="standalone-qty"[^>]*aria-label="Quantity"/.test(
+      numberInputHtml
+    ) &&
+    !numberInputHtml.includes('<style'),
+  numberInputHtml
 );
 
 assert.equal(WINDOW_CLASS_NAME, 'react95-window');
@@ -759,7 +876,7 @@ assert.ok(
       2
     )
   );
-  execFileSync(
+  runPackageManager(
     'npm',
     ['install', '--no-audit', '--no-fund', join(workDir, tgzFile)],
     { cwd: cssOnlyDir, stdio: 'inherit' }
@@ -834,9 +951,9 @@ assert.equal(
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/anchor.css';\nimport 'react95/scrollview.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/anchor.css';\nimport 'react95/number-input.css';\nimport 'react95/scrollview.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
     stdio: 'inherit'
   });
@@ -867,6 +984,10 @@ assert.equal(
     'Vite dropped Tabs CSS'
   );
   assert.ok(
+    cssOnlyBundled.includes('.react95-number-input__field'),
+    'Vite dropped NumberInput CSS'
+  );
+  assert.ok(
     cssOnlyBundled.includes('.react95-window') &&
       cssOnlyBundled.includes('.react95-window-header') &&
       cssOnlyBundled.includes('.react95-window-content'),
@@ -883,9 +1004,9 @@ assert.equal(
 
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/number-input.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
     cwd: cssOnlyDir,
     stdio: 'inherit'
   });
@@ -907,10 +1028,9 @@ assert.equal(
   );
 
   // The Tabs entry needs React but not styled-components.
-  symlinkSync(
-    join(rootDir, 'node_modules/react'),
-    join(cssOnlyNodeModules, 'react'),
-    'dir'
+  linkDirectory(
+    join(rootDir, 'node_modules', 'react'),
+    join(cssOnlyNodeModules, 'react')
   );
   execFileSync(
     process.execPath,
@@ -938,6 +1058,9 @@ import {
   GROUP_BOX_LEGEND_CLASS_NAME,
   GroupBox,
   type GroupBoxProps,
+  NUMBER_INPUT_CLASS_NAME,
+  NumberInput,
+  type NumberInputProps,
   SCROLL_VIEW_CLASS_NAME,
   SCROLL_VIEW_CONTENT_CLASS_NAME,
   ScrollView,
@@ -974,6 +1097,11 @@ import {
   Anchor as StandaloneAnchor,
   type AnchorProps as StandaloneAnchorProps
 } from 'react95/anchor';
+import {
+  NUMBER_INPUT_CLASS_NAME as standaloneNumberInputClassName,
+  NumberInput as StandaloneNumberInput,
+  type NumberInputProps as StandaloneNumberInputProps
+} from 'react95/number-input';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
 import {
   BUTTON_CLASS_NAME as standaloneButtonClassName,
@@ -1056,6 +1184,13 @@ const standaloneAnchorProps: StandaloneAnchorProps = { underline: true };
 const anchorClass: string = ANCHOR_CLASS_NAME + standaloneAnchorClassName;
 const props: ButtonProps = { primary: true };
 const standaloneProps: StandaloneButtonProps = { primary: true };
+const numberInputProps: NumberInputProps = { defaultValue: 3, width: 130 };
+const standaloneNumberInputProps: StandaloneNumberInputProps = {
+  defaultValue: 3,
+  variant: 'flat'
+};
+const numberInputClass: string =
+  NUMBER_INPUT_CLASS_NAME + standaloneNumberInputClassName;
 const windowProps: WindowProps = { resizable: true, shadow: false };
 const standaloneWindowProps: StandaloneWindowProps = { resizable: true };
 const windowHeaderProps: WindowHeaderProps = { active: false };
@@ -1099,6 +1234,7 @@ export function App() {
         {...windowProps}
         data-anchor-class={anchorClass}
         data-button-class={buttonClass}
+        data-number-input-class={numberInputClass}
         data-window-classes={windowClasses}
         data-color={color}
         data-css-len={cssText.length}
@@ -1111,6 +1247,8 @@ export function App() {
           <StandaloneAnchor href='#' {...standaloneAnchorProps}>
             Standalone Link
           </StandaloneAnchor>
+          <NumberInput {...numberInputProps} />
+          <StandaloneNumberInput {...standaloneNumberInputProps} />
           <Button {...props}>OK</Button>
           <StyledButton {...props}>Styled</StyledButton>
           <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
@@ -1144,7 +1282,7 @@ export function App() {
 `
   );
 
-  const tscBin = join(rootDir, 'node_modules/.bin/tsc');
+  const tscBin = resolvePackageBin('typescript', 'tsc');
   for (const mode of ['nodenext', 'bundler']) {
     const cfg = join(consumerDir, `tsconfig.${mode}.json`);
     writeFileSync(
@@ -1163,10 +1301,10 @@ export function App() {
         include: ['src/types-check.tsx']
       })
     );
-    execFileSync(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
+    execNodeCli(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
   }
 
   console.log('verify-package: all checks passed');
 } finally {
-  rmSync(workDir, { recursive: true, force: true });
+  removeDir(workDir);
 }

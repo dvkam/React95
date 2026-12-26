@@ -1,4 +1,7 @@
-import { NumberInput, type NumberInputProps } from '../NumberInput/NumberInput';
+import {
+  NumberInput,
+  type NumberInputProps
+} from '../NumberInput/NumberInputCompat';
 
 /** @deprecated Use `NumberInputProps` */
 export type NumberFieldProps = NumberInputProps;

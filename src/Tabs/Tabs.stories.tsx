@@ -1,5 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
-import React, { useState, useSyncExternalStore } from 'react';
+import React, { useId, useState, useSyncExternalStore } from 'react';
 import {
   Anchor,
   Checkbox,
@@ -27,6 +27,7 @@ export default {
 } as Meta<typeof Tabs>;
 
 export function Default() {
+  const amountInputId = useId();
   const [state, setState] = useState({
     activeTab: 0
   });
@@ -53,8 +54,18 @@ export function Default() {
           {activeTab === 0 && (
             <div>
               <GroupBox label='Order:'>
-                <div style={{ padding: '0.5em 0 0.5em 0' }}>Amount:</div>
-                <NumberInput width='100%' min={0} defaultValue={0} />
+                <label
+                  htmlFor={amountInputId}
+                  style={{ display: 'block', padding: '0.5em 0 0.5em 0' }}
+                >
+                  Amount:
+                </label>
+                <NumberInput
+                  id={amountInputId}
+                  width='100%'
+                  min={0}
+                  defaultValue={0}
+                />
                 <br />
                 <Checkbox
                   name='shipping'
