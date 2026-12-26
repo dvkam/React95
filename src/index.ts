@@ -1,6 +1,23 @@
 /* common */
 export { default as styleReset } from './common/styleReset';
 export { createScrollbars } from './common/index';
+export {
+  THEME_ATTRIBUTE,
+  THEME_COLOR_KEYS,
+  THEME_CSS_VAR_PREFIX,
+  cssVarTheme,
+  themeCssVars,
+  themeToCss,
+  themeToCssVariables,
+  themeTokenToCssVar,
+  themesToCss
+} from './common/themes/css';
+export type {
+  ThemeColorKey,
+  ThemeCssVarName,
+  ThemeToCssOptions,
+  ThemesToCssOptions
+} from './common/themes/css';
 
 /* components */
 export * from './Anchor/Anchor';
