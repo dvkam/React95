@@ -59,6 +59,22 @@ import 'react95/reset.css';
 
 In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 
+### Angular standalone CSS example
+
+Angular 22 apps can import the reset, themes, standalone component stylesheets, fonts, and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
+
+```css
+@import 'react95/reset.css';
+@import 'react95/themes/all.css';
+@import 'react95/anchor.css';
+@import 'react95/button.css';
+@import 'react95/checkbox.css';
+@import 'react95/groupbox.css';
+@import 'react95/tabs.css';
+```
+
+See [`examples/angular`](./examples/angular/README.md) for a working Angular 22 zoneless standalone app that switches themes with `data-react95-theme` and wires `handleTabKeyDown` from `react95/tabs/keyboard` to multi-row tabs.
+
 ### Tabs in this fork
 
 Existing imports from `react95` still use `ThemeProvider`. React 19 adds the shared stylesheet once, so these consumers need no CSS imports.

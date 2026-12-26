@@ -22,6 +22,12 @@
 # playground build
 /playground-dist
 
+# example builds and local installs
+/examples/*/.angular
+/examples/*/dist
+/examples/*/node_modules
+/examples/*/pnpm-lock.yaml
+
 # misc
 .DS_Store
 .env.local
