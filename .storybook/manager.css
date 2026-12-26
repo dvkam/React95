@@ -3,3 +3,44 @@
 [data-item-id*='-unstable-'].sidebar-item {
   display: none !important;
 }
+
+/* Restore barTextColor and barSelectedColor contrast for Storybook 11 controls on navy barBg */
+.sb-bar :is(button, a),
+#storybook-panel-root > div:first-child :is(button, a) {
+  color: #c6c6c6;
+}
+
+.sb-bar :is(button, a):not(:disabled):not([aria-disabled='true']):hover,
+#storybook-panel-root
+  > div:first-child
+  :is(button, a):not(:disabled):not([aria-disabled='true']):hover {
+  color: #fefefe;
+  background: rgba(254, 254, 254, 0.14);
+}
+
+.sb-bar :is(button, a):not(:disabled):not([aria-disabled='true']):active,
+.sb-bar
+  :is(button, a):is(
+    [aria-checked='true'],
+    [aria-pressed='true'],
+    [aria-expanded='true']
+  ),
+#storybook-panel-root
+  > div:first-child
+  :is(button, a):not(:disabled):not([aria-disabled='true']):active,
+#storybook-panel-root
+  > div:first-child
+  :is(button, a):is(
+    [aria-checked='true'],
+    [aria-pressed='true'],
+    [aria-expanded='true']
+  ) {
+  color: #fefefe;
+  background: rgba(254, 254, 254, 0.22);
+}
+
+.sb-bar :is(button, a):focus-visible,
+#storybook-panel-root > div:first-child :is(button, a):focus-visible {
+  color: #fefefe;
+  outline: 2px solid #fefefe;
+}
