@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import styled from '../common/styled';
-import { StyledScrollView } from '../ScrollView/ScrollView';
+import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonStyledProps } from '../types';
 
 type TableProps = {

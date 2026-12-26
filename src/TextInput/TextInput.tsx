@@ -8,7 +8,7 @@ import {
 } from '../common';
 import { blockSizes } from '../common/system';
 import { noOp } from '../common/utils';
-import { StyledScrollView } from '../ScrollView/ScrollView';
+import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonStyledProps, CommonThemeProps } from '../types';
 
 type TextInputInputProps = {

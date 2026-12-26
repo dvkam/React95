@@ -9,7 +9,7 @@ import {
   shadow as commonShadow
 } from '../common';
 import { blockSizes } from '../common/system';
-import { StyledScrollView } from '../ScrollView/ScrollView';
+import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonThemeProps } from '../types';
 
 import type { SelectVariants } from './Select.types';

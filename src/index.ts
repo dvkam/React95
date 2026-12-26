@@ -37,7 +37,7 @@ export * from './Monitor/Monitor';
 export * from './NumberInput/NumberInput';
 export * from './ProgressBar/ProgressBar';
 export * from './Radio/Radio';
-export * from './ScrollView/ScrollView';
+export * from './ScrollView/ScrollViewCompat';
 export * from './Select/Select';
 export * from './Separator/Separator';
 export * from './Slider/Slider';

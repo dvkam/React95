@@ -31,12 +31,14 @@ function copyStaticAssets(): Plugin {
       const buttonDest = resolve(rootDir, 'dist/Button');
       const checkboxDest = resolve(rootDir, 'dist/Checkbox');
       const groupBoxDest = resolve(rootDir, 'dist/GroupBox');
+      const scrollViewDest = resolve(rootDir, 'dist/ScrollView');
       mkdirSync(fontsDest, { recursive: true });
       mkdirSync(imagesDest, { recursive: true });
       mkdirSync(anchorDest, { recursive: true });
       mkdirSync(buttonDest, { recursive: true });
       mkdirSync(checkboxDest, { recursive: true });
       mkdirSync(groupBoxDest, { recursive: true });
+      mkdirSync(scrollViewDest, { recursive: true });
       cpSync(resolve(rootDir, 'src/assets/fonts/dist'), fontsDest, {
         recursive: true
       });
@@ -58,6 +60,10 @@ function copyStaticAssets(): Plugin {
       cpSync(
         resolve(rootDir, 'src/GroupBox/GroupBox.css'),
         resolve(groupBoxDest, 'GroupBox.css')
+      );
+      cpSync(
+        resolve(rootDir, 'src/ScrollView/ScrollView.css'),
+        resolve(scrollViewDest, 'ScrollView.css')
       );
     }
   };

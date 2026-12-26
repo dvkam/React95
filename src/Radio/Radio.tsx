@@ -9,7 +9,7 @@ import {
   StyledInput,
   StyledLabel
 } from '../common/SwitchBase';
-import { StyledScrollView } from '../ScrollView/ScrollView';
+import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonStyledProps } from '../types';
 
 type RadioVariant = 'default' | 'flat';
