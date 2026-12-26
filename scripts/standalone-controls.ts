@@ -380,6 +380,8 @@ export function buildPackageExports(
     },
     './reset.css': './dist/reset.css',
     './dist/reset.css': './dist/reset.css',
+    './common.css': './dist/common.css',
+    './dist/common.css': './dist/common.css',
     './types': {
       types: './dist/types.d.ts'
     },
