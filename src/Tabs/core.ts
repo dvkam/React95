@@ -400,7 +400,8 @@ export function getTabAttributes(
 ): TabAttributes {
   const nativeButton = options?.nativeButton ?? true;
   const nonButtonIntrinsic = options?.nonButtonIntrinsic ?? false;
-  const rawDisabled = Boolean(tab.item?.disabled ?? tab.disabled);
+  const rawDisabled =
+    tab.item !== undefined ? Boolean(tab.item.disabled) : tab.disabled;
   const rawAriaDisabled = tab.item?.ariaDisabled;
   const isDisabled = tab.disabled;
   const resolvedAriaDisabled =

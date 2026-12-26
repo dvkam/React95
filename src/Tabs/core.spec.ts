@@ -132,6 +132,21 @@ describe('Tabs headless core', () => {
       expect(isTabEnabled({ hidden: true })).toBe(false);
       expect(isTabEnabled({})).toBe(true);
     });
+
+    it('keeps aria-disabled-only native buttons programmatically focusable without emitting disabled', () => {
+      const state = createTabsState({
+        items: [{ value: 'a' }, { value: 'b', ariaDisabled: 'true' as const }],
+        value: 'a'
+      });
+      const ariaOnlyTab = state.tabs[1];
+      if (!ariaOnlyTab) {
+        throw new Error('Expected second tab');
+      }
+      const attrs = getTabAttributes(ariaOnlyTab, { nativeButton: true });
+      expect(attrs['aria-disabled']).toBe('true');
+      expect(attrs.disabled).toBeUndefined();
+      expect(attrs['data-disabled']).toBeUndefined();
+    });
   });
 
   describe('resolveNextTab', () => {
