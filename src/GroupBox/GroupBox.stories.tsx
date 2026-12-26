@@ -42,10 +42,16 @@ Default.story = {
 
 export function Flat() {
   return (
-    <Window>
+    <Window style={{ maxWidth: '100%' }}>
       <WindowContent>
         <ScrollView
-          style={{ padding: '1rem', background: 'white', width: '300px' }}
+          style={{
+            padding: '1rem',
+            background: 'white',
+            width: '100%',
+            maxWidth: '300px',
+            boxSizing: 'border-box'
+          }}
         >
           <GroupBox variant='flat' label='Label here'>
             Some content here

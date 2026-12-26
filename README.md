@@ -51,6 +51,14 @@ import 'react95/themes/all.css';
 
 Every theme defines 30 `--react95-*` custom properties (for example `var(--react95-material)` and `var(--react95-material-text)`).
 
+To apply the same global CSS reset without React or `styled-components`, import the opt-in reset stylesheet before your component styles:
+
+```js
+import 'react95/reset.css';
+```
+
+In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
+
 ### Vue example and standalone styles
 
 Vue 3 and other non-React apps can import the standalone component stylesheets and keyboard helper directly without installing `react`, `react-dom`, or `styled-components`:

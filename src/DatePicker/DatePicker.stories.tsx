@@ -5,6 +5,12 @@ import styled from 'styled-components';
 const Wrapper = styled.div`
   padding: 5rem;
   background: ${({ theme }) => theme.desktopBackground};
+  @media (max-width: 600px) {
+    & > * {
+      margin: 0 !important;
+      max-width: 100%;
+    }
+  }
 `;
 
 export default {
