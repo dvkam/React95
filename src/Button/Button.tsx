@@ -1,5 +1,6 @@
-import React, { forwardRef } from 'react';
-import styled, { css } from 'styled-components';
+import { forwardRef } from 'react';
+import { css } from 'styled-components';
+import styled from '../common/styled';
 import {
   createBorderStyles,
   createBoxStyles,
@@ -10,7 +11,7 @@ import {
 } from '../common';
 import { blockSizes } from '../common/system';
 import { noOp } from '../common/utils';
-import { CommonStyledProps, Sizes } from '../types';
+import type { CommonStyledProps, Sizes } from '../types';
 
 type ButtonProps = {
   active?: boolean;
@@ -217,4 +218,4 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
 Button.displayName = 'Button';
 
-export { Button, ButtonProps };
+export { Button, type ButtonProps };

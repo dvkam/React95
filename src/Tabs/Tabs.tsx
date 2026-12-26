@@ -1,9 +1,9 @@
 import React, { forwardRef, useMemo } from 'react';
 
-import styled from 'styled-components';
+import styled from '../common/styled';
 import { noOp } from '../common/utils';
-import { CommonStyledProps } from '../types';
-import { TabProps } from './Tab';
+import type { CommonStyledProps } from '../types';
+import type { TabProps } from './Tab';
 
 type TabsProps = {
   value?: TabProps['value'];
@@ -81,7 +81,10 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
       const currentlySelectedRowIndex = tabRows.findIndex(tabRow =>
         tabRow.tabs.some(tab => tab.props.selected)
       );
-      tabRows.push(tabRows.splice(currentlySelectedRowIndex, 1)[0]);
+      const [selectedRow] = tabRows.splice(currentlySelectedRowIndex, 1);
+      if (selectedRow) {
+        tabRows.push(selectedRow);
+      }
 
       return tabRows;
     }, [children, onChange, rows, value]);
@@ -107,4 +110,4 @@ export * from './Tab';
 
 export * from './TabBody';
 
-export { Tabs, TabsProps };
+export { Tabs, type TabsProps };

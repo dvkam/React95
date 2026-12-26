@@ -1,4 +1,9 @@
-import { EventType, fireEvent, render, screen } from '@testing-library/react';
+import {
+  type EventType,
+  fireEvent,
+  render,
+  screen
+} from '@testing-library/react';
 import React, { forwardRef } from 'react';
 import {
   isReactFocusEvent,
@@ -85,6 +90,11 @@ const renderEventTester = async () => {
       fireEvent[fireEventFunctionName](input, init);
       const callbackCall =
         callback.mock.calls[callback.mock.calls.length - 1]?.[0];
+      if (!callbackCall) {
+        throw new Error(
+          `Expected callback to be called for ${fireEventFunctionName}`
+        );
+      }
       return callbackCall;
     }
   };
@@ -99,11 +109,11 @@ describe(isReactFocusEvent, () => {
     ({ emit } = await renderEventTester());
   });
 
-  it.each(Object.keys(focusEventTypesMap))(
+  it.each(Object.entries(focusEventTypesMap))(
     'returns correct results for %s',
-    focusEventType => {
+    (focusEventType, fireEventName) => {
       expect(isReactFocusEvent(new Event(focusEventType))).toBeFalsy();
-      const event = emit(focusEventTypesMap[focusEventType]);
+      const event = emit(fireEventName);
       expect(isReactFocusEvent(event)).toBeTruthy();
     }
   );
@@ -118,12 +128,12 @@ describe(isReactKeyboardEvent, () => {
     ({ emit } = await renderEventTester());
   });
 
-  it.each(Object.keys(keyboardEventTypesMap))(
+  it.each(Object.entries(keyboardEventTypesMap))(
     'returns correct results for %s',
-    keyboardEventType => {
+    (keyboardEventType, fireEventName) => {
       expect(isReactKeyboardEvent(new Event(keyboardEventType))).toBeFalsy();
       const event = emit(
-        keyboardEventTypesMap[keyboardEventType],
+        fireEventName,
         keyboardEventType === 'keypress'
           ? { key: 'a', charCode: 97 }
           : undefined
@@ -142,11 +152,11 @@ describe(isReactMouseEvent, () => {
     ({ emit } = await renderEventTester());
   });
 
-  it.each(Object.keys(mouseEventTypesMap))(
+  it.each(Object.entries(mouseEventTypesMap))(
     'returns correct results for %s',
-    focusEventType => {
-      expect(isReactMouseEvent(new Event(focusEventType))).toBeFalsy();
-      const event = emit(mouseEventTypesMap[focusEventType]);
+    (mouseEventType, fireEventName) => {
+      expect(isReactMouseEvent(new Event(mouseEventType))).toBeFalsy();
+      const event = emit(fireEventName);
       expect(isReactMouseEvent(event)).toBeTruthy();
     }
   );

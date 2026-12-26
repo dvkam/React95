@@ -1,8 +1,9 @@
 import React from 'react';
-import styled, { css } from 'styled-components';
+import { css } from 'styled-components';
+import styled from '../common/styled';
 
 import { createHatchedBackground } from '../common';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type DigitProps = {
   pixelSize?: number;
@@ -174,8 +175,8 @@ const digitActiveSegments = [
 ];
 
 function Digit({ digit = 0, pixelSize = 2, ...otherProps }: DigitProps) {
-  const segmentClasses = digitActiveSegments[Number(digit)].map((isActive, i) =>
-    isActive ? `${segments[i]} active` : segments[i]
+  const segmentClasses = (digitActiveSegments[Number(digit)] ?? []).map(
+    (isActive, i) => (isActive ? `${segments[i]} active` : segments[i])
   );
   return (
     <DigitWrapper pixelSize={pixelSize} {...otherProps}>
@@ -186,4 +187,4 @@ function Digit({ digit = 0, pixelSize = 2, ...otherProps }: DigitProps) {
   );
 }
 
-export { Digit, DigitProps };
+export { Digit, type DigitProps };

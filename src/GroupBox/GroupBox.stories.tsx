@@ -1,5 +1,5 @@
-import { ComponentMeta } from '@storybook/react';
-import React, { useState } from 'react';
+import type { ComponentMeta } from '@storybook/react';
+import { useState } from 'react';
 import { Checkbox, GroupBox, ScrollView, Window, WindowContent } from 'react95';
 import styled from 'styled-components';
 

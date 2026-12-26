@@ -1,5 +1,4 @@
 import { fireEvent } from '@testing-library/react';
-import React from 'react';
 import { renderWithTheme } from '../../test/utils';
 import { ColorInput } from './ColorInput';
 
@@ -8,7 +7,9 @@ function rgb2hex(str: string) {
   function hex(x: string) {
     return `0${parseInt(x, 10).toString(16)}`.slice(-2);
   }
-  return rgb ? `#${hex(rgb[1])}${hex(rgb[2])}${hex(rgb[3])}` : '';
+  return rgb?.[1] && rgb[2] && rgb[3]
+    ? `#${hex(rgb[1])}${hex(rgb[2])}${hex(rgb[3])}`
+    : '';
 }
 
 describe('<ColorInput />', () => {

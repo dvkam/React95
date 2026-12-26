@@ -1,7 +1,7 @@
-import React, { forwardRef } from 'react';
-import styled from 'styled-components';
+import { forwardRef } from 'react';
+import styled from '../common/styled';
 import { insetShadow, createScrollbars } from '../common';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type ScrollViewProps = {
   children?: React.ReactNode;
@@ -62,4 +62,4 @@ const ScrollView = forwardRef<HTMLDivElement, ScrollViewProps>(
 
 ScrollView.displayName = 'ScrollView';
 
-export { ScrollView, ScrollViewProps };
+export { ScrollView, type ScrollViewProps };

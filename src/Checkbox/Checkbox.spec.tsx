@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { renderWithTheme } from '../../test/utils';
 import { Checkbox } from './Checkbox';
 
@@ -25,7 +23,7 @@ describe('<Checkbox />', () => {
 
       expect(handleChange).toHaveBeenCalledTimes(1);
       // event.target.check is true
-      expect(handleChange.mock.results[0].value).toBe(true);
+      expect(handleChange.mock.results[0]?.value).toBe(true);
     });
 
     it('should call onChange when controlled', () => {
@@ -40,7 +38,7 @@ describe('<Checkbox />', () => {
 
       expect(handleChange).toHaveBeenCalledTimes(1);
 
-      expect(handleChange.mock.results[0].value).toBe(!checked);
+      expect(handleChange.mock.results[0]?.value).toBe(!checked);
     });
   });
 

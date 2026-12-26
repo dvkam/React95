@@ -1,5 +1,5 @@
 import { css } from 'styled-components';
-import { Color, CommonThemeProps, Theme } from '../types';
+import type { Color, CommonThemeProps, Theme } from '../types';
 
 export const shadow = '4px 4px 10px 0 rgba(0, 0, 0, 0.35)';
 export const insetShadow = 'inset 2px 2px 3px rgba(0,0,0,0.2)';
@@ -199,16 +199,13 @@ export const focusOutline = () => css`
   outline: 2px dotted ${({ theme }) => theme.materialText};
 `;
 
-const nodeBtoa = (string: string) => Buffer.from(string).toString('base64');
-const base64encode = typeof btoa !== 'undefined' ? btoa : nodeBtoa;
-
 const createTriangleSVG = (color: Color, angle = 0) => {
   const svg = `<svg height="26" width="26" viewBox="0 0 26 26" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <g transform="rotate(${angle} 13 13)">
       <polygon fill="${color}" points="6,10 20,10 13,17"/>
     </g>
   </svg>`;
-  const encoded = base64encode(svg);
+  const encoded = btoa(svg);
   return `url(data:image/svg+xml;base64,${encoded})`;
 };
 

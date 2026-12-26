@@ -1,9 +1,10 @@
-import React, { forwardRef, useCallback } from 'react';
-import styled, { css } from 'styled-components';
+import { forwardRef, useCallback } from 'react';
+import { css } from 'styled-components';
+import styled from '../common/styled';
 
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { LabelText, StyledLabel } from '../common/SwitchBase';
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type TreeLeaf<T> = {
   disabled?: boolean;
@@ -398,4 +399,4 @@ const TreeView = forwardRef(TreeInner) as <T>(
 // @ts-ignore
 TreeView.displayName = 'TreeView';
 
-export { TreeView, TreeViewProps, TreeLeaf };
+export { TreeView, type TreeViewProps, type TreeLeaf };

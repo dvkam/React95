@@ -1,4 +1,5 @@
-import styled, { css } from 'styled-components';
+import { css } from 'styled-components';
+import styled from '../common/styled';
 
 import { StyledButton as Button } from '../Button/Button';
 import {
@@ -9,9 +10,9 @@ import {
 } from '../common';
 import { blockSizes } from '../common/system';
 import { StyledScrollView } from '../ScrollView/ScrollView';
-import { CommonThemeProps } from '../types';
+import type { CommonThemeProps } from '../types';
 
-import { SelectVariants } from './Select.types';
+import type { SelectVariants } from './Select.types';
 
 type CommonSelectStyleProps = {
   $disabled?: boolean;

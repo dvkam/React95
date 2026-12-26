@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 
-import { ComponentMeta } from '@storybook/react';
+import type { ComponentMeta } from '@storybook/react';
 import { Checkbox, GroupBox, ScrollView } from 'react95';
 
 const Wrapper = styled.div`

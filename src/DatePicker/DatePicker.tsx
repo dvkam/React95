@@ -1,5 +1,5 @@
-import React, { forwardRef, useCallback, useMemo, useState } from 'react';
-import styled from 'styled-components';
+import { forwardRef, useCallback, useMemo, useState } from 'react';
+import styled from '../common/styled';
 
 import { Button } from '../Button/Button';
 import { NumberInput } from '../NumberInput/NumberInput';
@@ -210,4 +210,4 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
 DatePicker.displayName = 'DatePicker';
 
 // eslint-disable-next-line camelcase
-export { DatePicker as DatePicker__UNSTABLE, DatePickerProps };
+export { DatePicker as DatePicker__UNSTABLE, type DatePickerProps };

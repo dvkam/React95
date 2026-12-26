@@ -1,7 +1,7 @@
-import React, { forwardRef } from 'react';
-import styled from 'styled-components';
+import { forwardRef } from 'react';
+import styled from '../common/styled';
 
-import { CommonStyledProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type AnchorProps = {
   children: React.ReactNode;
@@ -30,4 +30,4 @@ const Anchor = forwardRef<HTMLAnchorElement, AnchorProps>(
 
 Anchor.displayName = 'Anchor';
 
-export { Anchor, AnchorProps };
+export { Anchor, type AnchorProps };

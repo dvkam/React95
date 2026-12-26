@@ -1,4 +1,4 @@
-import { ComponentMeta } from '@storybook/react';
+import type { ComponentMeta } from '@storybook/react';
 import React, { useState } from 'react';
 import { Button, ScrollView, TextInput } from 'react95';
 import styled from 'styled-components';
