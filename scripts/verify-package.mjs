@@ -3,15 +3,23 @@ import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync,
-  symlinkSync,
+  realpathSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  execNodeCli,
+  extractTarGz,
+  linkDirectory,
+  removeDir,
+  resolvePackageBin,
+  runPackageManager
+} from './portable.mjs';
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const distDir = resolve(rootDir, 'dist');
@@ -38,7 +46,7 @@ const cjsOrMjs = distFiles.filter(
 assert.deepEqual(cjsOrMjs, [], `Unexpected CJS/MJS files: ${cjsOrMjs}`);
 
 // 2. No duplicate theme declarations under dist/common/themes
-const commonThemeFiles = readdirSync(join(distDir, 'common/themes')).sort();
+const commonThemeFiles = readdirSync(join(distDir, 'common', 'themes')).sort();
 assert.deepEqual(
   commonThemeFiles,
   ['css.d.ts', 'css.d.ts.map', 'types.d.ts', 'types.d.ts.map'],
@@ -47,7 +55,9 @@ assert.deepEqual(
 
 // 3. Verify packed tarball in an isolated consumer with native Node ESM,
 //    default Vite SSR (no ssr.noExternal override), and TypeScript 7.1
-const workDir = join(tmpdir(), `react95-verify-${process.pid}-${Date.now()}`);
+const workDir = mkdtempSync(
+  join(realpathSync.native(tmpdir()), 'react95 verify ')
+);
 const consumerDir = join(workDir, 'consumer');
 const consumerNodeModules = join(consumerDir, 'node_modules');
 
@@ -55,33 +65,38 @@ try {
   mkdirSync(join(consumerDir, 'src'), { recursive: true });
   mkdirSync(consumerNodeModules, { recursive: true });
 
-  const tgzOutput = execFileSync(
+  const tgzOutput = runPackageManager(
     'pnpm',
     ['pack', '--pack-destination', workDir],
     { cwd: rootDir, encoding: 'utf8' }
   );
   const tgzFile = readdirSync(workDir).find(file => file.endsWith('.tgz'));
-  assert.ok(tgzFile, `pnpm pack did not produce a tarball:\n${tgzOutput}`);
+  assert.ok(
+    tgzFile,
+    `pnpm pack did not produce a tarball:\n${String(tgzOutput)}`
+  );
 
   const pkgDir = join(consumerNodeModules, 'react95');
-  mkdirSync(pkgDir, { recursive: true });
-  execFileSync(
-    'tar',
-    ['-xzf', join(workDir, tgzFile), '--strip-components=1', '-C', pkgDir],
-    { cwd: workDir }
-  );
+  extractTarGz(join(workDir, tgzFile), pkgDir, { strip: 1 });
 
   for (const dep of [
     'react',
     'react-dom',
     'styled-components',
-    '@types',
     'typescript',
     'vite'
   ]) {
     const srcDep = join(rootDir, 'node_modules', dep);
     if (existsSync(srcDep)) {
-      symlinkSync(srcDep, join(consumerNodeModules, dep), 'dir');
+      linkDirectory(srcDep, join(consumerNodeModules, dep));
+    }
+  }
+  const srcTypesDir = join(rootDir, 'node_modules', '@types');
+  if (existsSync(srcTypesDir)) {
+    const consumerTypesDir = join(consumerNodeModules, '@types');
+    mkdirSync(consumerTypesDir, { recursive: true });
+    for (const entry of readdirSync(srcTypesDir)) {
+      linkDirectory(join(srcTypesDir, entry), join(consumerTypesDir, entry));
     }
   }
 
@@ -109,6 +124,15 @@ import {
   Button as StandaloneButton,
   StyledButton as StandaloneStyledButton
 } from 'react95/button';
+import {
+  WINDOW_CLASS_NAME as standaloneWindowClassName,
+  WINDOW_CONTENT_CLASS_NAME as standaloneWindowContentClassName,
+  WINDOW_HEADER_CLASS_NAME as standaloneWindowHeaderClassName,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME as standaloneWindowResizeHandleClassName,
+  Window as StandaloneWindow,
+  WindowContent as StandaloneWindowContent,
+  WindowHeader as StandaloneWindowHeader
+} from 'react95/window';
 import {
   GROUP_BOX_CLASS_NAME as standaloneGroupBoxClassName,
   GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
@@ -219,6 +243,20 @@ assert.equal(react95.GROUP_BOX_CLASS_NAME, 'react95-groupbox');
 assert.equal(react95.GROUP_BOX_LEGEND_CLASS_NAME, 'react95-groupbox-legend');
 assert.notEqual(react95.GroupBox, StandaloneGroupBox);
 
+assert.equal(standaloneWindowClassName, 'react95-window');
+assert.equal(standaloneWindowHeaderClassName, 'react95-window-header');
+assert.equal(standaloneWindowContentClassName, 'react95-window-content');
+assert.equal(
+  standaloneWindowResizeHandleClassName,
+  'react95-window-resize-handle'
+);
+assert.equal(react95.WINDOW_CLASS_NAME, 'react95-window');
+assert.equal(react95.WINDOW_HEADER_CLASS_NAME, 'react95-window-header');
+assert.equal(react95.WINDOW_CONTENT_CLASS_NAME, 'react95-window-content');
+assert.notEqual(react95.Window, StandaloneWindow);
+assert.notEqual(react95.WindowHeader, StandaloneWindowHeader);
+assert.notEqual(react95.WindowContent, StandaloneWindowContent);
+
 for (const asset of [
   'react95/reset.css',
   'react95/dist/reset.css',
@@ -230,6 +268,9 @@ for (const asset of [
   'react95/button.css',
   'react95/Button/Button.css',
   'react95/dist/Button/Button.css',
+  'react95/window.css',
+  'react95/Window/Window.css',
+  'react95/dist/Window/Window.css',
   'react95/groupbox.css',
   'react95/GroupBox/GroupBox.css',
   'react95/dist/GroupBox/GroupBox.css',
@@ -305,9 +346,78 @@ assert.ok(
   html.includes('Title') &&
     html.includes('Link') &&
     html.includes('Click') &&
+    html.includes('react95-window') &&
+    html.includes('react95-window-header') &&
+    html.includes('react95-window-content') &&
+    !html.includes('<style') &&
     html.includes('react95-groupbox') &&
     html.includes('Inside')
 );
+
+const StyledOverrideWindow = styled(react95.Window)\`
+  padding: 20px;
+  border: 6px solid rgb(1, 2, 3);
+  background: rgb(10, 20, 30);
+  box-shadow: none;
+\`;
+const StyledOverrideWindowHeader = styled(react95.WindowHeader)\`
+  height: 42px;
+  background: rgb(40, 50, 60);
+  color: rgb(250, 251, 252);
+\`;
+const StyledOverrideWindowContent = styled(react95.WindowContent)\`
+  padding: 32px;
+\`;
+const windowSheet = new ServerStyleSheet();
+try {
+  const windowSsrHtml = renderToStaticMarkup(
+    windowSheet.collectStyles(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(
+          ThemeProvider,
+          { theme: original },
+          React.createElement(
+            react95.Window,
+            null,
+            React.createElement(react95.WindowHeader, null, 'Light'),
+            React.createElement(react95.WindowContent, null, 'Body A')
+          )
+        ),
+        React.createElement(
+          ThemeProvider,
+          { theme: themes.tokyoDark },
+          React.createElement(
+            StyledOverrideWindow,
+            null,
+            React.createElement(StyledOverrideWindowHeader, null, 'Dark'),
+            React.createElement(StyledOverrideWindowContent, null, 'Body B')
+          )
+        )
+      )
+    )
+  );
+  assert.ok(!windowSsrHtml.includes('<style'));
+  const windowStyleTags = windowSheet.getStyleTags();
+  assert.equal((windowStyleTags.match(/padding:4px;/g) ?? []).length, 1);
+  assert.equal((windowStyleTags.match(/line-height:33px;/g) ?? []).length, 1);
+  assert.equal((windowStyleTags.match(/padding:16px;/g) ?? []).length, 1);
+  assert.ok(
+    windowStyleTags.indexOf('padding:20px;') >
+      windowStyleTags.indexOf('padding:4px;')
+  );
+  assert.ok(
+    windowStyleTags.indexOf('height:42px;') >
+      windowStyleTags.indexOf('line-height:33px;')
+  );
+  assert.ok(
+    windowStyleTags.indexOf('padding:32px;') >
+      windowStyleTags.indexOf('padding:16px;')
+  );
+} finally {
+  windowSheet.seal();
+}
 
 const groupBoxSheet = new ServerStyleSheet();
 try {
@@ -358,8 +468,8 @@ try {
   });
 
   // Default Vite SSR build (no ssr.noExternal override) + Node execution
-  const viteBin = join(rootDir, 'node_modules/.bin/vite');
-  execFileSync(
+  const viteBin = resolvePackageBin('vite', 'vite');
+  execNodeCli(
     viteBin,
     ['build', '--ssr', 'src/runtime-check.mjs', '--outDir', 'dist-ssr'],
     { cwd: consumerDir, stdio: 'inherit' }
@@ -376,9 +486,9 @@ try {
   );
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    "import 'react95/reset.css';\nimport 'react95/common.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/groupbox.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/common.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\nimport 'react95/anchor.css';\nimport 'react95/button.css';\nimport 'react95/window.css';\nimport 'react95/groupbox.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
     stdio: 'inherit'
   });
@@ -400,6 +510,7 @@ try {
       bundledCss.includes('data-react95-theme') &&
       bundledCss.includes('react95-anchor') &&
       bundledCss.includes('react95-button') &&
+      bundledCss.includes('react95-window-header') &&
       bundledCss.includes('react95-groupbox'),
     'Bundled Vite CSS missing expected reset, --react95-* tokens, or component styles'
   );
@@ -410,23 +521,11 @@ try {
   mkdirSync(join(standaloneButtonDir, 'src'), { recursive: true });
   mkdirSync(standaloneNodeModules, { recursive: true });
   const standalonePkgDir = join(standaloneNodeModules, 'react95');
-  mkdirSync(standalonePkgDir, { recursive: true });
-  execFileSync(
-    'tar',
-    [
-      '-xzf',
-      join(workDir, tgzFile),
-      '--strip-components=1',
-      '-C',
-      standalonePkgDir
-    ],
-    { cwd: workDir }
-  );
+  extractTarGz(join(workDir, tgzFile), standalonePkgDir, { strip: 1 });
   for (const dep of ['react', 'react-dom']) {
-    symlinkSync(
+    linkDirectory(
       join(rootDir, 'node_modules', dep),
-      join(standaloneNodeModules, dep),
-      'dir'
+      join(standaloneNodeModules, dep)
     );
   }
   assert.ok(
@@ -448,6 +547,15 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ANCHOR_CLASS_NAME, Anchor } from 'react95/anchor';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from 'react95/button';
+import {
+  WINDOW_CLASS_NAME,
+  WINDOW_CONTENT_CLASS_NAME,
+  WINDOW_HEADER_CLASS_NAME,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME,
+  Window,
+  WindowContent,
+  WindowHeader
+} from 'react95/window';
 
 assert.equal(ANCHOR_CLASS_NAME, 'react95-anchor');
 const anchorHtml = renderToStaticMarkup(
@@ -475,6 +583,29 @@ assert.ok(
     html.includes('data-variant="raised"') &&
     html.includes('Standalone'),
   html
+);
+
+assert.equal(WINDOW_CLASS_NAME, 'react95-window');
+assert.equal(WINDOW_HEADER_CLASS_NAME, 'react95-window-header');
+assert.equal(WINDOW_CONTENT_CLASS_NAME, 'react95-window-content');
+assert.equal(WINDOW_RESIZE_HANDLE_CLASS_NAME, 'react95-window-resize-handle');
+const windowHtml = renderToStaticMarkup(
+  React.createElement(
+    Window,
+    { resizable: true, shadow: false },
+    React.createElement(WindowHeader, { active: false }, 'store.exe'),
+    React.createElement(WindowContent, null, 'Body')
+  )
+);
+assert.ok(
+  windowHtml.includes('class="react95-window"') &&
+    windowHtml.includes('data-shadow="false"') &&
+    windowHtml.includes('class="react95-window-header"') &&
+    windowHtml.includes('data-active="false"') &&
+    windowHtml.includes('class="react95-window-content"') &&
+    windowHtml.includes('class="react95-window-resize-handle"') &&
+    !windowHtml.includes('<style'),
+  windowHtml
 );
 `
   );
@@ -507,9 +638,32 @@ assert.ok(
     html.includes('class="react95-groupbox-legend"') &&
     html.includes('data-variant="flat"') &&
     html.includes('aria-disabled="true"') &&
+    !/<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(html) &&
     html.includes('Standalone Box') &&
     html.includes('Body'),
   html
+);
+const disabledHtml = renderToStaticMarkup(
+  React.createElement(GroupBox, { label: 'Disabled Box', disabled: true }, 'Body')
+);
+assert.ok(
+  /<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(disabledHtml) &&
+    disabledHtml.includes('aria-disabled="true"') &&
+    disabledHtml.includes('data-disabled=""'),
+  disabledHtml
+);
+const disabledDivHtml = renderToStaticMarkup(
+  React.createElement(
+    GroupBox,
+    { as: 'div', label: 'Div Box', disabled: true },
+    'Body'
+  )
+);
+assert.ok(
+  !/<div\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(disabledDivHtml) &&
+    disabledDivHtml.includes('aria-disabled="true"') &&
+    disabledDivHtml.includes('data-disabled=""'),
+  disabledDivHtml
 );
 `
   );
@@ -529,7 +683,7 @@ assert.ok(
       2
     )
   );
-  execFileSync(
+  runPackageManager(
     'npm',
     ['install', '--no-audit', '--no-fund', join(workDir, tgzFile)],
     { cwd: cssOnlyDir, stdio: 'inherit' }
@@ -622,9 +776,9 @@ assert.equal(
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/anchor.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/anchor.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
     stdio: 'inherit'
   });
@@ -649,6 +803,12 @@ assert.equal(
       cssOnlyBundled.includes('.react95-tab-body[hidden]'),
     'Vite dropped Tabs CSS'
   );
+  assert.ok(
+    cssOnlyBundled.includes('.react95-window') &&
+      cssOnlyBundled.includes('.react95-window-header') &&
+      cssOnlyBundled.includes('.react95-window-content'),
+    'Vite dropped Window CSS'
+  );
   const globalResetTableRule =
     /(?:^|[}\s])table\{border-collapse:collapse;border-spacing:0\}/;
   const globalResetQuotesRule = /(?:^|[}\s])blockquote,q\{quotes:none\}/;
@@ -660,9 +820,9 @@ assert.equal(
 
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\n"
+    "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/window.css';\nimport 'react95/themes/original.css';\n"
   );
-  execFileSync(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
+  execNodeCli(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
     cwd: cssOnlyDir,
     stdio: 'inherit'
   });
@@ -677,15 +837,16 @@ assert.equal(
     .join('\n');
   assert.ok(
     globalResetTableRule.test(cssOnlyBundledWithReset) &&
-      globalResetQuotesRule.test(cssOnlyBundledWithReset),
-    'Vite dropped opt-in react95/reset.css'
+      globalResetQuotesRule.test(cssOnlyBundledWithReset) &&
+      cssOnlyBundledWithReset.includes('.react95-tab-body') &&
+      cssOnlyBundledWithReset.includes('.react95-window-header'),
+    'Vite dropped opt-in react95/reset.css, Tabs CSS, or Window CSS'
   );
 
   // The Tabs entry needs React but not styled-components.
-  symlinkSync(
-    join(rootDir, 'node_modules/react'),
-    join(cssOnlyNodeModules, 'react'),
-    'dir'
+  linkDirectory(
+    join(rootDir, 'node_modules', 'react'),
+    join(cssOnlyNodeModules, 'react')
   );
   execFileSync(
     process.execPath,
@@ -722,6 +883,15 @@ import {
   type ThemeToCssOptions,
   type ThemesToCssOptions,
   Window,
+  WINDOW_CLASS_NAME,
+  WINDOW_CONTENT_CLASS_NAME,
+  WINDOW_HEADER_CLASS_NAME,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME,
+  WindowContent,
+  WindowHeader,
+  type WindowContentProps,
+  type WindowHeaderProps,
+  type WindowProps,
   cssVarTheme,
   themeCssVars,
   themeToCss,
@@ -741,6 +911,18 @@ import {
   type ButtonProps as StandaloneButtonProps,
   StyledButton as StandaloneStyledButton
 } from 'react95/button';
+import {
+  WINDOW_CLASS_NAME as standaloneWindowClassName,
+  WINDOW_CONTENT_CLASS_NAME as standaloneWindowContentClassName,
+  WINDOW_HEADER_CLASS_NAME as standaloneWindowHeaderClassName,
+  WINDOW_RESIZE_HANDLE_CLASS_NAME as standaloneWindowResizeHandleClassName,
+  Window as StandaloneWindow,
+  WindowContent as StandaloneWindowContent,
+  WindowHeader as StandaloneWindowHeader,
+  type WindowContentProps as StandaloneWindowContentProps,
+  type WindowHeaderProps as StandaloneWindowHeaderProps,
+  type WindowProps as StandaloneWindowProps
+} from 'react95/window';
 import {
   GROUP_BOX_CLASS_NAME as standaloneGroupBoxClassName,
   GROUP_BOX_LEGEND_CLASS_NAME as standaloneGroupBoxLegendClassName,
@@ -798,6 +980,23 @@ const standaloneAnchorProps: StandaloneAnchorProps = { underline: true };
 const anchorClass: string = ANCHOR_CLASS_NAME + standaloneAnchorClassName;
 const props: ButtonProps = { primary: true };
 const standaloneProps: StandaloneButtonProps = { primary: true };
+const windowProps: WindowProps = { resizable: true, shadow: false };
+const standaloneWindowProps: StandaloneWindowProps = { resizable: true };
+const windowHeaderProps: WindowHeaderProps = { active: false };
+const standaloneWindowHeaderProps: StandaloneWindowHeaderProps = {
+  active: true
+};
+const windowContentProps: WindowContentProps = {};
+const standaloneWindowContentProps: StandaloneWindowContentProps = {};
+const windowClasses: string =
+  WINDOW_CLASS_NAME +
+  WINDOW_HEADER_CLASS_NAME +
+  WINDOW_CONTENT_CLASS_NAME +
+  WINDOW_RESIZE_HANDLE_CLASS_NAME +
+  standaloneWindowClassName +
+  standaloneWindowHeaderClassName +
+  standaloneWindowContentClassName +
+  standaloneWindowResizeHandleClassName;
 const groupBoxProps: GroupBoxProps = { label: 'Box', variant: 'flat' };
 const standaloneGroupBoxProps: StandaloneGroupBoxProps = {
   label: 'Standalone Box'
@@ -815,26 +1014,41 @@ export function App() {
   return (
     <ThemeProvider theme={t1 || t2 || t3 || t4}>
       <Window
+        {...windowProps}
         data-anchor-class={anchorClass}
         data-button-class={buttonClass}
+        data-window-classes={windowClasses}
         data-color={color}
         data-css-len={cssText.length}
       >
-        <Anchor href='#' {...anchorProps}>Link</Anchor>
-        <StandaloneAnchor href='#' {...standaloneAnchorProps}>
-          Standalone Link
-        </StandaloneAnchor>
-        <Button {...props}>OK</Button>
-        <StyledButton {...props}>Styled</StyledButton>
-        <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
-        <StandaloneStyledButton {...standaloneProps}>
-          Standalone Styled
-        </StandaloneStyledButton>
-        <GroupBox {...groupBoxProps}>Root Box</GroupBox>
-        <Fieldset label='Legacy'>Legacy Box</Fieldset>
-        <StandaloneGroupBox {...standaloneGroupBoxProps}>
-          Standalone Box
-        </StandaloneGroupBox>
+        <WindowHeader {...windowHeaderProps}>Title</WindowHeader>
+        <WindowContent {...windowContentProps}>
+          <Anchor href='#' {...anchorProps}>
+            Link
+          </Anchor>
+          <StandaloneAnchor href='#' {...standaloneAnchorProps}>
+            Standalone Link
+          </StandaloneAnchor>
+          <Button {...props}>OK</Button>
+          <StyledButton {...props}>Styled</StyledButton>
+          <StandaloneButton {...standaloneProps}>Standalone</StandaloneButton>
+          <StandaloneStyledButton {...standaloneProps}>
+            Standalone Styled
+          </StandaloneStyledButton>
+          <StandaloneWindow {...standaloneWindowProps}>
+            <StandaloneWindowHeader {...standaloneWindowHeaderProps}>
+              Standalone
+            </StandaloneWindowHeader>
+            <StandaloneWindowContent {...standaloneWindowContentProps}>
+              Body
+            </StandaloneWindowContent>
+          </StandaloneWindow>
+          <GroupBox {...groupBoxProps}>Root Box</GroupBox>
+          <Fieldset label='Legacy'>Legacy Box</Fieldset>
+          <StandaloneGroupBox {...standaloneGroupBoxProps}>
+            Standalone Box
+          </StandaloneGroupBox>
+        </WindowContent>
       </Window>
     </ThemeProvider>
   );
@@ -842,7 +1056,7 @@ export function App() {
 `
   );
 
-  const tscBin = join(rootDir, 'node_modules/.bin/tsc');
+  const tscBin = resolvePackageBin('typescript', 'tsc');
   for (const mode of ['nodenext', 'bundler']) {
     const cfg = join(consumerDir, `tsconfig.${mode}.json`);
     writeFileSync(
@@ -861,10 +1075,10 @@ export function App() {
         include: ['src/types-check.tsx']
       })
     );
-    execFileSync(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
+    execNodeCli(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
   }
 
   console.log('verify-package: all checks passed');
 } finally {
-  rmSync(workDir, { recursive: true, force: true });
+  removeDir(workDir);
 }

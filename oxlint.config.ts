@@ -26,6 +26,8 @@ export default defineConfig({
   ignorePatterns: [
     'coverage',
     'dist',
+    'examples/*/dist',
+    'examples/*/node_modules',
     'playground-dist',
     'storybook',
     'src/common/themes/monochrome.ts'
