@@ -457,6 +457,45 @@ try {
 } finally {
   groupBoxSheet.seal();
 }
+
+const scrollViewSheet = new ServerStyleSheet();
+try {
+  const scrollViewHtml = renderToStaticMarkup(
+    scrollViewSheet.collectStyles(
+      React.createElement(
+        ThemeProvider,
+        { theme: themes.tokyoDark },
+        React.createElement(
+          react95.StyledScrollView,
+          { as: 'section', shadow: true },
+          'Packed Frame'
+        ),
+        React.createElement(
+          react95.ScrollView,
+          { as: 'article', shadow: false },
+          'Packed View'
+        )
+      )
+    )
+  );
+  assert.ok(
+    scrollViewHtml.includes('<section ') &&
+      scrollViewHtml.includes('Packed Frame') &&
+      scrollViewHtml.includes('<article ') &&
+      scrollViewHtml.includes('data-shadow="false"') &&
+      scrollViewHtml.includes('Packed View') &&
+      !scrollViewHtml.includes(' as='),
+    scrollViewHtml
+  );
+  const scrollViewStyles = scrollViewSheet.getStyleTags();
+  assert.ok(
+    scrollViewStyles.includes('var(--react95-border-dark,#848584)') &&
+      scrollViewStyles.includes(themes.tokyoDark.borderDark),
+    scrollViewStyles
+  );
+} finally {
+  scrollViewSheet.seal();
+}
 `
   );
 
