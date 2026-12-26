@@ -1044,7 +1044,7 @@ assert.equal(
 
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/reset.css';\nimport 'react95/tabs.css';\nimport 'react95/themes/original.css';\n"
+    `import 'react95/reset.css';\n${allStandaloneCssImports}\nimport 'react95/themes/original.css';\n`
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
     cwd: cssOnlyDir,
@@ -1064,6 +1064,14 @@ assert.equal(
       globalResetQuotesRule.test(cssOnlyBundledWithReset),
     'Vite dropped opt-in react95/reset.css'
   );
+  for (const control of STANDALONE_CONTROLS) {
+    for (const marker of control.cssMarkers) {
+      assert.ok(
+        cssOnlyBundledWithReset.includes(marker),
+        `CSS-only Vite build with reset dropped "${marker}" from react95/${control.slug}.css`
+      );
+    }
+  }
 
   // Standalone React entries need React but not styled-components.
   linkDirectory(
