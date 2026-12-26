@@ -36,4 +36,4 @@ pnpm run typecheck
 pnpm run build
 ```
 
-`examples/vue` uses `tsc --noEmit` with TypeScript 7.1 because `vue-tsc` 3.4 depends on `@volar/typescript` (`typescript <7`) and fails on `typescript/lib/tsc` under TypeScript 7.1.
+`pnpm run typecheck` runs `tsc --noEmit` with TypeScript 7.1 over the `.ts` files, including `src/useExampleState.ts` where the typed state, computed values, and handlers live. Plain `tsc` does not parse `.vue` files, so template expressions and the `<script setup>` wiring in `src/App.vue` are not type-checked yet. `vue-tsc` 3.4 depends on `@volar/typescript` (`typescript <7`) and fails on `typescript/lib/tsc` under TypeScript 7.1.
