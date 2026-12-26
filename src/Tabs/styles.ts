@@ -47,7 +47,7 @@ export const tabsCss = `.react95-tabs {
     inset -1px -1px 0 1px var(--react95-border-dark);
 }
 
-.react95-tab-body:not([hidden]) {
+.react95-tab-body:where(:not([hidden])) {
   display: block;
   height: 100%;
   padding: 16px;
@@ -89,7 +89,7 @@ export const tabsCss = `.react95-tabs {
   }
 }
 
-.react95-tab[aria-selected='true'] {
+.react95-tab:where([aria-selected='true']) {
   z-index: 1;
   min-height: 40px;
   top: -4px;
@@ -98,7 +98,7 @@ export const tabsCss = `.react95-tabs {
   margin-inline-start: -8px;
 }
 
-.react95-tab[aria-selected='true']:not(:last-child) {
+.react95-tab:where([aria-selected='true']:not(:last-child)) {
   margin-inline-end: -8px;
 }
 
