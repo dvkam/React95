@@ -1110,7 +1110,8 @@ assert.equal(
   // TypeScript 7.1 checks (nodenext + bundler, including react95/dist/types and CSS helpers)
   writeFileSync(
     join(consumerDir, 'src/types-check.tsx'),
-    `import { ThemeProvider } from 'styled-components';
+    `import React from 'react';
+import { ThemeProvider } from 'styled-components';
 import {
   ANCHOR_CLASS_NAME,
   Anchor,

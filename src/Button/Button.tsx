@@ -16,7 +16,6 @@ type ButtonOwnProps = {
   primary?: boolean;
   size?: Sizes;
   square?: boolean;
-  type?: string;
 } & (
   | {
       variant?: 'default' | 'raised' | 'flat' | 'thin';
@@ -46,6 +45,7 @@ type InternalButtonProps = ButtonOwnProps & {
   className?: string;
   onClick?: React.MouseEventHandler<HTMLElement>;
   onTouchStart?: React.TouchEventHandler<HTMLElement>;
+  type?: string;
   'aria-disabled'?: React.AriaAttributes['aria-disabled'];
   [key: string]: unknown;
 };
