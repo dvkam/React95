@@ -577,7 +577,32 @@ export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
     optionRefs.current[safeIndex]?.scrollIntoView?.({ block: 'nearest' });
   }, [open, safeIndex, flatItems.length]);
 
-  if (!open) return null;
+  const announcement = !open
+    ? ''
+    : activeOption
+      ? \`\${flatItems.length} \${flatItems.length === 1 ? 'command' : 'commands'}. \${activeOption.label}, \${activeOption.group}, \${safeIndex + 1} of \${flatItems.length}\`
+      : '0 commands. No matching commands.';
+
+  const liveRegion = (
+    <div
+      role='status'
+      aria-live='polite'
+      aria-atomic='true'
+      style={{
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        padding: 0,
+        margin: -1,
+        overflow: 'hidden',
+        clip: 'rect(0, 0, 0, 0)',
+        whiteSpace: 'nowrap',
+        border: 0
+      }}
+    >
+      {announcement}
+    </div>
+  );
 
   const popPage = () => {
     setPageStack(prev => (prev.length > 1 ? prev.slice(0, -1) : prev));
@@ -600,8 +625,11 @@ export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
   };
 
   return (
-    <div
-      ref={dialogRef}
+    <>
+      {liveRegion}
+      {open ? (
+        <div
+          ref={dialogRef}
       role='dialog'
       aria-modal='true'
       aria-labelledby={titleId}
@@ -790,28 +818,10 @@ export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
               </div>
             )}
           </Frame>
-          <div
-            role='status'
-            aria-live='polite'
-            aria-atomic='true'
-            style={{
-              position: 'absolute',
-              width: 1,
-              height: 1,
-              padding: 0,
-              margin: -1,
-              overflow: 'hidden',
-              clip: 'rect(0, 0, 0, 0)',
-              whiteSpace: 'nowrap',
-              border: 0
-            }}
-          >
-            {activeOption
-              ? \`\${flatItems.length} \${flatItems.length === 1 ? 'command' : 'commands'}. \${activeOption.label}, \${activeOption.group}, \${safeIndex + 1} of \${flatItems.length}\`
-              : '0 commands. No matching commands.'}
-          </div>
         </WindowContent>
       </Window>
-    </div>
+      </div>
+      ) : null}
+    </>
   );
 }`;

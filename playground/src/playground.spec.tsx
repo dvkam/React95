@@ -1166,6 +1166,11 @@ describe('React95 Playground regressions', () => {
     const trigger = screen.getByRole('button', { name: 'Trigger' });
     trigger.focus();
 
+    // Polite live region stays mounted while closed so opening produces an update
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('');
+
     // Hidden alertdialog and closed <dialog role="alertdialog"> do not block Ctrl+K
     const hiddenAlert = document.createElement('div');
     hiddenAlert.setAttribute('role', 'alertdialog');
@@ -1206,9 +1211,7 @@ describe('React95 Playground regressions', () => {
     expect(options[0]?.style.fontWeight).toBe('700');
     expect(options[1]?.style.background).toBe('');
 
-    // Polite live region announces count and active option
-    const status = within(dialog).getByRole('status');
-    expect(status).toHaveAttribute('aria-live', 'polite');
+    // Polite live region announces count and active option on open
     expect(status).toHaveTextContent(
       /7 commands\. Open Workbench, Views, 1 of 7/
     );
