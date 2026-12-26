@@ -34,9 +34,24 @@ export const useSelectState = <T>({
   const dropdownRef = useRef<HTMLUListElement | null>(null);
   const optionElementsRef = useRef<(HTMLLIElement | null)[]>([]);
 
+  // Exposed selected option
+  const { selectedOption, computedSelectedIndex } = useMemo(() => {
+    const index = options.findIndex(option => option.value === value);
+    return {
+      selectedOption: index >= 0 ? options[index] : undefined,
+      computedSelectedIndex: index
+    };
+  }, [options, value]);
+
   // State references so callbacks are not reset on every change
-  const selectedIndexRef = useRef<number>(0);
-  const activeIndexRef = useRef(0);
+  const selectedIndexRef = useRef<number>(computedSelectedIndex);
+  const initialActiveIndex =
+    options.length === 0
+      ? -1
+      : computedSelectedIndex >= 0
+        ? computedSelectedIndex
+        : 0;
+  const activeIndexRef = useRef<number>(initialActiveIndex);
 
   // Buffer to focus option after it is rendered and the reference becomes known
   const focusIndexWhenSetRef = useRef<number | undefined>(undefined);
@@ -58,21 +73,48 @@ export const useSelectState = <T>({
     valuePropName: 'open'
   });
 
-  // Exposed selected option
-  const { selectedOption, computedSelectedIndex } = useMemo(() => {
-    const index = options.findIndex(option => option.value === value);
+  // Exposed active option
+  const [rawActiveOption, setActiveOption] = useState<
+    SelectOption<T> | undefined
+  >(() => (initialActiveIndex >= 0 ? options[initialActiveIndex] : undefined));
+
+  const { activeOption, computedActiveIndex } = useMemo(() => {
+    if (options.length === 0) {
+      return {
+        activeOption: undefined,
+        computedActiveIndex: -1
+      };
+    }
+
+    const matchedIndex =
+      rawActiveOption !== undefined
+        ? options.findIndex(
+            option =>
+              option === rawActiveOption ||
+              option.value === rawActiveOption.value
+          )
+        : -1;
+    const nextIndex =
+      matchedIndex >= 0
+        ? matchedIndex
+        : computedSelectedIndex >= 0
+          ? computedSelectedIndex
+          : 0;
+
     return {
-      selectedOption: options[index],
-      computedSelectedIndex: clamp(index, 0, null)
+      activeOption: options[nextIndex],
+      computedActiveIndex: nextIndex
     };
-  }, [options, value]);
+  }, [computedSelectedIndex, options, rawActiveOption]);
 
   useEffect(() => {
     selectedIndexRef.current = computedSelectedIndex;
+    activeIndexRef.current = computedActiveIndex;
+    optionElementsRef.current.length = options.length;
+    if (options.length === 0) {
+      focusIndexWhenSetRef.current = undefined;
+    }
   });
-
-  // Exposed active option
-  const [activeOption, setActiveOption] = useState(options[0]);
 
   // Focuses and scrolls to the option, pinning it to the top or bottom of the
   // scroll area. The default focus behavior scrolls inconsistently.
@@ -116,6 +158,13 @@ export const useSelectState = <T>({
         | 'selected',
       { scroll }: { scroll?: boolean } = {}
     ) => {
+      if (options.length === 0) {
+        activeIndexRef.current = -1;
+        focusIndexWhenSetRef.current = undefined;
+        setActiveOption(undefined);
+        return;
+      }
+
       const lastIndex = options.length - 1;
       let index;
       switch (indexOrOption) {
@@ -136,11 +185,13 @@ export const useSelectState = <T>({
           break;
         }
         case 'selected': {
-          index = clamp(selectedIndexRef.current ?? 0, 0, lastIndex);
+          const fallbackIndex =
+            selectedIndexRef.current >= 0 ? selectedIndexRef.current : 0;
+          index = clamp(fallbackIndex, 0, lastIndex);
           break;
         }
         default:
-          index = indexOrOption;
+          index = clamp(indexOrOption, 0, lastIndex);
       }
 
       activeIndexRef.current = index;
@@ -150,7 +201,7 @@ export const useSelectState = <T>({
         focusOption(index);
       }
     },
-    [activeIndexRef, options, focusOption]
+    [options, focusOption]
   );
 
   // Opens the dropdown and activates the selected option
@@ -181,6 +232,7 @@ export const useSelectState = <T>({
     }) => {
       onClose?.({ fromEvent });
       setOpen(false);
+      activeIndexRef.current = options.length > 0 ? 0 : -1;
       setActiveOption(options[0]);
       clearSearchFromTyping();
       focusIndexWhenSetRef.current = undefined;
@@ -209,7 +261,13 @@ export const useSelectState = <T>({
       optionIndex: number,
       { fromEvent }: { fromEvent: Event | React.SyntheticEvent }
     ) => {
-      if (selectedIndexRef.current === optionIndex) {
+      if (optionIndex < 0 || optionIndex >= options.length) {
+        return;
+      }
+      if (
+        selectedIndexRef.current >= 0 &&
+        selectedIndexRef.current === optionIndex
+      ) {
         return;
       }
 
@@ -218,7 +276,6 @@ export const useSelectState = <T>({
         return;
       }
 
-      selectedIndexRef.current = optionIndex;
       setValue(option.value);
       onChange?.(option, { fromEvent });
     },
@@ -288,7 +345,7 @@ export const useSelectState = <T>({
         }
         case 'cycleFirstLetter': {
           const currentOptionIndex = select
-            ? (selectedIndexRef.current ?? -1)
+            ? selectedIndexRef.current
             : activeIndexRef.current;
           let foundOptionIndex = options.findIndex(
             (option, index) =>
@@ -344,10 +401,15 @@ export const useSelectState = <T>({
 
   // Click handler for every option
   const handleOptionClick = useCallback(
-    (event: React.MouseEvent<HTMLLIElement>) => {
+    (event: React.MouseEvent<HTMLLIElement>, index?: number) => {
+      if (index !== undefined) {
+        selectOptionIndex(index, { fromEvent: event });
+        closeDropdown({ focusSelect: true, fromEvent: event });
+        return;
+      }
       selectActiveOptionAndClose({ focusSelect: true, fromEvent: event });
     },
-    [selectActiveOptionAndClose]
+    [closeDropdown, selectActiveOptionAndClose, selectOptionIndex]
   );
 
   // KeyDown handler for select button and dropdown menu, implementing

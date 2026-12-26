@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import React from 'react';
-import { renderWithTheme } from '../../test/utils';
+import { ThemeProvider } from 'styled-components';
+import { renderWithTheme, theme } from '../../test/utils';
 import { noOp } from '../common/utils';
 import { Select } from './Select';
 import type { SelectOption, SelectRef } from './Select.types';
@@ -760,5 +761,341 @@ describe('<Select />', () => {
     fireEvent.mouseEnter(reorderedSecondOption);
     fireEvent.click(reorderedSecondOption);
     expect(trigger).toHaveTextContent('ten');
+  });
+
+  describe('missing and dynamic option handling', () => {
+    const optionA: SelectOption<string> = { label: 'Alpha', value: 'A' };
+    const optionB: SelectOption<string> = { label: 'Beta', value: 'B' };
+    const optionC: SelectOption<string> = { label: 'Gamma', value: 'C' };
+    const letterOptions: SelectOption<string>[] = [optionA, optionB, optionC];
+
+    const wrapTheme = (ui: React.ReactNode) => (
+      <ThemeProvider theme={theme}>{ui}</ThemeProvider>
+    );
+
+    it('allows selecting the first option after the selected option is removed (mouse)', () => {
+      const onChange = vi.fn();
+      const { rerender } = renderWithTheme(
+        <Select value='A' options={letterOptions} onChange={onChange} />
+      );
+
+      const trigger = screen.getByRole('button');
+      fireEvent.mouseDown(trigger);
+      const betaOption = screen.getByRole('option', { name: 'Beta' });
+      fireEvent.mouseEnter(betaOption);
+      fireEvent.click(betaOption);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenLastCalledWith(optionB, {
+        fromEvent: expect.anything()
+      });
+      onChange.mockClear();
+
+      rerender(
+        wrapTheme(
+          <Select value='B' options={[optionA, optionC]} onChange={onChange} />
+        )
+      );
+      expect(onChange).not.toHaveBeenCalled();
+      expect(trigger.textContent).toBe('');
+
+      fireEvent.mouseDown(trigger);
+      const alphaOption = screen.getByRole('option', { name: 'Alpha' });
+      expect(alphaOption).not.toHaveAttribute('aria-selected');
+      expect(alphaOption).toHaveFocus();
+
+      fireEvent.mouseEnter(alphaOption);
+      fireEvent.click(alphaOption);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(optionA, {
+        fromEvent: expect.anything()
+      });
+
+      onChange.mockClear();
+      rerender(
+        wrapTheme(
+          <Select value='A' options={[optionA, optionC]} onChange={onChange} />
+        )
+      );
+      fireEvent.mouseDown(trigger);
+      const selectedAlpha = screen.getByRole('option', { name: 'Alpha' });
+      expect(selectedAlpha).toHaveAttribute('aria-selected', 'true');
+      fireEvent.mouseEnter(selectedAlpha);
+      fireEvent.click(selectedAlpha);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('allows selecting the first option with keyboard and type-ahead when value is missing', () => {
+      const onChange = vi.fn();
+      renderWithTheme(
+        <Select value='B' options={[optionA, optionC]} onChange={onChange} />
+      );
+
+      const trigger = screen.getByRole('button');
+      trigger.focus();
+      fireEvent.keyDown(trigger, { code: 'ArrowDown' });
+
+      const listbox = screen.getByRole('listbox');
+      const alphaOption = screen.getByRole('option', { name: 'Alpha' });
+      expect(alphaOption).toHaveFocus();
+
+      fireEvent.keyDown(listbox, { code: 'Enter' });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(optionA, {
+        fromEvent: expect.anything()
+      });
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+      onChange.mockClear();
+      fireEvent.keyDown(trigger, { code: 'KeyA' });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(optionA, {
+        fromEvent: expect.anything()
+      });
+    });
+
+    it('handles initially empty options populated asynchronously without synthetic onChange', () => {
+      const onChange = vi.fn();
+      const { rerender } = renderWithTheme(
+        <Select options={[]} onChange={onChange} />
+      );
+
+      const trigger = screen.getByRole('button');
+      fireEvent.mouseDown(trigger);
+      const emptyListbox = screen.getByRole('listbox');
+      fireEvent.keyDown(emptyListbox, { code: 'ArrowDown' });
+      fireEvent.keyDown(emptyListbox, { code: 'ArrowUp' });
+      fireEvent.keyDown(emptyListbox, { code: 'Home' });
+      fireEvent.keyDown(emptyListbox, { code: 'End' });
+      fireEvent.keyDown(emptyListbox, { code: 'Enter' });
+      expect(onChange).not.toHaveBeenCalled();
+
+      rerender(
+        wrapTheme(<Select options={letterOptions} onChange={onChange} />)
+      );
+      expect(onChange).not.toHaveBeenCalled();
+
+      fireEvent.mouseDown(trigger);
+      const alphaOption = screen.getByRole('option', { name: 'Alpha' });
+      expect(alphaOption).toHaveFocus();
+      fireEvent.click(alphaOption);
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(optionA, {
+        fromEvent: expect.anything()
+      });
+      expect(trigger).toHaveTextContent('Alpha');
+    });
+
+    it('continues firing onChange for an invalid controlled value when parent does not update value', () => {
+      const onChange = vi.fn();
+      renderWithTheme(
+        <Select value='MISSING' options={letterOptions} onChange={onChange} />
+      );
+
+      const trigger = screen.getByRole('button');
+      fireEvent.mouseDown(trigger);
+      fireEvent.click(screen.getByRole('option', { name: 'Alpha' }));
+      expect(onChange).toHaveBeenCalledTimes(1);
+
+      fireEvent.mouseDown(trigger);
+      fireEvent.click(screen.getByRole('option', { name: 'Alpha' }));
+      expect(onChange).toHaveBeenCalledTimes(2);
+
+      fireEvent.keyDown(trigger, { code: 'KeyA' });
+      expect(onChange).toHaveBeenCalledTimes(3);
+    });
+
+    it('allows selecting the first option after an uncontrolled selection is removed', () => {
+      const onChange = vi.fn();
+      const { rerender } = renderWithTheme(
+        <Select defaultValue='B' options={letterOptions} onChange={onChange} />
+      );
+
+      const trigger = screen.getByRole('button');
+      expect(trigger).toHaveTextContent('Beta');
+
+      rerender(
+        wrapTheme(
+          <Select
+            defaultValue='B'
+            options={[optionA, optionC]}
+            onChange={onChange}
+          />
+        )
+      );
+      expect(onChange).not.toHaveBeenCalled();
+      expect(trigger.textContent).toBe('');
+
+      fireEvent.mouseDown(trigger);
+      const alphaOption = screen.getByRole('option', { name: 'Alpha' });
+      expect(alphaOption).not.toHaveAttribute('aria-selected');
+      expect(alphaOption).toHaveFocus();
+
+      fireEvent.click(alphaOption);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(optionA, {
+        fromEvent: expect.anything()
+      });
+      expect(trigger).toHaveTextContent('Alpha');
+    });
+
+    it('tracks selection and active option when options are reordered without changing length', () => {
+      const onChange = vi.fn();
+      const { rerender } = renderWithTheme(
+        <Select value='A' options={letterOptions} onChange={onChange} />
+      );
+
+      const reordered: SelectOption<string>[] = [optionB, optionA, optionC];
+      rerender(
+        wrapTheme(<Select value='A' options={reordered} onChange={onChange} />)
+      );
+
+      const trigger = screen.getByRole('button');
+      fireEvent.mouseDown(trigger);
+      const alphaOption = screen.getByRole('option', { name: 'Alpha' });
+      const betaOption = screen.getByRole('option', { name: 'Beta' });
+      expect(alphaOption).toHaveAttribute('aria-selected', 'true');
+      expect(alphaOption).toHaveFocus();
+
+      fireEvent.mouseEnter(betaOption);
+      fireEvent.click(betaOption);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(optionB, {
+        fromEvent: expect.anything()
+      });
+    });
+
+    it('updates active option index when options reorder while menu is open', () => {
+      const onChange = vi.fn();
+      const { rerender } = renderWithTheme(
+        <Select value='A' options={letterOptions} onChange={onChange} />
+      );
+
+      const trigger = screen.getByRole('button');
+      fireEvent.mouseDown(trigger);
+      const listbox = screen.getByRole('listbox');
+      fireEvent.keyDown(listbox, { code: 'ArrowDown' });
+      expect(screen.getByRole('option', { name: 'Beta' })).toHaveFocus();
+
+      const reordered: SelectOption<string>[] = [optionB, optionA, optionC];
+      rerender(
+        wrapTheme(<Select value='A' options={reordered} onChange={onChange} />)
+      );
+
+      fireEvent.keyDown(screen.getByRole('listbox'), { code: 'Enter' });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(optionB, {
+        fromEvent: expect.anything()
+      });
+    });
+
+    it('allows selecting the sole available option when value is missing', () => {
+      const onChange = vi.fn();
+      renderWithTheme(
+        <Select value='B' options={[optionA]} onChange={onChange} />
+      );
+
+      const trigger = screen.getByRole('button');
+      fireEvent.mouseDown(trigger);
+      const alphaOption = screen.getByRole('option', { name: 'Alpha' });
+      expect(alphaOption).toHaveFocus();
+      fireEvent.click(alphaOption);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(optionA, {
+        fromEvent: expect.anything()
+      });
+
+      onChange.mockClear();
+      trigger.focus();
+      fireEvent.keyDown(trigger, { code: 'Space' });
+      fireEvent.keyDown(screen.getByRole('listbox'), { code: 'Enter' });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(optionA, {
+        fromEvent: expect.anything()
+      });
+    });
+
+    it('preserves valid falsy values 0 and empty string while distinguishing missing values', () => {
+      const numberOnChange = vi.fn();
+      const zeroOptions: SelectOption<number>[] = [
+        { label: 'Zero', value: 0 },
+        { label: 'One', value: 1 }
+      ];
+      const { rerender: rerenderNumber } = renderWithTheme(
+        <Select value={0} options={zeroOptions} onChange={numberOnChange} />
+      );
+
+      const numberTrigger = screen.getByRole('button');
+      expect(numberTrigger).toHaveTextContent('Zero');
+      fireEvent.mouseDown(numberTrigger);
+      const zeroOption = screen.getByRole('option', { name: 'Zero' });
+      expect(zeroOption).toHaveAttribute('aria-selected', 'true');
+      fireEvent.click(zeroOption);
+      expect(numberOnChange).not.toHaveBeenCalled();
+
+      rerenderNumber(
+        wrapTheme(
+          <Select
+            value={0}
+            options={[
+              { label: 'One', value: 1 },
+              { label: 'Two', value: 2 }
+            ]}
+            onChange={numberOnChange}
+          />
+        )
+      );
+      fireEvent.mouseDown(numberTrigger);
+      fireEvent.click(screen.getByRole('option', { name: 'One' }));
+      expect(numberOnChange).toHaveBeenCalledTimes(1);
+      expect(numberOnChange).toHaveBeenCalledWith(
+        { label: 'One', value: 1 },
+        { fromEvent: expect.anything() }
+      );
+
+      const stringOnChange = vi.fn();
+      const emptyStringOptions: SelectOption<string>[] = [
+        { label: 'Empty', value: '' },
+        { label: 'Alpha', value: 'A' }
+      ];
+      const { rerender: rerenderString } = renderWithTheme(
+        <Select
+          value=''
+          options={emptyStringOptions}
+          onChange={stringOnChange}
+        />
+      );
+
+      const [, stringTrigger] = screen.getAllByRole('button');
+      if (!stringTrigger) {
+        throw new Error('Expected second select trigger');
+      }
+      expect(stringTrigger).toHaveTextContent('Empty');
+      fireEvent.mouseDown(stringTrigger);
+      const emptyOption = screen.getByRole('option', { name: 'Empty' });
+      expect(emptyOption).toHaveAttribute('aria-selected', 'true');
+      fireEvent.click(emptyOption);
+      expect(stringOnChange).not.toHaveBeenCalled();
+
+      rerenderString(
+        wrapTheme(
+          <Select
+            value=''
+            options={[
+              { label: 'Alpha', value: 'A' },
+              { label: 'Beta', value: 'B' }
+            ]}
+            onChange={stringOnChange}
+          />
+        )
+      );
+      fireEvent.mouseDown(stringTrigger);
+      fireEvent.click(screen.getByRole('option', { name: 'Alpha' }));
+      expect(stringOnChange).toHaveBeenCalledTimes(1);
+      expect(stringOnChange).toHaveBeenCalledWith(
+        { label: 'Alpha', value: 'A' },
+        { fromEvent: expect.anything() }
+      );
+    });
   });
 });

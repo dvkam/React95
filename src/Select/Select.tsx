@@ -38,11 +38,18 @@ function SelectInnerOption<T>({
   activateOptionIndex: (optionIndex: number) => void;
   active: boolean;
   index: number;
-  onClick: React.MouseEventHandler<HTMLLIElement>;
+  onClick: (event: React.MouseEvent<HTMLLIElement>, index: number) => void;
   option: SelectOption<T>;
   selected: boolean;
   setRef: (ref: HTMLLIElement | null, optionIndex: number) => void;
 }) {
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLLIElement>) => {
+      onClick(event, index);
+    },
+    [index, onClick]
+  );
+
   const handleOnMouseEnter = useCallback(() => {
     activateOptionIndex(index);
   }, [activateOptionIndex, index]);
@@ -62,7 +69,7 @@ function SelectInnerOption<T>({
       aria-selected={selected ? 'true' : undefined}
       data-value={option.value}
       id={id}
-      onClick={onClick}
+      onClick={handleClick}
       onMouseEnter={handleOnMouseEnter}
       ref={handleSetRef}
       role='option'
