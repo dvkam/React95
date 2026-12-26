@@ -29,7 +29,7 @@
 
 ## Getting Started
 
-This fork at `dvkam/React95` version `0.1.0` is not published to npm. React component consumers must install `react`, `react-dom`, and `styled-components` explicitly because those peer dependencies are optional so CSS-only consumers do not install them. The commands below install the published upstream `react95` package with its React peer dependencies:
+This fork at `dvkam/React95` version `0.1.0` is not published to npm. Consumers of the root React entry must install `react`, `react-dom`, and `styled-components` explicitly because those peer dependencies are optional so CSS-only consumers do not install them. The commands below install the published upstream `react95` package with its React peer dependencies:
 
 ```sh
 # pnpm
@@ -50,6 +50,151 @@ import 'react95/themes/all.css';
 ```
 
 Every theme defines 30 `--react95-*` custom properties (for example `var(--react95-material)` and `var(--react95-material-text)`).
+
+### Tabs in this fork
+
+Existing imports from `react95` still use `ThemeProvider`. React 19 adds the shared stylesheet once, so these consumers need no CSS imports.
+
+To use Tabs without styled-components, import from `react95/tabs` and load both stylesheets. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.
+
+```jsx
+import { useState } from 'react';
+import { Tab, TabBody, Tabs } from 'react95/tabs';
+import 'react95/themes/original.css';
+import 'react95/tabs.css';
+
+function Settings() {
+  const [selected, setSelected] = useState('display');
+  return (
+    <>
+      <Tabs aria-label='Settings' value={selected} onChange={setSelected}>
+        <Tab
+          type='button'
+          id='display'
+          value='display'
+          aria-controls='settings'
+        >
+          Display
+        </Tab>
+        <Tab type='button' id='mouse' value='mouse' aria-controls='settings'>
+          Mouse
+        </Tab>
+      </Tabs>
+      <TabBody
+        tabIndex={0}
+        id='settings'
+        role='tabpanel'
+        aria-labelledby={selected}
+      >
+        {selected === 'display' ? 'Resolution' : 'Pointer speed'}
+      </TabBody>
+    </>
+  );
+}
+```
+
+For plain HTML, serve the CSS and keyboard module from the build. Left and Right follow the visual direction and wrap at the ends. In right-to-left layouts, Left advances to the next enabled tab. Home and End select the first and last enabled tabs. Up and Down switch rows. Native buttons handle Enter and Space.
+
+```html
+<link rel="stylesheet" href="dist/themes/original.css" />
+<link rel="stylesheet" href="dist/tabs.css" />
+<div
+  class="react95-tabs"
+  id="options"
+  role="tablist"
+  aria-label="Settings"
+  data-multi-row="true"
+>
+  <div class="react95-tab-row" data-row-index="1">
+    <button
+      type="button"
+      class="react95-tab"
+      role="tab"
+      id="sound"
+      aria-controls="settings"
+      aria-selected="false"
+      tabindex="-1"
+    >
+      Sound
+    </button>
+    <button
+      type="button"
+      class="react95-tab"
+      role="tab"
+      id="printer"
+      aria-controls="settings"
+      aria-selected="false"
+      tabindex="-1"
+      disabled
+    >
+      Printer
+    </button>
+  </div>
+  <div class="react95-tab-row" data-row-index="0">
+    <button
+      type="button"
+      class="react95-tab"
+      role="tab"
+      id="display"
+      aria-controls="settings"
+      aria-selected="true"
+      tabindex="0"
+    >
+      Display
+    </button>
+    <button
+      type="button"
+      class="react95-tab"
+      role="tab"
+      id="mouse"
+      aria-controls="settings"
+      aria-selected="false"
+      tabindex="-1"
+    >
+      Mouse
+    </button>
+  </div>
+</div>
+<div
+  class="react95-tab-body"
+  id="settings"
+  role="tabpanel"
+  aria-labelledby="display"
+  tabindex="0"
+>
+  Resolution
+</div>
+<script type="module">
+  import { handleTabKeyDown } from './dist/Tabs/keyboard.js';
+
+  const list = document.getElementById('options');
+  const panel = document.getElementById('settings');
+  const tabs = list.querySelectorAll('[role="tab"]');
+  const content = {
+    display: 'Resolution',
+    mouse: 'Pointer speed',
+    sound: 'Volume'
+  };
+  list.addEventListener('keydown', handleTabKeyDown);
+  for (const tab of tabs) {
+    tab.onclick = () => {
+      for (const item of tabs) {
+        item.setAttribute('aria-selected', String(item === tab));
+        item.tabIndex = item === tab ? 0 : -1;
+      }
+      panel.setAttribute('aria-labelledby', tab.id);
+      panel.textContent = content[tab.id];
+      if (tab.parentElement !== list.lastElementChild)
+        list.append(tab.parentElement);
+      tab.focus();
+    };
+  }
+</script>
+```
+
+Bundlers can import `handleTabKeyDown` from `react95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
+
+### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀
 

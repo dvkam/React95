@@ -99,6 +99,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ThemeProvider } from 'styled-components';
 import * as react95 from 'react95';
+import { Tab, TabBody, Tabs } from 'react95/tabs';
 import {
   BUTTON_CLASS_NAME as standaloneButtonClassName,
   Button as StandaloneButton,
@@ -121,6 +122,19 @@ import originalJs from 'react95/themes/original.js';
 import originalDist from 'react95/dist/themes/original';
 import originalDistJs from 'react95/dist/themes/original.js';
 
+const tabsTree = components => React.createElement(
+  components.Tabs, { value: 1 },
+  React.createElement(components.Tab, { value: 1 }, 'Settings')
+);
+const rootTabs = renderToStaticMarkup(React.createElement(
+  ThemeProvider, { theme: original }, tabsTree(react95)
+));
+assert.ok(rootTabs.includes('.react95-tab-row'));
+assert.ok(rootTabs.includes('--react95-material:' + original.material));
+const standaloneTabs = renderToStaticMarkup(tabsTree({ Tab, Tabs }));
+assert.ok(standaloneTabs.includes('aria-selected="true"'));
+assert.ok(!standaloneTabs.includes('<style'));
+assert.ok(renderToStaticMarkup(React.createElement(TabBody)).includes('react95-tab-body'));
 const themeNames = Object.keys(themes);
 assert.equal(themeNames.length, 59);
 assert.equal(THEME_ATTRIBUTE, 'data-react95-theme');
@@ -348,9 +362,11 @@ assert.ok(
     `import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { handleTabKeyDown } from 'react95/tabs/keyboard';
 import themes from 'react95/themes';
 import { themeToCss, themesToCss } from 'react95/themes/css';
 
+assert.equal(typeof handleTabKeyDown, 'function');
 const names = Object.keys(themes);
 assert.equal(names.length, 59);
 for (const name of names) {
@@ -382,7 +398,7 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    "import 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
+    "import 'react95/tabs.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n"
   );
   execFileSync(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
@@ -397,6 +413,26 @@ for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
     cssOnlyBundled.includes('--react95-material') &&
       cssOnlyBundled.includes('data-react95-theme'),
     'CSS-only Vite client build missing expected --react95-* tokens'
+  );
+
+  assert.ok(
+    cssOnlyBundled.includes('.react95-tab-body'),
+    'Vite dropped Tabs CSS'
+  );
+
+  // The Tabs entry needs React but not styled-components.
+  symlinkSync(
+    join(rootDir, 'node_modules/react'),
+    join(cssOnlyNodeModules, 'react'),
+    'dir'
+  );
+  execFileSync(
+    process.execPath,
+    ['--input-type=module', '-e', "import 'react95/tabs'"],
+    {
+      cwd: cssOnlyDir,
+      stdio: 'inherit'
+    }
   );
 
   // TypeScript 7.1 checks (nodenext + bundler, including react95/dist/types and CSS helpers)
@@ -424,6 +460,7 @@ import {
   themeTokenToCssVar,
   themesToCss
 } from 'react95';
+import { Tab, TabBody, Tabs } from 'react95/tabs';
 import {
   BUTTON_CLASS_NAME as standaloneButtonClassName,
   Button as StandaloneButton,
@@ -447,6 +484,9 @@ import {
 import original from 'react95/themes/original';
 import originalDist from 'react95/dist/themes/original';
 
+const tabs = <Tabs value={1}><Tab value={1}>Settings</Tab></Tabs>;
+const panel = <TabBody>Settings</TabBody>;
+void [tabs, panel];
 const color: Color = original.material;
 const t1: Theme = themes.original;
 const t2: DistTheme = originalDist;

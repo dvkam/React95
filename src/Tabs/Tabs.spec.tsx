@@ -1,10 +1,124 @@
-import { fireEvent } from '@testing-library/react';
+import { createRef, useState } from 'react';
+import { fireEvent, render } from '@testing-library/react';
 
-import { Tab } from '..';
+import { Tab, TabBody, Tabs } from './Tabs';
 import { renderWithTheme } from '../../test/utils';
-import { Tabs } from './Tabs';
 
 describe('<Tabs />', () => {
+  it('keeps refs, classes and accessible relationships without a provider', () => {
+    const list = createRef<HTMLDivElement>();
+    const tab = createRef<HTMLButtonElement>();
+    const panel = createRef<HTMLDivElement>();
+    const onChange = vi.fn();
+    const { getByRole } = render(
+      <>
+        <Tabs ref={list} value='a' className='list' onChange={onChange}>
+          <Tab
+            ref={tab}
+            value='a'
+            className='item'
+            id='a'
+            aria-controls='panel'
+          >
+            Settings
+          </Tab>
+          <Tab disabled value='b'>
+            Other
+          </Tab>
+        </Tabs>
+        <TabBody
+          as='section'
+          ref={panel}
+          className='body'
+          id='panel'
+          role='tabpanel'
+          aria-labelledby='a'
+        >
+          Content
+        </TabBody>
+      </>
+    );
+
+    expect(list.current).toBe(getByRole('tablist'));
+    expect(list.current).toHaveClass('react95-tabs', 'list');
+    expect(list.current).not.toHaveAttribute('data-multi-row');
+    expect(tab.current).toBe(getByRole('tab', { selected: true }));
+    expect(tab.current).toHaveClass('react95-tab', 'item');
+    expect(tab.current).toHaveAttribute('aria-controls', 'panel');
+    expect(tab.current).not.toHaveAttribute('value');
+    expect(panel.current).toBe(getByRole('tabpanel', { name: 'Settings' }));
+    expect(panel.current?.tagName).toBe('SECTION');
+    expect(panel.current).toHaveClass('react95-tab-body', 'body');
+    getByRole('tab', { name: 'Other' }).click();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each(['ltr', 'rtl'] as const)(
+    'moves one tab stop across reordered %s rows and skips disabled tabs',
+    direction => {
+      function Example() {
+        const [value, setValue] = useState('A');
+        return (
+          <Tabs
+            rows={2}
+            style={{ direction }}
+            value={value}
+            onChange={setValue}
+          >
+            <Tab value='A'>A</Tab>
+            <Tab disabled value='B'>
+              B
+            </Tab>
+            <Tab value='C'>C</Tab>
+            <Tab value='D'>D</Tab>
+            <Tab aria-disabled='true' value='E'>
+              E
+            </Tab>
+            <Tab value='F'>F</Tab>
+          </Tabs>
+        );
+      }
+      const { getByRole, getAllByRole } = render(<Example />);
+      getByRole('tab', { name: 'A' }).focus();
+      const move = (key: string, name: string) => {
+        fireEvent.keyDown(getByRole('tab', { selected: true }), { key });
+        const active = getByRole('tab', { name, selected: true });
+        expect(active).toHaveFocus();
+        expect(getAllByRole('tab').filter(tab => tab.tabIndex === 0)).toEqual([
+          active
+        ]);
+        expect(active.parentElement).toBe(
+          getByRole('tablist').lastElementChild
+        );
+      };
+      const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+      move(forward, 'C');
+      move(forward, 'D');
+      move('ArrowUp', 'A');
+      move(direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft', 'F');
+      move('Home', 'A');
+      move('End', 'F');
+      move('ArrowDown', 'C');
+    }
+  );
+
+  it('falls back to the first enabled tab and respects cancelled key events', () => {
+    const onChange = vi.fn();
+    const { getByRole } = render(
+      <Tabs value='a' onChange={onChange} onKeyDown={e => e.preventDefault()}>
+        <Tab disabled value='a'>
+          A
+        </Tab>
+        <Tab value='b'>B</Tab>
+        <Tab value='c'>C</Tab>
+      </Tabs>
+    );
+    const b = getByRole('tab', { name: 'B' });
+    expect(b.tabIndex).toBe(0);
+    fireEvent.keyDown(b, { key: 'End' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   describe('prop: children', () => {
     it('should accept a null child', () => {
       const { getAllByRole } = renderWithTheme(
@@ -93,6 +207,11 @@ describe('<Tabs />', () => {
       const { getAllByTestId } = renderWithTheme(tabs);
       const rowElements = getAllByTestId('tab-row');
       expect(rowElements.length).toBe(4);
+      expect(rowElements[0]).toHaveClass('react95-tab-row');
+      expect(rowElements[0]?.parentElement).toHaveAttribute(
+        'data-multi-row',
+        'true'
+      );
     });
 
     it('row containing currently selected tab should be at the bottom (last row)', () => {

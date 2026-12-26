@@ -42,7 +42,7 @@ export * from './Select/Select';
 export * from './Separator/Separator';
 export * from './Slider/Slider';
 export * from './Table/Table';
-export * from './Tabs/Tabs';
+export * from './Tabs/ThemedTabs';
 export * from './TextInput/TextInput';
 export * from './Toolbar/Toolbar';
 export * from './Tooltip/Tooltip';
