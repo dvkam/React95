@@ -194,6 +194,10 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
 
 Bundlers can import `handleTabKeyDown` from `react95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
 
+### GroupBox in this fork
+
+When `GroupBox` renders its default native `<fieldset>` with `disabled`, it sets the native `disabled` attribute alongside `aria-disabled="true"` and `data-disabled`. Descendant form controls outside the first `<legend>` become non-interactive and are excluded from form submission. Controls placed inside `label` remain inside the first `<legend>`, so an interactive `Checkbox` in the legend can still re-enable the group. Earlier versions applied only visual disabled styling. Pass `aria-disabled="true"` without `disabled` if you need visual disabled styling without disabling descendant controls.
+
 ### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀
