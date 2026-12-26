@@ -671,7 +671,7 @@ describe('<NumberInput />', () => {
       controlled.unmount();
     });
 
-    it('preserves React 19 callback ref cleanups on ref swap and unmount, plus legacy and object refs', () => {
+    it('preserves React 19 callback ref cleanups on ref swap, as change, and unmount without rerender churn', () => {
       for (const Component of [NumberInput, RootNumberInput]) {
         const cleanupA = vi.fn();
         const cleanupB = vi.fn();
@@ -685,43 +685,80 @@ describe('<NumberInput />', () => {
         });
 
         const renderWithTheme = (
-          inputRef: React.Ref<HTMLInputElement> | undefined
+          inputRef: React.Ref<HTMLInputElement> | undefined,
+          asProp: 'div' | 'section' = 'div',
+          width = 120
         ) => (
           <ThemeProvider theme={themes.original}>
-            <Component defaultValue={1} ref={inputRef} />
+            <Component
+              as={asProp}
+              defaultValue={1}
+              ref={inputRef}
+              width={width}
+            />
           </ThemeProvider>
         );
 
-        const { rerender, unmount } = render(renderWithTheme(refA));
+        const { rerender, unmount } = render(renderWithTheme(refA, 'div', 120));
         expect(refA).toHaveBeenCalledTimes(1);
         expect(cleanupA).not.toHaveBeenCalled();
 
-        rerender(renderWithTheme(refB));
+        // Ordinary rerender must not churn the ref
+        rerender(renderWithTheme(refA, 'div', 140));
+        expect(refA).toHaveBeenCalledTimes(1);
+        expect(cleanupA).not.toHaveBeenCalled();
+
+        // Swapping callback refs runs the previous cleanup once
+        rerender(renderWithTheme(refB, 'div', 140));
         expect(cleanupA).toHaveBeenCalledTimes(1);
         expect(refA).toHaveBeenCalledTimes(1);
         expect(refB).toHaveBeenCalledTimes(1);
         expect(cleanupB).not.toHaveBeenCalled();
 
-        unmount();
+        // Changing `as` from div to section cleans up the old input and attaches the new connected input
+        const firstSectionInput = refB.mock.calls[0]?.[0];
+        rerender(renderWithTheme(refB, 'section', 140));
         expect(cleanupB).toHaveBeenCalledTimes(1);
-        expect(refB).toHaveBeenCalledTimes(1);
+        expect(refB).toHaveBeenCalledTimes(2);
+        const secondSectionInput = refB.mock.calls[1]?.[0];
+        expect(firstSectionInput?.isConnected).toBe(false);
+        expect(secondSectionInput).toBeInstanceOf(HTMLInputElement);
+        expect(secondSectionInput?.isConnected).toBe(true);
+        expect(secondSectionInput).not.toBe(firstSectionInput);
 
+        unmount();
+        expect(cleanupB).toHaveBeenCalledTimes(2);
+        expect(refB).toHaveBeenCalledTimes(2);
+
+        // Object ref updates to the new connected input on `as` change and clears on unmount
+        const objectRef = createRef<HTMLInputElement>();
+        const objectView = render(renderWithTheme(objectRef, 'div', 120));
+        const initialInput = objectRef.current;
+        expect(initialInput).toBeInstanceOf(HTMLInputElement);
+        expect(initialInput?.isConnected).toBe(true);
+
+        objectView.rerender(renderWithTheme(objectRef, 'div', 150));
+        expect(objectRef.current).toBe(initialInput);
+
+        objectView.rerender(renderWithTheme(objectRef, 'section', 150));
+        expect(initialInput?.isConnected).toBe(false);
+        expect(objectRef.current).toBeInstanceOf(HTMLInputElement);
+        expect(objectRef.current?.isConnected).toBe(true);
+        expect(objectRef.current).not.toBe(initialInput);
+
+        // Swapping to legacy callback ref calls it with input, then null on unmount
         const legacyCalls: Array<HTMLInputElement | null> = [];
         const legacyRef = (node: HTMLInputElement | null) => {
           legacyCalls.push(node);
         };
-        const legacyAndObject = render(renderWithTheme(legacyRef));
+        objectView.rerender(renderWithTheme(legacyRef, 'section', 150));
+        expect(objectRef.current).toBeNull();
         expect(legacyCalls).toHaveLength(1);
         expect(legacyCalls[0]).toBeInstanceOf(HTMLInputElement);
 
-        const objectRef = createRef<HTMLInputElement>();
-        legacyAndObject.rerender(renderWithTheme(objectRef));
+        objectView.unmount();
         expect(legacyCalls).toHaveLength(2);
         expect(legacyCalls[1]).toBeNull();
-        expect(objectRef.current).toBeInstanceOf(HTMLInputElement);
-
-        legacyAndObject.unmount();
-        expect(objectRef.current).toBeNull();
       }
     });
 
