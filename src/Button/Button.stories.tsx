@@ -56,7 +56,7 @@ export default {
     size: {
       control: 'inline-radio',
       options: ['sm', 'md', 'lg'],
-      description: 'Button height and padding size',
+      description: 'Button height (28px, 36px, or 44px)',
       table: {
         type: { summary: "'sm' | 'md' | 'lg'" },
         defaultValue: { summary: "'md'" }
@@ -188,6 +188,12 @@ States.story = {
   name: 'states'
 };
 
+States.parameters = {
+  controls: {
+    disable: true
+  }
+};
+
 export function Raised() {
   return (
     <div id='default-buttons'>
@@ -229,6 +235,12 @@ Raised.story = {
   name: 'raised'
 };
 
+Raised.parameters = {
+  controls: {
+    disable: true
+  }
+};
+
 export function Flat() {
   return (
     <Window>
@@ -263,6 +275,12 @@ export function Flat() {
 
 Flat.story = {
   name: 'flat'
+};
+
+Flat.parameters = {
+  controls: {
+    disable: true
+  }
 };
 
 const imageSrc =
@@ -338,4 +356,10 @@ export function Thin() {
 
 Thin.story = {
   name: 'thin'
+};
+
+Thin.parameters = {
+  controls: {
+    disable: true
+  }
 };
