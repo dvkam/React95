@@ -1,0 +1,13 @@
+.react95-anchor {
+  color: var(--react95-anchor, #1034a6);
+  font-size: inherit;
+  text-decoration: underline;
+}
+
+.react95-anchor:visited {
+  color: var(--react95-anchor-visited, #440381);
+}
+
+.react95-anchor:where([data-underline='false']) {
+  text-decoration: none;
+}
