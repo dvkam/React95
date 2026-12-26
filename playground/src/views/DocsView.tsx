@@ -11,6 +11,7 @@ import {
   TableRow
 } from 'react95';
 import type { ThemeKey } from '../themes';
+import { COMMAND_PALETTE_SNIPPET } from '../snippets';
 
 export function DocsView({ themeKey }: { themeKey: ThemeKey }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -101,111 +102,7 @@ export function App() {
   );
 }`;
 
-  const commandPaletteSnippet = `import { useEffect, useState } from 'react';
-import {
-  Button,
-  Frame,
-  MenuListItem,
-  TextInput,
-  Window,
-  WindowContent,
-  WindowHeader
-} from 'react95';
-
-const COMMANDS = [
-  { id: 'theme-dark', label: 'Switch theme: Tokyo Dark', group: 'Themes' },
-  { id: 'open-docs', label: 'Open Docs and setup', group: 'Views' }
-];
-
-export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setOpen(v => !v);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  if (!open) return null;
-
-  const filtered = COMMANDS.filter(item =>
-    item.label.toLowerCase().includes(query.trim().toLowerCase())
-  );
-  const safeIndex = Math.min(activeIndex, Math.max(0, filtered.length - 1));
-  const activeOption = filtered[safeIndex];
-
-  return (
-    <div role='dialog' aria-modal='true' aria-labelledby='cmd-title'>
-      <Window style={{ width: 520, maxWidth: '100%' }}>
-        <WindowHeader style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span id='cmd-title'>Run / Command</span>
-          <Button size='sm' square aria-label='Close' onClick={() => setOpen(false)}>
-            x
-          </Button>
-        </WindowHeader>
-        <WindowContent style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <TextInput
-            fullWidth
-            autoFocus
-            role='combobox'
-            aria-expanded={open}
-            aria-controls='cmd-listbox'
-            aria-autocomplete='list'
-            aria-activedescendant={activeOption ? \`opt-\${activeOption.id}\` : undefined}
-            value={query}
-            placeholder='Type a command...'
-            onChange={e => {
-              setQuery(e.target.value);
-              setActiveIndex(0);
-            }}
-            onKeyDown={e => {
-              if (e.key === 'ArrowDown' && filtered.length > 0) {
-                e.preventDefault();
-                setActiveIndex(i => (i + 1) % filtered.length);
-              } else if (e.key === 'ArrowUp' && filtered.length > 0) {
-                e.preventDefault();
-                setActiveIndex(i => (i - 1 + filtered.length) % filtered.length);
-              } else if (e.key === 'Enter' && activeOption) {
-                e.preventDefault();
-                onRun(activeOption.id);
-                setOpen(false);
-              } else if (e.key === 'Escape') {
-                e.preventDefault();
-                setOpen(false);
-              }
-            }}
-          />
-          <Frame variant='field' style={{ maxHeight: 240, overflowY: 'auto', padding: 4 }}>
-            <div id='cmd-listbox' role='listbox' aria-label='Commands'>
-              {filtered.map((item, idx) => (
-                <MenuListItem
-                  key={item.id}
-                  id={\`opt-\${item.id}\`}
-                  role='option'
-                  aria-selected={idx === safeIndex}
-                  size='sm'
-                  onClick={() => {
-                    onRun(item.id);
-                    setOpen(false);
-                  }}
-                >
-                  {item.label}
-                </MenuListItem>
-              ))}
-            </div>
-          </Frame>
-        </WindowContent>
-      </Window>
-    </div>
-  );
-}`;
+  const commandPaletteSnippet = COMMAND_PALETTE_SNIPPET;
 
   return (
     <>
