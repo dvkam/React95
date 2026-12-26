@@ -40,9 +40,10 @@ In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 
 ## Standalone styles in Vue and other frameworks
 
-Vue 3 and other non-React apps can import the standalone component stylesheets and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
+Vue 3 and other non-React apps can import the opt-in reset, standalone component stylesheets, and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
 
 ```js
+import 'react95/reset.css'; // optional
 import 'react95/themes/all.css';
 import 'react95/anchor.css';
 import 'react95/button.css';
@@ -53,6 +54,22 @@ import { handleTabKeyDown } from 'react95/tabs/keyboard';
 ```
 
 Set `data-react95-theme="<name>"` on an ancestor element to switch themes at runtime, or import a single file such as `react95/themes/original.css` when your app only uses one theme. The repository includes a working Vue 3.5 and Vite 8 consumer app under `examples/vue`.
+
+## Angular standalone CSS example
+
+Angular 22 apps can import the opt-in reset, themes, standalone component stylesheets, fonts, and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
+
+```css
+@import 'react95/reset.css'; /* optional */
+@import 'react95/themes/all.css';
+@import 'react95/anchor.css';
+@import 'react95/button.css';
+@import 'react95/checkbox.css';
+@import 'react95/groupbox.css';
+@import 'react95/tabs.css';
+```
+
+Bind `[attr.data-react95-theme]="theme()"` on a container element to switch themes at runtime, and call `handleTabKeyDown` from `react95/tabs/keyboard` on `(keydown)` for multi-row tabs. The repository includes a working Angular 22 zoneless standalone app under `examples/angular`.
 
 ## Usage
 

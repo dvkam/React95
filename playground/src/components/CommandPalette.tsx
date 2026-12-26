@@ -239,7 +239,7 @@ export function CommandPaletteDialog({
   isActive,
   theme,
   title = 'Run / Command',
-  placeholder = 'Type a view, component, action, or theme...',
+  placeholder = 'Filter views, components, or themes...',
   inputAriaLabel = 'Filter commands',
   listboxAriaLabel = 'Available commands',
   initialQuery = '',
@@ -596,6 +596,7 @@ export function CommandPaletteDialog({
       </WindowHeader>
 
       <WindowContent
+        className='pg-cmdk-content'
         style={{
           flex: 1,
           minHeight: 0,
@@ -773,10 +774,6 @@ export function CommandPaletteDialog({
                         size='sm'
                         className='pg-cmdk-option'
                         style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: 8,
                           fontWeight: isSelected ? 700 : 400,
                           background: isSelected
                             ? selectedColors.bg
@@ -960,13 +957,13 @@ const PLAYGROUND_PAGES: CommandPage[] = [
     id: 'components',
     title: 'Catalog (18)',
     pathSegment: 'Components',
-    placeholder: 'Filter 18 exported React95 components...'
+    placeholder: 'Filter 18 React95 components...'
   },
   {
     id: 'workbench',
     title: 'Workbench',
     pathSegment: 'Workbench',
-    placeholder: 'Filter stress modes and accessibility toggles...'
+    placeholder: 'Filter stress and accessibility controls...'
   }
 ];
 
@@ -1317,7 +1314,7 @@ export function CommandPalette({
       isActive={isActive}
       theme={theme}
       title='Run / Command'
-      placeholder='Type a view, component, action, or theme...'
+      placeholder='Filter views, components, or themes...'
       inputAriaLabel='Filter commands'
       listboxAriaLabel='Available commands'
       initialQuery={initialQuery}

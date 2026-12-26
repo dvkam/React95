@@ -1,0 +1,214 @@
+// @vitest-environment node
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  STANDALONE_CONTROLS,
+  buildPackageExports,
+  collectStaticExportTargets,
+  findRemovedExportSubpaths,
+  getControlPackageExports,
+  getStandaloneCssCopies,
+  getStandaloneViteEntries,
+  validateStandaloneControls,
+  type StandaloneControl
+} from './standalone-controls.ts';
+
+const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+const SHIPPED_SUBPATHS: readonly string[] = [
+  '.',
+  './reset.css',
+  './dist/reset.css',
+  './common.css',
+  './dist/common.css',
+  './types',
+  './dist/types',
+  './anchor',
+  './anchor.css',
+  './Anchor/Anchor.css',
+  './dist/Anchor/Anchor.css',
+  './button',
+  './button.css',
+  './Button/Button.css',
+  './dist/Button/Button.css',
+  './checkbox',
+  './checkbox.css',
+  './Checkbox/Checkbox.css',
+  './dist/Checkbox/Checkbox.css',
+  './groupbox',
+  './groupbox.css',
+  './GroupBox/GroupBox.css',
+  './dist/GroupBox/GroupBox.css',
+  './number-input',
+  './number-input.css',
+  './NumberInput/NumberInput.css',
+  './dist/NumberInput/NumberInput.css',
+  './scrollview',
+  './scrollview.css',
+  './ScrollView/ScrollView.css',
+  './dist/ScrollView/ScrollView.css',
+  './tabs',
+  './tabs/keyboard',
+  './tabs.css',
+  './window',
+  './window.css',
+  './Window/Window.css',
+  './dist/Window/Window.css',
+  './themes',
+  './themes/*.css',
+  './themes/*.js',
+  './themes/*',
+  './dist/themes',
+  './dist/themes/*.css',
+  './dist/themes/*.js',
+  './dist/themes/*',
+  './fonts/*',
+  './dist/fonts/*',
+  './images/*',
+  './dist/images/*',
+  './package.json'
+];
+
+describe('standalone-controls inventory', () => {
+  it('validates the checked-in inventory and keeps slugs alphabetically sorted', () => {
+    expect(() => validateStandaloneControls()).not.toThrow();
+    const slugs = STANDALONE_CONTROLS.map(control => control.slug);
+    expect(slugs).toEqual([...slugs].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it('preserves all previously shipped package export subpaths', () => {
+    const generated = buildPackageExports();
+    const missing = SHIPPED_SUBPATHS.filter(subpath => !(subpath in generated));
+    expect(missing).toEqual([]);
+  });
+
+  it('detects when a sync would remove existing package export subpaths', () => {
+    const current = buildPackageExports();
+    const withoutWindow = buildPackageExports(
+      STANDALONE_CONTROLS.filter(control => control.slug !== 'window')
+    );
+    expect(findRemovedExportSubpaths(current, withoutWindow)).toEqual([
+      './window',
+      './window.css',
+      './Window/Window.css',
+      './dist/Window/Window.css'
+    ]);
+    expect(findRemovedExportSubpaths(current, current)).toEqual([]);
+  });
+
+  it('matches package.json exports exactly', () => {
+    const packageJson = JSON.parse(
+      readFileSync(resolve(rootDir, 'package.json'), 'utf8')
+    ) as { exports: Record<string, unknown> };
+    expect(packageJson.exports).toEqual(buildPackageExports());
+  });
+
+  it('points only to existing source and static CSS files', () => {
+    const entries = getStandaloneViteEntries(rootDir);
+    for (const filePath of Object.values(entries)) {
+      expect(existsSync(filePath), `Missing Vite entry ${filePath}`).toBe(true);
+    }
+
+    const cssCopies = getStandaloneCssCopies(rootDir);
+    expect(cssCopies.length).toBeGreaterThan(0);
+    for (const { src } of cssCopies) {
+      expect(existsSync(src), `Missing static CSS ${src}`).toBe(true);
+    }
+  });
+
+  it('derives expected package exports for static and generated CSS controls', () => {
+    const staticControl: StandaloneControl = {
+      slug: 'scrollview',
+      source: 'ScrollView/ScrollView.tsx',
+      css: { kind: 'static', source: 'ScrollView/ScrollView.css' },
+      components: ['ScrollView'],
+      cssMarkers: ['.react95-scrollview']
+    };
+    expect(getControlPackageExports(staticControl)).toEqual({
+      './scrollview': {
+        types: './dist/ScrollView/ScrollView.d.ts',
+        import: './dist/ScrollView/ScrollView.js'
+      },
+      './scrollview.css': './dist/ScrollView/ScrollView.css',
+      './ScrollView/ScrollView.css': './dist/ScrollView/ScrollView.css',
+      './dist/ScrollView/ScrollView.css': './dist/ScrollView/ScrollView.css'
+    });
+
+    const generatedControl: StandaloneControl = {
+      slug: 'tabs',
+      source: 'Tabs/Tabs.tsx',
+      css: { kind: 'generated', distPath: 'dist/tabs.css' },
+      extraEntries: [
+        {
+          exportPath: './tabs/keyboard',
+          source: 'Tabs/keyboard.ts',
+          frameworkNeutral: true
+        }
+      ],
+      components: ['Tabs'],
+      cssMarkers: ['.react95-tab-body']
+    };
+    expect(getControlPackageExports(generatedControl)).toEqual({
+      './tabs': {
+        types: './dist/Tabs/Tabs.d.ts',
+        import: './dist/Tabs/Tabs.js'
+      },
+      './tabs/keyboard': {
+        types: './dist/Tabs/keyboard.d.ts',
+        import: './dist/Tabs/keyboard.js'
+      },
+      './tabs.css': './dist/tabs.css'
+    });
+  });
+
+  it('collects only static non-wildcard export targets', () => {
+    const targets = collectStaticExportTargets(buildPackageExports());
+    expect(targets.length).toBeGreaterThan(0);
+    expect(
+      targets.every(
+        item => !item.subpath.includes('*') && !item.target.includes('*')
+      )
+    ).toBe(true);
+    expect(
+      targets.some(
+        item =>
+          item.subpath === './checkbox' &&
+          item.condition === 'import' &&
+          item.target === './dist/Checkbox/Checkbox.js'
+      )
+    ).toBe(true);
+  });
+
+  it('rejects unsorted, duplicate, or non-POSIX paths in inventory definitions', () => {
+    const anchor = STANDALONE_CONTROLS[0];
+    const button = STANDALONE_CONTROLS[1];
+    if (!anchor || !button) {
+      throw new Error('Expected at least two standalone controls');
+    }
+
+    expect(() => validateStandaloneControls([button, anchor])).toThrow(
+      /sorted alphabetically/
+    );
+    expect(() => validateStandaloneControls([anchor, anchor])).toThrow(
+      /Duplicate standalone control slug/
+    );
+    expect(() =>
+      validateStandaloneControls([
+        {
+          ...anchor,
+          source: 'Anchor\\Anchor.tsx'
+        }
+      ])
+    ).toThrow(/POSIX/);
+    expect(() =>
+      validateStandaloneControls([
+        {
+          ...anchor,
+          slug: 'Anchor'
+        }
+      ])
+    ).toThrow(/kebab-case/);
+  });
+});
