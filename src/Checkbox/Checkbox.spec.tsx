@@ -615,9 +615,10 @@ describe('root Checkbox compatibility export', () => {
       cursor: not-allowed;
     `;
 
-    const { getByRole } = render(
+    const { getByRole, getByText } = render(
       <ThemeProvider theme={themes.original}>
         <CustomCheckbox label='Custom root' checked readOnly />
+        <RootCheckbox label='Default disabled' disabled />
         <CustomDisabledCheckbox label='Custom disabled' disabled />
       </ThemeProvider>
     );
@@ -625,15 +626,31 @@ describe('root Checkbox compatibility export', () => {
     const customLabel = getByRole('checkbox', { name: 'Custom root' }).closest(
       'label'
     ) as HTMLElement;
+    const defaultDisabledLabel = getByRole('checkbox', {
+      name: 'Default disabled'
+    }).closest('label') as HTMLElement;
+    const defaultDisabledText = getByText('Default disabled');
     const disabledLabel = getByRole('checkbox', {
       name: 'Custom disabled'
     }).closest('label') as HTMLElement;
+    const disabledText = getByText('Custom disabled');
 
     expect(getComputedStyle(customLabel).color).toBe('rgb(220, 20, 60)');
     expect(getComputedStyle(customLabel).marginTop).toBe('24px');
     expect(getComputedStyle(customLabel).cursor).toBe('crosshair');
+    expect(getComputedStyle(defaultDisabledLabel).color).toBe(
+      'rgb(132, 133, 132)'
+    );
+    expect(
+      getComputedStyle(defaultDisabledText).getPropertyValue(
+        '-webkit-text-fill-color'
+      )
+    ).toBe('rgb(132, 133, 132)');
     expect(getComputedStyle(disabledLabel).color).toBe('rgb(0, 128, 0)');
     expect(getComputedStyle(disabledLabel).marginTop).toBe('16px');
     expect(getComputedStyle(disabledLabel).cursor).toBe('not-allowed');
+    expect(
+      getComputedStyle(disabledText).getPropertyValue('-webkit-text-fill-color')
+    ).toBe('rgb(0, 128, 0)');
   });
 });
