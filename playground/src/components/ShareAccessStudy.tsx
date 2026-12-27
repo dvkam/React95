@@ -259,9 +259,11 @@ export function ShareAccessStudy({
   };
 
   const handleCancelDraft = () => {
+    clearPendingTimers();
     setDraftRecipients([]);
     setInviteErrorsById({});
     setQuery('');
+    runDirectoryLookup('');
     setFooterStatus('Pending invitations cleared.');
     setStudyAnnouncement('Pending invitations cleared.');
     if (modalOpen) {

@@ -319,6 +319,24 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     expect(screen.getByRole('button', { name: 'Send invite' })).toBeDisabled();
   });
 
+  it('resets directory suggestions when clearing the draft after a filtered search', () => {
+    renderWithTheme(<ShareAccessStudy />);
+
+    const input = screen.getByRole('combobox', { name: 'Find a person' });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'zzzz-no-match' } });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear draft' }));
+    expect(input).toHaveValue('');
+
+    fireEvent.focus(input);
+    const listbox = screen.getByRole('listbox', {
+      name: 'Directory suggestions'
+    });
+    expect(within(listbox).getByText('Sam Bell')).toBeInTheDocument();
+  });
+
   it('handles PresenceGroup initials, broken avatars, disconnect, empty refresh, and shrink focus safety', () => {
     const onRefresh = vi.fn(() => ({
       connection: 'connected' as const,
