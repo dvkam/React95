@@ -1,0 +1,48 @@
+<div class="kit95-window">
+  <h1 class="kit95-window-header">store.exe</h1>
+  <div class="kit95-window-content">
+    <div
+      [class]="tabs.listAttrs().class"
+      role="tablist"
+      aria-label="Departments"
+      (keydown)="tabs.onKeyDown($event)"
+    >
+      @for (row of tabs.orderedRows(); track row.index) {
+        <div [class]="tabs.getRowAttributes(row).class">
+          @for (tab of row.tabs; track tab.value) {
+            @let attrs = tabs.getTabAttributes(tab);
+            <button
+              type="button"
+              role="tab"
+              [class]="attrs.class"
+              [id]="attrs.id"
+              [attr.aria-controls]="attrs['aria-controls']"
+              [attr.aria-selected]="attrs['aria-selected']"
+              [attr.tabindex]="attrs.tabindex"
+              (click)="tabs.onTabClick(tab, $event)"
+            >
+              {{ tab.item.label }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    @for (tab of tabs.tabs(); track tab.value) {
+      @let panel = tabs.getPanelAttributes(tab);
+      <div
+        [class]="panel.class"
+        [id]="panel.id"
+        role="tabpanel"
+        [attr.aria-labelledby]="panel['aria-labelledby']"
+        [attr.tabindex]="tab.item.text ? 0 : null"
+        [hidden]="panel.hidden ?? false"
+      >
+        @if (tab.item.text) {
+          {{ tab.item.text }}
+        } @else {
+          <form></form>
+        }
+      </div>
+    }
+  </div>
+</div>

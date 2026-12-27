@@ -1,83 +1,62 @@
 import type { Meta } from '@storybook/react-vite';
-import { Handle, MenuList, MenuListItem, Separator } from 'kit95';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.desktopBackground};
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-`;
+import { MenuList, MenuListItem, Separator } from 'kit95';
+import { useState } from 'react';
 
 export default {
   title: 'Controls/MenuList',
   component: MenuList,
-  subcomponents: { MenuListItem },
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  subcomponents: { MenuListItem }
 } as Meta<typeof MenuList>;
 
 export function Default() {
+  const [sort, setSort] = useState('Name');
+  const [descending, setDescending] = useState(false);
   return (
-    <>
-      <MenuList>
-        <MenuListItem primary>Photos</MenuListItem>
+    <div
+      style={{ display: 'grid', gap: 12, justifyItems: 'start', padding: 12 }}
+    >
+      <MenuList shadow aria-label='Sort files by'>
+        {['Name', 'Size', 'Date modified'].map(field => (
+          <MenuListItem
+            key={field}
+            size='md'
+            role='menuitemradio'
+            aria-checked={sort === field}
+            aria-label={field}
+            onClick={() => setSort(field)}
+          >
+            {field}
+            <span aria-hidden style={{ width: 28 }}>
+              {sort === field && '✓'}
+            </span>
+          </MenuListItem>
+        ))}
+        <Separator />
+        <MenuListItem size='md' disabled>
+          Custom order
+        </MenuListItem>
+      </MenuList>
+      <MenuList inline aria-label='Direction'>
         <MenuListItem
-          as='a'
-          // TODO: Come up with a more elegant way to allow props when `as` is used
-          // oxlint-disable-next-line typescript/ban-ts-comment
-          // @ts-ignore
-          href='https://expensive.toys'
-          target='_blank'
+          role='menuitemradio'
+          aria-checked={!descending}
+          primary={!descending}
+          onClick={() => setDescending(false)}
         >
-          Link
+          Ascending
         </MenuListItem>
-        <MenuListItem disabled>Other</MenuListItem>
-      </MenuList>
-      <MenuList inline>
-        <MenuListItem square disabled>
-          <span role='img' aria-label='🌿'>
-            🌿
-          </span>
-        </MenuListItem>
-        <Handle size={38} />
-        <MenuListItem>Tackle</MenuListItem>
-        <MenuListItem>Growl</MenuListItem>
-        <MenuListItem disabled>Razor Leaf</MenuListItem>
-      </MenuList>
-      <MenuList>
-        <MenuListItem primary size='sm'>
-          View
-        </MenuListItem>
-        <Separator />
-        <MenuListItem size='sm'>Paste</MenuListItem>
-        <MenuListItem size='sm'>Paste Shortcut</MenuListItem>
-        <MenuListItem size='sm'>Undo Copy</MenuListItem>
-        <Separator />
-        <MenuListItem size='sm'>Properties</MenuListItem>
-      </MenuList>
-      <MenuList>
-        <MenuListItem square>
-          <span role='img' aria-label='😎'>
-            😎
-          </span>
-        </MenuListItem>
-        <MenuListItem square>
-          <span role='img' aria-label='🤖'>
-            🤖
-          </span>
-        </MenuListItem>
-        <MenuListItem square>
-          <span role='img' aria-label='🎁'>
-            🎁
-          </span>
+        <MenuListItem
+          role='menuitemradio'
+          aria-checked={descending}
+          primary={descending}
+          onClick={() => setDescending(true)}
+        >
+          Descending
         </MenuListItem>
       </MenuList>
-    </>
+      <output>
+        {sort}, {descending ? 'descending' : 'ascending'}
+      </output>
+    </div>
   );
 }
-
-Default.story = {
-  name: 'default'
-};

@@ -46,6 +46,10 @@ import 'kit95/reset.css';
 
 In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 
+### Plain HTML example
+
+The [HTML store](./examples/html/README.md) uses native form controls, Kit95 styles and `kit95/tabs/core`. Its browser benchmark compares total HTTP bytes for the same store with HTML, React root imports and standalone React imports.
+
 ### Vue example and standalone styles
 
 Vue 3 apps can import the Tabs adapter and standalone styles without installing `react`, `react-dom`, or `styled-components`:
@@ -78,6 +82,25 @@ Angular 22 apps can import the opt-in reset, themes, standalone component styles
 ```
 
 See [`examples/angular`](./examples/angular/README.md) for an Angular 22 app that switches themes with `data-kit95-theme` and uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
+
+### Submitting a controlled NumberInput in React
+
+Import `NumberInput` from `kit95/number-input`. With a controlled `value`, update the parent in `onChange` as the user types. A clear reports `Number.NaN`. Keep that value to display an empty controlled field. A partial number such as a minus sign leaves the parent value alone.
+
+When focus leaves the field or a spin button, React can still have a parent update in its queue. The control waits for React to commit that update before it reports a blur through `onChange`. An accepted form reset discards the pending blur.
+
+A browser submission reads the rendered field. If the same event handler changes the parent value and submits the form, commit the change first. The same rule applies to `new FormData(form)`.
+
+```jsx
+import { flushSync } from 'react-dom';
+
+function submitFive(form, setQuantity) {
+  flushSync(() => setQuantity(5));
+  form.requestSubmit();
+}
+```
+
+If a reset listener changes the quantity and you submit right after the reset, call `flushSync(() => form.reset())` before `form.requestSubmit()`. This lets the browser restore the native default before React renders the new value. The browser checks constraints before it fires the submit event, so an invalid native default can block submission if it remains in the field.
 
 ### Tabs in this fork
 
@@ -224,6 +247,54 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
 ```
 
 Bundlers can import `handleTabKeyDown` from `kit95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
+
+### Select menus
+
+`Select` and `SelectNative` share one stylesheet. `Select` accepts typed option values and renders a listbox. `SelectNative` renders a browser select with string values.
+
+```jsx
+import { Select, SelectNative } from 'kit95/select';
+
+import 'kit95/themes/original.css';
+import 'kit95/select.css';
+
+const months = [
+  { value: 1, label: 'January' },
+  { value: 2, label: 'February' }
+];
+
+function ReportDates() {
+  return (
+    <form>
+      <Select
+        aria-label='Start month'
+        name='start'
+        options={months}
+        defaultValue={1}
+        width={160}
+      />
+      <SelectNative
+        aria-label='End month'
+        name='end'
+        options={months.map(month => ({
+          ...month,
+          value: String(month.value)
+        }))}
+        defaultValue='2'
+        width={160}
+      />
+    </form>
+  );
+}
+```
+
+With `Select`, press Space, Up or Down to open the list. Home and End move to the first and last options. Enter selects the active option. Escape closes the list and keeps the previous value. Type a prefix to find an option, or repeat its first letter to cycle through matches.
+
+A form reset restores an uncontrolled menu's default. A canceled reset leaves the choice alone. After `form.reset()` returns, `new FormData(form)` and form submissions use the restored choice, including when several fields share a name. The custom menu can update its displayed label on the next task. A controlled menu keeps the value supplied by its parent.
+
+Use unique values in `SelectNative` if you reorder choices. When several options share a value, `SelectNative` keeps their order within that value. A reset to that value chooses the first match.
+
+Applications with their own rendering code can import `getSelectState`, `getSelectKeyAction`, `moveSelectIndex` and `searchSelectOptions` from `kit95/select/core`. These functions run without React or the DOM. Keep the active option separate from the selected value until the user commits a choice.
 
 ### Text, color and radio inputs
 
@@ -464,6 +535,44 @@ export function NameHeading({
 ```
 
 The [Table story](./src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers.
+
+### Keyboard menus
+
+Load `kit95/menu-list.css` and your theme. Give each menu a label. Tab enters the menu once. Arrow keys move between enabled items. Type the start of a label to find a command. Enter and Space activate it. A popup owner handles Escape and returns focus to the trigger.
+
+```html
+<ul class="kit95-menu-list" id="file-actions" role="menu" aria-label="File">
+  <li class="kit95-menu-item" role="menuitem" tabindex="0">Open</li>
+  <li class="kit95-menu-item" role="menuitem" aria-disabled="true">Save</li>
+  <li class="kit95-menu-item" role="menuitem">Print</li>
+</ul>
+```
+
+```js
+import { createMenuController } from 'kit95/menu-list/core';
+
+const menu = document.getElementById('file-actions');
+const controller = createMenuController(menu);
+// Register click handlers for your commands.
+// Call controller.destroy() when you remove the menu.
+```
+
+React attaches the controller for you. Set `inline` for horizontal navigation. If your app already controls focus, pass `manageFocus={false}`.
+
+```tsx
+import { MenuList, MenuListItem } from 'kit95/menu-list';
+
+import 'kit95/menu-list.css';
+
+export function PrintMenu() {
+  return (
+    <MenuList aria-label='Document'>
+      <MenuListItem onClick={() => window.print()}>Print</MenuListItem>
+      <MenuListItem disabled>Print selection</MenuListItem>
+    </MenuList>
+  );
+}
+```
 
 ### Slider
 

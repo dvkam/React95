@@ -1,0 +1,15 @@
+@import './store.css';
+@import 'kit95/themes/original.css';
+@import 'kit95/window.css';
+@import 'kit95/tabs.css';
+@import 'kit95/groupbox.css';
+@import 'kit95/number-input.css';
+@import 'kit95/checkbox.css';
+
+/* React renders an icon when defaultChecked is true. Before any script runs,
+   the native checkbox can already have a different value. */
+.kit95-checkbox__input:not(:checked)
+  + .kit95-checkbox__box
+  .kit95-checkbox__checkmark {
+  display: none;
+}

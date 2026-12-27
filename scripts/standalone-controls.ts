@@ -312,6 +312,36 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'menu-list',
+    source: 'MenuList/MenuList.tsx',
+    css: { kind: 'static', source: 'MenuList/MenuList.css' },
+    components: ['MenuList', 'MenuListItem'],
+    distinctFromRoot: ['MenuList', 'MenuListItem'],
+    extraEntries: [
+      {
+        exportPath: './menu-list/core',
+        source: 'MenuList/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['createMenuController']
+      }
+    ],
+    classNames: {
+      MENU_LIST_CLASS_NAME: 'kit95-menu-list',
+      MENU_LIST_ITEM_CLASS_NAME: 'kit95-menu-item'
+    },
+    propTypes: ['MenuListProps', 'MenuListItemProps'],
+    cssMarkers: ['.kit95-menu-list', '.kit95-menu-item'],
+    smokeCheck: {
+      component: 'MenuList',
+      props: { inline: true, 'aria-label': 'Edit' },
+      expectedHtml: [
+        'kit95-menu-list',
+        'role="menu"',
+        'aria-orientation="horizontal"'
+      ]
+    }
+  },
+  {
     slug: 'monitor',
     source: 'Monitor/Monitor.tsx',
     css: { kind: 'static', source: 'Monitor/Monitor.css' },
@@ -330,6 +360,57 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     slug: 'number-input',
     source: 'NumberInput/NumberInput.tsx',
     css: { kind: 'static', source: 'NumberInput/NumberInput.css' },
+    extraEntries: [
+      {
+        exportPath: './number-input/angular',
+        source: 'NumberInput/angular.ts',
+        namedExports: ['createAngularNumberInput']
+      },
+      {
+        exportPath: './number-input/core',
+        source: 'NumberInput/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'createNumberInputController',
+          'createNumberInputState',
+          'formatNumberInputValue',
+          'getNumberInputButtonAttributes',
+          'getNumberInputFieldAttributes',
+          'getNumberInputInputAttributes',
+          'getNumberInputRootAttributes',
+          'parseNumberInputValue',
+          'stepNumberInputElement',
+          'stepNumberValue'
+        ]
+      },
+      {
+        exportPath: './number-input/solid',
+        source: 'NumberInput/solid.ts',
+        namedExports: [
+          'createNumberInput',
+          'formatNumberInputValue',
+          'parseNumberInputValue',
+          'stepNumberInputElement',
+          'stepNumberValue'
+        ]
+      },
+      {
+        exportPath: './number-input/svelte',
+        source: 'NumberInput/svelte.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'attachSvelteNumberInput',
+          'createSvelteNumberInput',
+          'stepNumberValue',
+          'svelteNumberInput'
+        ]
+      },
+      {
+        exportPath: './number-input/vue',
+        source: 'NumberInput/vue.ts',
+        namedExports: ['NumberInput', 'useNumberInput']
+      }
+    ],
     components: ['NumberInput'],
     distinctFromRoot: ['NumberInput'],
     classNames: { NUMBER_INPUT_CLASS_NAME: 'kit95-number-input' },
@@ -406,6 +487,45 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'class="kit95-scrollview-content"',
         'data-shadow="false"',
         'Standalone Scroll'
+      ]
+    }
+  },
+  {
+    slug: 'select',
+    source: 'Select/SelectStandalone.tsx',
+    css: { kind: 'static', source: 'Select/Select.css' },
+    extraEntries: [
+      {
+        exportPath: './select/core',
+        source: 'Select/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'getSelectKeyAction',
+          'getSelectState',
+          'moveSelectIndex',
+          'searchSelectOptions'
+        ]
+      }
+    ],
+    components: ['Select', 'SelectNative'],
+    distinctFromRoot: ['Select', 'SelectNative'],
+    classNames: { SELECT_CLASS_NAME: 'kit95-select' },
+    propTypes: ['SelectProps', 'SelectNativeProps', 'SelectRef'],
+    cssMarkers: [
+      '.kit95-select',
+      '.kit95-select__menu',
+      '.kit95-select__native'
+    ],
+    smokeCheck: {
+      component: 'Select',
+      props: { name: 'month', defaultValue: '3', 'aria-label': 'Month' },
+      expectedHtml: [
+        'kit95-select',
+        'type="hidden"',
+        'value="3"',
+        'role="button"',
+        'aria-label="Month"',
+        'aria-haspopup="listbox"'
       ]
     }
   },

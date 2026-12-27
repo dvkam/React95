@@ -104,6 +104,7 @@ const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     );
 
     const handleYearSelect = useCallback((yearSelected: number) => {
+      if (!Number.isInteger(yearSelected)) return;
       setDate(currentDate => ({ ...currentDate, year: yearSelected }));
     }, []);
 

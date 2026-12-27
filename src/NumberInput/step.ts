@@ -1,0 +1,84 @@
+export const NUMBER_INPUT_CLASS_NAME = 'kit95-number-input';
+export const NUMBER_INPUT_FIELD_CLASS_NAME = 'kit95-number-input__field';
+export const NUMBER_INPUT_INPUT_CLASS_NAME = 'kit95-number-input__input';
+export const NUMBER_INPUT_BUTTONS_CLASS_NAME = 'kit95-number-input__buttons';
+export const NUMBER_INPUT_BUTTON_CLASS_NAME = 'kit95-number-input__button';
+export const NUMBER_INPUT_ICON_CLASS_NAME = 'kit95-number-input__icon';
+export const NUMBER_INPUT_ICON_UP_CLASS_NAME = 'kit95-number-input__icon--up';
+export const NUMBER_INPUT_ICON_DOWN_CLASS_NAME =
+  'kit95-number-input__icon--down';
+
+export const NUMBER_INPUT_CLASS_NAMES = {
+  root: NUMBER_INPUT_CLASS_NAME,
+  field: NUMBER_INPUT_FIELD_CLASS_NAME,
+  input: NUMBER_INPUT_INPUT_CLASS_NAME,
+  buttons: NUMBER_INPUT_BUTTONS_CLASS_NAME,
+  button: NUMBER_INPUT_BUTTON_CLASS_NAME,
+  icon: NUMBER_INPUT_ICON_CLASS_NAME,
+  iconUp: NUMBER_INPUT_ICON_UP_CLASS_NAME,
+  iconDown: NUMBER_INPUT_ICON_DOWN_CLASS_NAME
+} as const;
+
+export const NUMBER_INPUT_DEFAULT_INCREMENT_LABEL = 'Increment';
+export const NUMBER_INPUT_DEFAULT_DECREMENT_LABEL = 'Decrement';
+
+export type NumberInputVariant = 'default' | 'flat';
+export type NumberInputStepDirection = 'up' | 'down';
+
+export function normalizeZero(value: number): number {
+  return Object.is(value, -0) ? 0 : value;
+}
+
+export function parseNumberInputValue(raw: string): number {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return Number.NaN;
+  }
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? normalizeZero(parsed) : Number.NaN;
+}
+
+export function formatNumberInputValue(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value)) {
+    return '';
+  }
+  return String(normalizeZero(value));
+}
+
+export function stepNumberInputElement(
+  input: HTMLInputElement,
+  direction: NumberInputStepDirection,
+  count = 1,
+  options?: { readonly commit?: boolean }
+): number | undefined {
+  if (input.disabled || input.readOnly) {
+    return undefined;
+  }
+
+  const targetInput = input;
+  const previousValue = targetInput.value;
+  let nextValue = Number.NaN;
+  let succeeded = false;
+
+  try {
+    if (direction === 'up') {
+      targetInput.stepUp(count);
+    } else {
+      targetInput.stepDown(count);
+    }
+    nextValue = targetInput.valueAsNumber;
+    succeeded = Number.isFinite(nextValue);
+  } catch {
+    return undefined;
+  } finally {
+    if (!options?.commit || !succeeded) {
+      targetInput.value = previousValue;
+    }
+  }
+
+  if (!succeeded) {
+    return undefined;
+  }
+
+  return normalizeZero(nextValue);
+}

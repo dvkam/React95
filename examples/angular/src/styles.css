@@ -4,6 +4,7 @@
 @import 'kit95/button.css';
 @import 'kit95/checkbox.css';
 @import 'kit95/groupbox.css';
+@import 'kit95/number-input.css';
 @import 'kit95/tabs.css';
 
 @font-face {
@@ -91,5 +92,22 @@ body {
 
 .status-line {
   margin-top: 12px;
+  font-size: 0.9rem;
+}
+
+.number-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.number-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.number-field label {
   font-size: 0.9rem;
 }
