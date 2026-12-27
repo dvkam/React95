@@ -688,11 +688,13 @@ export function SyncConflictsStudy({
               ) : effectiveVisibleFiles.length === 0 ? (
                 <Frame variant='field' className='pg-sc-empty'>
                   <p style={{ margin: '0 0 8px 0', fontWeight: 700 }}>
-                    No files match the current filters.
+                    <bdi dir='ltr'>No files match the current filters.</bdi>
                   </p>
                   <p style={{ margin: '0 0 10px 0', fontSize: 12 }}>
-                    Adjust a filter above or clear all filters to see every
-                    file.
+                    <bdi dir='ltr'>
+                      Adjust a filter above or clear all filters to see every
+                      file.
+                    </bdi>
                   </p>
                   {filters.length > 0 && (
                     <Button

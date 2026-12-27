@@ -746,5 +746,52 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
       expect(el.tagName).toBe('BDI');
       expect(el).toHaveAttribute('dir', 'ltr');
     }
+
+    // Same-aspect failed preview under RTL isolates dimension/status lines
+    fireEvent.click(screen.getByRole('button', { name: 'Fail preview' }));
+    const failedLine = screen.getByText(/Failed to load/i);
+    expect(failedLine.tagName).toBe('BDI');
+    expect(failedLine).toHaveAttribute('dir', 'ltr');
+    expect(container.querySelector('.pg-vc')).toHaveAttribute('dir', 'rtl');
+
+    // Mismatched-aspect failed preview under RTL isolates the full sentence
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    fireEvent.click(screen.getByRole('button', { name: /banner-wide\.png/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fail preview' }));
+    const mismatchErr = screen.getByText('Preview unavailable for My copy.');
+    expect(mismatchErr.tagName).toBe('BDI');
+    expect(mismatchErr).toHaveAttribute('dir', 'ltr');
+    expect(container.querySelector('.pg-vc')).toHaveAttribute('dir', 'rtl');
+
+    // Zero-match empty state under RTL isolates both English sentences while keeping layout dir="rtl"
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    fireEvent.change(screen.getByLabelText('Field'), {
+      target: { value: 'type' }
+    });
+    fireEvent.change(screen.getByLabelText('Value'), {
+      target: { value: 'document' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    fireEvent.change(screen.getByLabelText('Field'), {
+      target: { value: 'owner' }
+    });
+    fireEvent.change(screen.getByLabelText('Value'), {
+      target: { value: 'Me' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(shell).toHaveAttribute('dir', 'rtl');
+    const emptyHeading = screen.getByText(
+      'No files match the current filters.'
+    );
+    const emptyHint = screen.getByText(
+      'Adjust a filter above or clear all filters to see every file.'
+    );
+    expect(emptyHeading.tagName).toBe('BDI');
+    expect(emptyHeading).toHaveAttribute('dir', 'ltr');
+    expect(emptyHint.tagName).toBe('BDI');
+    expect(emptyHint).toHaveAttribute('dir', 'ltr');
   });
 });
