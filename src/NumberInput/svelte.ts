@@ -787,31 +787,10 @@ function createManagedNumberInputController(
     (inheritedSpinnerExit && Boolean(inheritedEntry?.hasValueOrEdited)) ||
     !Number.isNaN(parseNumberInputValue(elements.input?.value ?? ''));
   let pendingDeferredSpinnerBlur: (() => void) | undefined;
-  let staleCoreSpinnerExit = false;
-  let coreResetCancelledDuringDispatch = false;
 
   const controller = createNumberInputController(node, {
     ...options,
-    styled: false,
-    onChange: (value, event) => {
-      const isStaleCoreSpinnerBlur =
-        staleCoreSpinnerExit ||
-        (coreResetCancelledDuringDispatch &&
-          pendingResetEvent !== undefined &&
-          !pendingResetEvent.defaultPrevented &&
-          pendingResetEvent.eventPhase === Event.NONE);
-      if (
-        isStaleCoreSpinnerBlur &&
-        event instanceof FocusEvent &&
-        event.type === 'blur' &&
-        isSpinButtonTarget(event.target)
-      ) {
-        staleCoreSpinnerExit = false;
-        coreResetCancelledDuringDispatch = false;
-        return;
-      }
-      options.onChange?.(value, event);
-    }
+    styled: false
   });
 
   if (hasOwnValueOption(options) && options.value === undefined) {
@@ -828,7 +807,6 @@ function createManagedNumberInputController(
     }
     pendingResetEvent = undefined;
     pendingDeferredSpinnerBlur = undefined;
-    coreResetCancelledDuringDispatch = false;
   };
   const flushCompletedControlledReset = () => {
     if (pendingResetTimer === undefined) {
@@ -864,7 +842,6 @@ function createManagedNumberInputController(
     }
   };
   const onInputBlurForSpinner = (event: FocusEvent) => {
-    staleCoreSpinnerExit = false;
     if (isSpinButtonTarget(event.relatedTarget)) {
       hasPendingSpinnerExit = true;
       return;
@@ -924,16 +901,8 @@ function createManagedNumberInputController(
         return;
       }
       if (event.defaultPrevented) {
-        if (coreResetCancelledDuringDispatch && !hasPendingSpinnerExit) {
-          staleCoreSpinnerExit = true;
-        }
-        coreResetCancelledDuringDispatch = false;
         deferredSpinnerBlur?.();
         return;
-      }
-      if (coreResetCancelledDuringDispatch) {
-        staleCoreSpinnerExit = true;
-        coreResetCancelledDuringDispatch = false;
       }
       hasPendingSpinnerExit = false;
       inheritedSpinnerExit = false;
@@ -973,20 +942,19 @@ function createManagedNumberInputController(
     getValue: () => controller.getValue(),
     getState: () => controller.getState(),
     setValue: value => {
-      if (pendingResetTimer !== undefined && pendingResetEvent !== undefined) {
-        if (pendingResetEvent.eventPhase === Event.NONE) {
-          if (!pendingResetEvent.defaultPrevented) {
-            hasPendingSpinnerExit = false;
-            inheritedSpinnerExit = false;
-            staleCoreSpinnerExit = true;
-          } else if (!hasPendingSpinnerExit) {
-            staleCoreSpinnerExit = true;
-          }
-          cancelPendingReset();
-        } else {
-          coreResetCancelledDuringDispatch = true;
-        }
-      } else {
+      if (
+        pendingResetTimer !== undefined &&
+        pendingResetEvent !== undefined &&
+        !pendingResetEvent.defaultPrevented &&
+        pendingResetEvent.eventPhase === Event.NONE
+      ) {
+        hasPendingSpinnerExit = false;
+        inheritedSpinnerExit = false;
+        cancelPendingReset();
+      } else if (
+        pendingResetEvent === undefined ||
+        pendingResetEvent.eventPhase === Event.NONE
+      ) {
         cancelPendingReset();
       }
       hasValueOrEdited = value !== undefined && !Number.isNaN(value);
