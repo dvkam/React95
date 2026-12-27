@@ -27,3 +27,5 @@ Remove the owner filter with Enter. Open Add filter, choose Ada and apply. The f
 Under People, search for Sam. Two entries share a name. Check the email and team, then use an arrow key and Enter to add one. Backspace in the empty search field focuses the last Remove button. Enter removes the person. The verifier also sends composition events and checks that Enter leaves the selection unchanged during composition.
 
 Refresh switches between a local roster of three people and an empty roster. The people you picked stay selected. No invitations leave the page.
+
+Under Print settings, press Right Arrow on General. Focus skips the disabled Print tab and lands on Paper. Tab moves to its panel. Hide and show the controls to check that Paper stays selected.

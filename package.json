@@ -436,6 +436,10 @@
       "types": "./dist/Tabs/keyboard.d.ts",
       "import": "./dist/Tabs/keyboard.js"
     },
+    "./tabs/dom": {
+      "types": "./dist/Tabs/dom.d.ts",
+      "import": "./dist/Tabs/dom.js"
+    },
     "./tabs/solid": {
       "types": "./dist/Tabs/solid.d.ts",
       "import": "./dist/Tabs/solid.js"
@@ -443,6 +447,10 @@
     "./tabs/svelte": {
       "types": "./dist/Tabs/svelte.d.ts",
       "import": "./dist/Tabs/svelte.js"
+    },
+    "./tabs/svelte/attachment": {
+      "types": "./dist/Tabs/styledSvelte.d.ts",
+      "import": "./dist/Tabs/styledSvelte.js"
     },
     "./tabs/vue": {
       "types": "./dist/Tabs/vue.d.ts",

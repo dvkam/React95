@@ -103,6 +103,52 @@ async function checkTabs(page) {
   assert.equal(await focused.textContent(), before);
 }
 
+async function checkPrintTabs(page) {
+  const tabs = page.getByRole('tablist', { name: 'Print settings' });
+  const selected = name => tabs.getByRole('tab', { name, selected: true });
+  const panel = page.getByRole('tabpanel');
+  const general = selected('General');
+  const paper = selected('Paper');
+  await general.waitFor();
+  assert.ok(await tabs.getByRole('tab', { name: 'Print' }).isDisabled());
+  assert.equal(await panel.innerText(), 'Print ticket.svg in color.');
+  assert.ok(
+    await general.evaluate(
+      tab =>
+        tab.matches('.kit95-tabs .kit95-tab') &&
+        ['flex', 'inline-flex'].includes(getComputedStyle(tab).display)
+    )
+  );
+  await general.press('ArrowRight');
+  await paper.and(page.locator(':focus')).waitFor();
+  await page.keyboard.press('ArrowLeft');
+  await general.and(page.locator(':focus')).waitFor();
+  await general.press('End');
+  await paper.and(page.locator(':focus')).waitFor();
+  assert.equal(
+    await paper.getAttribute('aria-controls'),
+    await panel.getAttribute('id')
+  );
+  assert.equal(
+    await panel.getAttribute('aria-labelledby'),
+    await paper.getAttribute('id')
+  );
+  assert.equal(await panel.innerText(), 'A4, portrait orientation.');
+  assert.ok(
+    await panel.evaluate(
+      el => el.matches('.kit95-tab-body') && el.tabIndex === 0
+    )
+  );
+  await page.keyboard.press('Tab');
+  await panel.and(page.locator(':focus')).waitFor();
+  await page.keyboard.press('Shift+Tab');
+  await paper.and(page.locator(':focus')).waitFor();
+  await page.keyboard.press('Home');
+  await general.and(page.locator(':focus')).waitFor();
+  await page.keyboard.press('ArrowRight');
+  await paper.and(page.locator(':focus')).waitFor();
+}
+
 async function checkPeople(page) {
   const input = page.getByRole('combobox', { name: 'Find a person' });
   const selected = page.getByRole('option', { selected: true });
@@ -203,10 +249,14 @@ export async function checkControls(page) {
   const change = page.getByText(/raises the ticket price/);
   await change.waitFor();
   await checkPeople(page);
+  await checkPrintTabs(page);
 
   // Remounting closes local disclosures and retains the app state.
   await button('Hide controls').press('Enter');
   await filters.waitFor({ state: 'detached' });
+  await page
+    .getByRole('tablist', { includeHidden: true })
+    .waitFor({ state: 'detached' });
   await page
     .locator('.kit95-token-field, .kit95-presence-group')
     .first()
@@ -214,6 +264,7 @@ export async function checkControls(page) {
   await page.locator('input[type="range"]').waitFor({ state: 'detached' });
   await button('Show controls').press('Enter');
   await button(/Owner, Ada, remove filter/i).waitFor();
+  await page.getByRole('tab', { name: 'Paper', selected: true }).waitFor();
   await end.waitFor();
   await button('Remove Sam Lee').waitFor();
   await page.getByText('Only you are here', { exact: true }).waitFor();

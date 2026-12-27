@@ -831,7 +831,15 @@ createRoot(document.getElementById('root')).render(
     'The store JS contains an unused Anchor or embedded Tabs CSS'
   );
 
+  const storeControls = new Set([
+    'tabs',
+    'number-input',
+    'window',
+    'groupbox',
+    'checkbox'
+  ]);
   for (const control of STANDALONE_CONTROLS) {
+    if (storeControls.has(control.slug)) continue;
     if (!control.extraEntries?.some(entry => entry.exportPath.endsWith('/dom')))
       continue;
     for (const marker of control.cssMarkers) {

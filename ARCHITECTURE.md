@@ -8,12 +8,12 @@ All 34 families have static CSS and React components. The table counts a framewo
 
 | Families                                                                                     | Available outside React                                                                                                                              |
 | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FilterBar, VersionCompare, TokenField, PresenceGroup                                         | Kit95 renders the complete control in plain JavaScript, Vue, Angular, Solid and Svelte. See the [styled controls guide](./examples/controls.md).     |
-| Tabs, NumberInput                                                                            | Vue renders components. Angular, Solid and Svelte supply bindings for application templates. Plain JavaScript controllers attach to existing markup. |
+| FilterBar, VersionCompare, TokenField, PresenceGroup, Tabs                                   | Kit95 renders the complete control in plain JavaScript, Vue, Angular, Solid and Svelte. See the [styled controls guide](./examples/controls.md).     |
+| NumberInput                                                                                  | Vue renders components. Angular, Solid and Svelte supply bindings for application templates. Plain JavaScript controllers attach to existing markup. |
 | DatePicker, FileDropField, MenuList, Select, Slider, Table, Tooltip, TransferQueue, TreeView | Shared helpers or controllers under `/core`. The app supplies markup and connects the behavior.                                                      |
 | The other 19 families                                                                        | Stylesheets for HTML. No dedicated framework adapters yet.                                                                                           |
 
-The four complete controls support React server rendering and hydration. Their other adapters mount in the browser. A client mount does not establish server rendering support.
+FilterBar, VersionCompare, TokenField and PresenceGroup support React server rendering and hydration. React and Vue render Tabs with their own components. Plain JavaScript, Angular, Solid and Svelte mount the controls in the browser. A client mount does not establish server rendering support.
 
 ## Adding an interactive control
 

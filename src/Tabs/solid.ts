@@ -1,5 +1,6 @@
 import { createMemo, createSignal, type Accessor } from 'solid-js';
 
+import { solidControl } from '../common/adapters/solid';
 import { createAdapterState } from './adapterState';
 import {
   TABS_CLASS_NAMES,
@@ -27,6 +28,7 @@ import {
   type TabsRow,
   type TabsState
 } from './core';
+import { mountTabs } from './dom';
 
 export type MaybeAccessor<T> = T | Accessor<T>;
 
@@ -276,3 +278,6 @@ export {
   type TabsRow,
   type TabsState
 };
+
+export type { TabsItem, TabsOptions } from './dom';
+export const createTabsRef = /* @__PURE__ */ solidControl(mountTabs);

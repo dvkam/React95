@@ -11,7 +11,7 @@ import tabCss from './Tab.css?raw';
 import bodyCss from './TabBody.css?raw';
 import listCss from './Tabs.css?raw';
 
-const tabsCss = [surfaceCss, tabCss, bodyCss, listCss].join('\n');
+const tabsCss = [listCss, surfaceCss, bodyCss, tabCss].join('\n');
 
 describe('Tab styles', () => {
   beforeAll(() =>
@@ -53,6 +53,24 @@ describe('Tab styles', () => {
       backgroundColor: themes.blue.material
     });
     expect(tabEl).toHaveStyle({ backgroundColor: themes.blue.material });
+  });
+
+  it('uses the disabled foreground for native and ARIA-disabled tabs', () => {
+    const { getAllByRole } = render(
+      <div data-kit95-theme={themes.blue.name}>
+        <Tabs>
+          <Tab value='a' disabled>
+            Files
+          </Tab>
+          <Tab value='b' aria-disabled='true'>
+            Tools
+          </Tab>
+        </Tabs>
+      </div>
+    );
+    for (const tab of getAllByRole('tab')) {
+      expect(tab).toHaveStyle({ color: themes.blue.materialTextDisabled });
+    }
   });
 
   it('hides <Tab hidden> and <TabBody as="section" hidden> when styleReset is loaded', () => {

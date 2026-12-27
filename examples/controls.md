@@ -42,6 +42,37 @@ For each control, use its package path and the suffix in the table. For example,
 
 The Vue, Angular, Solid and Svelte adapters mount the DOM control in the browser and handle cleanup. Give them a fresh options object when state changes. Earlier Svelte 5 apps can use the DOM mount as an action.
 
+## Tabs
+
+Load `kit95/tabs.css`. Give each tab a unique string value. Supply text or a separate DOM element for each panel. Kit95 keeps inactive panels mounted so switching tabs preserves unfinished edits.
+
+```js
+import 'kit95/themes/original.css';
+import 'kit95/tabs.css';
+import { mountTabs } from 'kit95/tabs/dom';
+
+const tabs = mountTabs(document.getElementById('settings'), {
+  ariaLabel: 'Print settings',
+  defaultValue: 'general',
+  items: [
+    { value: 'general', label: 'General', panel: 'Print in color.' },
+    { value: 'paper', label: 'Paper', panel: 'A4, portrait orientation.' }
+  ]
+});
+```
+
+For controlled selection, pass `value` and return the new value from `onChange` through `tabs.update(options)`. Call `tabs.destroy()` when removing the host. Left and Right Arrow skip disabled tabs. Home and End select the first and last available tabs.
+
+| App     | Import                                           | Example                                                  |
+| ------- | ------------------------------------------------ | -------------------------------------------------------- |
+| React   | `Tab`, `TabBody`, `Tabs` from `kit95/tabs/react` | [Link tabs and panels with IDs](react/controls/main.tsx) |
+| Vue     | `Tab`, `TabBody`, `Tabs` from `kit95/tabs/vue`   | [Bind selection with v-model](vue/src/Artwork.vue)       |
+| Angular | `connectTabs` from `kit95/tabs/angular`          | [Connect a viewChild signal](angular/src/controls.ts)    |
+| Solid   | `createTabsRef` from `kit95/tabs/solid`          | [Attach the ref to a host](solid/src/controls.tsx)       |
+| Svelte  | `attachTabs` from `kit95/tabs/svelte/attachment` | [Attach the control](svelte/src/Artwork.svelte)          |
+
+The existing `kit95/tabs/svelte` helpers still work without the Svelte runtime. Use the attachment entry with Svelte 5.32 or later.
+
 ## FilterBar
 
 Use stable filter IDs. Add `addFilterConfig` to show the built-in editor or supply your own trigger through `addTriggerSlot`. Apply commits a draft. Escape cancels it. Removing a filter moves focus to the next filter, the previous filter or the add button.

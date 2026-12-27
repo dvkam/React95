@@ -1,5 +1,6 @@
 import { FilterBar } from 'kit95/filter-bar/react';
 import { PresenceGroup } from 'kit95/presence-group/react';
+import { Tab, TabBody, Tabs } from 'kit95/tabs/react';
 import { TokenField } from 'kit95/token-field/react';
 import { VersionCompare } from 'kit95/version-compare/react';
 import { useMemo, useState } from 'react';
@@ -11,12 +12,15 @@ import 'kit95/filter-bar.css';
 import 'kit95/version-compare.css';
 import 'kit95/presence-group.css';
 import 'kit95/token-field.css';
+import 'kit95/tabs.css';
 import '../../shared/artwork.css';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
 import { type Person, roster, search } from '../../shared/people';
+import { printTabs } from '../../shared/print';
 
 function Artwork() {
+  const [tab, setTab] = useState('general');
   const [visible, setVisible] = useState(true);
   const [owner, setOwner] = useState('Me');
   const [reveal, setReveal] = useState(50);
@@ -55,6 +59,32 @@ function Artwork() {
             onChange={setPeople}
             onQueryChange={setQuery}
           />
+          <h2>Print settings</h2>
+          <Tabs aria-label='Print settings' value={tab} onChange={setTab}>
+            {printTabs.map(item => (
+              <Tab
+                key={item.value}
+                id={`tab-${item.value}`}
+                value={item.value}
+                disabled={item.disabled}
+                aria-controls={`panel-${item.value}`}
+              >
+                {item.label}
+              </Tab>
+            ))}
+          </Tabs>
+          {printTabs.map(item => (
+            <TabBody
+              key={item.value}
+              role='tabpanel'
+              tabIndex={0}
+              id={`panel-${item.value}`}
+              aria-labelledby={`tab-${item.value}`}
+              hidden={tab !== item.value}
+            >
+              {item.panel}
+            </TabBody>
+          ))}
         </section>
       )}
     </>

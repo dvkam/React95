@@ -1,12 +1,20 @@
 <script lang="ts">
   import { attachFilterBar } from 'kit95/filter-bar/svelte';
   import { attachPresenceGroup } from 'kit95/presence-group/svelte';
+  import { attachTabs } from 'kit95/tabs/svelte/attachment';
   import { attachTokenField } from 'kit95/token-field/svelte';
   import { attachVersionCompare } from 'kit95/version-compare/svelte';
 
   import { fileFilters, fileNames, revisions } from '../../shared/artwork';
   import { type Person, roster, search } from '../../shared/people';
+  import { printSettings } from '../../shared/print';
 
+  let tab = $state('general');
+  const settings = $derived(
+    printSettings(tab, next => {
+      tab = next;
+    })
+  );
   let visible = $state(true);
   let owner = $state('Me');
   let reveal = $state(50);
@@ -57,5 +65,7 @@
     <h2>People</h2>
     <div {@attach attachPresenceGroup(() => presence)}></div>
     <div {@attach attachTokenField(() => tokens)}></div>
+    <h2>Print settings</h2>
+    <div {@attach attachTabs(() => settings)}></div>
   </section>
 {/if}

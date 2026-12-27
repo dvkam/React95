@@ -8,11 +8,13 @@ import {
 import { bootstrapApplication } from '@angular/platform-browser';
 import { connectFilterBar } from 'kit95/filter-bar/angular';
 import { connectPresenceGroup } from 'kit95/presence-group/angular';
+import { connectTabs } from 'kit95/tabs/angular';
 import { connectTokenField } from 'kit95/token-field/angular';
 import { connectVersionCompare } from 'kit95/version-compare/angular';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
 import { type Person, roster, search } from '../../shared/people';
+import { printSettings } from '../../shared/print';
 
 @Component({
   selector: 'app-root',
@@ -34,6 +36,8 @@ import { type Person, roster, search } from '../../shared/people';
         <h2>People</h2>
         <div #presence></div>
         <div #tokens></div>
+        <h2>Print settings</h2>
+        <div #settings></div>
       </section>
     }
   `
@@ -52,7 +56,13 @@ class Artwork {
   readonly presence = viewChild<ElementRef<HTMLElement>>('presence');
   readonly tokens = viewChild<ElementRef<HTMLElement>>('tokens');
 
+  readonly tab = signal('general');
+  readonly settings = viewChild<ElementRef<HTMLElement>>('settings');
+
   constructor() {
+    connectTabs(this.settings, () =>
+      printSettings(this.tab(), next => this.tab.set(next))
+    );
     connectFilterBar(this.filters, () =>
       fileFilters(this.owner(), next => this.owner.set(next))
     );
