@@ -90,7 +90,52 @@ async function checkTabs(page) {
   assert.equal(await focused.textContent(), before);
 }
 
-async function checkBrowser(browser, name, dist) {
+export async function checkControls(page) {
+  const button = name => page.getByRole('button', { name });
+  const filters = page.locator('.kit95-filter-bar');
+  assert.equal(
+    await filters.evaluate(el => getComputedStyle(el).display),
+    'flex'
+  );
+  await filters.getByText('2 of 3 files', { exact: true }).waitFor();
+  await button(/Owner, Me, remove filter/i).press('Enter');
+  await filters.getByText('3 files', { exact: true }).waitFor();
+  const add = button(/Add filter/);
+  assert.ok(await add.evaluate(el => el.matches(':focus')));
+  await page.keyboard.press('Enter');
+  const field = page.getByRole('combobox', { name: 'Field' });
+  await field.waitFor();
+  assert.ok(await field.evaluate(el => el.matches(':focus')));
+  await page.keyboard.press('Escape');
+  await add.and(page.locator(':focus')).waitFor();
+
+  await page.keyboard.press('Enter');
+  await page.getByRole('combobox', { name: 'Value' }).press('End');
+  await button('Apply').press('Enter');
+  await filters.getByText('1 of 3 files', { exact: true }).waitFor();
+  assert.equal(await page.locator('.files').innerText(), 'map.svg');
+
+  const slider = page.getByRole('slider');
+  const end = slider.and(page.locator('[aria-valuetext^="100%"]'));
+  await slider.press('End');
+  await end.and(page.locator(':focus')).waitFor();
+  await button('Describe changes').press('Enter');
+  const change = page.getByText(/raises the ticket price/);
+  await change.waitFor();
+
+  // Local disclosures close on remount. The app keeps its filter and reveal.
+  await button('Hide controls').press('Enter');
+  await filters.waitFor({ state: 'detached' });
+  await page.locator('input[type="range"]').waitFor({ state: 'detached' });
+  await button('Show controls').press('Enter');
+  await button(/Owner, Ada, remove filter/i).waitFor();
+  await end.waitFor();
+  assert.equal(await change.isVisible(), false);
+  await slider.press('Home');
+  await slider.and(page.locator('[aria-valuetext^="0%"]')).waitFor();
+}
+
+async function checkBrowser(browser, dist, check) {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   const errors = [];
@@ -108,8 +153,7 @@ async function checkBrowser(browser, name, dist) {
   });
   await page.goto('http://example.test/');
   assert.deepEqual(errors, []);
-  await checkNumbers(page, name);
-  await checkTabs(page);
+  await check(page);
   assert.deepEqual(errors, []);
   await page.close();
 }
@@ -119,6 +163,11 @@ export async function verifyExamples(archive, directory) {
   // from the tarball available to install. Each gets its own node_modules.
   mkdirSync(directory);
   extractTarGz(archive, directory, { strip: 1 });
+  cpSync(
+    join(import.meta.dirname, '..', 'examples/shared'),
+    join(directory, 'examples/shared'),
+    { recursive: true }
+  );
   for (const [name, peers] of Object.entries(examples)) {
     console.log(`Checking packed ${name} example`);
     const cwd = join(directory, 'examples', name);
@@ -133,6 +182,7 @@ export async function verifyExamples(archive, directory) {
     checkPeers(cwd, peers);
     run('run', 'typecheck');
     run('run', 'build');
+    run('run', 'build:controls');
   }
 
   const require = createRequire(join(directory, 'examples/html/package.json'));
@@ -145,11 +195,16 @@ export async function verifyExamples(archive, directory) {
   try {
     for (const name of Object.keys(examples)) {
       console.log(`Checking ${name} in Chromium`);
-      const dist = name === 'angular' ? 'dist/browser' : 'dist';
+      const dist = join(directory, 'examples', name, 'dist');
+      const output = name === 'angular' ? 'browser' : '';
+      await checkBrowser(browser, join(dist, output), async page => {
+        await checkNumbers(page, name);
+        await checkTabs(page);
+      });
       await checkBrowser(
         browser,
-        name,
-        join(directory, 'examples', name, dist)
+        join(dist, 'controls', output),
+        checkControls
       );
     }
   } finally {

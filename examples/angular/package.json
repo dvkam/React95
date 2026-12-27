@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "ng serve",
     "build": "ng build",
-    "typecheck": "ngc --noEmit -p tsconfig.app.json"
+    "typecheck": "ngc --noEmit -p tsconfig.app.json",
+    "build:controls": "ng build --configuration production,controls"
   },
   "dependencies": {
     "@angular/common": "^22.3.4",

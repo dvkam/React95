@@ -1,6 +1,8 @@
 # Kit95
 
-Kit95 includes 30 Windows 95 control families and 59 themes. Use the CSS with plain HTML, import the React components, or connect Tabs and NumberInput to Vue, Angular, Svelte or Solid.
+Kit95 gives your app Windows 95 controls with beveled edges, inset fields and 59 themes. It ships 32 control families as static CSS and React components.
+
+Use [FilterBar and VersionCompare](./examples/controls.md) in plain HTML, React, Vue, Angular, Svelte or Solid. Each integration renders the controls and uses the same stylesheets. Tabs and NumberInput also have framework adapters.
 
 Run `pnpm run playground` for interactive examples, code snippets and a theme picker. Run `pnpm start` for Storybook. The [example apps](./examples/README.md) install the same package your app will use.
 
@@ -45,7 +47,7 @@ export function Save() {
 }
 ```
 
-You can also import the same Button from `kit95`, `kit95/button/react` or `kit95/button`. Each of the 30 control families has its own stylesheet. For an app that uses most of them, replace the individual control stylesheets with one import of `kit95/controls.css`. Themes and the optional reset stay separate.
+You can also import the same Button from `kit95`, `kit95/button/react` or `kit95/button`. Each control family has its own stylesheet. For an app that uses most of them, replace the individual control stylesheets with one import of `kit95/controls.css`. Themes and the optional reset stay separate.
 
 ### Migrating from the styled-components build
 

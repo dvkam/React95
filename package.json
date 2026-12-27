@@ -162,6 +162,37 @@
     "./file-drop-field.css": "./dist/FileDropField/FileDropField.css",
     "./FileDropField/FileDropField.css": "./dist/FileDropField/FileDropField.css",
     "./dist/FileDropField/FileDropField.css": "./dist/FileDropField/FileDropField.css",
+    "./filter-bar": {
+      "types": "./dist/FilterBar/FilterBar.d.ts",
+      "import": "./dist/FilterBar/FilterBar.js"
+    },
+    "./filter-bar/react": {
+      "types": "./dist/FilterBar/FilterBar.d.ts",
+      "import": "./dist/FilterBar/FilterBar.js"
+    },
+    "./filter-bar/dom": {
+      "types": "./dist/FilterBar/dom.d.ts",
+      "import": "./dist/FilterBar/dom.js"
+    },
+    "./filter-bar/angular": {
+      "types": "./dist/FilterBar/angular.d.ts",
+      "import": "./dist/FilterBar/angular.js"
+    },
+    "./filter-bar/solid": {
+      "types": "./dist/FilterBar/solid.d.ts",
+      "import": "./dist/FilterBar/solid.js"
+    },
+    "./filter-bar/svelte": {
+      "types": "./dist/FilterBar/svelte.d.ts",
+      "import": "./dist/FilterBar/svelte.js"
+    },
+    "./filter-bar/vue": {
+      "types": "./dist/FilterBar/vue.d.ts",
+      "import": "./dist/FilterBar/vue.js"
+    },
+    "./filter-bar.css": "./dist/FilterBar/FilterBar.css",
+    "./FilterBar/FilterBar.css": "./dist/FilterBar/FilterBar.css",
+    "./dist/FilterBar/FilterBar.css": "./dist/FilterBar/FilterBar.css",
     "./frame": {
       "types": "./dist/Frame/Frame.d.ts",
       "import": "./dist/Frame/Frame.js"
@@ -452,6 +483,37 @@
     "./tree-view.css": "./dist/TreeView/TreeView.css",
     "./TreeView/TreeView.css": "./dist/TreeView/TreeView.css",
     "./dist/TreeView/TreeView.css": "./dist/TreeView/TreeView.css",
+    "./version-compare": {
+      "types": "./dist/VersionCompare/VersionCompare.d.ts",
+      "import": "./dist/VersionCompare/VersionCompare.js"
+    },
+    "./version-compare/react": {
+      "types": "./dist/VersionCompare/VersionCompare.d.ts",
+      "import": "./dist/VersionCompare/VersionCompare.js"
+    },
+    "./version-compare/dom": {
+      "types": "./dist/VersionCompare/dom.d.ts",
+      "import": "./dist/VersionCompare/dom.js"
+    },
+    "./version-compare/angular": {
+      "types": "./dist/VersionCompare/angular.d.ts",
+      "import": "./dist/VersionCompare/angular.js"
+    },
+    "./version-compare/solid": {
+      "types": "./dist/VersionCompare/solid.d.ts",
+      "import": "./dist/VersionCompare/solid.js"
+    },
+    "./version-compare/svelte": {
+      "types": "./dist/VersionCompare/svelte.d.ts",
+      "import": "./dist/VersionCompare/svelte.js"
+    },
+    "./version-compare/vue": {
+      "types": "./dist/VersionCompare/vue.d.ts",
+      "import": "./dist/VersionCompare/vue.js"
+    },
+    "./version-compare.css": "./dist/VersionCompare/VersionCompare.css",
+    "./VersionCompare/VersionCompare.css": "./dist/VersionCompare/VersionCompare.css",
+    "./dist/VersionCompare/VersionCompare.css": "./dist/VersionCompare/VersionCompare.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
       "import": "./dist/Window/Window.js"

@@ -28,6 +28,17 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "controls": {
+              "browser": "src/controls.ts",
+              "index": "controls/index.html",
+              "outputPath": "dist/controls",
+              "styles": ["src/controls.css"],
+              "optimization": {
+                "styles": {
+                  "inlineCritical": false
+                }
+              }
             }
           },
           "defaultConfiguration": "production"

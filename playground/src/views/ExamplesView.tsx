@@ -20,7 +20,12 @@ import { ShareAccessStudy } from '../components/ShareAccessStudy';
 import { SyncConflictsStudy } from '../components/SyncConflictsStudy';
 import { TransferDesk } from '../components/TransferDesk';
 import type { Theme, ThemeKey } from '../themes';
-import type { AlertKind, ModalConfig, PlaygroundStatus } from '../types';
+import type {
+  AlertKind,
+  ExampleId,
+  ModalConfig,
+  PlaygroundStatus
+} from '../types';
 
 const WORKSPACE_DEMO_PAGES: CommandPage[] = [
   {
@@ -40,8 +45,12 @@ export function ExamplesView({
   onOpenModal,
   onOpenInspector,
   onStatus,
-  overlayActive
+  overlayActive,
+  example,
+  onExampleFocused
 }: {
+  example: ExampleId | null;
+  onExampleFocused: (id: null) => void;
   theme: Theme;
   themeKey: ThemeKey;
   onSelectTheme: (key: ThemeKey) => void;
@@ -52,6 +61,21 @@ export function ExamplesView({
   onStatus: React.Dispatch<React.SetStateAction<PlaygroundStatus>>;
   overlayActive: boolean;
 }) {
+  const sync = useRef<HTMLFieldSetElement>(null);
+
+  // The examples may load after the catalog row has left the DOM.
+  useEffect(() => {
+    if (!example || overlayActive) return;
+    const frame = requestAnimationFrame(() => {
+      const fieldset = sync.current;
+      fieldset?.focus({ preventScroll: true });
+      if (typeof fieldset?.scrollIntoView === 'function')
+        fieldset.scrollIntoView({ block: 'start' });
+      onExampleFocused(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [example, overlayActive, onExampleFocused]);
+
   const [counterValue, setCounterValue] = useState(42);
   const [monitorColor, setMonitorColor] = useState('#008080');
   const [splitPct, setSplitPct] = useState(44);
@@ -261,7 +285,11 @@ export function ExamplesView({
         />
       </GroupBox>
 
-      <GroupBox label='Sync conflicts study (FilterBar and VersionCompare)'>
+      <GroupBox
+        ref={sync}
+        tabIndex={-1}
+        label='Sync conflicts with FilterBar and VersionCompare'
+      >
         <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
           Filter conflicting files, compare image or document revisions without
           dragging, review exact replacements, and recover safely when a shared

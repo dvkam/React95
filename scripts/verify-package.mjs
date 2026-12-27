@@ -403,6 +403,7 @@ try {
     'react',
     'react-dom',
     'solid-js',
+    'svelte',
     'typescript',
     'vite',
     'vue'
@@ -822,6 +823,18 @@ createRoot(document.getElementById('root')).render(
       !treeshakeJs.includes('data-underline'),
     'The store JS contains an unused Anchor or embedded Tabs CSS'
   );
+
+  for (const control of STANDALONE_CONTROLS) {
+    if (!control.extraEntries?.some(entry => entry.exportPath.endsWith('/dom')))
+      continue;
+    for (const marker of control.cssMarkers) {
+      assert.ok(
+        !treeshakeCss.includes(marker) &&
+          !treeshakeJs.includes(marker.slice(1)),
+        'Unused ' + control.slug + ' leaked into the store'
+      );
+    }
+  }
 
   // Standalone controls consumer (React + react-dom only, NO styled-components)
   const standaloneDir = join(workDir, 'consumer-standalone-controls');

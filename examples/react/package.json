@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "typecheck": "tsc --noEmit --target es2026 --module preserve --jsx react-jsx --strict --skipLibCheck false --types vite/client main.tsx",
+    "typecheck": "tsc --ignoreConfig --noEmit --target es2026 --module preserve --jsx react-jsx --strict --skipLibCheck false --types vite/client main.tsx controls/main.tsx",
     "dev": "vite",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:controls": "vite build controls --outDir ../dist/controls --emptyOutDir --target es2026"
   },
   "dependencies": {
     "kit95": "file:../..",

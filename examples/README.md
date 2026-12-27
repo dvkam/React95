@@ -15,3 +15,11 @@ The verifier packs the library once and extracts it outside the checkout. The ex
 The browser checks [plain HTML](html), [React](react), [Vue](vue), [Solid](solid), [Svelte](svelte) and [Angular](angular). It steps number fields with the buttons and keyboard, checks form data and resets, then moves between tabs and checks focus. CI also runs Vue's experimental template mapper on the same install. Mapper diagnostics produce a warning.
 
 To inspect the builds, pass a new directory outside the checkout as the last argument to `pnpm run verify:package --examples`. The verifier leaves the unpacked package there with the apps under `examples/`. Without this argument it cleans up after itself.
+
+## Artwork controls
+
+Each example also builds the same Artwork page. The six apps share [local files and two ticket previews](shared/artwork.ts). Each app supplies its own state and loads only its framework adapter, the original theme and the styles it uses.
+
+After installing an example, run `pnpm run build:controls` in its directory. Serve `dist/controls` as the site root, or `dist/controls/browser` for Angular. Run the default build first if you need both pages. It clears the output directory.
+
+Remove the owner filter with Enter. Open Add filter, choose Ada and apply. The file list should show only map.svg. Press End on the comparison slider. Open Describe changes, then hide and show the controls. The app keeps the owner and reveal percentage. The description closes when the control unmounts. The packed verifier checks these steps in all six builds.

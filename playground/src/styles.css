@@ -924,139 +924,6 @@ body {
   font-weight: 700;
 }
 
-.pg-filterbar {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--kit95-border-dark);
-  min-width: 0;
-}
-
-.pg-filterbar-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.pg-filterbar-heading {
-  font-weight: 700;
-  font-size: 13px;
-  margin-inline-end: 2px;
-}
-
-.pg-filterbar-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-
-.pg-filterbar-item {
-  display: flex;
-  max-width: 100%;
-}
-
-.pg-filter-chip {
-  min-height: 28px;
-  height: auto !important;
-  padding: 3px 8px !important;
-  display: inline-flex !important;
-  align-items: center;
-  gap: 6px;
-  white-space: normal !important;
-  text-align: start;
-  overflow-wrap: anywhere;
-  max-width: 100%;
-}
-
-.pg-filter-chip-text {
-  line-height: 1.25;
-}
-
-.pg-filter-chip-x {
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.pg-filter-add-btn,
-.pg-filter-clear-btn {
-  min-height: 28px;
-}
-
-.pg-filter-popover {
-  border: 2px solid var(--kit95-border-dark);
-  background: var(--kit95-material);
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.pg-filter-popover[data-opened-by='pointer'] {
-  transform-origin: top left;
-  animation: pg-filter-pop 150ms var(--r95-ease-out) both;
-}
-
-[dir='rtl'] .pg-filter-popover[data-opened-by='pointer'] {
-  transform-origin: top right;
-}
-
-@keyframes pg-filter-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.pg-filter-popover-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pg-filter-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 120px;
-  flex: 1 1 120px;
-  font-size: 12px;
-}
-
-.pg-filter-popover-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pg-filterbar-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.pg-filterbar-count {
-  font-weight: 700;
-}
-
-.pg-filterbar-updating {
-  font-weight: 400;
-}
-
 .pg-sc-panes {
   display: grid;
   grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
@@ -1186,185 +1053,11 @@ body {
   border-inline-start: 4px solid var(--kit95-border-darkest);
 }
 
-/* VersionCompare */
-.pg-vc {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.pg-vc-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.pg-vc-endpoints {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pg-vc-frame-wrap {
-  padding: 4px;
-  width: 100%;
-  overflow: hidden;
-}
-
-.pg-vc-stage {
-  position: relative;
-  width: 100%;
-  max-height: 320px;
-  margin-inline: auto;
-  background: var(--kit95-canvas);
-  overflow: hidden;
-  user-select: none;
-  touch-action: none;
-  cursor: ew-resize;
-}
-
-.pg-vc-stage[data-drag-disabled='true'] {
-  cursor: default;
-}
-
-.pg-vc-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-  pointer-events: none;
-}
-
-.pg-vc-divider {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  margin-inline-start: -2px;
-  background: var(--kit95-border-darkest);
-  border-inline: 1px solid var(--kit95-border-lightest);
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pg-vc-grip {
-  background: var(--kit95-material);
-  color: var(--kit95-material-text);
-  border: 2px solid var(--kit95-border-darkest);
-  padding: 2px 4px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.pg-vc-range-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.pg-vc-step-btn {
-  min-width: 28px !important;
-  min-height: 28px !important;
-  padding: 0 8px !important;
-  font-weight: 700;
-}
-
-.pg-vc-range {
-  flex: 1 1 120px;
-  min-width: 96px;
-  min-height: 28px;
-  cursor: pointer;
-  accent-color: var(--pg-selected-bg);
-}
-
-.pg-vc-readout {
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.pg-vc-desc-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 .pg-vc-description {
   display: block;
   padding: 6px 8px;
   font-size: 12px;
   line-height: 1.45;
-}
-
-.pg-vc-mismatch {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.pg-vc-note {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.pg-vc-pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 8px;
-}
-
-.pg-vc-figure {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.pg-vc-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.pg-vc-fitted-frame {
-  padding: 6px;
-  min-height: 140px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pg-vc-fitted-img {
-  max-width: 100%;
-  max-height: 200px;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  display: block;
-}
-
-.pg-vc-error-box,
-.pg-vc-error {
-  padding: 10px;
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.pg-vc-error-list {
-  margin: 0 0 10px 0;
-  padding-inline-start: 18px;
 }
 
 /* Document text comparison */
@@ -1521,22 +1214,10 @@ body {
   flex: 1 1 160px;
 }
 
-[data-reduced-motion='true'] .pg-filter-popover[data-opened-by='pointer'] {
-  animation: pg-fade-only 80ms linear both;
-}
-
 @media (pointer: coarse) {
-  .pg-filter-chip,
-  .pg-filter-add-btn,
-  .pg-filter-clear-btn,
   .pg-sc-file-btn,
-  .pg-vc-step-btn,
   .pg-sc-radio-row {
     min-height: 44px;
-  }
-
-  .pg-vc-step-btn {
-    min-width: 44px !important;
   }
 }
 
@@ -1549,17 +1230,6 @@ body {
 
   .pg-sc-file-btn:focus-visible {
     outline: 2px solid CanvasText;
-  }
-
-  .pg-vc-divider {
-    background: CanvasText;
-    border-color: Canvas;
-  }
-
-  .pg-vc-grip {
-    background: ButtonFace;
-    color: ButtonText;
-    border-color: ButtonText;
   }
 }
 

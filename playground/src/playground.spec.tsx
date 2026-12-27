@@ -386,6 +386,32 @@ describe('Kit95 Playground regressions', () => {
       return screen.getByRole('table', { name: 'Component catalog' });
     }
 
+    it('opens the FilterBar example and moves focus to it', async () => {
+      const table = openCatalog();
+      fireEvent.click(
+        within(table).getByRole('button', { name: 'Open FilterBar example' })
+      );
+      const panel = await screen.findByRole('group', {
+        name: /Sync conflicts with FilterBar/
+      });
+      await act(flushRaf);
+      expect(panel).toHaveFocus();
+    });
+
+    it('opens the VersionCompare example and moves focus to it', async () => {
+      const table = openCatalog();
+      fireEvent.click(
+        within(table).getByRole('button', {
+          name: 'Open VersionCompare example'
+        })
+      );
+      const panel = await screen.findByRole('group', {
+        name: /Sync conflicts with FilterBar/
+      });
+      await act(flushRaf);
+      expect(panel).toHaveFocus();
+    });
+
     it('uses native sort buttons and exposes only the active sort direction', () => {
       const table = openCatalog();
       const catalog = within(table);
