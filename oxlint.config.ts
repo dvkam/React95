@@ -16,6 +16,7 @@ export default defineConfig({
   },
   options: {
     typeAware: true,
+    maxWarnings: 15,
     reportUnusedDisableDirectives: 'error',
     respectEslintDisableDirectives: false
   },
@@ -57,19 +58,65 @@ export default defineConfig({
     'react/react-in-jsx-scope': 'off',
     'react/rules-of-hooks': 'error',
     'typescript/ban-ts-comment': 'error',
+    'typescript/consistent-type-exports': 'error',
+    'typescript/no-confusing-void-expression': [
+      'error',
+      {
+        ignoreArrowShorthand: true,
+        ignoreVoidOperator: true
+      }
+    ],
     'typescript/no-explicit-any': 'error',
+    'typescript/no-generated-empty-object-type': 'error',
     'typescript/no-misused-promises': 'error',
+    'typescript/no-mixed-enums': 'error',
     'typescript/no-non-null-assertion': 'error',
     'typescript/no-unnecessary-boolean-literal-compare': 'error',
+    'typescript/no-unnecessary-condition': 'error',
+    'typescript/no-unnecessary-qualifier': 'error',
+    'typescript/no-unnecessary-template-expression': 'error',
+    'typescript/no-unnecessary-type-arguments': 'error',
+    'typescript/no-unnecessary-type-assertion': 'error',
+    'typescript/no-unnecessary-type-conversion': 'error',
+    'typescript/no-unnecessary-type-parameters': 'error',
+    'typescript/no-unsafe-argument': 'error',
+    'typescript/no-unsafe-assignment': 'error',
+    'typescript/no-unsafe-call': 'error',
+    'typescript/no-unsafe-class-instance-assignment': 'error',
+    'typescript/no-unsafe-enum-assignment': 'error',
+    'typescript/no-unsafe-enum-comparison': 'error',
+    'typescript/no-unsafe-member-access': 'error',
+    'typescript/no-unsafe-return': 'error',
     'typescript/only-throw-error': 'error',
+    'typescript/prefer-find': 'error',
+    'typescript/prefer-includes': 'error',
+    'typescript/prefer-nullish-coalescing': [
+      'error',
+      {
+        ignorePrimitives: {
+          boolean: true,
+          string: true
+        }
+      }
+    ],
+    'typescript/prefer-optional-chain': 'error',
     'typescript/prefer-promise-reject-errors': 'error',
+    'typescript/prefer-readonly': 'error',
+    'typescript/prefer-reduce-type-parameter': 'error',
+    'typescript/prefer-regexp-exec': 'error',
+    'typescript/prefer-return-this-type': 'error',
+    'typescript/prefer-string-starts-ends-with': 'error',
+    'typescript/related-getter-setter-pairs': 'error',
+    'typescript/require-await': 'error',
     'typescript/restrict-plus-operands': 'error',
+    'typescript/return-await': ['error', 'in-try-catch'],
     'typescript/switch-exhaustiveness-check': [
       'error',
       {
         considerDefaultExhaustiveForUnions: true
       }
-    ]
+    ],
+    'typescript/use-unknown-in-catch-callback-variable': 'error'
   },
   overrides: [
     {
@@ -84,6 +131,16 @@ export default defineConfig({
       files: ['**/*.stories.{js,jsx,ts,tsx}'],
       rules: {
         'no-console': 'off'
+      }
+    },
+    {
+      files: ['**/*.{js,mjs,cjs}', 'examples/**/*.{ts,tsx,vue}'],
+      rules: {
+        'typescript/no-unsafe-argument': 'off',
+        'typescript/no-unsafe-assignment': 'off',
+        'typescript/no-unsafe-call': 'off',
+        'typescript/no-unsafe-member-access': 'off',
+        'typescript/no-unsafe-return': 'off'
       }
     },
     {

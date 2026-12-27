@@ -20,7 +20,7 @@ describe('<TableHeadCell />', () => {
 
   it('renders TableHeadCell', () => {
     const { th } = mountInTable(<TableHeadCell />);
-    expect(th?.tagName).toBe('TH');
+    expect(th.tagName).toBe('TH');
   });
 
   it('renders children', () => {
@@ -54,7 +54,7 @@ describe('<TableHeadCell />', () => {
       );
       expect(th).toHaveAttribute('aria-disabled', 'true');
 
-      th?.click?.();
+      th.click();
       expect(handleChange).not.toHaveBeenCalled();
     });
   });

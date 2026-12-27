@@ -190,7 +190,7 @@ describe('framework neutral CSS themes', () => {
     );
 
     const injectedStyles = Array.from(document.querySelectorAll('style'))
-      .map(el => el.textContent ?? '')
+      .map(el => el.textContent)
       .join('\n');
 
     expect(injectedStyles).toMatch(/var\(--kit95-material-text\b/);

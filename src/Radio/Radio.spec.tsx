@@ -19,7 +19,9 @@ describe('<Radio />', () => {
 
   describe('prop: onChange', () => {
     it('should be called when Radio is clicked', () => {
-      const handleChange = vi.fn(event => event.target.checked);
+      const handleChange = vi.fn(
+        (event: React.ChangeEvent<HTMLInputElement>) => event.target.checked
+      );
 
       const { getByRole } = renderWithTheme(
         <Radio onChange={handleChange} value='swag' />

@@ -34,7 +34,10 @@ pnpm run dev
 ```sh
 cd examples/vue
 pnpm run typecheck
+pnpm run typecheck:templates
 pnpm run build
 ```
 
-`pnpm run typecheck` runs `tsc --noEmit` with TypeScript 7.1 over the `.ts` files, including `src/useExampleState.ts` where the typed state, computed values, and handlers live. Plain `tsc` does not parse `.vue` files, so template expressions and the `<script setup>` wiring in `src/App.vue` are not type-checked yet. `vue-tsc` 3.4 depends on `@volar/typescript` (`typescript <7`) and fails on `typescript/lib/tsc` under TypeScript 7.1.
+`pnpm run typecheck` runs plain `tsc --noEmit` with TypeScript 7.1 over the `.ts` files, including `src/useExampleState.ts`, without enabling external code execution.
+
+`pnpm run typecheck:templates` runs an experimental pilot of `@vue/content-mapper` via `tsconfig.mapper.json` with `--runExternalCode` to type-check `.vue` templates and `<script setup>` blocks. The mapper configuration stays separate from `tsconfig.json` so root Oxlint keeps passing without repository-wide external code execution, and the check runs in advisory CI until the alpha mapper proves reliable. `vue-tsc` 3.4 depends on `@volar/typescript` (`typescript <7`) and fails on `typescript/lib/tsc` under TypeScript 7.1.

@@ -1,4 +1,11 @@
-import { forwardRef, useCallback, useEffect, useRef } from 'react';
+import {
+  forwardRef,
+  startTransition,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react';
 import type {
   ChangeEvent,
   CSSProperties,
@@ -11,7 +18,9 @@ import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
+import { observeNumberInputResetReads } from './resetRead';
 import {
+  formatNumberInputValue,
   NUMBER_INPUT_CLASS_NAME,
   NUMBER_INPUT_CLASS_NAMES,
   NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
@@ -80,11 +89,22 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const inputRef = useRef<HTMLInputElement>(null);
     const buttonsRef = useRef<HTMLDivElement>(null);
     const pendingBlurCommitRef = useRef(false);
+    const [exit, setExit] = useState<symbol>();
+    const pendingExit = useRef<symbol | undefined>(undefined);
+    const latestControlledValueRef = useRef(value);
+    const cancelPendingResetRef = useRef<() => void>(() => {});
+    const discardDeferredBlurRef = useRef<() => void>(() => {});
+    const flushPendingResetRef = useRef<() => boolean>(() => false);
+    const deferBlurIfResetDispatchingRef = useRef<
+      (commit: () => void) => boolean
+    >(() => false);
     const mergedRef = useCallback(
       (node: HTMLInputElement | null) => {
         inputRef.current = node;
         if (typeof ref === 'function') {
-          const cleanup: unknown = ref(node);
+          const callbackRef: (instance: HTMLInputElement | null) => unknown =
+            ref;
+          const cleanup = callbackRef(node);
           if (typeof cleanup === 'function') {
             return () => {
               inputRef.current = null;
@@ -108,6 +128,8 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleInputChange = useCallback(
       (e: ChangeEvent<HTMLInputElement>) => {
+        pendingExit.current = undefined;
+        cancelPendingResetRef.current();
         const newValue = parseNumberInputValue(e.target.value);
         setValueState(newValue);
       },
@@ -116,8 +138,16 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleStep = useCallback(
       (direction: NumberInputStepDirection) => {
-        pendingBlurCommitRef.current = false;
         const input = inputRef.current;
+        if (flushPendingResetRef.current()) {
+          if (input && !isControlled) {
+            input.value = formatNumberInputValue(defaultValue);
+          }
+        } else {
+          cancelPendingResetRef.current();
+        }
+        pendingExit.current = undefined;
+        pendingBlurCommitRef.current = false;
         if (!input) {
           return;
         }
@@ -130,8 +160,34 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         setValueState(nextValue);
         onChange?.(nextValue);
       },
-      [onChange, setValueState]
+      [defaultValue, isControlled, onChange, setValueState]
     );
+
+    // Blur is a discrete event. It can run ahead of an update the parent
+    // already scheduled. Report the prop React commits with the exit instead
+    // of echoing the previous render's value into the parent.
+    const commitBlur = useCallback(() => {
+      if (!isControlled) {
+        if (valueDerived !== undefined) onChange?.(valueDerived);
+        return;
+      }
+      if (!onChange) return;
+      const next = Symbol();
+      pendingExit.current = next;
+      startTransition(() => setExit(next));
+    }, [isControlled, onChange, valueDerived]);
+
+    useLayoutEffect(() => {
+      if (exit === undefined || pendingExit.current !== exit) return;
+      pendingExit.current = undefined;
+      if (value !== undefined) onChange?.(value);
+    }, [exit, onChange, value]);
+
+    const leaveControl = useCallback(() => {
+      pendingBlurCommitRef.current = false;
+      if (deferBlurIfResetDispatchingRef.current(commitBlur)) return;
+      if (!flushPendingResetRef.current()) commitBlur();
+    }, [commitBlur]);
 
     const onBlur = useCallback(
       (e: FocusEvent<HTMLInputElement>) => {
@@ -142,19 +198,13 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           pendingBlurCommitRef.current = true;
           return;
         }
-        pendingBlurCommitRef.current = false;
-        if (valueDerived !== undefined) {
-          onChange?.(valueDerived);
-        }
+        leaveControl();
       },
-      [onChange, valueDerived]
+      [leaveControl]
     );
 
     const onButtonsBlur = useCallback(
       (e: FocusEvent<HTMLDivElement>) => {
-        if (!pendingBlurCommitRef.current) {
-          return;
-        }
         const related = e.relatedTarget;
         if (related === inputRef.current) {
           pendingBlurCommitRef.current = false;
@@ -163,12 +213,9 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         if (related instanceof Node && buttonsRef.current?.contains(related)) {
           return;
         }
-        pendingBlurCommitRef.current = false;
-        if (valueDerived !== undefined) {
-          onChange?.(valueDerived);
-        }
+        if (pendingBlurCommitRef.current) leaveControl();
       },
-      [onChange, valueDerived]
+      [leaveControl]
     );
 
     const stepUp = useCallback(() => {
@@ -195,29 +242,111 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       [handleStep, isControlled]
     );
 
-    useEffect(() => {
+    useLayoutEffect(() => {
+      latestControlledValueRef.current = value;
       if (isControlled) {
-        return undefined;
+        discardDeferredBlurRef.current();
       }
-      const form = inputRef.current?.form;
+    }, [isControlled, value]);
+
+    useLayoutEffect(() => {
+      const element = inputRef.current;
+      const form = element?.form;
       if (!form) {
+        cancelPendingResetRef.current = () => {};
+        discardDeferredBlurRef.current = () => {};
+        flushPendingResetRef.current = () => false;
+        deferBlurIfResetDispatchingRef.current = () => false;
         return undefined;
       }
       let cancelled = false;
-      const handleReset = (event: Event) => {
-        queueMicrotask(() => {
-          if (cancelled || event.defaultPrevented) {
-            return;
-          }
-          setValueState(defaultValue);
-        });
+      let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
+      let pendingResetEvent: Event | null = null;
+      let deferredBlurCommit: (() => void) | null = null;
+
+      const discardDeferredBlur = () => {
+        deferredBlurCommit = null;
       };
-      form.addEventListener('reset', handleReset);
+
+      const cancelPendingReset = () => {
+        if (pendingResetTimer !== undefined) {
+          clearTimeout(pendingResetTimer);
+          pendingResetTimer = undefined;
+        }
+        pendingResetEvent = null;
+        deferredBlurCommit = null;
+      };
+
+      const deferBlurIfResetDispatching = (commit: () => void): boolean => {
+        if (pendingResetEvent !== null && pendingResetEvent.eventPhase !== 0) {
+          deferredBlurCommit = commit;
+          return true;
+        }
+        return false;
+      };
+
+      const flushPendingReset = (): boolean => {
+        const resetEvent = pendingResetEvent;
+        if (resetEvent !== null && resetEvent.eventPhase !== 0) {
+          return false;
+        }
+        const commitDeferredBlur = deferredBlurCommit;
+        cancelPendingReset();
+        if (cancelled || !resetEvent) {
+          return false;
+        }
+        if (resetEvent.defaultPrevented) {
+          commitDeferredBlur?.();
+          return false;
+        }
+        pendingBlurCommitRef.current = false;
+        if (isControlled) {
+          const input = inputRef.current;
+          if (input) {
+            input.value = formatNumberInputValue(
+              latestControlledValueRef.current
+            );
+          }
+        } else {
+          setValueState(defaultValue);
+        }
+        return true;
+      };
+
+      cancelPendingResetRef.current = cancelPendingReset;
+      discardDeferredBlurRef.current = discardDeferredBlur;
+      flushPendingResetRef.current = flushPendingReset;
+      deferBlurIfResetDispatchingRef.current = deferBlurIfResetDispatching;
+
+      const stopObserving = observeNumberInputResetReads(element, () => {
+        if (
+          pendingResetEvent?.eventPhase !== Event.NONE ||
+          pendingResetEvent.defaultPrevented
+        )
+          return undefined;
+        return formatNumberInputValue(
+          isControlled ? latestControlledValueRef.current : defaultValue
+        );
+      });
+
+      const handleReset = (event: Event) => {
+        pendingExit.current = undefined;
+        cancelPendingReset();
+        pendingResetEvent = event;
+        pendingResetTimer = setTimeout(flushPendingReset, 0);
+      };
+      form.addEventListener('reset', handleReset, true);
       return () => {
         cancelled = true;
-        form.removeEventListener('reset', handleReset);
+        cancelPendingReset();
+        cancelPendingResetRef.current = () => {};
+        discardDeferredBlurRef.current = () => {};
+        flushPendingResetRef.current = () => false;
+        deferBlurIfResetDispatchingRef.current = () => false;
+        stopObserving();
+        form.removeEventListener('reset', handleReset, true);
       };
-    }, [defaultValue, isControlled, setValueState]);
+    }, [as, defaultValue, isControlled, setValueState]);
 
     const Component = as as ElementType;
     const hasRootClass =
@@ -230,7 +359,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       : NUMBER_INPUT_CLASS_NAME;
 
     const buttonVariant = variant === 'flat' ? 'flat' : 'raised';
-    const inputValue = Number.isNaN(valueDerived) ? '' : valueDerived;
+    const inputValue =
+      valueDerived === undefined || Number.isNaN(valueDerived)
+        ? ''
+        : valueDerived;
 
     return (
       <Component

@@ -104,8 +104,7 @@ export const StyledLabel = forwardRef<HTMLElement, SwitchLabelProps>(
   ) => {
     const Component = as;
     const isDisabled = Boolean($disabled ?? disabled);
-    const resolvedDataDisabled =
-      dataDisabled !== undefined ? dataDisabled : isDisabled ? '' : undefined;
+    const resolvedDataDisabled = dataDisabled ?? (isDisabled ? '' : undefined);
 
     return (
       <Component

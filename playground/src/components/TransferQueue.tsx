@@ -123,9 +123,7 @@ export function TransferQueue({
           }
         }
         // Otherwise Browse input
-        if (!target) {
-          target = browseFocusRef?.current ?? null;
-        }
+        target ??= browseFocusRef?.current ?? null;
         target?.focus();
         return;
       }

@@ -61,11 +61,7 @@ export function TokenField({
   const [announcement, setAnnouncement] = useState('');
 
   const activeId =
-    popupOpen &&
-    !busy &&
-    !error &&
-    activeSelection &&
-    activeSelection.suggestions === suggestions
+    popupOpen && !busy && !error && activeSelection?.suggestions === suggestions
       ? activeSelection.id
       : null;
 
@@ -121,7 +117,13 @@ export function TokenField({
   useEffect(() => {
     if (!popupOpen || !activeId) return;
     const optionEl = optionRefs.current[activeId];
-    optionEl?.scrollIntoView?.({ block: 'nearest' });
+    if (
+      optionEl &&
+      typeof (optionEl as { scrollIntoView?: unknown }).scrollIntoView ===
+        'function'
+    ) {
+      optionEl.scrollIntoView({ block: 'nearest' });
+    }
   }, [popupOpen, activeId]);
 
   const liveStatusMessage = error

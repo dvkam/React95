@@ -65,7 +65,7 @@ const categories = [
 describe('<TreeView />', () => {
   describe('prop: onNodeSelect', () => {
     it('should call onNodeSelect when uncontrolled', () => {
-      const onNodeSelect = vi.fn((_, id) => id);
+      const onNodeSelect = vi.fn((_: unknown, id: string) => id);
 
       const { getByText } = renderWithTheme(
         <TreeView tree={categories} onNodeSelect={onNodeSelect} />
@@ -78,7 +78,7 @@ describe('<TreeView />', () => {
     });
 
     it('should call onNodeSelect when controlled', () => {
-      const onNodeSelect = vi.fn((_, id) => id);
+      const onNodeSelect = vi.fn((_: unknown, id: string) => id);
 
       const { getByText } = renderWithTheme(
         <TreeView
@@ -97,7 +97,7 @@ describe('<TreeView />', () => {
 
   describe('prop: onNodeToggle', () => {
     it('should call onNodeToggle when uncontrolled', () => {
-      const onNodeToggle = vi.fn((_, ids) => ids);
+      const onNodeToggle = vi.fn((_: unknown, ids: string[]) => ids);
 
       const { getByText } = renderWithTheme(
         <TreeView tree={categories} onNodeToggle={onNodeToggle} />
@@ -110,7 +110,7 @@ describe('<TreeView />', () => {
     });
 
     it('should call onNodeToggle when controlled', () => {
-      const onNodeToggle = vi.fn((_, ids) => ids);
+      const onNodeToggle = vi.fn((_: unknown, ids: string[]) => ids);
 
       const { getByText } = renderWithTheme(
         <TreeView
@@ -132,8 +132,8 @@ describe('<TreeView />', () => {
 
   describe('prop: disabled', () => {
     it('should disable the whole tree', () => {
-      const onNodeSelect = vi.fn((_, id) => id);
-      const onNodeToggle = vi.fn((_, ids) => ids);
+      const onNodeSelect = vi.fn((_: unknown, id: string) => id);
+      const onNodeToggle = vi.fn((_: unknown, ids: string[]) => ids);
 
       const { getByText } = renderWithTheme(
         <TreeView
@@ -151,8 +151,8 @@ describe('<TreeView />', () => {
     });
 
     it('should disable a tree item', () => {
-      const onNodeSelect = vi.fn((_, id) => id);
-      const onNodeToggle = vi.fn((_, ids) => ids);
+      const onNodeSelect = vi.fn((_: unknown, id: string) => id);
+      const onNodeToggle = vi.fn((_: unknown, ids: string[]) => ids);
       const modifiedTree = categories.map((item, index) =>
         index !== 0 ? item : { ...item, disabled: true }
       );

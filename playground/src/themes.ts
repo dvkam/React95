@@ -94,7 +94,7 @@ export function parseColorStopsToRgb(
   const stops: Array<[number, number, number]> = [];
   const tokenPattern =
     /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*[\d.]+)?\s*\)|\b(?:black|white)\b/g;
-  const matches = trimmed.match(tokenPattern) || [];
+  const matches = trimmed.match(tokenPattern) ?? [];
 
   for (const token of matches) {
     if (NAMED_COLORS[token]) {
@@ -121,7 +121,7 @@ export function parseColorStopsToRgb(
       }
       continue;
     }
-    const rgbMatch = token.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+    const rgbMatch = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(token);
     if (rgbMatch) {
       stops.push([
         clampChannel(Number(rgbMatch[1])),
@@ -210,7 +210,7 @@ export const THEME_ENTRIES: ThemeEntry[] = (
   });
 
 export function getThemeByKey(key: ThemeKey): Theme {
-  return themesMap[key] || themesMap.original;
+  return themesMap[key];
 }
 
 export function getReadableSelectedColors(theme: Theme): {
