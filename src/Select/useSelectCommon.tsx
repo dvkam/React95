@@ -7,14 +7,29 @@ import {
   StyledSelectWrapper
 } from './Select.styles';
 
-import type { SelectCommonProps, SelectOption } from './Select.types';
+import type { ForwardedSelectProps, SelectOption } from './Select.types';
 
 const emptyArray: [] = [];
+
+type SelectCommonOptions<T> = ForwardedSelectProps<
+  T,
+  | 'defaultValue'
+  | 'disabled'
+  | 'onChange'
+  | 'options'
+  | 'readOnly'
+  | 'value'
+  | 'variant'
+> &
+  Pick<React.HTMLAttributes<HTMLDivElement>, 'className' | 'style'> & {
+    native: boolean;
+    width?: React.CSSProperties['width'];
+  };
 
 export const useSelectCommon = <T,>({
   className,
   defaultValue,
-  disabled,
+  disabled = false,
   native,
   onChange,
   options: optionsProp = emptyArray,
@@ -23,7 +38,7 @@ export const useSelectCommon = <T,>({
   value: valueProp,
   variant,
   width
-}: { native: boolean } & SelectCommonProps<T>) => {
+}: SelectCommonOptions<T>) => {
   const options = useMemo(
     () => optionsProp.filter(Boolean) as SelectOption<T>[],
     [optionsProp]

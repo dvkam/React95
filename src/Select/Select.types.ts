@@ -67,3 +67,7 @@ export type SelectInnerProps<T> = {
   'onBlur' | 'onFocus' | 'onKeyDown' | 'onMouseDown'
 > &
   SelectCommonProps<T>;
+
+export type ForwardedSelectProps<T, Keys extends keyof SelectInnerProps<T>> = {
+  [Key in Keys]: SelectInnerProps<T>[Key];
+};
