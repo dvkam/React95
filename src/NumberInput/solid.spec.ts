@@ -1044,4 +1044,193 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       dispose();
     }
   });
+
+  it('steps from confirmed controlled value 9 to 10 on immediate Increment after accepted form.reset()', async () => {
+    const form = document.createElement('form');
+    document.body.appendChild(form);
+    const ctrlOnChange = vi.fn();
+    const unctrlOnChange = vi.fn();
+
+    const { result, dispose } = mountInRoot(() => {
+      const [val, setVal] = createSignal<number | undefined>(9);
+      const controlled = createNumberInput({
+        value: val,
+        step: 1,
+        name: 'ctrlCount',
+        ariaLabel: 'Controlled count',
+        onChange: next => {
+          ctrlOnChange(next);
+          setVal(Number.isNaN(next) ? undefined : next);
+        }
+      });
+      const uncontrolled = createNumberInput({
+        defaultValue: 2,
+        step: 1,
+        name: 'unctrlCount',
+        ariaLabel: 'Uncontrolled count',
+        onChange: unctrlOnChange
+      });
+      return { controlled, uncontrolled, val };
+    });
+
+    try {
+      const ctrlDom = mountNumberInputDom(result.controlled, form);
+      const unctrlDom = mountNumberInputDom(result.uncontrolled, form);
+
+      unctrlDom.input.value = '9';
+      unctrlDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      ctrlOnChange.mockClear();
+      unctrlOnChange.mockClear();
+
+      // Immediate Increment in the same JS stack after accepted form.reset()
+      form.reset();
+      ctrlDom.increment.click();
+      unctrlDom.increment.click();
+
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+      ctrlDom.syncDom();
+      unctrlDom.syncDom();
+
+      expect(ctrlOnChange).toHaveBeenCalledTimes(1);
+      expect(ctrlOnChange).toHaveBeenCalledWith(10);
+      expect(result.val()).toBe(10);
+      expect(ctrlDom.input.value).toBe('10');
+      expect(new FormData(form).get('ctrlCount')).toBe('10');
+
+      expect(unctrlOnChange).toHaveBeenCalledTimes(1);
+      expect(unctrlOnChange).toHaveBeenCalledWith(3, expect.any(MouseEvent));
+      expect(result.uncontrolled.value()).toBe(3);
+      expect(unctrlDom.input.value).toBe('3');
+      expect(new FormData(form).get('unctrlCount')).toBe('3');
+    } finally {
+      form.remove();
+      dispose();
+    }
+  });
+
+  it('defers input-exit blur while reset cancellation is undecided: discards on accept, emits once on late cancel without replay or overwriting newer edits', async () => {
+    const form = document.createElement('form');
+    const outside = document.createElement('button');
+    outside.type = 'button';
+    document.body.append(form, outside);
+
+    const unctrlOnChange = vi.fn();
+    const ctrlOnChange = vi.fn();
+
+    const { result, dispose } = mountInRoot(() => {
+      const [val, setVal] = createSignal<number | undefined>(9);
+      const uncontrolled = createNumberInput({
+        defaultValue: 2,
+        step: 1,
+        name: 'qty',
+        ariaLabel: 'Quantity',
+        onChange: unctrlOnChange
+      });
+      const controlled = createNumberInput({
+        value: val,
+        step: 1,
+        name: 'ctrlQty',
+        ariaLabel: 'Controlled quantity',
+        onChange: next => {
+          ctrlOnChange(next);
+          setVal(Number.isNaN(next) ? undefined : next);
+        }
+      });
+      return { uncontrolled, controlled, val, setVal };
+    });
+
+    try {
+      const unctrlDom = mountNumberInputDom(result.uncontrolled, form);
+      const ctrlDom = mountNumberInputDom(result.controlled, form);
+
+      let lateCancel = false;
+      let moveFocusTarget: HTMLElement | null = null;
+
+      // Listener 1 (after adapter): moves focus while cancellation is still undecided
+      form.addEventListener('reset', () => {
+        moveFocusTarget?.focus();
+      });
+      // Listener 2 (after focus moved): late cancellation
+      form.addEventListener('reset', event => {
+        if (lateCancel) {
+          event.preventDefault();
+        }
+      });
+
+      // 1. Late cancellation on uncontrolled input exit: silent during dispatch, emits 9 once after
+      unctrlDom.input.focus();
+      unctrlDom.input.value = '9';
+      unctrlDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      unctrlOnChange.mockClear();
+      lateCancel = true;
+      moveFocusTarget = outside;
+
+      form.reset();
+      expect(unctrlOnChange).not.toHaveBeenCalled();
+
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+
+      expect(unctrlOnChange).toHaveBeenCalledTimes(1);
+      expect(unctrlOnChange).toHaveBeenCalledWith(9, expect.any(FocusEvent));
+      expect(result.uncontrolled.value()).toBe(9);
+      expect(unctrlDom.input.value).toBe('9');
+      expect(new FormData(form).get('qty')).toBe('9');
+
+      // Later spinner visit must not replay any old commit
+      unctrlOnChange.mockClear();
+      unctrlDom.increment.focus();
+      outside.focus();
+      expect(unctrlOnChange).not.toHaveBeenCalled();
+
+      // 2. Late cancellation on controlled input exit: emits 9 once after dispatch
+      ctrlDom.input.focus();
+      ctrlOnChange.mockClear();
+      form.reset();
+      expect(ctrlOnChange).not.toHaveBeenCalled();
+
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+
+      expect(ctrlOnChange).toHaveBeenCalledTimes(1);
+      expect(ctrlOnChange).toHaveBeenCalledWith(9);
+      expect(result.val()).toBe(9);
+
+      // 3. Accepted reset with input exit during dispatch: discards stale deferred blur
+      unctrlDom.input.focus();
+      unctrlOnChange.mockClear();
+      lateCancel = false;
+      form.reset();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+
+      expect(unctrlOnChange).not.toHaveBeenCalled();
+      expect(result.uncontrolled.value()).toBe(2);
+      expect(unctrlDom.input.value).toBe('2');
+      expect(new FormData(form).get('qty')).toBe('2');
+
+      // 4. Late cancel followed immediately by a newer edit before timer: must not overwrite newer edit
+      unctrlDom.input.focus();
+      unctrlDom.input.value = '9';
+      unctrlDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      unctrlOnChange.mockClear();
+      lateCancel = true;
+
+      form.reset();
+      unctrlDom.input.value = '12';
+      unctrlDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+
+      expect(unctrlOnChange).toHaveBeenCalledTimes(1);
+      expect(unctrlOnChange).toHaveBeenCalledWith(12, expect.any(Event));
+      expect(result.uncontrolled.value()).toBe(12);
+      expect(unctrlDom.input.value).toBe('12');
+    } finally {
+      form.remove();
+      outside.remove();
+      dispose();
+    }
+  });
 });

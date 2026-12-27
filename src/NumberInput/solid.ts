@@ -202,6 +202,7 @@ export function createNumberInput(
   let disposed = false;
   let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingResetEvent: Event | null = null;
+  let pendingDeferredBlurEvent: FocusEvent | null = null;
   let hasValueOrEdited =
     options.defaultValue !== undefined || rawValue() !== undefined;
 
@@ -211,9 +212,20 @@ export function createNumberInput(
       pendingResetTimer = null;
     }
     pendingResetEvent = null;
+    pendingDeferredBlurEvent = null;
   };
 
-  const flushPendingReset = (): boolean => {
+  const commitBlurValue = (event: FocusEvent) => {
+    flush();
+    const currentValue = value();
+    if (currentValue !== undefined) {
+      options.onChange?.(currentValue, event);
+    } else if (hasValueOrEdited) {
+      options.onChange?.(Number.NaN, event);
+    }
+  };
+
+  const flushPendingReset = (deliverDeferredBlur = false): boolean => {
     const resetEvent = pendingResetEvent;
     if (!resetEvent) {
       return false;
@@ -221,8 +233,15 @@ export function createNumberInput(
     if (resetEvent.eventPhase !== 0) {
       return !resetEvent.defaultPrevented;
     }
+    const deferredBlur = pendingDeferredBlurEvent;
     cancelPendingReset();
-    if (disposed || resetEvent.defaultPrevented || !inputEl) {
+    if (disposed || !inputEl) {
+      return false;
+    }
+    if (resetEvent.defaultPrevented) {
+      if (deliverDeferredBlur && deferredBlur) {
+        commitBlurValue(deferredBlur);
+      }
       return false;
     }
     if (isControlled) {
@@ -257,7 +276,7 @@ export function createNumberInput(
     cancelPendingReset();
     pendingResetEvent = event;
     pendingResetTimer = setTimeout(() => {
-      flushPendingReset();
+      flushPendingReset(true);
     }, 0);
   };
 
@@ -335,6 +354,7 @@ export function createNumberInput(
     count = 1,
     event?: Event
   ): number | undefined => {
+    flushPendingReset(false);
     const currentState = state();
     if (currentState.disabled || currentState.readOnly) {
       return undefined;
@@ -450,7 +470,12 @@ export function createNumberInput(
         if (disposed) {
           return;
         }
-        const flushedReset = flushPendingReset();
+        const resetEvent = pendingResetEvent;
+        const resetUndecided =
+          resetEvent !== null &&
+          resetEvent.eventPhase !== 0 &&
+          !resetEvent.defaultPrevented;
+        const flushedReset = resetUndecided ? false : flushPendingReset(false);
         propsOptions?.onBlur?.(event);
         if (flushedReset) {
           return;
@@ -466,13 +491,11 @@ export function createNumberInput(
         ) {
           return;
         }
-        flush();
-        const currentValue = value();
-        if (currentValue !== undefined) {
-          options.onChange?.(currentValue, event);
-        } else if (hasValueOrEdited) {
-          options.onChange?.(Number.NaN, event);
+        if (resetUndecided) {
+          pendingDeferredBlurEvent = event;
+          return;
         }
+        commitBlurValue(event);
       }
     };
   };
