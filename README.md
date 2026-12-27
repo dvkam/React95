@@ -81,6 +81,8 @@ See [`examples/angular`](./examples/angular/README.md) for an Angular 22 app tha
 
 ### Tabs in this fork
 
+Use `kit95/tabs/core` for framework-free behavior. For framework examples, see [Angular](./examples/angular/README.md), [Solid](./examples/solid/README.md), [Svelte](./examples/svelte/README.md) and the React example below.
+
 The root React components in `kit95` still use `ThemeProvider`. React 19 adds the shared stylesheet once, so these consumers need no CSS imports.
 
 To use Tabs without styled-components, import from `kit95/tabs` and load both stylesheets. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.

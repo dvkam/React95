@@ -1,0 +1,34 @@
+.react95-tabs {
+  position: relative;
+  overflow-x: auto;
+  padding-block: 4px 6px;
+  margin-block: -4px -6px;
+  scroll-padding-inline: 8px;
+}
+
+.react95-tab-row {
+  position: relative;
+  display: flex;
+  text-align: start;
+  margin-inline-start: 8px;
+  width: calc(100% - 8px);
+  min-width: min-content;
+}
+
+.react95-tab-row:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-right: 2px solid var(--react95-border-darkest);
+  border-left: 2px solid var(--react95-border-lightest);
+}
+
+.react95-tabs[data-multi-row='true'] > .react95-tab-row > .react95-tab {
+  flex-grow: 1;
+}
+
+.react95-tabs[data-multi-row='true']
+  > .react95-tab-row
+  > .react95-tab:last-child::before {
+  border-inline-end: 2px solid var(--react95-border-dark);
+}

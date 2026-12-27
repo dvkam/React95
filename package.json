@@ -113,6 +113,10 @@
       "types": "./dist/Tabs/solid.d.ts",
       "import": "./dist/Tabs/solid.js"
     },
+    "./tabs/svelte": {
+      "types": "./dist/Tabs/svelte.d.ts",
+      "import": "./dist/Tabs/svelte.js"
+    },
     "./tabs.css": "./dist/tabs.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
@@ -214,7 +218,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "solid-js": "^2.0.0",
-    "styled-components": ">= 5.3.3"
+    "styled-components": ">= 5.3.3",
+    "svelte": "^5.0.0"
   },
   "peerDependenciesMeta": {
     "@angular/core": {
@@ -230,6 +235,9 @@
       "optional": true
     },
     "styled-components": {
+      "optional": true
+    },
+    "svelte": {
       "optional": true
     }
   },
