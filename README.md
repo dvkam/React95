@@ -332,7 +332,7 @@ Plain HTML uses the same stylesheets. For an image avatar, add `data-image` and 
 </div>
 ```
 
-Repeat the `data-digit` span for each digit. Its text gives screen readers the number. CSS lights the seven segments or shows the text in forced colors. Counters now keep the digits in order in right-to-left layouts. The hourglass shows its first frame when the user requests reduced motion.
+Repeat the `data-digit` span for each digit. Its text gives screen readers the number. CSS lights the seven segments or shows the text in forced colors. Counters keep the digits in order in right-to-left layouts. For a minus sign or decimal point, omit the seven `i` elements. The hourglass shows its first frame when the user requests reduced motion.
 
 ### Other React components
 

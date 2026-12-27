@@ -32,7 +32,10 @@ const Counter = forwardRef<HTMLDivElement, CounterProps>(
     ref
   ) => {
     const Component = as as React.ElementType;
-    const digits = String(value).padStart(minLength, '0');
+    const digits =
+      value < 0
+        ? `-${String(-value).padStart(minLength - 1, '0')}`
+        : String(value).padStart(minLength, '0');
 
     return (
       <Component

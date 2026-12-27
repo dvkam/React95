@@ -199,6 +199,18 @@
   left: calc(2 * var(--kit95-counter-pixel));
 }
 
+/* Signs and decimal points have no segments. */
+.kit95-counter > :where([data-digit]) > :where(span:only-child) {
+  color: var(--kit95-digit-primary-color);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  font: calc(16 * var(--kit95-counter-pixel)) / 1 monospace;
+}
+
 @media (forced-colors: active) {
   .kit95-counter > :where([data-digit]) > :where(i) {
     display: none;
