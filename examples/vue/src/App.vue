@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NumberInput } from 'kit95/number-input/vue';
 import { Tab, TabBody, Tabs } from 'kit95/tabs/vue';
 
 import { useExampleState } from './useExampleState';
@@ -16,6 +17,9 @@ const {
   allOptionsChecked,
   someOptionsChecked,
   flatChecked,
+  evenCount,
+  precisionValue,
+  flatNumberValue,
   incrementClickCount,
   toggleRaisedButton,
   toggleAllOptions
@@ -143,6 +147,37 @@ const {
             </fieldset>
 
             <fieldset class="kit95-groupbox">
+              <legend>Number inputs</legend>
+              <div class="row">
+                <label class="row" for="vue-even-count">
+                  <span>Even (0–5, step 2)</span>
+                  <NumberInput
+                    id="vue-even-count"
+                    v-model="evenCount"
+                    name="evenCount"
+                    :min="0"
+                    :max="5"
+                    :step="2"
+                    :width="130"
+                  />
+                </label>
+                <label class="row" for="vue-precision">
+                  <span>Precision (0.001)</span>
+                  <NumberInput
+                    id="vue-precision"
+                    v-model="precisionValue"
+                    name="precision"
+                    :step="0.001"
+                    :width="130"
+                  />
+                </label>
+              </div>
+              <p class="note">
+                Values: even={{ evenCount }}, precision={{ precisionValue }}
+              </p>
+            </fieldset>
+
+            <fieldset class="kit95-groupbox">
               <legend>Anchors</legend>
               <div class="row">
                 <a
@@ -198,6 +233,17 @@ const {
                     <span class="kit95-checkbox__box" aria-hidden="true" />
                     <span class="kit95-checkbox__label">Flat checkbox</span>
                   </label>
+                  <label class="row" for="vue-flat-number">
+                    <span>Flat number input</span>
+                    <NumberInput
+                      id="vue-flat-number"
+                      v-model="flatNumberValue"
+                      variant="flat"
+                      :min="0"
+                      :max="10"
+                      :width="130"
+                    />
+                  </label>
                 </div>
               </fieldset>
             </div>
@@ -226,6 +272,20 @@ const {
                   <span class="kit95-checkbox__box" aria-hidden="true" />
                   <span class="kit95-checkbox__label"> Disabled checked </span>
                 </label>
+                <div class="row">
+                  <NumberInput
+                    :default-value="10"
+                    read-only
+                    aria-label="Read-only number input"
+                    :width="130"
+                  />
+                  <NumberInput
+                    :default-value="5"
+                    disabled
+                    aria-label="Disabled number input"
+                    :width="130"
+                  />
+                </div>
               </div>
             </fieldset>
 

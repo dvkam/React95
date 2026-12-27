@@ -1,0 +1,449 @@
+import {
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  ref,
+  type Component
+} from 'vue';
+
+import {
+  NUMBER_INPUT_CLASS_NAME,
+  NUMBER_INPUT_CLASS_NAMES,
+  NumberInput,
+  useNumberInput
+} from './vue';
+
+function mountVue(component: Component): {
+  readonly container: HTMLDivElement;
+  readonly unmount: () => void;
+} {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const app = createApp(component);
+  app.mount(container);
+  return {
+    container,
+    unmount: () => {
+      app.unmount();
+      container.remove();
+    }
+  };
+}
+
+function requireEl<T extends HTMLElement = HTMLElement>(
+  parent: ParentNode,
+  selector: string
+): T {
+  const el = parent.querySelector<T>(selector);
+  if (!el) {
+    throw new Error(`Expected element matching ${selector}`);
+  }
+  return el;
+}
+
+describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
+  it('stops at 4 when min is 0, max is 5, and step is 2', async () => {
+    const onChange = vi.fn();
+    const model = ref(4);
+
+    const { container, unmount } = mountVue(
+      defineComponent({
+        setup() {
+          return () =>
+            h(NumberInput, {
+              modelValue: model.value,
+              'onUpdate:modelValue': (v: number) => {
+                model.value = v;
+              },
+              onChange,
+              min: 0,
+              max: 5,
+              step: 2,
+              'aria-label': 'Even count'
+            });
+        }
+      })
+    );
+
+    const input = requireEl<HTMLInputElement>(
+      container,
+      'input[type="number"]'
+    );
+    const inc = requireEl<HTMLButtonElement>(
+      container,
+      'button[data-number-input-action="increment"]'
+    );
+    const dec = requireEl<HTMLButtonElement>(
+      container,
+      'button[data-number-input-action="decrement"]'
+    );
+
+    expect(input.value).toBe('4');
+
+    inc.click();
+    await nextTick();
+    expect(model.value).toBe(4);
+    expect(input.value).toBe('4');
+    expect(input.validity.valid).toBe(true);
+    expect(input.validity.stepMismatch).toBe(false);
+    expect(onChange).toHaveBeenLastCalledWith(4, expect.any(Event));
+
+    dec.click();
+    await nextTick();
+    expect(model.value).toBe(2);
+    expect(input.value).toBe('2');
+    expect(input.validity.valid).toBe(true);
+    expect(onChange).toHaveBeenLastCalledWith(2, expect.any(Event));
+
+    inc.click();
+    await nextTick();
+    expect(model.value).toBe(4);
+    expect(input.value).toBe('4');
+
+    inc.click();
+    await nextTick();
+    expect(model.value).toBe(4);
+    expect(input.value).toBe('4');
+    expect(input.validity.valid).toBe(true);
+    expect(input.validity.stepMismatch).toBe(false);
+
+    unmount();
+  });
+
+  it('steps accurately with step 0.001 without floating-point drift', async () => {
+    const model = ref(0);
+    const onChange = vi.fn();
+
+    const { container, unmount } = mountVue(
+      defineComponent({
+        setup() {
+          return () =>
+            h(NumberInput, {
+              modelValue: model.value,
+              'onUpdate:modelValue': (v: number) => {
+                model.value = v;
+              },
+              onChange,
+              step: 0.001,
+              'aria-label': 'Precision'
+            });
+        }
+      })
+    );
+
+    const input = requireEl<HTMLInputElement>(
+      container,
+      'input[type="number"]'
+    );
+    const inc = requireEl<HTMLButtonElement>(
+      container,
+      'button[data-number-input-action="increment"]'
+    );
+    const dec = requireEl<HTMLButtonElement>(
+      container,
+      'button[data-number-input-action="decrement"]'
+    );
+
+    inc.click();
+    await nextTick();
+    expect(model.value).toBe(0.001);
+    expect(input.value).toBe('0.001');
+
+    inc.click();
+    await nextTick();
+    expect(model.value).toBe(0.002);
+    expect(input.value).toBe('0.002');
+
+    dec.click();
+    await nextTick();
+    expect(model.value).toBe(0.001);
+    expect(input.value).toBe('0.001');
+
+    dec.click();
+    await nextTick();
+    expect(model.value).toBe(0);
+    expect(input.value).toBe('0');
+
+    unmount();
+  });
+
+  it('emits change on blur after typing and skips duplicate blur change when moving focus to spin buttons', async () => {
+    const onChange = vi.fn();
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h(NumberInput, {
+            defaultValue: 0,
+            onChange,
+            'aria-label': 'Quantity'
+          });
+        }
+      })
+    );
+
+    const input = requireEl<HTMLInputElement>(
+      container,
+      'input[type="number"]'
+    );
+    const inc = requireEl<HTMLButtonElement>(
+      container,
+      'button[data-number-input-action="increment"]'
+    );
+
+    input.focus();
+    input.value = '777';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    expect(onChange).not.toHaveBeenCalled();
+
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+    expect(onChange).not.toHaveBeenCalled();
+
+    inc.click();
+    await nextTick();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith(778, expect.any(Event));
+    expect(input.value).toBe('778');
+
+    input.focus();
+    input.value = '42';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }));
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith(42, expect.any(Event));
+
+    unmount();
+  });
+
+  it('integrates with native forms: buttons do not submit, FormData updates, validity passes, and reset restores defaultValue', async () => {
+    const onSubmit = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', { onSubmit }, [
+            h(NumberInput, {
+              name: 'qty',
+              defaultValue: 2,
+              min: 0,
+              max: 5,
+              step: 2,
+              'aria-label': 'Quantity'
+            })
+          ]);
+        }
+      })
+    );
+
+    const form = requireEl<HTMLFormElement>(container, 'form');
+    const input = requireEl<HTMLInputElement>(
+      container,
+      'input[type="number"]'
+    );
+    const inc = requireEl<HTMLButtonElement>(
+      container,
+      'button[data-number-input-action="increment"]'
+    );
+    const dec = requireEl<HTMLButtonElement>(
+      container,
+      'button[data-number-input-action="decrement"]'
+    );
+
+    expect(inc.type).toBe('button');
+    expect(dec.type).toBe('button');
+
+    inc.click();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(new FormData(form).get('qty')).toBe('4');
+    expect(form.checkValidity()).toBe(true);
+
+    inc.click();
+    expect(new FormData(form).get('qty')).toBe('4');
+    expect(form.checkValidity()).toBe(true);
+
+    form.reset();
+    await nextTick();
+    await Promise.resolve();
+    await nextTick();
+    expect(input.value).toBe('2');
+    expect(new FormData(form).get('qty')).toBe('2');
+
+    unmount();
+  });
+
+  it('forwards ARIA attributes to input, supports custom labels, variants, width, disabled, and readOnly', async () => {
+    const onChange = vi.fn();
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('div', [
+            h(NumberInput, {
+              id: 'flat-qty',
+              name: 'flatQty',
+              defaultValue: 3,
+              variant: 'flat',
+              width: 130,
+              'aria-label': 'Flat quantity',
+              'aria-describedby': 'qty-help',
+              incrementLabel: 'Add one',
+              decrementLabel: 'Subtract one'
+            }),
+            h(NumberInput, {
+              defaultValue: 10,
+              readOnly: true,
+              onChange,
+              'aria-label': 'Read-only value'
+            }),
+            h(NumberInput, {
+              defaultValue: 5,
+              disabled: true,
+              onChange,
+              'aria-label': 'Disabled value'
+            })
+          ]);
+        }
+      })
+    );
+
+    const roots = container.querySelectorAll<HTMLElement>(
+      `.${NUMBER_INPUT_CLASS_NAME}`
+    );
+    expect(roots).toHaveLength(3);
+
+    const flatRoot = roots[0];
+    const readOnlyRoot = roots[1];
+    const disabledRoot = roots[2];
+    if (!flatRoot || !readOnlyRoot || !disabledRoot) {
+      throw new Error('Expected 3 NumberInput roots');
+    }
+
+    expect(flatRoot).toHaveAttribute('data-variant', 'flat');
+    expect(flatRoot.style.width).toBe('130px');
+    expect(flatRoot).not.toHaveAttribute('aria-label');
+    const flatInput = requireEl<HTMLInputElement>(flatRoot, 'input');
+    expect(flatInput).toHaveAttribute('id', 'flat-qty');
+    expect(flatInput).toHaveAttribute('name', 'flatQty');
+    expect(flatInput).toHaveAttribute('aria-label', 'Flat quantity');
+    expect(flatInput).toHaveAttribute('aria-describedby', 'qty-help');
+    expect(
+      requireEl<HTMLButtonElement>(
+        flatRoot,
+        '[data-number-input-action="increment"]'
+      )
+    ).toHaveAttribute('aria-label', 'Add one');
+    expect(
+      requireEl<HTMLButtonElement>(
+        flatRoot,
+        '[data-number-input-action="decrement"]'
+      )
+    ).toHaveAttribute('aria-label', 'Subtract one');
+
+    expect(readOnlyRoot).toHaveAttribute('data-readonly', '');
+    const readOnlyInput = requireEl<HTMLInputElement>(readOnlyRoot, 'input');
+    expect(readOnlyInput.readOnly).toBe(true);
+    expect(readOnlyInput.disabled).toBe(false);
+    const readOnlyInc = requireEl<HTMLButtonElement>(
+      readOnlyRoot,
+      '[data-number-input-action="increment"]'
+    );
+    const readOnlyDec = requireEl<HTMLButtonElement>(
+      readOnlyRoot,
+      '[data-number-input-action="decrement"]'
+    );
+    expect(readOnlyInc.disabled).toBe(true);
+    expect(readOnlyDec.disabled).toBe(true);
+    readOnlyInc.click();
+    await nextTick();
+    expect(readOnlyInput.value).toBe('10');
+    expect(onChange).not.toHaveBeenCalled();
+
+    expect(disabledRoot).toHaveAttribute('data-disabled', '');
+    const disabledInput = requireEl<HTMLInputElement>(disabledRoot, 'input');
+    expect(disabledInput.disabled).toBe(true);
+    expect(
+      requireEl<HTMLButtonElement>(
+        disabledRoot,
+        '[data-number-input-action="increment"]'
+      ).disabled
+    ).toBe(true);
+
+    unmount();
+  });
+
+  it('supports optional styles via styled=false without emitting Kit95 classes', () => {
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h(NumberInput, {
+            defaultValue: 4,
+            min: 0,
+            max: 5,
+            step: 2,
+            styled: false,
+            class: 'my-headless-input',
+            'aria-label': 'Headless count'
+          });
+        }
+      })
+    );
+
+    const root = requireEl(container, '.my-headless-input');
+    expect(root.classList.contains(NUMBER_INPUT_CLASS_NAME)).toBe(false);
+    expect(root).toHaveAttribute('data-variant', 'default');
+    expect(root.style.width).toBe('');
+
+    for (const className of Object.values(NUMBER_INPUT_CLASS_NAMES)) {
+      expect(container.querySelector(`.${className}`)).toBeNull();
+    }
+
+    const inc = requireEl<HTMLButtonElement>(
+      root,
+      'button[data-number-input-action="increment"]'
+    );
+    expect(inc).toHaveAttribute('type', 'button');
+    expect(inc).toHaveAttribute('aria-label', 'Increment');
+
+    unmount();
+  });
+
+  it('provides reactive state, attributes, and exact stepping via useNumberInput', () => {
+    const value = ref<number | undefined>(4);
+    const styled = ref(false);
+    const composable = useNumberInput({
+      value,
+      min: 0,
+      max: 5,
+      step: 2,
+      styled,
+      ariaLabel: 'Composable count'
+    });
+
+    expect(composable.state.value.inputValue).toBe('4');
+    expect(composable.rootAttrs.value.class).toBeUndefined();
+    expect(composable.inputAttrs.value['aria-label']).toBe('Composable count');
+    expect(composable.getButtonAttrs('up').class).toBeUndefined();
+    expect(composable.stepValue('up')).toBe(4);
+    expect(composable.stepValue('down')).toBe(2);
+
+    styled.value = true;
+    value.value = 2;
+    expect(composable.rootAttrs.value.class).toBe(NUMBER_INPUT_CLASS_NAME);
+    expect(composable.fieldAttrs.value.class).toBe(
+      NUMBER_INPUT_CLASS_NAMES.field
+    );
+    expect(composable.inputAttrs.value.class).toBe(
+      NUMBER_INPUT_CLASS_NAMES.input
+    );
+    expect(composable.getButtonAttrs('up').class).toBe(
+      NUMBER_INPUT_CLASS_NAMES.button
+    );
+    expect(composable.stepValue('up')).toBe(4);
+
+    const precision = useNumberInput({ value: 0, step: 0.001 });
+    expect(precision.stepValue('up')).toBe(0.001);
+    expect(precision.stepValue('up', 2)).toBe(0.002);
+  });
+});

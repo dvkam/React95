@@ -1,0 +1,563 @@
+import {
+  computed,
+  defineComponent,
+  h,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  toValue,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type PropType
+} from 'vue';
+
+import {
+  NUMBER_INPUT_CLASS_NAME,
+  NUMBER_INPUT_CLASS_NAMES,
+  NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
+  NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
+  createNumberInputState,
+  formatNumberInputValue,
+  getNumberInputButtonAttributes,
+  getNumberInputFieldAttributes,
+  getNumberInputInputAttributes,
+  getNumberInputRootAttributes,
+  parseNumberInputValue,
+  stepNumberInputElement,
+  stepNumberValue,
+  type NumberInputButtonAttributes,
+  type NumberInputClassOptions,
+  type NumberInputFieldAttributes,
+  type NumberInputInputAttributes,
+  type NumberInputRootAttributes,
+  type NumberInputState,
+  type NumberInputStep,
+  type NumberInputStepDirection,
+  type NumberInputVariant
+} from './core';
+
+export {
+  NUMBER_INPUT_CLASS_NAME,
+  NUMBER_INPUT_CLASS_NAMES,
+  formatNumberInputValue,
+  parseNumberInputValue,
+  stepNumberInputElement,
+  stepNumberValue,
+  type NumberInputStep,
+  type NumberInputStepDirection,
+  type NumberInputVariant
+};
+
+export type VueNumberInputProps = {
+  readonly modelValue?: number | undefined;
+  readonly value?: number | undefined;
+  readonly defaultValue?: number | undefined;
+  readonly min?: number | undefined;
+  readonly max?: number | undefined;
+  readonly step?: NumberInputStep | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly readOnly?: boolean | undefined;
+  readonly variant?: NumberInputVariant | undefined;
+  readonly width?: string | number | undefined;
+  readonly styled?: boolean | undefined;
+  readonly as?: string | undefined;
+  readonly id?: string | undefined;
+  readonly name?: string | undefined;
+  readonly ariaLabel?: string | undefined;
+  readonly ariaLabelledBy?: string | undefined;
+  readonly ariaDescribedBy?: string | undefined;
+  readonly incrementLabel?: string | undefined;
+  readonly decrementLabel?: string | undefined;
+};
+
+export type UseNumberInputOptions = {
+  readonly value?: MaybeRefOrGetter<number | undefined>;
+  readonly min?: MaybeRefOrGetter<number | undefined>;
+  readonly max?: MaybeRefOrGetter<number | undefined>;
+  readonly step?: MaybeRefOrGetter<NumberInputStep | undefined>;
+  readonly disabled?: MaybeRefOrGetter<boolean | undefined>;
+  readonly readOnly?: MaybeRefOrGetter<boolean | undefined>;
+  readonly variant?: MaybeRefOrGetter<NumberInputVariant | undefined>;
+  readonly id?: MaybeRefOrGetter<string | undefined>;
+  readonly name?: MaybeRefOrGetter<string | undefined>;
+  readonly ariaLabel?: MaybeRefOrGetter<string | undefined>;
+  readonly ariaLabelledBy?: MaybeRefOrGetter<string | undefined>;
+  readonly ariaDescribedBy?: MaybeRefOrGetter<string | undefined>;
+  readonly incrementLabel?: MaybeRefOrGetter<string | undefined>;
+  readonly decrementLabel?: MaybeRefOrGetter<string | undefined>;
+  readonly styled?: MaybeRefOrGetter<boolean | undefined>;
+};
+
+export type UseNumberInputReturn = {
+  readonly state: ComputedRef<NumberInputState>;
+  readonly rootAttrs: ComputedRef<NumberInputRootAttributes>;
+  readonly fieldAttrs: ComputedRef<NumberInputFieldAttributes>;
+  readonly inputAttrs: ComputedRef<NumberInputInputAttributes>;
+  readonly getButtonAttrs: (
+    direction: NumberInputStepDirection,
+    options?: NumberInputClassOptions
+  ) => NumberInputButtonAttributes;
+  readonly stepValue: (
+    direction: NumberInputStepDirection,
+    count?: number
+  ) => number | undefined;
+  readonly stepInputElement: (
+    input: HTMLInputElement | null,
+    direction: NumberInputStepDirection,
+    count?: number,
+    options?: { readonly commit?: boolean }
+  ) => number | undefined;
+};
+
+function formatSize(value: string | number): string {
+  return typeof value === 'number' ? `${value}px` : value;
+}
+
+function resolveOptionalString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+function invokeAttrListener<TEvent>(handler: unknown, event: TEvent): void {
+  if (typeof handler === 'function') {
+    (handler as (e: TEvent) => void)(event);
+    return;
+  }
+  if (Array.isArray(handler)) {
+    for (const item of handler) {
+      if (typeof item === 'function') {
+        (item as (e: TEvent) => void)(event);
+      }
+    }
+  }
+}
+
+export function useNumberInput(
+  options: UseNumberInputOptions = {}
+): UseNumberInputReturn {
+  const state = computed(() => {
+    const value = toValue(options.value);
+    const min = toValue(options.min);
+    const max = toValue(options.max);
+    const step = toValue(options.step);
+    const disabled = toValue(options.disabled);
+    const readOnly = toValue(options.readOnly);
+    const variant = toValue(options.variant);
+    const id = toValue(options.id);
+    const name = toValue(options.name);
+    const ariaLabel = toValue(options.ariaLabel);
+    const ariaLabelledBy = toValue(options.ariaLabelledBy);
+    const ariaDescribedBy = toValue(options.ariaDescribedBy);
+    const incrementLabel = toValue(options.incrementLabel);
+    const decrementLabel = toValue(options.decrementLabel);
+
+    return createNumberInputState({
+      ...(value !== undefined ? { value } : {}),
+      ...(min !== undefined ? { min } : {}),
+      ...(max !== undefined ? { max } : {}),
+      ...(step !== undefined ? { step } : {}),
+      ...(disabled !== undefined ? { disabled } : {}),
+      ...(readOnly !== undefined ? { readOnly } : {}),
+      ...(variant !== undefined ? { variant } : {}),
+      ...(id !== undefined ? { id } : {}),
+      ...(name !== undefined ? { name } : {}),
+      ...(ariaLabel !== undefined ? { ariaLabel } : {}),
+      ...(ariaLabelledBy !== undefined ? { ariaLabelledBy } : {}),
+      ...(ariaDescribedBy !== undefined ? { ariaDescribedBy } : {}),
+      ...(incrementLabel !== undefined ? { incrementLabel } : {}),
+      ...(decrementLabel !== undefined ? { decrementLabel } : {})
+    });
+  });
+
+  const styled = computed(() => toValue(options.styled) ?? true);
+
+  const rootAttrs = computed(() =>
+    getNumberInputRootAttributes(state.value, { styled: styled.value })
+  );
+
+  const fieldAttrs = computed(() =>
+    getNumberInputFieldAttributes({ styled: styled.value })
+  );
+
+  const inputAttrs = computed(() =>
+    getNumberInputInputAttributes(state.value, { styled: styled.value })
+  );
+
+  return {
+    state,
+    rootAttrs,
+    fieldAttrs,
+    inputAttrs,
+    getButtonAttrs: (direction, buttonOptions) =>
+      getNumberInputButtonAttributes(state.value, direction, {
+        styled: buttonOptions?.styled ?? styled.value,
+        ...(buttonOptions?.className !== undefined
+          ? { className: buttonOptions.className }
+          : {})
+      }),
+    stepValue: (direction, count = 1) =>
+      stepNumberValue(
+        state.value.value,
+        direction,
+        {
+          min: state.value.min,
+          max: state.value.max,
+          step: state.value.step
+        },
+        count
+      ),
+    stepInputElement: (input, direction, count = 1, stepOptions) =>
+      input
+        ? stepNumberInputElement(input, direction, count, stepOptions)
+        : undefined
+  };
+}
+
+export const NumberInput = defineComponent({
+  name: 'Kit95NumberInput',
+  inheritAttrs: false,
+  props: {
+    modelValue: {
+      type: Number as PropType<number | undefined>,
+      default: undefined
+    },
+    value: {
+      type: Number as PropType<number | undefined>,
+      default: undefined
+    },
+    defaultValue: {
+      type: Number as PropType<number | undefined>,
+      default: undefined
+    },
+    min: {
+      type: Number as PropType<number | undefined>,
+      default: undefined
+    },
+    max: {
+      type: Number as PropType<number | undefined>,
+      default: undefined
+    },
+    step: {
+      type: [Number, String] as PropType<NumberInputStep>,
+      default: 1
+    },
+    disabled: {
+      type: Boolean,
+      default: false
+    },
+    readOnly: {
+      type: Boolean,
+      default: false
+    },
+    variant: {
+      type: String as PropType<NumberInputVariant>,
+      default: 'default'
+    },
+    width: {
+      type: [String, Number] as PropType<string | number | undefined>,
+      default: undefined
+    },
+    styled: {
+      type: Boolean,
+      default: true
+    },
+    as: {
+      type: String,
+      default: 'div'
+    },
+    id: {
+      type: String as PropType<string | undefined>,
+      default: undefined
+    },
+    name: {
+      type: String as PropType<string | undefined>,
+      default: undefined
+    },
+    ariaLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined
+    },
+    ariaLabelledBy: {
+      type: String as PropType<string | undefined>,
+      default: undefined
+    },
+    ariaDescribedBy: {
+      type: String as PropType<string | undefined>,
+      default: undefined
+    },
+    incrementLabel: {
+      type: String,
+      default: NUMBER_INPUT_DEFAULT_INCREMENT_LABEL
+    },
+    decrementLabel: {
+      type: String,
+      default: NUMBER_INPUT_DEFAULT_DECREMENT_LABEL
+    }
+  },
+  emits: {
+    'update:modelValue': (_: number) => true,
+    change: (_: number, _1?: Event) => true
+  },
+  setup(props, { attrs, emit, expose }) {
+    const internalValue = ref<number | undefined>(props.defaultValue);
+    let inputEl: HTMLInputElement | null = null;
+    let buttonsEl: HTMLDivElement | null = null;
+    let boundForm: HTMLFormElement | null = null;
+
+    const isControlled = computed(
+      () => props.modelValue !== undefined || props.value !== undefined
+    );
+
+    const currentValue = computed<number | undefined>(() => {
+      if (props.modelValue !== undefined) {
+        return props.modelValue;
+      }
+      if (props.value !== undefined) {
+        return props.value;
+      }
+      return internalValue.value;
+    });
+
+    const onFormReset = () => {
+      queueMicrotask(() => {
+        if (!isControlled.value) {
+          internalValue.value = props.defaultValue;
+          if (inputEl) {
+            inputEl.value = formatNumberInputValue(props.defaultValue);
+          }
+        }
+      });
+    };
+
+    const detachFormListener = () => {
+      if (boundForm) {
+        boundForm.removeEventListener('reset', onFormReset);
+        boundForm = null;
+      }
+    };
+
+    const attachFormListener = () => {
+      const nextForm = inputEl?.form ?? null;
+      if (nextForm === boundForm) {
+        return;
+      }
+      detachFormListener();
+      if (nextForm) {
+        boundForm = nextForm;
+        boundForm.addEventListener('reset', onFormReset);
+      }
+    };
+
+    const setInputElement = (el: unknown) => {
+      const nextEl = el instanceof HTMLInputElement ? el : null;
+      if (nextEl === inputEl) {
+        attachFormListener();
+        return;
+      }
+      detachFormListener();
+      inputEl = nextEl;
+      attachFormListener();
+    };
+
+    const setButtonsElement = (el: unknown) => {
+      buttonsEl = el instanceof HTMLDivElement ? el : null;
+    };
+
+    onMounted(attachFormListener);
+    onBeforeUnmount(detachFormListener);
+
+    const performStep = (
+      direction: NumberInputStepDirection,
+      event?: Event
+    ): number | undefined => {
+      if (!inputEl || props.disabled || props.readOnly) {
+        return undefined;
+      }
+
+      const nextValue = stepNumberInputElement(inputEl, direction, 1, {
+        commit: !isControlled.value
+      });
+      if (nextValue === undefined) {
+        return undefined;
+      }
+
+      if (!isControlled.value) {
+        internalValue.value = nextValue;
+      }
+      emit('update:modelValue', nextValue);
+      emit('change', nextValue, event);
+      return nextValue;
+    };
+
+    expose({
+      focus: () => inputEl?.focus(),
+      blur: () => inputEl?.blur(),
+      stepUp: () => performStep('up'),
+      stepDown: () => performStep('down')
+    });
+
+    return () => {
+      const {
+        class: attrClass,
+        style: attrStyle,
+        onBlur: attrOnBlur,
+        onInput: attrOnInput,
+        'aria-label': attrAriaLabel,
+        'aria-labelledby': attrAriaLabelledBy,
+        'aria-describedby': attrAriaDescribedBy,
+        ...restAttrs
+      } = attrs;
+
+      const resolvedAriaLabel =
+        resolveOptionalString(props.ariaLabel) ??
+        resolveOptionalString(attrAriaLabel);
+      const resolvedAriaLabelledBy =
+        resolveOptionalString(props.ariaLabelledBy) ??
+        resolveOptionalString(attrAriaLabelledBy);
+      const resolvedAriaDescribedBy =
+        resolveOptionalString(props.ariaDescribedBy) ??
+        resolveOptionalString(attrAriaDescribedBy);
+
+      const state = createNumberInputState({
+        value: currentValue.value,
+        min: props.min,
+        max: props.max,
+        step: props.step,
+        disabled: props.disabled,
+        readOnly: props.readOnly,
+        variant: props.variant,
+        id: props.id,
+        name: props.name,
+        ariaLabel: resolvedAriaLabel,
+        ariaLabelledBy: resolvedAriaLabelledBy,
+        ariaDescribedBy: resolvedAriaDescribedBy,
+        incrementLabel: props.incrementLabel,
+        decrementLabel: props.decrementLabel
+      });
+
+      const rootAttrs = getNumberInputRootAttributes(state, {
+        styled: props.styled
+      });
+      const fieldAttrs = getNumberInputFieldAttributes({
+        styled: props.styled
+      });
+      const inputAttrs = getNumberInputInputAttributes(state, {
+        styled: props.styled
+      });
+      const incButtonAttrs = getNumberInputButtonAttributes(state, 'up', {
+        styled: props.styled
+      });
+      const decButtonAttrs = getNumberInputButtonAttributes(state, 'down', {
+        styled: props.styled
+      });
+
+      const widthStyle =
+        props.width !== undefined
+          ? { width: formatSize(props.width) }
+          : props.styled
+            ? { width: 'auto' }
+            : undefined;
+
+      const handleInput = (event: Event) => {
+        invokeAttrListener(attrOnInput, event);
+        if (props.disabled || props.readOnly) {
+          return;
+        }
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement)) {
+          return;
+        }
+        const parsed = parseNumberInputValue(target.value);
+        if (!isControlled.value) {
+          internalValue.value = parsed;
+        }
+        emit('update:modelValue', parsed);
+      };
+
+      const handleBlur = (event: FocusEvent) => {
+        invokeAttrListener(attrOnBlur, event);
+        if (
+          event.relatedTarget instanceof Node &&
+          buttonsEl?.contains(event.relatedTarget)
+        ) {
+          return;
+        }
+        if (currentValue.value !== undefined) {
+          emit('change', currentValue.value, event);
+        }
+      };
+
+      return h(
+        props.as,
+        {
+          ...restAttrs,
+          ...rootAttrs,
+          class: [rootAttrs.class, attrClass],
+          style: widthStyle ? [attrStyle, widthStyle] : attrStyle
+        },
+        [
+          h(
+            'div',
+            {
+              ...fieldAttrs,
+              'data-testid':
+                state.variant === 'flat' ? 'variant-flat' : 'variant-default'
+            },
+            [
+              h('input', {
+                ...inputAttrs,
+                ref: setInputElement,
+                onInput: handleInput,
+                onBlur: handleBlur
+              })
+            ]
+          ),
+          h(
+            'div',
+            {
+              ref: setButtonsElement,
+              class: props.styled ? NUMBER_INPUT_CLASS_NAMES.buttons : undefined
+            },
+            [
+              h(
+                'button',
+                {
+                  ...incButtonAttrs,
+                  'data-testid': 'increment',
+                  onClick: (event: MouseEvent) => {
+                    performStep('up', event);
+                  }
+                },
+                [
+                  h('span', {
+                    class: props.styled
+                      ? `${NUMBER_INPUT_CLASS_NAMES.icon} ${NUMBER_INPUT_CLASS_NAMES.iconUp}`
+                      : undefined,
+                    'aria-hidden': 'true'
+                  })
+                ]
+              ),
+              h(
+                'button',
+                {
+                  ...decButtonAttrs,
+                  'data-testid': 'decrement',
+                  onClick: (event: MouseEvent) => {
+                    performStep('down', event);
+                  }
+                },
+                [
+                  h('span', {
+                    class: props.styled
+                      ? `${NUMBER_INPUT_CLASS_NAMES.icon} ${NUMBER_INPUT_CLASS_NAMES.iconDown}`
+                      : undefined,
+                    'aria-hidden': 'true'
+                  })
+                ]
+              )
+            ]
+          )
+        ]
+      );
+    };
+  }
+});

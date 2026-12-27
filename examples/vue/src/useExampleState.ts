@@ -67,6 +67,9 @@ export function useExampleState() {
   );
 
   const flatChecked = ref(true);
+  const evenCount = ref(4);
+  const precisionValue = ref(0);
+  const flatNumberValue = ref(3);
 
   function incrementClickCount() {
     clickCount.value += 1;
@@ -95,6 +98,9 @@ export function useExampleState() {
     allOptionsChecked,
     someOptionsChecked,
     flatChecked,
+    evenCount,
+    precisionValue,
+    flatNumberValue,
     incrementClickCount,
     toggleRaisedButton,
     toggleAllOptions
