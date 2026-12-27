@@ -968,7 +968,14 @@ export function createNumberInputController(
       return;
     }
     // Finish the previous reset before a new listener can cancel this one.
-    if (pendingResetEvent) applyPendingReset();
+    if (pendingResetEvent?.defaultPrevented) {
+      // A blur during the first reset still awaits a final decision.
+      const blur = deferredBlurEvent;
+      clearPendingResetState();
+      deferredBlurEvent = blur;
+    } else if (pendingResetEvent) {
+      applyPendingReset();
+    }
     pendingResetEvent = event;
     pendingResetTimer = setTimeout(applyPendingReset, 0);
   };
