@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kit95 transfers</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <main class="kit95-window">
+      <h1 class="kit95-window-header">Transfers</h1>
+      <div class="kit95-window-content">
+        <p>These are simulated transfers. Your files stay on this device.</p>
+        <div id="field">
+          <label for="picker" id="label">Files to upload</label>
+          <div class="kit95-file-drop-field__well" id="well">
+            <div class="kit95-file-drop-field__inner">
+              <div class="kit95-file-drop-field__copy">
+                <strong id="instruction" hidden>Drop files here</strong>
+                <span id="hint">PNG or PDF · Up to 10 MB per file</span>
+              </div>
+              <div class="kit95-file-drop-field__picker">
+                <input
+                  id="picker"
+                  type="file"
+                  multiple
+                  accept=".png,.pdf,image/png,application/pdf"
+                  aria-describedby="hint"
+                />
+                <span id="browse" hidden>Browse files…</span>
+              </div>
+            </div>
+          </div>
+          <ul id="errors" aria-label="Rejected files"></ul>
+        </div>
+        <div class="kit95-transfer-queue" hidden>
+          <div class="kit95-transfer-queue__header" aria-hidden="true">
+            <span>File</span>
+            <span>Progress</span>
+            <span>State</span>
+            <span>Action</span>
+          </div>
+          <ul id="queue" aria-label="Transfer queue"></ul>
+        </div>
+        <p id="status" role="status" aria-atomic="true"></p>
+      </div>
+    </main>
+    <template id="row">
+      <li>
+        <bdi data-name tabindex="-1"></bdi>
+        <div class="kit95-transfer-queue__progress">
+          <progress max="100"></progress>
+          <div class="kit95-transfer-queue__meter" aria-hidden="true"></div>
+          <span aria-hidden="true"></span>
+        </div>
+        <span data-state></span>
+        <div class="kit95-transfer-queue__actions"></div>
+      </li>
+    </template>
+  </body>
+</html>

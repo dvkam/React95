@@ -370,6 +370,10 @@ Plain HTML uses the same stylesheets. For an image avatar, add `data-image` and 
 
 Repeat the `data-digit` span for each digit. Its text gives screen readers the number. CSS lights the seven segments or shows the text in forced colors. Counters keep the digits in order in right-to-left layouts. For a minus sign or decimal point, omit the seven `i` elements. The hourglass shows its first frame when the user requests reduced motion.
 
+### File selection and transfers
+
+Try the [plain HTML example and React guide](./examples/transfers/README.md) to pick or drop files, retry one failed transfer and cancel an active attempt. The app supplies the transport. `kit95/file-drop-field/core` and `kit95/transfer-queue/core` work without React. Import `kit95/file-drop-field.css` and `kit95/transfer-queue.css` for the standalone styles.
+
 ### Progress bars
 
 Import `kit95/progress-bar.css` to draw a progress bar without JavaScript. Keep the visual percentage and `aria-valuenow` in sync. The tile variant rounds to the nearest 17px block as the container changes width.
