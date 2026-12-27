@@ -918,6 +918,7 @@ try {
     'dist/NumberInput/NumberInput.css.js',
     'dist/Radio/Radio.css.js',
     'dist/ScrollView/ScrollView.css.js',
+    'dist/Select/Select.css.js',
     'dist/TextInput/TextInput.css.js',
     'dist/Window/Window.css.js',
     'dist/common/SwitchBase.css.js'
@@ -936,6 +937,7 @@ try {
     'dist/NumberInput/NumberInputCompat.js',
     'dist/Radio/RadioCompat.js',
     'dist/ScrollView/ScrollViewCompat.js',
+    'dist/Select/Select.js',
     'dist/TextInput/TextInputCompat.js',
     'dist/Window/WindowCompat.js'
   ]) {
@@ -1584,6 +1586,24 @@ import originalDist from 'kit95/dist/themes/original';
 import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
 ${standaloneTypeChecks.statements}
+const selectOptions = [{value: 1, label:'January'}];
+export const selectExamples = <>
+  <Standalone_select_Select
+    options={selectOptions}
+    defaultValue={1}
+    ref={React.createRef<Standalone_select_SelectRef>()}
+    onChange={option => { const month: number = option.value; void month; }}
+  />
+  <Standalone_select_SelectNative
+    options={[{value:'1',label:'January'}]}
+    ref={React.createRef<HTMLSelectElement>()}
+    onChange={option => { const month: string = option.value; void month; }}
+  />
+</>;
+const monthState = extra_select_core_getSelectState(selectOptions, 1);
+const monthValue: number | undefined = monthState.selectedOption?.value;
+void monthValue;
+
 export const inputExamples = <>
   <Standalone_text_input_TextInput
     type="search"

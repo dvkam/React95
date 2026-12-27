@@ -287,6 +287,45 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'select',
+    source: 'Select/SelectStandalone.tsx',
+    css: { kind: 'static', source: 'Select/Select.css' },
+    extraEntries: [
+      {
+        exportPath: './select/core',
+        source: 'Select/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'getSelectKeyAction',
+          'getSelectState',
+          'moveSelectIndex',
+          'searchSelectOptions'
+        ]
+      }
+    ],
+    components: ['Select', 'SelectNative'],
+    distinctFromRoot: ['Select', 'SelectNative'],
+    classNames: { SELECT_CLASS_NAME: 'kit95-select' },
+    propTypes: ['SelectProps', 'SelectNativeProps', 'SelectRef'],
+    cssMarkers: [
+      '.kit95-select',
+      '.kit95-select__menu',
+      '.kit95-select__native'
+    ],
+    smokeCheck: {
+      component: 'Select',
+      props: { name: 'month', defaultValue: '3', 'aria-label': 'Month' },
+      expectedHtml: [
+        'kit95-select',
+        'type="hidden"',
+        'value="3"',
+        'role="button"',
+        'aria-label="Month"',
+        'aria-haspopup="listbox"'
+      ]
+    }
+  },
+  {
     slug: 'separator',
     source: 'Separator/Separator.tsx',
     css: { kind: 'static', source: 'Separator/Separator.css' },
