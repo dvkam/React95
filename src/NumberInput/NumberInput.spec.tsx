@@ -266,55 +266,55 @@ describe('<NumberInput />', () => {
         const { container } = render(
           <div>
             <div
-              className='react95-number-input'
+              className='kit95-number-input'
               data-testid='plain-default'
               style={{ width: '130px' }}
             >
-              <div className='react95-number-input__field'>
+              <div className='kit95-number-input__field'>
                 <input
-                  className='react95-number-input__input'
+                  className='kit95-number-input__input'
                   type='number'
                   defaultValue='3'
                 />
               </div>
-              <div className='react95-number-input__buttons'>
+              <div className='kit95-number-input__buttons'>
                 <button
-                  className='react95-number-input__button'
+                  className='kit95-number-input__button'
                   type='button'
                   aria-label='Increment'
                 >
-                  <span className='react95-number-input__icon react95-number-input__icon--up' />
+                  <span className='kit95-number-input__icon kit95-number-input__icon--up' />
                 </button>
                 <button
-                  className='react95-number-input__button'
+                  className='kit95-number-input__button'
                   type='button'
                   aria-label='Decrement'
                 >
-                  <span className='react95-number-input__icon react95-number-input__icon--down' />
+                  <span className='kit95-number-input__icon kit95-number-input__icon--down' />
                 </button>
               </div>
             </div>
             <div
-              className='react95-number-input'
+              className='kit95-number-input'
               data-testid='plain-flat'
               data-variant='flat'
             >
-              <div className='react95-number-input__field'>
+              <div className='kit95-number-input__field'>
                 <input
-                  className='react95-number-input__input'
+                  className='kit95-number-input__input'
                   type='number'
                   defaultValue='1.5'
                   disabled
                 />
               </div>
-              <div className='react95-number-input__buttons'>
+              <div className='kit95-number-input__buttons'>
                 <button
-                  className='react95-number-input__button'
+                  className='kit95-number-input__button'
                   type='button'
                   aria-label='Increment'
                   disabled
                 >
-                  <span className='react95-number-input__icon react95-number-input__icon--up' />
+                  <span className='kit95-number-input__icon kit95-number-input__icon--up' />
                 </button>
               </div>
             </div>
@@ -325,10 +325,10 @@ describe('<NumberInput />', () => {
           '[data-testid="plain-default"]'
         ) as HTMLElement;
         const defaultField = defaultWrap.querySelector(
-          '.react95-number-input__field'
+          '.kit95-number-input__field'
         ) as HTMLElement;
         const defaultBtn = defaultWrap.querySelector(
-          '.react95-number-input__button'
+          '.kit95-number-input__button'
         ) as HTMLElement;
         expect(getComputedStyle(defaultWrap).display).toBe('inline-flex');
         expect(getComputedStyle(defaultField).minHeight).toBe('36px');
@@ -339,7 +339,7 @@ describe('<NumberInput />', () => {
           '[data-testid="plain-flat"]'
         ) as HTMLElement;
         const flatBtn = flatWrap.querySelector(
-          '.react95-number-input__button'
+          '.kit95-number-input__button'
         ) as HTMLElement;
         expect(getComputedStyle(flatBtn).height).toBe('calc(50% - 1px)');
       } finally {
@@ -365,10 +365,10 @@ describe('<NumberInput />', () => {
       expect(root).toBeTruthy();
       expect(getComputedStyle(root).marginTop).toBe('12px');
       expect(
-        getComputedStyle(root).getPropertyValue('--react95-canvas').trim()
+        getComputedStyle(root).getPropertyValue('--kit95-canvas').trim()
       ).toBe(themes.tokyoDark.canvas);
       expect(
-        getComputedStyle(root).getPropertyValue('--react95-material').trim()
+        getComputedStyle(root).getPropertyValue('--kit95-material').trim()
       ).toBe(themes.tokyoDark.material);
     });
 
@@ -380,9 +380,9 @@ describe('<NumberInput />', () => {
             <ThemeProvider
               theme={{
                 ...cssVarTheme,
-                borderDark: 'var(--react95-border-darkest)',
-                canvas: 'var(--react95-canvas, #ffffff)',
-                canvasText: 'var(--react95-material-text, #00ff00)',
+                borderDark: 'var(--kit95-border-darkest)',
+                canvas: 'var(--kit95-canvas, #ffffff)',
+                canvasText: 'var(--kit95-material-text, #00ff00)',
                 flatDark: '#ff00ff'
               }}
             >
@@ -392,20 +392,18 @@ describe('<NumberInput />', () => {
         );
         const styleTags = sheet.getStyleTags();
         expect(html).not.toContain('<style');
-        expect(styleTags).toContain('.react95-number-input__field');
+        expect(styleTags).toContain('.kit95-number-input__field');
         expect(styleTags).not.toContain(
-          '--react95-material:var(--react95-material)'
+          '--kit95-material:var(--kit95-material)'
         );
-        expect(styleTags).not.toContain(
-          '--react95-canvas:var(--react95-canvas'
+        expect(styleTags).not.toContain('--kit95-canvas:var(--kit95-canvas');
+        expect(styleTags).toContain(
+          '--kit95-border-dark:var(--kit95-border-darkest);'
         );
         expect(styleTags).toContain(
-          '--react95-border-dark:var(--react95-border-darkest);'
+          '--kit95-canvas-text:var(--kit95-material-text,#00ff00);'
         );
-        expect(styleTags).toContain(
-          '--react95-canvas-text:var(--react95-material-text,#00ff00);'
-        );
-        expect(styleTags).toContain('--react95-flat-dark:#ff00ff;');
+        expect(styleTags).toContain('--kit95-flat-dark:#ff00ff;');
       } finally {
         sheet.seal();
       }
@@ -432,19 +430,19 @@ describe('<NumberInput />', () => {
         const styleTags = sheet.getStyleTags();
         expect(html).toContain(NUMBER_INPUT_CLASS_NAME);
         expect(html).not.toContain('<style');
-        expect(styleTags).toContain('.react95-number-input__button');
+        expect(styleTags).toContain('.kit95-number-input__button');
         expect((styleTags.match(/min-height:\s*36px/g) ?? []).length).toBe(1);
         expect(styleTags).toContain(
-          `--react95-canvas:${themes.original.canvas};`
+          `--kit95-canvas:${themes.original.canvas};`
         );
         expect(styleTags).toContain(
-          `--react95-canvas:${themes.tokyoDark.canvas};`
+          `--kit95-canvas:${themes.tokyoDark.canvas};`
         );
         expect(styleTags).toContain(
-          `--react95-canvas:${themes.highContrast.canvas};`
+          `--kit95-canvas:${themes.highContrast.canvas};`
         );
         expect(styleTags).toContain(
-          `--react95-material:${themes.highContrast.material};`
+          `--kit95-material:${themes.highContrast.material};`
         );
       } finally {
         sheet.seal();

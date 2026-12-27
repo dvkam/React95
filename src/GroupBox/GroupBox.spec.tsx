@@ -56,19 +56,19 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     const groupBox = container.firstChild as HTMLFieldSetElement;
 
     expect(groupBox).toHaveStyleRule(
-      '--react95-material',
+      '--kit95-material',
       themes.tokyoDark.material
     );
     expect(groupBox).toHaveStyleRule(
-      '--react95-material-text',
+      '--kit95-material-text',
       themes.tokyoDark.materialText
     );
     expect(groupBox).toHaveStyleRule(
-      '--react95-border-lightest',
+      '--kit95-border-lightest',
       themes.tokyoDark.borderLightest
     );
     expect(groupBox).toHaveStyleRule(
-      '--react95-border-dark',
+      '--kit95-border-dark',
       themes.tokyoDark.borderDark
     );
 
@@ -80,11 +80,11 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
       </ThemeProvider>
     );
     expect(groupBox).toHaveStyleRule(
-      '--react95-canvas',
+      '--kit95-canvas',
       themes.highContrast.canvas
     );
     expect(groupBox).toHaveStyleRule(
-      '--react95-material-text-disabled',
+      '--kit95-material-text-disabled',
       themes.highContrast.materialTextDisabled
     );
   });
@@ -115,8 +115,8 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
   it('supports variable-backed custom themes including shared-prefix var() overrides', () => {
     const customTheme = {
       ...themes.tokyoDark,
-      material: 'var(--react95-material-dark)',
-      borderDark: 'var(--react95-border-darkest)',
+      material: 'var(--kit95-material-dark)',
+      borderDark: 'var(--kit95-border-darkest)',
       canvas: 'var(--app-surface)'
     };
     const { container } = render(
@@ -127,16 +127,16 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     const groupBox = container.firstChild as HTMLFieldSetElement;
 
     expect(groupBox).toHaveStyleRule(
-      '--react95-material',
-      'var(--react95-material-dark)'
+      '--kit95-material',
+      'var(--kit95-material-dark)'
     );
     expect(groupBox).toHaveStyleRule(
-      '--react95-border-dark',
-      'var(--react95-border-darkest)'
+      '--kit95-border-dark',
+      'var(--kit95-border-darkest)'
     );
-    expect(groupBox).toHaveStyleRule('--react95-canvas', 'var(--app-surface)');
+    expect(groupBox).toHaveStyleRule('--kit95-canvas', 'var(--app-surface)');
     expect(groupBox).toHaveStyleRule(
-      '--react95-material-text',
+      '--kit95-material-text',
       themes.tokyoDark.materialText
     );
   });
@@ -150,8 +150,8 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     const groupBox = container.firstChild as HTMLFieldSetElement;
 
     expect(groupBox).not.toHaveStyleRule(
-      '--react95-material',
-      'var(--react95-material)'
+      '--kit95-material',
+      'var(--kit95-material)'
     );
 
     rerender(
@@ -159,10 +159,10 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
         <GroupBox label='CSS vars override'>Content</GroupBox>
       </ThemeProvider>
     );
-    expect(groupBox).toHaveStyleRule('--react95-material', '#123456');
+    expect(groupBox).toHaveStyleRule('--kit95-material', '#123456');
     expect(groupBox).not.toHaveStyleRule(
-      '--react95-border-dark',
-      'var(--react95-border-dark)'
+      '--kit95-border-dark',
+      'var(--kit95-border-dark)'
     );
   });
 
@@ -529,7 +529,7 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
     expect(getComputedStyle(groupBox).boxShadow).toBe('none');
   });
 
-  it('applies --react95-* theme tokens across light, dark, and high-contrast themes', () => {
+  it('applies --kit95-* theme tokens across light, dark, and high-contrast themes', () => {
     const removeThemes = injectStyle(themesToCss(themes));
     const removeSingleTheme = injectStyle(themeToCss(themes.tokyoDark));
     try {
@@ -545,7 +545,7 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
               'stormClouds'
             ] as const
           ).map(themeName => (
-            <div key={themeName} data-react95-theme={themeName}>
+            <div key={themeName} data-kit95-theme={themeName}>
               <StandaloneGroupBox label={themeName}>Content</StandaloneGroupBox>
               <StandaloneGroupBox
                 variant='flat'
@@ -559,7 +559,7 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
         </div>
       );
 
-      const themedScopes = container.querySelectorAll('[data-react95-theme]');
+      const themedScopes = container.querySelectorAll('[data-kit95-theme]');
       expect(themedScopes).toHaveLength(6);
       themedScopes.forEach(scope => {
         const boxes = scope.querySelectorAll(`.${GROUP_BOX_CLASS_NAME}`);
@@ -580,11 +580,11 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{
           __html: `
-            <fieldset class="react95-groupbox">
+            <fieldset class="kit95-groupbox">
               <legend>Plain default</legend>
               <p>Body</p>
             </fieldset>
-            <fieldset class="react95-groupbox" data-variant="flat" disabled>
+            <fieldset class="kit95-groupbox" data-variant="flat" disabled>
               <legend>Plain flat disabled</legend>
               <p>Disabled body</p>
             </fieldset>
@@ -629,7 +629,7 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
             // eslint-disable-next-line react/no-danger
             dangerouslySetInnerHTML={{
               __html:
-                '<fieldset class="react95-groupbox"><legend>Plain</legend>Body</fieldset>'
+                '<fieldset class="kit95-groupbox"><legend>Plain</legend>Body</fieldset>'
             }}
           />
         </div>

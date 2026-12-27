@@ -284,9 +284,9 @@ describe('<Button />', () => {
       const removeThemes = injectStyle(themesToCss(themes));
       try {
         const { container, getByRole } = render(
-          <div data-react95-theme='tokyoDark'>
+          <div data-kit95-theme='tokyoDark'>
             <Button active>React active</Button>
-            <button type='button' className='react95-button' data-size='sm'>
+            <button type='button' className='kit95-button' data-size='sm'>
               Plain HTML
             </button>
           </div>
@@ -299,7 +299,7 @@ describe('<Button />', () => {
         expect(reactButton).toHaveAttribute('data-active', '');
         expect(getComputedStyle(htmlButton).height).toBe(blockSizes.sm);
         expect(container.firstElementChild).toHaveAttribute(
-          'data-react95-theme',
+          'data-kit95-theme',
           'tokyoDark'
         );
       } finally {
@@ -308,7 +308,7 @@ describe('<Button />', () => {
     });
 
     it('uses a color-mix active hatch rule and preserves theme tokens', () => {
-      expect(buttonCss).toContain('--react95-button-active-hatch');
+      expect(buttonCss).toContain('--kit95-button-active-hatch');
       expect(buttonCss).toContain('color-mix(');
       expect(themes.highContrast.material).toBe('#000000');
       expect(themes.highContrast.borderLightest).toBe('#ffffff');
@@ -317,7 +317,7 @@ describe('<Button />', () => {
       expect(themes.stormClouds.materialText).toBe('rgb(255, 255, 255)');
       expect(themes.tokyoDark.materialText).toBe('#F4F4ED');
       expect(themeToCss(themes.original)).toContain(
-        '--react95-material: #c6c6c6;'
+        '--kit95-material: #c6c6c6;'
       );
     });
 
@@ -518,10 +518,10 @@ describe('root styled-components compatibility', () => {
     const style = getComputedStyle(button);
 
     expect(button).toHaveClass(BUTTON_CLASS_NAME);
-    expect(style.getPropertyValue('--react95-material').trim()).toBe(
+    expect(style.getPropertyValue('--kit95-material').trim()).toBe(
       themes.tokyoDark.material
     );
-    expect(style.getPropertyValue('--react95-material-text').trim()).toBe(
+    expect(style.getPropertyValue('--kit95-material-text').trim()).toBe(
       themes.tokyoDark.materialText
     );
     expect(style.height).toBe('36px');
@@ -1351,7 +1351,7 @@ describe('polymorphic Button activation and default type parity', () => {
       expect(enabledHtml).toContain('href="#ssr-enabled"');
       expect(enabledHtml).toContain('href="#ssr-custom-enabled"');
       expect(enabledHtml).not.toContain('aria-disabled="true"');
-      expect(styles).toContain('--react95-material:#465051');
+      expect(styles).toContain('--kit95-material:#465051');
       expect(styles).toContain('padding-left:16px');
     } finally {
       sheet.seal();

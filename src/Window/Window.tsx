@@ -8,8 +8,8 @@ import {
 
 import type { CommonStyledProps } from '../types';
 
-export const WINDOW_CLASS_NAME = 'react95-window';
-export const WINDOW_RESIZE_HANDLE_CLASS_NAME = 'react95-window-resize-handle';
+export const WINDOW_CLASS_NAME = 'kit95-window';
+export const WINDOW_RESIZE_HANDLE_CLASS_NAME = 'kit95-window-resize-handle';
 
 type WindowProps = {
   children?: ReactNode;

@@ -6,7 +6,7 @@ This example uses the `kit95/tabs/angular` signal adapter over the headless Tabs
 
 - `createAngularTabs` from `kit95/tabs/angular` for multi-row tab ordering, roving focus, ARIA attributes, disabled guards, and keyboard navigation
 - `kit95/reset.css` for the opt-in global reset
-- `kit95/themes/all.css` with runtime theme switching via `data-react95-theme`
+- `kit95/themes/all.css` with runtime theme switching via `data-kit95-theme`
 - `kit95/anchor.css`, `kit95/button.css`, `kit95/checkbox.css`, `kit95/groupbox.css`, and `kit95/tabs.css`
 - `kit95/fonts/ms_sans_serif.woff2` and `kit95/fonts/ms_sans_serif_bold.woff2`
 

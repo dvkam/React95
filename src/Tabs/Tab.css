@@ -1,4 +1,4 @@
-.react95-tab {
+.kit95-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -16,29 +16,29 @@
   font-family: inherit;
 }
 
-.react95-tab[hidden] {
+.kit95-tab[hidden] {
   display: none;
 }
 
-.react95-tab:focus {
+.kit95-tab:focus {
   outline: none;
 }
 
-.react95-tab:is(:focus, :active)::after {
+.kit95-tab:is(:focus, :active)::after {
   content: '';
   position: absolute;
   inset: 0;
-  outline: 2px dotted var(--react95-material-text);
+  outline: 2px dotted var(--kit95-material-text);
   outline-offset: -6px;
 }
 
 @media (forced-colors: active) {
-  .react95-tab:is(:focus, :active)::after {
+  .kit95-tab:is(:focus, :active)::after {
     outline-color: ButtonText;
   }
 }
 
-.react95-tab:where([aria-selected='true']) {
+.kit95-tab:where([aria-selected='true']) {
   z-index: 1;
   min-height: 40px;
   top: -4px;
@@ -47,16 +47,16 @@
   margin-inline-start: -8px;
 }
 
-.react95-tab:where([aria-selected='true']:not(:last-child)) {
+.kit95-tab:where([aria-selected='true']:not(:last-child)) {
   margin-inline-end: -8px;
 }
 
-.react95-tab::before {
+.kit95-tab::before {
   content: '';
   position: absolute;
   width: calc(100% - 4px);
   height: 6px;
-  background: var(--react95-material);
+  background: var(--kit95-material);
   bottom: -4px;
   left: 2px;
 }

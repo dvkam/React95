@@ -118,46 +118,42 @@ describe('common static CSS styles', () => {
       expect(stylesCss).toContain(`.${className}`);
     }
 
-    expect(stylesCss).not.toMatch(/^:where\(\.react95-/m);
+    expect(stylesCss).not.toMatch(/^:where\(\.kit95-/m);
     expect(stylesCss).not.toMatch(
-      /\.react95-scrollbars-flat\s*\)::-webkit-scrollbar-(?:thumb|button)\s*\{[^}]*\bbackground:/
+      /\.kit95-scrollbars-flat\s*\)::-webkit-scrollbar-(?:thumb|button)\s*\{[^}]*\bbackground:/
     );
   });
 
-  it('uses original theme fallbacks on --react95-* tokens', () => {
+  it('uses original theme fallbacks on --kit95-* tokens', () => {
+    expect(stylesCss).toContain(`var(--kit95-material, ${original.material})`);
     expect(stylesCss).toContain(
-      `var(--react95-material, ${original.material})`
+      `var(--kit95-material-text, ${original.materialText})`
     );
     expect(stylesCss).toContain(
-      `var(--react95-material-text, ${original.materialText})`
+      `var(--kit95-material-text-disabled, ${original.materialTextDisabled})`
     );
     expect(stylesCss).toContain(
-      `var(--react95-material-text-disabled, ${original.materialTextDisabled})`
+      `var(--kit95-material-text-disabled-shadow, ${original.materialTextDisabledShadow})`
+    );
+    expect(stylesCss).toContain(`var(--kit95-canvas, ${original.canvas})`);
+    expect(stylesCss).toContain(
+      `var(--kit95-canvas-text, ${original.canvasText})`
+    );
+    expect(stylesCss).toContain(`var(--kit95-flat-dark, ${original.flatDark})`);
+    expect(stylesCss).toContain(
+      `var(--kit95-flat-light, ${original.flatLight})`
     );
     expect(stylesCss).toContain(
-      `var(--react95-material-text-disabled-shadow, ${original.materialTextDisabledShadow})`
-    );
-    expect(stylesCss).toContain(`var(--react95-canvas, ${original.canvas})`);
-    expect(stylesCss).toContain(
-      `var(--react95-canvas-text, ${original.canvasText})`
+      `var(--kit95-border-lightest, ${original.borderLightest})`
     );
     expect(stylesCss).toContain(
-      `var(--react95-flat-dark, ${original.flatDark})`
+      `var(--kit95-border-light, ${original.borderLight})`
     );
     expect(stylesCss).toContain(
-      `var(--react95-flat-light, ${original.flatLight})`
+      `var(--kit95-border-dark, ${original.borderDark})`
     );
     expect(stylesCss).toContain(
-      `var(--react95-border-lightest, ${original.borderLightest})`
-    );
-    expect(stylesCss).toContain(
-      `var(--react95-border-light, ${original.borderLight})`
-    );
-    expect(stylesCss).toContain(
-      `var(--react95-border-dark, ${original.borderDark})`
-    );
-    expect(stylesCss).toContain(
-      `var(--react95-border-darkest, ${original.borderDarkest})`
+      `var(--kit95-border-darkest, ${original.borderDarkest})`
     );
   });
 
@@ -207,11 +203,11 @@ describe('common static CSS styles', () => {
         const defaultColor = window.getComputedStyle(defaultEl).color;
         expect([
           hexToRgb(original.materialTextDisabled),
-          `var(--react95-material-text-disabled, ${original.materialTextDisabled})`
+          `var(--kit95-material-text-disabled, ${original.materialTextDisabled})`
         ]).toContain(defaultColor);
         expect(defaultColor).not.toBe(hexToRgb(original.materialText));
-        expect(defaultColor).not.toContain('--react95-material-text,');
-        expect(defaultColor).not.toContain('--react95-canvas-text,');
+        expect(defaultColor).not.toContain('--kit95-material-text,');
+        expect(defaultColor).not.toContain('--kit95-canvas-text,');
 
         const tokyoEl = document.createElement('div');
         tokyoEl.className = `${boxClass} ${DISABLED_TEXT_CLASS_NAME}`;
@@ -220,13 +216,13 @@ describe('common static CSS styles', () => {
         const tokyoColor = window.getComputedStyle(tokyoEl).color;
         expect([
           hexToRgb(tokyoDark.materialTextDisabled),
-          `var(--react95-material-text-disabled, ${original.materialTextDisabled})`
+          `var(--kit95-material-text-disabled, ${original.materialTextDisabled})`
         ]).toContain(tokyoColor);
         expect(tokyoColor).not.toBe(hexToRgb(tokyoDark.materialText));
         expect(
           window
             .getComputedStyle(tokyoEl)
-            .getPropertyValue('--react95-material-text-disabled')
+            .getPropertyValue('--kit95-material-text-disabled')
             .trim()
         ).toBe(tokyoDark.materialTextDisabled);
       }

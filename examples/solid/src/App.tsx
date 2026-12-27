@@ -67,7 +67,7 @@ const HEADLESS_TABS: readonly ExampleTab<HeadlessTabValue>[] = [
     value: 'overview',
     label: 'Overview',
     heading: 'Headless mode',
-    body: 'Default createTabs() emits no .react95-* classes. Style the ARIA roles with your own CSS.'
+    body: 'Default createTabs() emits no .kit95-* classes. Style the ARIA roles with your own CSS.'
   },
   {
     value: 'keyboard',
@@ -105,7 +105,7 @@ export function App() {
   });
 
   return (
-    <div class='desktop' data-react95-theme={selectedTheme()}>
+    <div class='desktop' data-kit95-theme={selectedTheme()}>
       <main class='shell'>
         <header class='titlebar'>
           <h1>Kit95 Solid Tabs (Solid 2)</h1>
@@ -147,13 +147,13 @@ export function App() {
           <For each={styledTabs.tabs()} keyed={tab => tab.value}>
             {tab => (
               <div {...styledTabs.getPanelProps(tab())}>
-                <fieldset class='react95-groupbox'>
+                <fieldset class='kit95-groupbox'>
                   <legend>{tab().item.heading}</legend>
                   <p class='note'>{tab().item.body}</p>
                   <div class='row'>
                     <button
                       type='button'
-                      class='react95-button'
+                      class='kit95-button'
                       data-primary=''
                       onClick={() => setClickCount(count => count + 1)}
                     >

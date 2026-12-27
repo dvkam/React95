@@ -6,7 +6,7 @@ import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontro
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 
-export const NUMBER_INPUT_CLASS_NAME = 'react95-number-input';
+export const NUMBER_INPUT_CLASS_NAME = 'kit95-number-input';
 
 type NumberInputProps = {
   'aria-describedby'?: string;

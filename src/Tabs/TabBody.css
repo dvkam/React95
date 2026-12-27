@@ -1,9 +1,9 @@
-.react95-tab-body:where(:not([hidden])) {
+.kit95-tab-body:where(:not([hidden])) {
   display: block;
   height: 100%;
   padding: 16px;
 }
 
-.react95-tab-body[hidden] {
+.kit95-tab-body[hidden] {
   display: none;
 }

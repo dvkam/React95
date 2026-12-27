@@ -56,10 +56,10 @@ const Window = /* @__PURE__ */ createScopedCompat<HTMLDivElement, WindowProps>({
   scopedCss: /* @__PURE__ */ extractComponentCss(
     windowCss,
     selector =>
-      selector.startsWith('.react95-window') &&
-      !selector.startsWith('.react95-window-header') &&
-      !selector.startsWith('.react95-window-content'),
-    /\.react95-window(?![\w-])/g
+      selector.startsWith('.kit95-window') &&
+      !selector.startsWith('.kit95-window-header') &&
+      !selector.startsWith('.kit95-window-content'),
+    /\.kit95-window(?![\w-])/g
   ),
   themeKeys: WINDOW_THEME_KEYS,
   displayName: 'Window'
@@ -72,8 +72,8 @@ const WindowHeader = /* @__PURE__ */ createScopedCompat<
   Component: BaseWindowHeader,
   scopedCss: /* @__PURE__ */ extractComponentCss(
     windowCss,
-    selector => selector.startsWith('.react95-window-header'),
-    /\.react95-window-header(?![\w-])/g
+    selector => selector.startsWith('.kit95-window-header'),
+    /\.kit95-window-header(?![\w-])/g
   ),
   themeKeys: WINDOW_HEADER_THEME_KEYS,
   displayName: 'WindowHeader'
@@ -86,8 +86,8 @@ const WindowContent = /* @__PURE__ */ createScopedCompat<
   Component: BaseWindowContent,
   scopedCss: /* @__PURE__ */ extractComponentCss(
     windowCss,
-    selector => selector.startsWith('.react95-window-content'),
-    /\.react95-window-content(?![\w-])/g
+    selector => selector.startsWith('.kit95-window-content'),
+    /\.kit95-window-content(?![\w-])/g
   ),
   displayName: 'WindowContent'
 });

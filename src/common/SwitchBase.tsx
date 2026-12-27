@@ -11,9 +11,9 @@ import { themeCssVars, type ThemeColorKey } from './themes/css';
 
 export const size = 20;
 
-export const SWITCH_BASE_CLASS_NAME = 'react95-switch';
-export const SWITCH_INPUT_CLASS_NAME = 'react95-switch__input';
-export const SWITCH_LABEL_TEXT_CLASS_NAME = 'react95-switch__label';
+export const SWITCH_BASE_CLASS_NAME = 'kit95-switch';
+export const SWITCH_INPUT_CLASS_NAME = 'kit95-switch__input';
+export const SWITCH_LABEL_TEXT_CLASS_NAME = 'kit95-switch__label';
 
 export const SWITCH_BASE_THEME_KEYS: readonly ThemeColorKey[] = [
   'materialText',
@@ -38,7 +38,7 @@ function referencesCssVar(value: string, cssVar: string): boolean {
 
 export function scopeSwitchBaseCss(rawCss: unknown): string {
   return typeof rawCss === 'string'
-    ? rawCss.replace(/\.react95-switch(?![\w-])/g, '&')
+    ? rawCss.replace(/\.kit95-switch(?![\w-])/g, '&')
     : '';
 }
 

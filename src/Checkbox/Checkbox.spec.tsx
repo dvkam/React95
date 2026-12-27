@@ -387,16 +387,16 @@ describe('<Checkbox />', () => {
       const removeThemes = injectStyle(themesToCss(themes));
       try {
         const { container, getByRole } = render(
-          <div data-react95-theme='tokyoDark'>
+          <div data-kit95-theme='tokyoDark'>
             <Checkbox label='React checkbox' defaultChecked />
-            <label className='react95-checkbox' data-variant='flat'>
+            <label className='kit95-checkbox' data-variant='flat'>
               <input
                 type='checkbox'
-                className='react95-checkbox__input'
+                className='kit95-checkbox__input'
                 defaultChecked
               />
-              <span className='react95-checkbox__box' role='presentation' />
-              <span className='react95-checkbox__label'>Plain HTML</span>
+              <span className='kit95-checkbox__box' role='presentation' />
+              <span className='kit95-checkbox__label'>Plain HTML</span>
             </label>
           </div>
         );
@@ -409,7 +409,7 @@ describe('<Checkbox />', () => {
         expect(htmlInput).toBeChecked();
         expect(getComputedStyle(htmlBox).width).toBe('16px');
         expect(container.firstElementChild).toHaveAttribute(
-          'data-react95-theme',
+          'data-kit95-theme',
           'tokyoDark'
         );
       } finally {
@@ -418,15 +418,13 @@ describe('<Checkbox />', () => {
     });
 
     it('uses CSS custom properties and preserves dark and high-contrast theme tokens', () => {
-      expect(checkboxCss).toContain('--react95-checkbox-mark-color');
+      expect(checkboxCss).toContain('--kit95-checkbox-mark-color');
       expect(checkboxCss).not.toContain(':empty::after');
       expect(checkboxCss).toContain(
-        ':not(\n    :has(.react95-checkbox__checkmark, .react95-checkbox__indeterminate)\n  )::after'
+        ':not(\n    :has(.kit95-checkbox__checkmark, .kit95-checkbox__indeterminate)\n  )::after'
       );
-      expect(checkboxCss).toContain('var(--react95-checkmark, #0a0a0a)');
-      expect(checkboxCss).toContain(
-        'var(--react95-checkmark-disabled, #848584)'
-      );
+      expect(checkboxCss).toContain('var(--kit95-checkmark, #0a0a0a)');
+      expect(checkboxCss).toContain('var(--kit95-checkmark-disabled, #848584)');
       expect(themes.highContrast.checkmark).toBe('#ffffff');
       expect(themes.highContrast.canvas).toBe('#353535');
       expect(themes.violetDark.checkmark).toBe('#000000');
@@ -434,7 +432,7 @@ describe('<Checkbox />', () => {
       expect(themes.stormClouds.checkmark).toBe('rgb(255, 255, 255)');
       expect(themes.tokyoDark.checkmark).toBe('#F4F4ED');
       expect(themeToCss(themes.original)).toContain(
-        '--react95-checkmark: #0a0a0a;'
+        '--kit95-checkmark: #0a0a0a;'
       );
     });
 
@@ -525,10 +523,10 @@ describe('root Checkbox compatibility export', () => {
     expect(getComputedStyle(label).marginTop).toBe('0px');
     expect(getComputedStyle(box).width).toBe('20px');
     expect(
-      getComputedStyle(label).getPropertyValue('--react95-checkmark').trim()
+      getComputedStyle(label).getPropertyValue('--kit95-checkmark').trim()
     ).toBe(themes.tokyoDark.checkmark);
     expect(
-      getComputedStyle(label).getPropertyValue('--react95-canvas').trim()
+      getComputedStyle(label).getPropertyValue('--kit95-canvas').trim()
     ).toBe(themes.tokyoDark.canvas);
   });
 
@@ -540,9 +538,9 @@ describe('root Checkbox compatibility export', () => {
           <ThemeProvider
             theme={{
               ...cssVarTheme,
-              checkmark: 'var(--react95-checkmark, #00ff00)',
-              checkmarkDisabled: 'var(--react95-material-text, #00ff00)',
-              canvas: 'var(--react95-material)',
+              checkmark: 'var(--kit95-checkmark, #00ff00)',
+              checkmarkDisabled: 'var(--kit95-material-text, #00ff00)',
+              canvas: 'var(--kit95-material)',
               flatDark: '#ff00ff'
             }}
           >
@@ -552,18 +550,16 @@ describe('root Checkbox compatibility export', () => {
       );
       const styleTags = sheet.getStyleTags();
       expect(html).not.toContain('<style');
-      expect(styleTags).toContain('.react95-checkbox__box');
+      expect(styleTags).toContain('.kit95-checkbox__box');
+      expect(styleTags).not.toContain('--kit95-material:var(--kit95-material)');
       expect(styleTags).not.toContain(
-        '--react95-material:var(--react95-material)'
-      );
-      expect(styleTags).not.toContain(
-        '--react95-checkmark:var(--react95-checkmark'
+        '--kit95-checkmark:var(--kit95-checkmark'
       );
       expect(styleTags).toContain(
-        '--react95-checkmark-disabled:var(--react95-material-text,#00ff00);'
+        '--kit95-checkmark-disabled:var(--kit95-material-text,#00ff00);'
       );
-      expect(styleTags).toContain('--react95-canvas:var(--react95-material);');
-      expect(styleTags).toContain('--react95-flat-dark:#ff00ff;');
+      expect(styleTags).toContain('--kit95-canvas:var(--kit95-material);');
+      expect(styleTags).toContain('--kit95-flat-dark:#ff00ff;');
     } finally {
       sheet.seal();
     }
@@ -593,14 +589,14 @@ describe('root Checkbox compatibility export', () => {
       expect(html).toContain(CHECKBOX_CLASS_NAME);
       expect(html).not.toContain('<style');
       expect((styleTags.match(/margin:8px 0;/g) ?? []).length).toBe(1);
-      expect(styleTags).toContain('--react95-canvas:#353535;');
-      expect(styleTags).toContain('--react95-checkmark:#ffffff;');
+      expect(styleTags).toContain('--kit95-canvas:#353535;');
+      expect(styleTags).toContain('--kit95-checkmark:#ffffff;');
       expect(styleTags).toContain('color:rgb(220,20,60);');
       expect(styleTags.indexOf('margin:8px 0;')).toBeLessThan(
         styleTags.indexOf('margin:24px 0px;')
       );
       expect(
-        styleTags.indexOf('color:var(--react95-material-text,#0a0a0a);')
+        styleTags.indexOf('color:var(--kit95-material-text,#0a0a0a);')
       ).toBeLessThan(styleTags.indexOf('color:rgb(220,20,60);'));
     } finally {
       sheet.seal();

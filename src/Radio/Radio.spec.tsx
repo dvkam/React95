@@ -88,11 +88,11 @@ describe('<Radio />', () => {
       );
 
       const labelEl = container.querySelector('label');
-      expect(labelEl).toHaveClass('react95-switch');
+      expect(labelEl).toHaveClass('kit95-switch');
       expect(labelEl).toHaveAttribute('data-disabled', '');
       expect(labelEl).not.toHaveAttribute('disabled');
       expect(ref.current).toBeInstanceOf(HTMLInputElement);
-      expect(ref.current).toHaveClass('react95-switch__input');
+      expect(ref.current).toHaveClass('kit95-switch__input');
     });
 
     it('renders inside MenuListItem with menuitem role', () => {
@@ -105,7 +105,7 @@ describe('<Radio />', () => {
       );
 
       expect(
-        container.querySelector('[role="menuitem"] .react95-switch')
+        container.querySelector('[role="menuitem"] .kit95-switch')
       ).toBeInTheDocument();
     });
 
@@ -119,7 +119,7 @@ describe('<Radio />', () => {
 
       const radioEl = getByRole('radio');
       expect(radioEl).toHaveAttribute('data-custom-input', 'true');
-      expect(radioEl).toHaveClass('react95-switch__input');
+      expect(radioEl).toHaveClass('kit95-switch__input');
       expect(radioEl).not.toHaveAttribute('as');
     });
 
@@ -146,10 +146,10 @@ describe('<Radio />', () => {
 
         const styles = sheet.getStyleTags();
         expect(styles).toContain(
-          `--react95-material-text:${themes.tokyoDark.materialText}`
+          `--kit95-material-text:${themes.tokyoDark.materialText}`
         );
         expect(styles).not.toContain(
-          '--react95-material-text:var(--react95-material-text)'
+          '--kit95-material-text:var(--kit95-material-text)'
         );
         expect(styles.match(/margin:8px 0;/g)).toHaveLength(1);
         expect(styles.indexOf('margin:8px 0;')).toBeLessThan(

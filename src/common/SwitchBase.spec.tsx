@@ -105,15 +105,15 @@ describe('SwitchBase', () => {
     expect(container.firstChild).toHaveAttribute('data-disabled', 'custom');
   });
 
-  it('scopes only the base .react95-switch selector in scopeSwitchBaseCss', () => {
+  it('scopes only the base .kit95-switch selector in scopeSwitchBaseCss', () => {
     const scoped = scopeSwitchBaseCss(switchBaseCss);
 
     expect(scoped).toContain('& {');
     expect(scoped).toContain('&:where([data-disabled])');
     expect(scoped).toContain("[role='menuitem'] &");
-    expect(scoped).toContain('.react95-switch__input');
-    expect(scoped).toContain('.react95-switch__label');
-    expect(scoped).not.toMatch(/\.react95-switch(?![\w-])/);
+    expect(scoped).toContain('.kit95-switch__input');
+    expect(scoped).toContain('.kit95-switch__label');
+    expect(scoped).not.toMatch(/\.kit95-switch(?![\w-])/);
   });
 
   it('bridges plain theme tokens and skips self-referencing CSS var tokens with boundary matching', () => {
@@ -122,22 +122,19 @@ describe('SwitchBase', () => {
 
     const customThemeVars = getSwitchBaseThemeVars({
       materialText: '#112233',
-      materialTextDisabled: 'var(--react95-material-text-disabled-custom)',
-      materialTextDisabledShadow:
-        'var(--react95-material-text-disabled-shadow)',
+      materialTextDisabled: 'var(--kit95-material-text-disabled-custom)',
+      materialTextDisabledShadow: 'var(--kit95-material-text-disabled-shadow)',
       materialTextInvert: '#fefefe'
     });
 
-    expect(customThemeVars).toContain('--react95-material-text: #112233;');
+    expect(customThemeVars).toContain('--kit95-material-text: #112233;');
     expect(customThemeVars).toContain(
-      '--react95-material-text-disabled: var(--react95-material-text-disabled-custom);'
+      '--kit95-material-text-disabled: var(--kit95-material-text-disabled-custom);'
     );
     expect(customThemeVars).not.toContain(
-      '--react95-material-text-disabled-shadow:'
+      '--kit95-material-text-disabled-shadow:'
     );
-    expect(customThemeVars).toContain(
-      '--react95-material-text-invert: #fefefe;'
-    );
+    expect(customThemeVars).toContain('--kit95-material-text-invert: #fefefe;');
   });
 
   it('has zero styled-components imports in SwitchBase.tsx', () => {

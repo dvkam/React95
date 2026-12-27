@@ -7,10 +7,10 @@ import {
 
 export { isTabDisabled, isTabEnabled };
 
-export const TABS_CLASS_NAME = 'react95-tabs';
-export const TAB_ROW_CLASS_NAME = 'react95-tab-row';
-export const TAB_CLASS_NAME = 'react95-tab';
-export const TAB_BODY_CLASS_NAME = 'react95-tab-body';
+export const TABS_CLASS_NAME = 'kit95-tabs';
+export const TAB_ROW_CLASS_NAME = 'kit95-tab-row';
+export const TAB_CLASS_NAME = 'kit95-tab';
+export const TAB_BODY_CLASS_NAME = 'kit95-tab-body';
 
 export const TABS_CLASS_NAMES = {
   list: TABS_CLASS_NAME,
@@ -181,7 +181,7 @@ const ENABLED_TAB_SELECTOR =
   '[role="tab"]:not(:disabled, [aria-disabled="true"], [data-disabled=""], [data-disabled="true"], [hidden])';
 
 const ROW_CONTAINER_SELECTOR =
-  ':scope > [data-row-index], :scope > .react95-tab-row';
+  ':scope > [data-row-index], :scope > .kit95-tab-row';
 
 const activeFocusRestorers = new WeakMap<HTMLElement, () => void>();
 

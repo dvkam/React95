@@ -141,12 +141,12 @@ describe('<WindowHeader />', () => {
       expect(getComputedStyle(headerEl).display).toBe('flex');
       expect(
         getComputedStyle(headerEl)
-          .getPropertyValue('--react95-header-background')
+          .getPropertyValue('--kit95-header-background')
           .trim()
       ).toBe(themes.tokyoDark.headerBackground);
       expect(
         getComputedStyle(headerEl)
-          .getPropertyValue('--react95-header-not-active-background')
+          .getPropertyValue('--kit95-header-not-active-background')
           .trim()
       ).toBe(themes.tokyoDark.headerNotActiveBackground);
 
@@ -175,7 +175,7 @@ describe('<WindowHeader />', () => {
               <ThemeProvider
                 theme={{
                   ...cssVarTheme,
-                  headerBackground: 'var(--react95-header-background, #000080)',
+                  headerBackground: 'var(--kit95-header-background, #000080)',
                   headerText: '#ffeedd'
                 }}
               >
@@ -193,9 +193,9 @@ describe('<WindowHeader />', () => {
           styleTags.indexOf('line-height:33px;')
         );
         expect(styleTags).not.toContain(
-          '--react95-header-background:var(--react95-header-background'
+          '--kit95-header-background:var(--kit95-header-background'
         );
-        expect(styleTags).toContain('--react95-header-text:#ffeedd;');
+        expect(styleTags).toContain('--kit95-header-text:#ffeedd;');
       } finally {
         sheet.seal();
       }

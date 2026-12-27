@@ -46,7 +46,7 @@ function createStyledScrollViewFrame() {
     typeof scrollViewCss === 'string'
       ? (() => {
           const contentRuleIndex = scrollViewCss.indexOf(
-            '.react95-scrollview-content'
+            '.kit95-scrollview-content'
           );
           return contentRuleIndex === -1
             ? scrollViewCss

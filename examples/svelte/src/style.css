@@ -29,24 +29,24 @@ body {
 .desktop {
   min-height: 100vh;
   padding: 24px 16px;
-  background: var(--react95-desktop-background, #008080);
-  color: var(--react95-material-text, #0a0a0a);
+  background: var(--kit95-desktop-background, #008080);
+  color: var(--kit95-material-text, #0a0a0a);
 }
 
 .shell {
   max-width: 720px;
   margin: 0 auto;
   padding: 4px;
-  background: var(--react95-material, #c6c6c6);
+  background: var(--kit95-material, #c6c6c6);
   border-style: solid;
   border-width: 2px;
-  border-left-color: var(--react95-border-lightest, #fefefe);
-  border-top-color: var(--react95-border-lightest, #fefefe);
-  border-right-color: var(--react95-border-darkest, #0a0a0a);
-  border-bottom-color: var(--react95-border-darkest, #0a0a0a);
+  border-left-color: var(--kit95-border-lightest, #fefefe);
+  border-top-color: var(--kit95-border-lightest, #fefefe);
+  border-right-color: var(--kit95-border-darkest, #0a0a0a);
+  border-bottom-color: var(--kit95-border-darkest, #0a0a0a);
   box-shadow:
-    inset 1px 1px 0 1px var(--react95-border-light, #dfdfdf),
-    inset -1px -1px 0 1px var(--react95-border-dark, #848584);
+    inset 1px 1px 0 1px var(--kit95-border-light, #dfdfdf),
+    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
 }
 
 .titlebar {
@@ -55,8 +55,8 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 6px 10px;
-  background: var(--react95-header-background, #060084);
-  color: var(--react95-header-text, #fefefe);
+  background: var(--kit95-header-background, #060084);
+  color: var(--kit95-header-text, #fefefe);
 }
 
 .titlebar h1 {
@@ -82,9 +82,9 @@ body {
   font-family: inherit;
   font-size: 0.875rem;
   padding: 2px 6px;
-  background: var(--react95-canvas, #ffffff);
-  color: var(--react95-canvas-text, #0a0a0a);
-  border: 2px solid var(--react95-border-darkest, #0a0a0a);
+  background: var(--kit95-canvas, #ffffff);
+  color: var(--kit95-canvas-text, #0a0a0a);
+  border: 2px solid var(--kit95-border-darkest, #0a0a0a);
 }
 
 .content {
@@ -134,9 +134,9 @@ body {
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  background: var(--react95-canvas, #ffffff);
-  color: var(--react95-canvas-text, #0a0a0a);
-  border: 1px solid var(--react95-border-dark, #848584);
+  background: var(--kit95-canvas, #ffffff);
+  color: var(--kit95-canvas-text, #0a0a0a);
+  border: 1px solid var(--kit95-border-dark, #848584);
   font-size: 0.8125rem;
 }
 
@@ -144,5 +144,5 @@ body {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  border: 1px solid var(--react95-border-darkest, #0a0a0a);
+  border: 1px solid var(--kit95-border-darkest, #0a0a0a);
 }

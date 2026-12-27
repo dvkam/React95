@@ -126,7 +126,7 @@ describe('standalone-controls inventory', () => {
       source: 'ScrollView/ScrollView.tsx',
       css: { kind: 'static', source: 'ScrollView/ScrollView.css' },
       components: ['ScrollView'],
-      cssMarkers: ['.react95-scrollview']
+      cssMarkers: ['.kit95-scrollview']
     };
     expect(getControlPackageExports(staticControl)).toEqual({
       './scrollview': {
@@ -150,7 +150,7 @@ describe('standalone-controls inventory', () => {
         }
       ],
       components: ['Tabs'],
-      cssMarkers: ['.react95-tab-body']
+      cssMarkers: ['.kit95-tab-body']
     };
     expect(getControlPackageExports(generatedControl)).toEqual({
       './tabs': {

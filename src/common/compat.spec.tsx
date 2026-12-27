@@ -21,24 +21,24 @@ describe('compat helpers', () => {
     expect(
       themeToCssVarDeclarations(
         {
-          material: 'var(--react95-material-dark, #222)',
-          anchor: 'var( --react95-anchor , #00f )',
+          material: 'var(--kit95-material-dark, #222)',
+          anchor: 'var( --kit95-anchor , #00f )',
           anchorVisited: '#440381'
         },
         ['material', 'anchor', 'anchorVisited']
       )
     ).toBe(
-      '--react95-material: var(--react95-material-dark, #222);\n--react95-anchor-visited: #440381;'
+      '--kit95-material: var(--kit95-material-dark, #222);\n--kit95-anchor-visited: #440381;'
     );
   });
 
   it('scopes exact class selectors without rewriting longer hyphenated names', () => {
     const cssText =
-      '.react95-box { color: red; } .react95-box-label { color: blue; } .react95-box:hover { color: green; }';
-    expect(scopeClassCss(cssText, 'react95-box')).toBe(
-      '& { color: red; } .react95-box-label { color: blue; } &:hover { color: green; }'
+      '.kit95-box { color: red; } .kit95-box-label { color: blue; } .kit95-box:hover { color: green; }';
+    expect(scopeClassCss(cssText, 'kit95-box')).toBe(
+      '& { color: red; } .kit95-box-label { color: blue; } &:hover { color: green; }'
     );
-    expect(scopeClassCss(undefined, 'react95-box')).toBe('');
+    expect(scopeClassCss(undefined, 'kit95-box')).toBe('');
   });
 
   it('injects base CSS once across themes and preserves styled() override order and ref/as forwarding', () => {
@@ -49,7 +49,7 @@ describe('compat helpers', () => {
         return (
           <Component
             {...props}
-            className={className ? `react95-demo ${className}` : 'react95-demo'}
+            className={className ? `kit95-demo ${className}` : 'kit95-demo'}
             ref={ref}
           />
         );
@@ -58,8 +58,8 @@ describe('compat helpers', () => {
 
     const Demo = createScopedCompat<HTMLDivElement, DemoProps>({
       Component: BaseDemo,
-      rawCss: '.react95-demo{color:var(--react95-anchor,#1034a6);padding:4px}',
-      className: 'react95-demo',
+      rawCss: '.kit95-demo{color:var(--kit95-anchor,#1034a6);padding:4px}',
+      className: 'kit95-demo',
       themeKeys: ['anchor'],
       displayName: 'Demo'
     });
@@ -86,7 +86,7 @@ describe('compat helpers', () => {
       const styles = sheet.getStyleTags();
       expect(html).toContain('<section');
       expect((styles.match(/padding:4px/g) ?? []).length).toBe(1);
-      expect(styles.indexOf('var(--react95-anchor,#1034a6)')).toBeLessThan(
+      expect(styles.indexOf('var(--kit95-anchor,#1034a6)')).toBeLessThan(
         styles.indexOf('color:rgb(220,20,60)')
       );
     } finally {

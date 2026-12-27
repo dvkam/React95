@@ -76,7 +76,7 @@ describe('<Anchor />', () => {
     expect(anchorEl).toHaveAttribute('target', '_blank');
   });
 
-  it('merges className without duplicating react95-anchor', () => {
+  it('merges className without duplicating kit95-anchor', () => {
     const { container: merged } = render(
       <Anchor className='custom-link' href='https://example.com'>
         Merged
@@ -160,8 +160,8 @@ describe('<Anchor />', () => {
       expect(
         getComputedStyle(plainLink as HTMLElement).textDecoration
       ).toContain('none');
-      expect(anchorCss).toContain('var(--react95-anchor, #1034a6)');
-      expect(anchorCss).toContain('var(--react95-anchor-visited, #440381)');
+      expect(anchorCss).toContain('var(--kit95-anchor, #1034a6)');
+      expect(anchorCss).toContain('var(--kit95-anchor-visited, #440381)');
     } finally {
       removeTheme();
       removeReset();
@@ -172,7 +172,7 @@ describe('<Anchor />', () => {
     const removeAllThemes = injectStyle(themesToCss(themes));
     try {
       const { container } = render(
-        <div data-react95-theme='redWine'>
+        <div data-kit95-theme='redWine'>
           <a className={ANCHOR_CLASS_NAME} href='https://example.com'>
             Red wine
           </a>
@@ -180,11 +180,11 @@ describe('<Anchor />', () => {
       );
       const wrapper = container.firstChild as HTMLElement;
       expect(
-        getComputedStyle(wrapper).getPropertyValue('--react95-anchor').trim()
+        getComputedStyle(wrapper).getPropertyValue('--kit95-anchor').trim()
       ).toBe(themes.redWine.anchor);
       expect(
         getComputedStyle(wrapper)
-          .getPropertyValue('--react95-anchor-visited')
+          .getPropertyValue('--kit95-anchor-visited')
           .trim()
       ).toBe(themes.redWine.anchorVisited);
     } finally {
@@ -241,8 +241,8 @@ describe('<Anchor />', () => {
           )
         );
         const cssVarOutput = sheet.getStyleTags();
-        expect(cssVarOutput).not.toContain('--react95-anchor:');
-        expect(cssVarOutput).not.toContain('--react95-anchor-visited:');
+        expect(cssVarOutput).not.toContain('--kit95-anchor:');
+        expect(cssVarOutput).not.toContain('--kit95-anchor-visited:');
       } finally {
         sheet.seal();
       }
@@ -254,8 +254,8 @@ describe('<Anchor />', () => {
             <ThemeProvider
               theme={{
                 ...themes.original,
-                anchor: 'var(--react95-anchor-custom, #123456)',
-                anchorVisited: 'var(--react95-anchor-visited-custom, #654321)'
+                anchor: 'var(--kit95-anchor-custom, #123456)',
+                anchorVisited: 'var(--kit95-anchor-visited-custom, #654321)'
               }}
             >
               <RootAnchor href='https://example.com'>Custom var</RootAnchor>
@@ -264,10 +264,10 @@ describe('<Anchor />', () => {
         );
         const customOutput = customSheet.getStyleTags();
         expect(customOutput).toContain(
-          '--react95-anchor:var(--react95-anchor-custom,#123456)'
+          '--kit95-anchor:var(--kit95-anchor-custom,#123456)'
         );
         expect(customOutput).toContain(
-          '--react95-anchor-visited:var(--react95-anchor-visited-custom,#654321)'
+          '--kit95-anchor-visited:var(--kit95-anchor-visited-custom,#654321)'
         );
       } finally {
         customSheet.seal();
@@ -288,12 +288,12 @@ describe('<Anchor />', () => {
           )
         );
         const styles = sheet.getStyleTags();
-        expect(html).toContain('react95-anchor');
+        expect(html).toContain('kit95-anchor');
         expect(html).not.toContain('<style');
-        expect(styles).toContain('var(--react95-anchor,#1034a6)');
-        expect(styles).toContain('--react95-anchor:rgb(255,0,0)');
-        expect(styles).toContain('--react95-anchor-visited:rgb(255,0,0)');
-        expect(styles.indexOf('var(--react95-anchor,#1034a6)')).toBeLessThan(
+        expect(styles).toContain('var(--kit95-anchor,#1034a6)');
+        expect(styles).toContain('--kit95-anchor:rgb(255,0,0)');
+        expect(styles).toContain('--kit95-anchor-visited:rgb(255,0,0)');
+        expect(styles.indexOf('var(--kit95-anchor,#1034a6)')).toBeLessThan(
           styles.indexOf('color:rgb(220,20,60)')
         );
       } finally {

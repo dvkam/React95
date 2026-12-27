@@ -7,7 +7,7 @@ import {
 
 import type { CommonStyledProps } from '../types';
 
-export const WINDOW_CONTENT_CLASS_NAME = 'react95-window-content';
+export const WINDOW_CONTENT_CLASS_NAME = 'kit95-window-content';
 
 type WindowContentProps = {
   children?: ReactNode;

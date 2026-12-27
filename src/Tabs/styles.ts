@@ -6,22 +6,22 @@ export { tabsListCss };
 
 const tabSurfaceDeclarations = `  box-sizing: border-box;
   position: relative;
-  background: var(--react95-material);
-  color: var(--react95-material-text);
+  background: var(--kit95-material);
+  color: var(--kit95-material-text);
   font-size: 1rem;
-  border: 2px solid var(--react95-border-darkest);
-  border-left-color: var(--react95-border-lightest);
-  border-top-color: var(--react95-border-lightest);
-  box-shadow: inset 1px 1px 0 1px var(--react95-border-light),
-    inset -1px -1px 0 1px var(--react95-border-dark);`;
+  border: 2px solid var(--kit95-border-darkest);
+  border-left-color: var(--kit95-border-lightest);
+  border-top-color: var(--kit95-border-lightest);
+  box-shadow: inset 1px 1px 0 1px var(--kit95-border-light),
+    inset -1px -1px 0 1px var(--kit95-border-dark);`;
 
-export const tabBodyCss = `.react95-tab-body {
+export const tabBodyCss = `.kit95-tab-body {
 ${tabSurfaceDeclarations}
 }
 
 ${tabBodyRules}`;
 
-export const tabCss = `.react95-tab {
+export const tabCss = `.kit95-tab {
 ${tabSurfaceDeclarations}
 }
 
@@ -33,8 +33,8 @@ export const tabsStyles = {
   tab: tabCss,
   all: `${tabsListCss}
 
-.react95-tab,
-.react95-tab-body {
+.kit95-tab,
+.kit95-tab-body {
 ${tabSurfaceDeclarations}
 }
 

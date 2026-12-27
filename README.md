@@ -2,7 +2,7 @@
 
 Windows 95 UI components with optional styles. Tabs has a headless TypeScript core that works without React. The package also includes the original React components.
 
-Kit95 is a fork of [react95-io/React95](https://github.com/react95-io/React95). [CI](https://github.com/dvkam/React95/actions/workflows/ci.yml)
+Kit95 is a fork of [React95](https://github.com/react95-io/React95), originally created by [Artur Bień](https://github.com/arturbien) and its contributors. [CI](https://github.com/dvkam/React95/actions/workflows/ci.yml)
 
 ## Getting started
 
@@ -22,7 +22,7 @@ Copy the tarball into your app and run:
 pnpm add ./kit95-0.1.0.tgz
 ```
 
-If you used an earlier build of this fork, replace the local `react95` dependency and change the package name in imports, including CSS and asset URLs. For example, use `kit95/tabs/core` instead of `react95/tabs/core`. Keep your `.react95-*` classes, `--react95-*` variables and `data-react95-theme` attributes.
+If you used an earlier build of this fork, replace the local `react95` dependency and change the package name in imports, including CSS and asset URLs. For example, use `kit95/tabs/core` instead of `react95/tabs/core`. Rename `.react95-*` classes, `--react95-*` custom properties and `data-react95-theme` attributes to `.kit95-*`, `--kit95-*` and `data-kit95-theme`.
 
 The Tabs core and CSS need no framework. The root React entry requires `pnpm add react@19 react-dom@19 styled-components@5.3.11`.
 
@@ -32,11 +32,11 @@ Non-React consumers (Vue, Angular, or plain HTML) can install only `kit95` witho
 
 ```js
 import 'kit95/themes/original.css';
-// Or load all 59 themes and switch with data-react95-theme="<name>":
+// Or load all 59 themes and switch with data-kit95-theme="<name>":
 import 'kit95/themes/all.css';
 ```
 
-Every theme defines 30 `--react95-*` custom properties (for example `var(--react95-material)` and `var(--react95-material-text)`).
+Every theme defines 30 `--kit95-*` custom properties (for example `var(--kit95-material)` and `var(--kit95-material-text)`).
 
 To apply the same global CSS reset without React or `styled-components`, import the opt-in reset stylesheet before your component styles:
 
@@ -61,7 +61,7 @@ import 'kit95/tabs.css';
 import { Tab, TabBody, Tabs } from 'kit95/tabs/vue';
 ```
 
-See [`examples/vue`](./examples/vue/README.md) for a working Vue 3.5 and Vite 8 app that switches themes with `data-react95-theme` and uses the Vue adapter for multi-row tabs.
+See [`examples/vue`](./examples/vue/README.md) for a working Vue 3.5 and Vite 8 app that switches themes with `data-kit95-theme` and uses the Vue adapter for multi-row tabs.
 
 ### Angular standalone CSS example
 
@@ -77,7 +77,7 @@ Angular 22 apps can import the opt-in reset, themes, standalone component styles
 @import 'kit95/tabs.css';
 ```
 
-See [`examples/angular`](./examples/angular/README.md) for an Angular 22 app that switches themes with `data-react95-theme` and uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
+See [`examples/angular`](./examples/angular/README.md) for an Angular 22 app that switches themes with `data-kit95-theme` and uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
 
 ### Tabs in this fork
 
@@ -130,16 +130,16 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
 <link rel="stylesheet" href="dist/themes/original.css" />
 <link rel="stylesheet" href="dist/tabs.css" />
 <div
-  class="react95-tabs"
+  class="kit95-tabs"
   id="options"
   role="tablist"
   aria-label="Settings"
   data-multi-row="true"
 >
-  <div class="react95-tab-row" data-row-index="1">
+  <div class="kit95-tab-row" data-row-index="1">
     <button
       type="button"
-      class="react95-tab"
+      class="kit95-tab"
       role="tab"
       id="sound"
       aria-controls="settings"
@@ -150,7 +150,7 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
     </button>
     <button
       type="button"
-      class="react95-tab"
+      class="kit95-tab"
       role="tab"
       id="printer"
       aria-controls="settings"
@@ -161,10 +161,10 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
       Printer
     </button>
   </div>
-  <div class="react95-tab-row" data-row-index="0">
+  <div class="kit95-tab-row" data-row-index="0">
     <button
       type="button"
-      class="react95-tab"
+      class="kit95-tab"
       role="tab"
       id="display"
       aria-controls="settings"
@@ -175,7 +175,7 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
     </button>
     <button
       type="button"
-      class="react95-tab"
+      class="kit95-tab"
       role="tab"
       id="mouse"
       aria-controls="settings"
@@ -187,7 +187,7 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
   </div>
 </div>
 <div
-  class="react95-tab-body"
+  class="kit95-tab-body"
   id="settings"
   role="tabpanel"
   aria-labelledby="display"
@@ -284,3 +284,7 @@ export default App;
 Any help from UI / UX designers would be EXTREMELY appreciated. The challenge is to come up with new component designs / layouts that are broadly used in modern UIs, that weren't present back in 95.
 
 If you want to help with this fork, [open a pull request](https://github.com/dvkam/React95/pulls). The GitHub issue tracker is disabled on this fork repository.
+
+### Credits
+
+Kit95 was forked from [React95](https://github.com/react95-io/React95), created by [Artur Bień](https://github.com/arturbien) and the upstream React95 contributors. The original MIT license and copyright notice remain in [LICENSE](./LICENSE).
