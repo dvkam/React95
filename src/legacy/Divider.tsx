@@ -1,4 +1,4 @@
-import { Separator, type SeparatorProps } from '../Separator/Separator';
+import { Separator, type SeparatorProps } from '../Separator/SeparatorCompat';
 
 /** @deprecated Use `SeparatorProps` */
 export type DividerProps = SeparatorProps;

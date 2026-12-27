@@ -1,4 +1,4 @@
-import { Frame, type FrameProps } from '../Frame/Frame';
+import { Frame, type FrameProps } from '../Frame/FrameCompat';
 
 /** @deprecated Use `FrameProps` */
 export type PanelProps = FrameProps;

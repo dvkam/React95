@@ -58,6 +58,13 @@
     "./anchor.css": "./dist/Anchor/Anchor.css",
     "./Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
     "./dist/Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
+    "./app-bar": {
+      "types": "./dist/AppBar/AppBar.d.ts",
+      "import": "./dist/AppBar/AppBar.js"
+    },
+    "./app-bar.css": "./dist/AppBar/AppBar.css",
+    "./AppBar/AppBar.css": "./dist/AppBar/AppBar.css",
+    "./dist/AppBar/AppBar.css": "./dist/AppBar/AppBar.css",
     "./button": {
       "types": "./dist/Button/Button.d.ts",
       "import": "./dist/Button/Button.js"
@@ -72,6 +79,13 @@
     "./checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./dist/Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
+    "./frame": {
+      "types": "./dist/Frame/Frame.d.ts",
+      "import": "./dist/Frame/Frame.js"
+    },
+    "./frame.css": "./dist/Frame/Frame.css",
+    "./Frame/Frame.css": "./dist/Frame/Frame.css",
+    "./dist/Frame/Frame.css": "./dist/Frame/Frame.css",
     "./groupbox": {
       "types": "./dist/GroupBox/GroupBox.standalone.d.ts",
       "import": "./dist/GroupBox/GroupBox.standalone.js"
@@ -79,6 +93,13 @@
     "./groupbox.css": "./dist/GroupBox/GroupBox.css",
     "./GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
     "./dist/GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
+    "./handle": {
+      "types": "./dist/Handle/Handle.d.ts",
+      "import": "./dist/Handle/Handle.js"
+    },
+    "./handle.css": "./dist/Handle/Handle.css",
+    "./Handle/Handle.css": "./dist/Handle/Handle.css",
+    "./dist/Handle/Handle.css": "./dist/Handle/Handle.css",
     "./number-input": {
       "types": "./dist/NumberInput/NumberInput.d.ts",
       "import": "./dist/NumberInput/NumberInput.js"
@@ -93,6 +114,13 @@
     "./scrollview.css": "./dist/ScrollView/ScrollView.css",
     "./ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
     "./dist/ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
+    "./separator": {
+      "types": "./dist/Separator/Separator.d.ts",
+      "import": "./dist/Separator/Separator.js"
+    },
+    "./separator.css": "./dist/Separator/Separator.css",
+    "./Separator/Separator.css": "./dist/Separator/Separator.css",
+    "./dist/Separator/Separator.css": "./dist/Separator/Separator.css",
     "./tabs": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
@@ -122,6 +150,13 @@
       "import": "./dist/Tabs/vue.js"
     },
     "./tabs.css": "./dist/tabs.css",
+    "./toolbar": {
+      "types": "./dist/Toolbar/Toolbar.d.ts",
+      "import": "./dist/Toolbar/Toolbar.js"
+    },
+    "./toolbar.css": "./dist/Toolbar/Toolbar.css",
+    "./Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
+    "./dist/Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
       "import": "./dist/Window/Window.js"

@@ -229,6 +229,62 @@ Bundlers can import `handleTabKeyDown` from `kit95/tabs/keyboard` without React.
 
 When `GroupBox` renders its default native `<fieldset>` with `disabled`, it sets the native `disabled` attribute alongside `aria-disabled="true"` and `data-disabled`. Descendant form controls outside the first `<legend>` become non-interactive and are excluded from form submission. Controls placed inside `label` remain inside the first `<legend>`, so an interactive `Checkbox` in the legend can still re-enable the group. Earlier versions applied only visual disabled styling. Pass `aria-disabled="true"` without `disabled` if you need visual disabled styling without disabling descendant controls.
 
+### Layout controls
+
+Each control has a standalone stylesheet. Load only the ones you use. Plain HTML and framework templates can use the same classes and attributes.
+
+```js
+import 'kit95/themes/original.css';
+import 'kit95/app-bar.css';
+import 'kit95/toolbar.css';
+import 'kit95/handle.css';
+import 'kit95/separator.css';
+import 'kit95/frame.css';
+```
+
+```html
+<header class="kit95-app-bar" data-position="relative">
+  <div class="kit95-toolbar">
+    <span class="kit95-handle" style="height: 24px"></span>
+    Files
+    <div
+      class="kit95-separator"
+      data-orientation="vertical"
+      style="height: 24px"
+    ></div>
+    <div class="kit95-frame" data-variant="status">Ready</div>
+  </div>
+</header>
+```
+
+Use the same stylesheets with these React 19 imports. They work without `ThemeProvider` or `styled-components`.
+
+```jsx
+import { AppBar } from 'kit95/app-bar';
+import { Frame } from 'kit95/frame';
+import { Handle } from 'kit95/handle';
+import { Separator } from 'kit95/separator';
+import { Toolbar } from 'kit95/toolbar';
+
+function FileBar() {
+  return (
+    <AppBar position='relative'>
+      <Toolbar>
+        <Handle as='span' size={24} />
+        Files
+        <Separator orientation='vertical' size={24} />
+        <Frame variant='status'>Ready</Frame>
+      </Toolbar>
+    </AppBar>
+  );
+}
+```
+
+- `AppBar` defaults to fixed positioning. Set `position` or `data-position` to `relative` to keep it in the document flow.
+- Use `noPadding` or `data-no-padding` to remove the toolbar's 4px padding.
+- `Frame` defaults to `window`. Use `variant` or `data-variant` to select `button`, `field` or `status`. Add `shadow` or `data-shadow="true"` for a drop shadow.
+- `size` sets the width of a horizontal separator or the height of a vertical separator or handle. It accepts a CSS length or a number of pixels and defaults to `100%`.
+
 ### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀

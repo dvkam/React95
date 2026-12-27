@@ -5,7 +5,7 @@ import styled from '../common/styled';
 import { NumberInput } from '../NumberInput/NumberInputCompat';
 import { ScrollView } from '../ScrollView/ScrollViewCompat';
 import { Select } from '../Select/Select';
-import { Toolbar } from '../Toolbar/Toolbar';
+import { Toolbar } from '../Toolbar/ToolbarCompat';
 import { Window, WindowContent, WindowHeader } from '../Window/WindowCompat';
 
 type DatePickerProps = {

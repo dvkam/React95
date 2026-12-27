@@ -1,0 +1,11 @@
+.kit95-handle {
+  --kit95-handle-size: 100%;
+  display: inline-block;
+  box-sizing: border-box;
+  height: var(--kit95-handle-size);
+  width: 5px;
+  border: 2px solid var(--kit95-border-lightest, #fefefe);
+  border-right-color: var(--kit95-border-dark, #848584);
+  border-bottom-color: var(--kit95-border-dark, #848584);
+  background: var(--kit95-material, #c6c6c6);
+}

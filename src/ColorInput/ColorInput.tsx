@@ -6,7 +6,7 @@ import { focusOutline } from '../common';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import styled from '../common/styled';
 import { noOp } from '../common/utils';
-import { Separator } from '../Separator/Separator';
+import { Separator } from '../Separator/SeparatorCompat';
 import type { CommonStyledProps } from '../types';
 
 type ColorInputProps = {

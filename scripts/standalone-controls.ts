@@ -70,6 +70,27 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'app-bar',
+    source: 'AppBar/AppBar.tsx',
+    css: { kind: 'static', source: 'AppBar/AppBar.css' },
+    components: ['AppBar'],
+    distinctFromRoot: ['AppBar'],
+    classNames: { APP_BAR_CLASS_NAME: 'kit95-app-bar' },
+    propTypes: ['AppBarProps'],
+    cssMarkers: ['.kit95-app-bar'],
+    smokeCheck: {
+      component: 'AppBar',
+      props: { position: 'sticky' },
+      children: 'Tools',
+      expectedHtml: [
+        '<header',
+        'class="kit95-app-bar"',
+        'data-position="sticky"',
+        'Tools'
+      ]
+    }
+  },
+  {
     slug: 'button',
     source: 'Button/Button.tsx',
     css: { kind: 'static', source: 'Button/Button.css' },
@@ -116,6 +137,27 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'frame',
+    source: 'Frame/Frame.tsx',
+    css: { kind: 'static', source: 'Frame/Frame.css' },
+    components: ['Frame'],
+    distinctFromRoot: ['Frame'],
+    classNames: { FRAME_CLASS_NAME: 'kit95-frame' },
+    propTypes: ['FrameProps'],
+    cssMarkers: ['.kit95-frame'],
+    smokeCheck: {
+      component: 'Frame',
+      props: { variant: 'field', shadow: true },
+      children: 'Ready',
+      expectedHtml: [
+        'class="kit95-frame"',
+        'data-variant="field"',
+        'data-shadow="true"',
+        'Ready'
+      ]
+    }
+  },
+  {
     slug: 'groupbox',
     source: 'GroupBox/GroupBox.standalone.tsx',
     css: { kind: 'static', source: 'GroupBox/GroupBox.css' },
@@ -143,6 +185,21 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'Standalone Box',
         'Body'
       ]
+    }
+  },
+  {
+    slug: 'handle',
+    source: 'Handle/Handle.tsx',
+    css: { kind: 'static', source: 'Handle/Handle.css' },
+    components: ['Handle'],
+    distinctFromRoot: ['Handle'],
+    classNames: { HANDLE_CLASS_NAME: 'kit95-handle' },
+    propTypes: ['HandleProps'],
+    cssMarkers: ['.kit95-handle'],
+    smokeCheck: {
+      component: 'Handle',
+      props: { size: 25 },
+      expectedHtml: ['class="kit95-handle"', '--kit95-handle-size:25px']
     }
   },
   {
@@ -185,6 +242,25 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'class="kit95-scrollview-content"',
         'data-shadow="false"',
         'Standalone Scroll'
+      ]
+    }
+  },
+  {
+    slug: 'separator',
+    source: 'Separator/Separator.tsx',
+    css: { kind: 'static', source: 'Separator/Separator.css' },
+    components: ['Separator'],
+    distinctFromRoot: ['Separator'],
+    classNames: { SEPARATOR_CLASS_NAME: 'kit95-separator' },
+    propTypes: ['SeparatorProps'],
+    cssMarkers: ['.kit95-separator'],
+    smokeCheck: {
+      component: 'Separator',
+      props: { orientation: 'vertical', size: '2rem' },
+      expectedHtml: [
+        'class="kit95-separator"',
+        'data-orientation="vertical"',
+        '--kit95-separator-size:2rem'
       ]
     }
   },
@@ -263,6 +339,22 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       component: 'TabBody',
       children: 'Settings',
       expectedHtml: ['kit95-tab-body', 'Settings']
+    }
+  },
+  {
+    slug: 'toolbar',
+    source: 'Toolbar/Toolbar.tsx',
+    css: { kind: 'static', source: 'Toolbar/Toolbar.css' },
+    components: ['Toolbar'],
+    distinctFromRoot: ['Toolbar'],
+    classNames: { TOOLBAR_CLASS_NAME: 'kit95-toolbar' },
+    propTypes: ['ToolbarProps'],
+    cssMarkers: ['.kit95-toolbar'],
+    smokeCheck: {
+      component: 'Toolbar',
+      props: { noPadding: true },
+      children: 'Settings',
+      expectedHtml: ['class="kit95-toolbar"', 'data-no-padding=""', 'Settings']
     }
   },
   {

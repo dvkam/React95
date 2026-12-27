@@ -1,45 +1,34 @@
 import { forwardRef } from 'react';
-import { type CSSProperties } from 'styled-components';
 
-import { createBorderStyles, createBoxStyles } from '../common';
-import styled from '../common/styled';
+import { mergeClassName, type LayoutComponent } from '../common/layout';
 import type { CommonStyledProps } from '../types';
+
+export const APP_BAR_CLASS_NAME = 'kit95-app-bar';
 
 type AppBarProps = {
   children: React.ReactNode;
   /** @deprecated Use `position` instead */
   fixed?: boolean;
-  position?: CSSProperties['position'];
+  position?: React.CSSProperties['position'];
 } & React.HTMLAttributes<HTMLElement> &
   CommonStyledProps;
 
-const StyledAppBar = styled.header<AppBarProps>`
-  ${createBorderStyles()};
-  ${createBoxStyles()};
-
-  position: ${props => props.position ?? (props.fixed ? 'fixed' : 'absolute')};
-  top: 0;
-  right: 0;
-  left: auto;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-`;
-
 const AppBar = forwardRef<HTMLElement, AppBarProps>(
-  ({ children, fixed = true, position = 'fixed', ...otherProps }, ref) => {
+  (
+    { as = 'header', className, fixed = true, position = 'fixed', ...props },
+    ref
+  ) => {
+    const Component = as as React.ElementType;
     return (
-      <StyledAppBar
-        fixed={fixed}
-        position={fixed ? position : undefined}
+      <Component
+        {...props}
+        className={mergeClassName(APP_BAR_CLASS_NAME, className)}
+        data-position={fixed ? position : 'absolute'}
         ref={ref}
-        {...otherProps}
-      >
-        {children}
-      </StyledAppBar>
+      />
     );
   }
-);
+) as LayoutComponent<HTMLElement, AppBarProps>;
 
 AppBar.displayName = 'AppBar';
 
