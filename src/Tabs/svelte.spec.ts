@@ -362,5 +362,90 @@ describe('Tabs Svelte adapter', () => {
       requireEl(document, '#at-one').click();
       expect(onChange).not.toHaveBeenCalled();
     });
+
+    it('removes only generated react95-* classes on mode change and teardown for action and attachment', () => {
+      document.body.innerHTML = `
+        <div id="style-wrap">
+          <div id="style-list" class="author-list">
+            <button type="button" id="st-one" class="author-tab" role="tab" data-tab-value="one">One</button>
+            <button type="button" id="st-two" class="author-tab react95-tab" role="tab" data-tab-value="two">Two</button>
+            <button type="button" id="st-three" class="author-tab" role="tab" data-tab-value="three">Three</button>
+            <button type="button" id="st-four" class="author-tab" role="tab" data-tab-value="four">Four</button>
+          </div>
+          <div id="sp-one" class="author-panel" data-tab-panel="one">Panel 1</div>
+          <div id="sp-two" class="author-panel react95-tab-body" data-tab-panel="two">Panel 2</div>
+          <div id="sp-three" class="author-panel" data-tab-panel="three">Panel 3</div>
+          <div id="sp-four" class="author-panel" data-tab-panel="four">Panel 4</div>
+        </div>
+      `;
+
+      const list = requireEl(document, '#style-list');
+      const tabOne = requireEl(document, '#st-one');
+      const tabTwo = requireEl(document, '#st-two');
+      const panelOne = requireEl(document, '#sp-one');
+      const panelTwo = requireEl(document, '#sp-two');
+
+      // Action path: styled -> unstyled -> destroy.
+      const action = svelteTabs(list, {
+        value: 'one',
+        rows: 2,
+        styled: true
+      });
+      expect(list.classList.contains(TABS_CLASS_NAMES.list)).toBe(true);
+      expect(tabOne.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+      expect(panelOne.classList.contains(TABS_CLASS_NAMES.panel)).toBe(true);
+      const rows = Array.from(
+        list.querySelectorAll<HTMLElement>('[data-row-index]')
+      );
+      expect(
+        rows.every(row => row.classList.contains(TABS_CLASS_NAMES.row))
+      ).toBe(true);
+
+      action.update({ value: 'one', rows: 2, styled: false });
+      expect(list.classList.contains(TABS_CLASS_NAMES.list)).toBe(false);
+      expect(list.classList.contains('author-list')).toBe(true);
+      expect(tabOne.classList.contains(TABS_CLASS_NAMES.tab)).toBe(false);
+      expect(tabOne.classList.contains('author-tab')).toBe(true);
+      expect(tabTwo.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+      expect(panelOne.classList.contains(TABS_CLASS_NAMES.panel)).toBe(false);
+      expect(panelOne.classList.contains('author-panel')).toBe(true);
+      expect(panelTwo.classList.contains(TABS_CLASS_NAMES.panel)).toBe(true);
+      expect(
+        rows.every(row => !row.classList.contains(TABS_CLASS_NAMES.row))
+      ).toBe(true);
+      action.destroy();
+
+      // Attachment path: styled -> cleanup -> unstyled recreation.
+      const cleanupStyled = attachSvelteTabs({
+        value: 'one',
+        rows: 2,
+        styled: true
+      })(list);
+      expect(list.classList.contains(TABS_CLASS_NAMES.list)).toBe(true);
+      expect(tabOne.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+      expect(panelOne.classList.contains(TABS_CLASS_NAMES.panel)).toBe(true);
+
+      cleanupStyled();
+      const cleanupUnstyled = attachSvelteTabs({
+        value: 'one',
+        rows: 2,
+        styled: false
+      })(list);
+
+      expect(list.classList.contains(TABS_CLASS_NAMES.list)).toBe(false);
+      expect(list.classList.contains('author-list')).toBe(true);
+      expect(tabOne.classList.contains(TABS_CLASS_NAMES.tab)).toBe(false);
+      expect(tabOne.classList.contains('author-tab')).toBe(true);
+      expect(tabTwo.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+      expect(panelOne.classList.contains(TABS_CLASS_NAMES.panel)).toBe(false);
+      expect(panelOne.classList.contains('author-panel')).toBe(true);
+      expect(panelTwo.classList.contains(TABS_CLASS_NAMES.panel)).toBe(true);
+      expect(
+        Array.from(list.querySelectorAll<HTMLElement>('[data-row-index]')).every(
+          row => !row.classList.contains(TABS_CLASS_NAMES.row)
+        )
+      ).toBe(true);
+      cleanupUnstyled();
+    });
   });
 });

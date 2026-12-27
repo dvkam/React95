@@ -285,14 +285,140 @@ export function createSvelteTabs<
   };
 }
 
+function collectOwnedElements(
+  node: HTMLElement,
+  panelsOption: TabsControllerOptions['panels']
+): {
+  readonly rows: HTMLElement[];
+  readonly tabs: HTMLElement[];
+  readonly panels: HTMLElement[];
+} {
+  const rows = Array.from(
+    node.querySelectorAll<HTMLElement>('[data-row-index]')
+  ).filter(row => row.closest('[role="tablist"]') === node);
+
+  const tabs = Array.from(
+    node.querySelectorAll<HTMLElement>('[role="tab"], [data-tab-value]')
+  ).filter(tab => tab.closest('[role="tablist"]') === node);
+
+  const panelSet = new Set<HTMLElement>();
+  const doc = node.ownerDocument;
+  const candidatePanels: HTMLElement[] = Array.isArray(panelsOption)
+    ? [...panelsOption]
+    : panelsOption instanceof HTMLElement || panelsOption instanceof Document
+      ? Array.from(
+          panelsOption.querySelectorAll<HTMLElement>(
+            '[role="tabpanel"], [data-tab-panel]'
+          )
+        )
+      : node.parentElement
+        ? Array.from(
+            node.parentElement.querySelectorAll<HTMLElement>('[data-tab-panel]')
+          )
+        : [];
+
+  for (const panel of candidatePanels) {
+    panelSet.add(panel);
+  }
+  for (const tab of tabs) {
+    const controls = tab.getAttribute('aria-controls');
+    if (controls) {
+      const controlled = doc.getElementById(controls);
+      if (controlled instanceof HTMLElement) {
+        panelSet.add(controlled);
+      }
+    }
+  }
+
+  return { rows, tabs, panels: Array.from(panelSet) };
+}
+
+function createManagedTabsController(
+  node: HTMLElement,
+  options: SvelteTabsActionOptions
+): TabsController {
+  if (!node.hasAttribute('role')) {
+    node.setAttribute('role', 'tablist');
+  }
+
+  const generatedClasses = new Map<HTMLElement, Set<string>>();
+
+  const recordBefore = (): Map<HTMLElement, Set<string>> => {
+    const snapshot = new Map<HTMLElement, Set<string>>();
+    const check = (el: HTMLElement, cls: string) => {
+      if (el.classList.contains(cls)) {
+        let set = snapshot.get(el);
+        if (!set) {
+          set = new Set();
+          snapshot.set(el, set);
+        }
+        set.add(cls);
+      }
+    };
+
+    check(node, TABS_CLASS_NAME);
+    const { rows, tabs, panels } = collectOwnedElements(node, options.panels);
+    for (const row of rows) check(row, TAB_ROW_CLASS_NAME);
+    for (const tab of tabs) check(tab, TAB_CLASS_NAME);
+    for (const panel of panels) check(panel, TAB_BODY_CLASS_NAME);
+    return snapshot;
+  };
+
+  const trackAdded = (before: Map<HTMLElement, Set<string>>) => {
+    const track = (el: HTMLElement, cls: string) => {
+      if (!el.classList.contains(cls) || before.get(el)?.has(cls)) {
+        return;
+      }
+      let set = generatedClasses.get(el);
+      if (!set) {
+        set = new Set();
+        generatedClasses.set(el, set);
+      }
+      set.add(cls);
+    };
+
+    track(node, TABS_CLASS_NAME);
+    const { rows, tabs, panels } = collectOwnedElements(node, options.panels);
+    for (const row of rows) track(row, TAB_ROW_CLASS_NAME);
+    for (const tab of tabs) track(tab, TAB_CLASS_NAME);
+    for (const panel of panels) track(panel, TAB_BODY_CLASS_NAME);
+  };
+
+  const beforeInit = recordBefore();
+  const controller = createTabsController(node, options);
+  trackAdded(beforeInit);
+
+  return {
+    getValue: () => controller.getValue(),
+    getState: () => controller.getState(),
+    select: (value, selectOptions) => {
+      const before = recordBefore();
+      const result = controller.select(value, selectOptions);
+      trackAdded(before);
+      return result;
+    },
+    sync: () => {
+      const before = recordBefore();
+      controller.sync();
+      trackAdded(before);
+    },
+    destroy: () => {
+      controller.destroy();
+      for (const [el, classes] of generatedClasses) {
+        for (const cls of classes) {
+          el.classList.remove(cls);
+        }
+      }
+      generatedClasses.clear();
+    }
+  };
+}
+
 export function attachSvelteTabs(
   options: SvelteTabsActionOptions = {}
 ): SvelteTabsAttachment {
   return (node: HTMLElement) => {
-    if (!node.hasAttribute('role')) {
-      node.setAttribute('role', 'tablist');
-    }
-    const controller = createTabsController(node, options);
+    const controller = createManagedTabsController(node, options);
     return () => {
       controller.destroy();
     };
@@ -308,11 +434,8 @@ export function svelteTabs(
 
   const createWrappedController = (
     controllerOptions: SvelteTabsActionOptions
-  ): TabsController => {
-    if (!node.hasAttribute('role')) {
-      node.setAttribute('role', 'tablist');
-    }
-    return createTabsController(node, {
+  ): TabsController =>
+    createManagedTabsController(node, {
       ...controllerOptions,
       onChange: (value, tab, event) => {
         if (suppressOnChange) {
@@ -321,7 +444,6 @@ export function svelteTabs(
         currentOptions.onChange?.(value, tab, event);
       }
     });
-  };
 
   let controller = createWrappedController(options);
 
