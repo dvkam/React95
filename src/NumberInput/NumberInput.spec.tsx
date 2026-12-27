@@ -1021,6 +1021,40 @@ describe('<NumberInput />', () => {
     }
   });
 
+  it.each([false, true])(
+    'keeps an accepted reset when the next reset is canceled before the timer, controlled=%s',
+    controlled => {
+      const onChange = vi.fn();
+      const view = render(
+        <form>
+          <NumberInput
+            name='qty'
+            {...(controlled ? { value: 5 } : { defaultValue: 5 })}
+            onChange={onChange}
+          />
+        </form>
+      );
+      const form = view.container.firstChild as HTMLFormElement;
+      const input = view.getByRole('spinbutton') as HTMLInputElement;
+      if (controlled) input.defaultValue = '2';
+      else fireEvent.click(view.getByTestId('increment'));
+      onChange.mockClear();
+
+      act(() => {
+        form.reset();
+        form.addEventListener('reset', event => event.preventDefault(), {
+          once: true
+        });
+        form.reset();
+        const formData = new FormData(form);
+        form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
+        expect(formData.get('qty')).toBe('5');
+      });
+      expect(input).toHaveValue(5);
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  );
+
   it('accepts controlled edits and clears after reset without repeating them on blur', () => {
     const changes: number[] = [];
     function Parent() {
