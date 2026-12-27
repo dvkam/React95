@@ -227,6 +227,22 @@ export function createSvelteTabs<
           event.preventDefault();
           return;
         }
+        const tabEl =
+          event.currentTarget instanceof HTMLElement
+            ? event.currentTarget
+            : event.target instanceof HTMLElement
+              ? event.target.closest<HTMLElement>('[role="tab"]')
+              : null;
+        if (state.isMultiRow && tabEl) {
+          const doc = tabEl.ownerDocument;
+          const tablist = tabEl.closest<HTMLElement>('[role="tablist"]');
+          if (
+            tablist &&
+            (doc.activeElement === tabEl || tabEl.contains(doc.activeElement))
+          ) {
+            preserveTabFocus(tablist, tabEl, event);
+          }
+        }
         tabOptions?.onClick?.(tab.value, event);
         onChange?.(tab.value, event);
       }

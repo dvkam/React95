@@ -204,6 +204,53 @@ describe('Tabs Svelte adapter', () => {
       expect(event.defaultPrevented).toBe(true);
       expect(clicked).toHaveBeenCalledTimes(1);
     });
+
+    it('preserves focus when clicking a focused tab triggers a multi-row reorder', async () => {
+      document.body.innerHTML = `
+        <div role="tablist" data-multi-row="true">
+          <div data-row-index="1">
+            <button role="tab" type="button" id="tab-c" data-tab-value="c">C</button>
+          </div>
+          <div data-row-index="0">
+            <button role="tab" type="button" id="tab-a" data-tab-value="a">A</button>
+          </div>
+        </div>
+      `;
+
+      const list = requireEl(document, '[role="tablist"]');
+      const row1 = requireEl(document, '[data-row-index="1"]');
+      const tabC = requireEl(document, '#tab-c');
+
+      const tabs = createSvelteTabs({
+        items: [{ value: 'a' }, { value: 'b' }, { value: 'c' }, { value: 'd' }],
+        value: 'a',
+        rows: 2,
+        onChange: () => {
+          // Simulate Svelte reordering row 1 to the bottom and dropping focus to body.
+          list.appendChild(row1);
+          tabC.blur();
+        }
+      });
+
+      const resolvedC = tabs.tabs.find(tab => tab.value === 'c');
+      if (!resolvedC) {
+        throw new Error('Expected tab c');
+      }
+
+      tabC.focus();
+      expect(document.activeElement).toBe(tabC);
+
+      const propsC = tabs.getTabProps(resolvedC);
+      const clickEvent = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true
+      });
+      Object.defineProperty(clickEvent, 'currentTarget', { value: tabC });
+      propsC.onclick(clickEvent);
+
+      await Promise.resolve();
+      expect(document.activeElement).toBe(tabC);
+    });
   });
 
   describe('svelteTabs action', () => {
