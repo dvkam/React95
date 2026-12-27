@@ -176,6 +176,23 @@ describe('mountTabs', () => {
     expect(panel().childElementCount).toBe(0);
   });
 
+  it('keeps static element panels reachable and recovers focus when a control replaces the panel text', () => {
+    const body = document.createElement('p');
+    const { update, panel, selected } = mount({
+      ...settings,
+      items: [{ ...general, panel: body }]
+    });
+    expect(panel()).toHaveAttribute('tabindex', '0');
+    panel().focus();
+    const input = document.createElement('input');
+    update({ ...settings, items: [{ ...general, panel: input }] });
+    expect(panel()).not.toHaveAttribute('tabindex');
+    expect(selected()).toHaveFocus();
+    input.disabled = true;
+    update({ ...settings, items: [{ ...general, panel: input }] });
+    expect(panel()).toHaveAttribute('tabindex', '0');
+  });
+
   it('moves focus after removal or disabling without stealing focus from outside', () => {
     const { selected, update, host, view } = mount(settings);
     selected().focus();

@@ -121,7 +121,10 @@ export function mountTabs(host: HTMLElement, options: TabsOptions) {
         const content = tab.item.panel;
         applyAttributes(panel, {
           ...getTabPanelAttributes(tab, styled),
-          ...(typeof content === 'string' && { tabindex: 0 })
+          // A static panel needs a tab stop. A control can receive Tab directly.
+          ...((typeof content === 'string' ||
+            content.tabIndex < 0 ||
+            content.matches(':disabled, [hidden], [inert]')) && { tabindex: 0 })
         });
         if (typeof content === 'string') {
           if (panel.firstElementChild || panel.textContent !== content)
@@ -136,9 +139,11 @@ export function mountTabs(host: HTMLElement, options: TabsOptions) {
     // Reparenting a focused row or panel can drop focus even if its key survives.
     if (active) {
       const selected = value === undefined ? undefined : nodes.get(value);
-      const target = selected?.panel.contains(active)
-        ? active
-        : (selected?.button ?? list);
+      const target =
+        selected?.panel.contains(active) &&
+        (active !== selected.panel || active.tabIndex === 0)
+          ? active
+          : (selected?.button ?? list);
       if (target !== host.ownerDocument.activeElement) {
         target.focus();
         if (
