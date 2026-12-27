@@ -1,5 +1,6 @@
 import type { Meta } from '@storybook/react-vite';
 import { DatePicker__UNSTABLE } from 'kit95';
+import { useState } from 'react';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`
@@ -21,7 +22,17 @@ export default {
 } as Meta<typeof DatePicker__UNSTABLE>;
 
 export function Default() {
-  return <DatePicker__UNSTABLE onAccept={date => console.log(date)} />;
+  const [result, setResult] = useState('');
+  return (
+    <>
+      <DatePicker__UNSTABLE
+        date='2024-01-31'
+        onAccept={setResult}
+        onCancel={() => setResult('Canceled')}
+      />
+      <output>{result}</output>
+    </>
+  );
 }
 
 Default.story = {
