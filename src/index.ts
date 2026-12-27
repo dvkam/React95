@@ -46,7 +46,7 @@ export * from './Tabs/ThemedTabs';
 export * from './TextInput/TextInputCompat';
 export * from './Toolbar/ToolbarCompat';
 export * from './Tooltip/TooltipCompat';
-export * from './TreeView/TreeView';
+export * from './TreeView/TreeViewCompat';
 export * from './Window/WindowCompat';
 
 /* deprecated components */

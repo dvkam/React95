@@ -1,10 +1,17 @@
+import { fireEvent, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
+import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
+import { injectStyle } from '../../test/injectStyle';
 import { renderWithTheme } from '../../test/utils';
 import themes from '../common/themes';
 import { cssVarTheme } from '../common/themes/css';
+import { Tree, TreeView as ThemedTreeView } from '../index';
 import { TreeView } from './TreeView';
+
+import css from './TreeView.css?raw';
+
+beforeAll(() => injectStyle(css));
 
 const categories = [
   {
@@ -177,7 +184,135 @@ describe('<TreeView />', () => {
     });
   });
 
-  describe('SwitchBase integration', () => {
+  it('uses one tab stop and separates arrow navigation from selection', () => {
+    const select = vi.fn();
+    const toggle = vi.fn();
+    const { getByRole, container } = render(
+      <TreeView
+        tree={categories}
+        onNodeSelect={select}
+        onNodeToggle={toggle}
+        aria-label='Catalog'
+      />
+    );
+    const tree = getByRole('tree', { name: 'Catalog' });
+    const root = getByRole('treeitem', { name: 'Beverages' });
+    expect(root.tabIndex).toBe(0);
+    expect(container.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+    root.focus();
+    const key = (value: string) =>
+      fireEvent.keyDown(document.activeElement ?? tree, { key: value });
+    key('ArrowRight');
+    expect(root).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(select).not.toHaveBeenCalled();
+    key('ArrowRight');
+    const juices = getByRole('treeitem', { name: 'Juices' });
+    expect(juices).toHaveFocus();
+    key('Enter');
+    expect(select).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'click' }),
+      'juices'
+    );
+    expect(juices).toHaveAttribute('aria-selected', 'true');
+    key('ArrowDown');
+    const juice = getByRole('treeitem', { name: 'Apple juice' });
+    expect(juice).toHaveFocus();
+    expect(juice).not.toHaveAttribute('aria-expanded');
+    key(' ');
+    expect(juice).toHaveAttribute('aria-selected', 'true');
+    key('ArrowLeft');
+    expect(juices).toHaveFocus();
+    key('ArrowLeft');
+    expect(juices).toHaveAttribute('aria-expanded', 'false');
+    key('End');
+    expect(getByRole('treeitem', { name: 'Dairy' })).toHaveFocus();
+    key('Home');
+    expect(root).toHaveFocus();
+    key('c');
+    expect(getByRole('treeitem', { name: 'Coffee' })).toHaveFocus();
+    expect(container.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+  });
+
+  it('allows a parent to cancel navigation', () => {
+    const { getByRole } = render(
+      <TreeView tree={categories} onKeyDown={event => event.preventDefault()} />
+    );
+    const first = getByRole('treeitem', { name: 'Beverages' });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'End' });
+    expect(first).toHaveFocus();
+  });
+
+  it('keeps selection visible after focus moves to another item', () => {
+    const { getByRole, getByText } = render(
+      <TreeView tree={categories} defaultSelected='beverages' />
+    );
+    const selected = getByRole('treeitem', { name: 'Beverages' });
+    selected.focus();
+    fireEvent.keyDown(selected, { key: 'ArrowDown' });
+    expect(getByRole('treeitem', { name: 'Dairy' })).toHaveFocus();
+    expect(selected).toHaveAttribute('aria-selected', 'true');
+    const selectedStyle = getComputedStyle(getByText('Beverages'));
+    const focusedStyle = getComputedStyle(getByText('Dairy'));
+    expect(selectedStyle.backgroundColor).toBe('rgb(6, 0, 132)');
+    expect(selectedStyle.outlineStyle).toBe('none');
+    expect(focusedStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(focusedStyle.outlineStyle).toBe('dotted');
+  });
+
+  it('restores focus to a visible ancestor when a controlled branch closes', () => {
+    const renderTree = (expanded: string[]) => (
+      <TreeView
+        tree={categories}
+        expanded={expanded}
+        defaultSelected='apple-juice'
+        onNodeToggle={() => {}}
+      />
+    );
+    const { getByRole, rerender } = render(renderTree(['beverages', 'juices']));
+    const apple = getByRole('treeitem', { name: 'Apple juice' });
+    expect(apple.tabIndex).toBe(0);
+    apple.focus();
+    rerender(renderTree(['beverages']));
+    expect(getByRole('treeitem', { name: 'Juices' })).toHaveFocus();
+    rerender(renderTree([]));
+    expect(getByRole('treeitem', { name: 'Beverages' })).toHaveFocus();
+  });
+
+  it('skips disabled subtrees and keeps numeric IDs distinct from labels', () => {
+    const select = vi.fn();
+    const { getAllByRole, getByRole } = render(
+      <TreeView
+        tree={[
+          { id: 1, label: 'Start' },
+          {
+            id: 2,
+            label: 'Closed',
+            disabled: true,
+            items: [{ id: 3, label: 'Ignore' }]
+          },
+          { id: 4, label: 'Start' }
+        ]}
+        onNodeSelect={select}
+        defaultExpanded={[2]}
+      />
+    );
+    const stops = getAllByRole('treeitem', { name: 'Start' });
+    const [first, second] = stops;
+    if (!first || !second) throw new Error('Missing tree items');
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(second).toHaveFocus();
+    fireEvent.keyDown(second, { key: 'Enter' });
+    expect(select).toHaveBeenCalledWith(expect.anything(), 4);
+    expect(getByRole('treeitem', { name: 'Ignore' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+  });
+
+  describe('markup and root compatibility', () => {
     it('renders leaf nodes as buttons with data-disabled and branch nodes as labels', () => {
       const { getByText } = renderWithTheme(
         <TreeView
@@ -194,20 +329,25 @@ describe('<TreeView />', () => {
       const leafButton = getByText('Apple juice').closest('.kit95-switch');
       expect(leafButton?.tagName).toBe('BUTTON');
       expect(leafButton).toHaveAttribute('data-disabled', '');
-      expect(leafButton).not.toHaveAttribute('disabled');
+      expect(leafButton).toBeDisabled();
+      expect(leafButton).toHaveAttribute('type', 'button');
     });
 
-    it('injects SwitchBase rules once and lets TitleWithIcon override margin in SSR', () => {
+    it('keeps the Tree alias and emits one set of themed rules before overrides in SSR', () => {
+      expect(Tree).toBe(ThemedTreeView);
+      const CustomTree = styled(Tree)`
+        padding: 7px;
+      `;
       const sheet = new ServerStyleSheet();
       try {
         renderToString(
           sheet.collectStyles(
             <>
               <ThemeProvider theme={themes.tokyoDark}>
-                <TreeView tree={categories} />
+                <CustomTree tree={categories} />
               </ThemeProvider>
               <ThemeProvider theme={cssVarTheme}>
-                <TreeView tree={categories} />
+                <CustomTree tree={categories} />
               </ThemeProvider>
             </>
           )
@@ -220,9 +360,9 @@ describe('<TreeView />', () => {
         expect(styles).not.toContain(
           '--kit95-material-text:var(--kit95-material-text)'
         );
-        expect(styles.match(/margin:8px 0;/g)).toHaveLength(1);
-        expect(styles.indexOf('margin:8px 0;')).toBeLessThan(
-          styles.indexOf('margin:0;')
+        expect(styles.match(/isolation:isolate;/g)).toHaveLength(1);
+        expect(styles.indexOf('padding:7px;')).toBeGreaterThan(
+          styles.indexOf('isolation:isolate;')
         );
       } finally {
         sheet.seal();
