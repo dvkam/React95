@@ -7,6 +7,7 @@ import {
   onMounted,
   ref,
   toValue,
+  watch,
   type ComputedRef,
   type MaybeRefOrGetter,
   type PropType
@@ -307,6 +308,7 @@ export const NumberInput = defineComponent({
     let pendingBlurCommit = false;
     let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
     let pendingResetEvent: Event | null = null;
+    let deferredResetBlurEvent: FocusEvent | null = null;
     let resetInvalidationSeq = 0;
 
     const isControlled = computed(
@@ -329,12 +331,23 @@ export const NumberInput = defineComponent({
         pendingResetTimer = null;
       }
       pendingResetEvent = null;
+      deferredResetBlurEvent = null;
     };
 
     const invalidatePendingReset = () => {
       resetInvalidationSeq += 1;
       clearPendingReset();
     };
+
+    watch(
+      () => [props.modelValue, props.value],
+      () => {
+        if (isControlled.value) {
+          invalidatePendingReset();
+        }
+      },
+      { flush: 'sync' }
+    );
 
     const applyFormReset = () => {
       pendingBlurCommit = false;
@@ -346,7 +359,7 @@ export const NumberInput = defineComponent({
       }
     };
 
-    const consumePendingResetForBlur = (): boolean => {
+    const flushCompletedResetIfNeeded = (): boolean => {
       const resetEvent = pendingResetEvent;
       if (!resetEvent) {
         return false;
@@ -360,7 +373,7 @@ export const NumberInput = defineComponent({
         applyFormReset();
         return true;
       }
-      return true;
+      return false;
     };
 
     const onFormReset = (event: Event) => {
@@ -369,14 +382,27 @@ export const NumberInput = defineComponent({
       pendingResetEvent = event;
       pendingResetTimer = setTimeout(() => {
         pendingResetTimer = null;
+        const blurEvent = deferredResetBlurEvent;
         if (pendingResetEvent === event) {
           pendingResetEvent = null;
+          deferredResetBlurEvent = null;
         }
-        if (
-          isUnmounted ||
-          event.defaultPrevented ||
-          seq !== resetInvalidationSeq
-        ) {
+        if (isUnmounted || seq !== resetInvalidationSeq) {
+          return;
+        }
+        if (event.defaultPrevented) {
+          if (blurEvent !== null) {
+            pendingBlurCommit = false;
+            if (inputEl && currentValue.value !== undefined) {
+              const formatted = formatNumberInputValue(currentValue.value);
+              if (inputEl.value !== formatted) {
+                inputEl.value = formatted;
+              }
+            }
+            if (currentValue.value !== undefined) {
+              emit('change', currentValue.value, blurEvent);
+            }
+          }
           return;
         }
         applyFormReset();
@@ -432,7 +458,9 @@ export const NumberInput = defineComponent({
         return undefined;
       }
 
-      invalidatePendingReset();
+      if (!flushCompletedResetIfNeeded()) {
+        invalidatePendingReset();
+      }
       pendingBlurCommit = false;
       const nextValue = stepNumberInputElement(inputEl, direction, 1, {
         commit: !isControlled.value
@@ -557,6 +585,7 @@ export const NumberInput = defineComponent({
 
       const handleFocus = (event: FocusEvent) => {
         pendingBlurCommit = false;
+        deferredResetBlurEvent = null;
         invokeAttrListener(attrOnFocus, event);
       };
 
@@ -581,7 +610,7 @@ export const NumberInput = defineComponent({
 
       const handleBlur = (event: FocusEvent) => {
         invokeAttrListener(attrOnBlur, event);
-        if (consumePendingResetForBlur()) {
+        if (flushCompletedResetIfNeeded()) {
           return;
         }
         if (
@@ -589,6 +618,15 @@ export const NumberInput = defineComponent({
           buttonsEl?.contains(event.relatedTarget)
         ) {
           pendingBlurCommit = true;
+          return;
+        }
+        if (
+          pendingResetEvent !== null &&
+          pendingResetEvent.eventPhase !== Event.NONE &&
+          !pendingResetEvent.defaultPrevented
+        ) {
+          pendingBlurCommit = false;
+          deferredResetBlurEvent = event;
           return;
         }
         pendingBlurCommit = false;
@@ -604,7 +642,7 @@ export const NumberInput = defineComponent({
       };
 
       const handleButtonBlur = (event: FocusEvent) => {
-        if (consumePendingResetForBlur()) {
+        if (flushCompletedResetIfNeeded()) {
           return;
         }
         if (!pendingBlurCommit) {
@@ -618,6 +656,15 @@ export const NumberInput = defineComponent({
           event.relatedTarget instanceof Node &&
           buttonsEl?.contains(event.relatedTarget)
         ) {
+          return;
+        }
+        if (
+          pendingResetEvent !== null &&
+          pendingResetEvent.eventPhase !== Event.NONE &&
+          !pendingResetEvent.defaultPrevented
+        ) {
+          pendingBlurCommit = false;
+          deferredResetBlurEvent = event;
           return;
         }
         pendingBlurCommit = false;

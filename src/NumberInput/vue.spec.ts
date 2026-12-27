@@ -816,4 +816,173 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     form.removeEventListener('reset', cancelReset);
     unmount();
   });
+
+  it('steps from the reset default when stepUp or Increment runs immediately after form.reset()', async () => {
+    const exposed = ref<{ stepUp: () => number | undefined } | null>(null);
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              defaultValue: 2,
+              ref: instance => {
+                exposed.value = instance as {
+                  stepUp: () => number | undefined;
+                } | null;
+              },
+              'aria-label': 'Quantity'
+            })
+          ]);
+        }
+      })
+    );
+
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const inc = requireButton(
+      container,
+      '[data-number-input-action="increment"]'
+    );
+
+    // Edit to 9 and flush Vue render, then reset + immediate stepUp() -> 3 (not 10)
+    input.value = '9';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    expect(input.value).toBe('9');
+
+    form.reset();
+    if (!exposed.value) {
+      throw new Error('Expected exposed NumberInput instance');
+    }
+    const stepped = exposed.value.stepUp();
+    await flushMacrotask();
+    expect(stepped).toBe(3);
+    expect(input.value).toBe('3');
+    expect(new FormData(form).get('qty')).toBe('3');
+
+    // Edit to 9 and flush Vue render, then reset + immediate Increment click -> 3 (not 10)
+    input.value = '9';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    expect(input.value).toBe('9');
+
+    form.reset();
+    inc.click();
+    await flushMacrotask();
+    expect(input.value).toBe('3');
+    expect(new FormData(form).get('qty')).toBe('3');
+
+    unmount();
+  });
+
+  it('emits change on immediate blur after a controlled parent updates modelValue following form.reset()', async () => {
+    const model = ref(8);
+    const changes: number[] = [];
+
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              modelValue: model.value,
+              'onUpdate:modelValue': (v: number) => {
+                model.value = v;
+              },
+              onChange: (v: number) => {
+                changes.push(v);
+              },
+              'aria-label': 'Controlled quantity'
+            }),
+            h('button', { type: 'button', id: 'ctrl-outside' }, 'Outside')
+          ]);
+        }
+      })
+    );
+
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const outside = requireButton(container, '#ctrl-outside');
+
+    form.reset();
+    model.value = 9;
+    await nextTick();
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+
+    expect(input.value).toBe('9');
+    expect(changes).toEqual([9]);
+
+    unmount();
+  });
+
+  it('reconciles focus leaving during reset dispatch with later cancellation without premature or stale change', async () => {
+    const changes: number[] = [];
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              defaultValue: 2,
+              onChange: (v: number) => {
+                changes.push(v);
+              },
+              'aria-label': 'Quantity'
+            }),
+            h('button', { type: 'button', id: 'dispatch-outside' }, 'Outside')
+          ]);
+        }
+      })
+    );
+
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const outside = requireButton(container, '#dispatch-outside');
+
+    // Case 1: focus moves out during reset, THEN a later listener cancels -> no premature emit during dispatch, emits 8 after dispatch
+    input.focus();
+    input.value = '8';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+
+    let emittedDuringDispatch = false;
+    const blurDuringReset = () => {
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      emittedDuringDispatch = changes.length > 0;
+    };
+    const cancelLater = (event: Event) => {
+      event.preventDefault();
+    };
+    form.addEventListener('reset', blurDuringReset);
+    form.addEventListener('reset', cancelLater);
+
+    form.reset();
+    expect(emittedDuringDispatch).toBe(false);
+    expect(changes).toEqual([]);
+    await flushMacrotask();
+
+    expect(input.value).toBe('8');
+    expect(changes).toEqual([8]);
+
+    form.removeEventListener('reset', cancelLater);
+
+    // Case 2: focus moves out during reset and NO listener cancels -> never emits stale 8, restores default 2
+    changes.length = 0;
+    input.focus();
+    input.value = '8';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+
+    form.reset();
+    expect(emittedDuringDispatch).toBe(false);
+    await flushMacrotask();
+
+    expect(input.value).toBe('2');
+    expect(changes).toEqual([]);
+
+    form.removeEventListener('reset', blurDuringReset);
+    unmount();
+  });
 });
