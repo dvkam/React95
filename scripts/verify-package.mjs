@@ -1177,23 +1177,37 @@ assert.ok(
     join(solidOnlyDir, 'src/solid-ssr-check.mjs'),
     `import assert from 'node:assert/strict';
 import { createRoot } from 'solid-js';
+import {
+  createNumberInput,
+  NUMBER_INPUT_CLASS_NAMES
+} from 'kit95/number-input/solid';
 import { createTabs, TABS_CLASS_NAMES } from 'kit95/tabs/solid';
 
 assert.equal(TABS_CLASS_NAMES.list, 'kit95-tabs');
+assert.equal(NUMBER_INPUT_CLASS_NAMES.root, 'kit95-number-input');
 let dispose = () => {};
-const tabs = createRoot(cleanup => {
+const { tabs, numberInput } = createRoot(cleanup => {
   dispose = cleanup;
-  return createTabs({
-    items: [
-      { value: 'a', label: 'A' },
-      { value: 'b', label: 'B' },
-      { value: 'c', label: 'C' },
-      { value: 'd', label: 'D' }
-    ],
-    defaultValue: 'a',
-    rows: 2,
-    styled: true
-  });
+  return {
+    tabs: createTabs({
+      items: [
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+        { value: 'c', label: 'C' },
+        { value: 'd', label: 'D' }
+      ],
+      defaultValue: 'a',
+      rows: 2,
+      styled: true
+    }),
+    numberInput: createNumberInput({
+      defaultValue: 4,
+      min: 0,
+      max: 5,
+      step: 2,
+      styled: true
+    })
+  };
 });
 assert.equal(tabs.value(), 'a');
 assert.equal(tabs.isMultiRow(), true);
@@ -1202,6 +1216,9 @@ assert.deepEqual(
   [1, 0]
 );
 assert.equal(tabs.getListProps().class, 'kit95-tabs');
+assert.equal(numberInput.value(), 4);
+assert.equal(numberInput.getRootProps().class, 'kit95-number-input');
+assert.equal(numberInput.getIncrementButtonProps()['aria-label'], 'Increment');
 dispose();
 `
   );
@@ -1213,23 +1230,41 @@ dispose();
     join(solidOnlyDir, 'src/solid-check.mjs'),
     `import assert from 'node:assert/strict';
 import { createRoot, flush } from 'solid-js';
+import {
+  createNumberInput,
+  NUMBER_INPUT_CLASS_NAMES
+} from 'kit95/number-input/solid';
 import { createTabs, TABS_CLASS_NAMES } from 'kit95/tabs/solid';
 
 assert.equal(TABS_CLASS_NAMES.list, 'kit95-tabs');
+assert.equal(NUMBER_INPUT_CLASS_NAMES.root, 'kit95-number-input');
 let dispose = () => {};
-const tabs = createRoot(cleanup => {
+const { tabs, offGrid, precision } = createRoot(cleanup => {
   dispose = cleanup;
-  return createTabs({
-    items: [
-      { value: 'a', label: 'A' },
-      { value: 'b', label: 'B' },
-      { value: 'c', label: 'C' },
-      { value: 'd', label: 'D' }
-    ],
-    defaultValue: 'a',
-    rows: 2,
-    styled: true
-  });
+  return {
+    tabs: createTabs({
+      items: [
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+        { value: 'c', label: 'C' },
+        { value: 'd', label: 'D' }
+      ],
+      defaultValue: 'a',
+      rows: 2,
+      styled: true
+    }),
+    offGrid: createNumberInput({
+      defaultValue: 4,
+      min: 0,
+      max: 5,
+      step: 2,
+      styled: true
+    }),
+    precision: createNumberInput({
+      defaultValue: 0,
+      step: 0.001
+    })
+  };
 });
 try {
   assert.equal(tabs.value(), 'a');
@@ -1246,6 +1281,24 @@ try {
     tabs.orderedRows().map(row => row.index),
     [0, 1]
   );
+
+  assert.equal(offGrid.getRootProps().class, 'kit95-number-input');
+  assert.equal(offGrid.stepUp(), 4);
+  flush();
+  assert.equal(offGrid.value(), 4);
+  assert.equal(offGrid.stepDown(), 2);
+  flush();
+  assert.equal(offGrid.value(), 2);
+
+  assert.equal(precision.getRootProps().class, undefined);
+  assert.equal(precision.stepUp(), 0.001);
+  flush();
+  assert.equal(precision.stepUp(), 0.002);
+  flush();
+  assert.equal(precision.value(), 0.002);
+  assert.equal(precision.stepDown(), 0.001);
+  flush();
+  assert.equal(precision.value(), 0.001);
 } finally {
   dispose();
 }
@@ -1478,9 +1531,14 @@ assert.equal(
     `import assert from 'node:assert/strict';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import {
+  NumberInput as VueNumberInput,
+  useNumberInput
+} from 'kit95/number-input/vue';
 import { Tab, TabBody, Tabs, useTabs } from 'kit95/tabs/vue';
 
 assert.equal(typeof useTabs, 'function');
+assert.equal(typeof useNumberInput, 'function');
 const app = createSSRApp({
   render() {
     return h('div', [
@@ -1500,7 +1558,23 @@ const app = createSSRApp({
         TabBody,
         { id: 'ssr-panel-0', tabId: 'ssr-tab-0', selected: true },
         () => 'General panel'
-      )
+      ),
+      h(VueNumberInput, {
+        modelValue: 4,
+        min: 0,
+        max: 5,
+        step: 2,
+        width: 130,
+        name: 'evenCount',
+        'aria-label': 'Even count'
+      }),
+      h(VueNumberInput, {
+        defaultValue: 0.001,
+        step: 0.001,
+        styled: false,
+        id: 'headless-qty',
+        'aria-label': 'Headless precision'
+      })
     ]);
   }
 });
@@ -1511,6 +1585,12 @@ assert.ok(html.includes('aria-selected="true"'), html);
 assert.ok(html.includes('aria-controls="ssr-panel-0"'), html);
 assert.ok(html.includes('aria-labelledby="ssr-tab-0"'), html);
 assert.ok(html.includes('kit95-tab-body'), html);
+assert.ok(html.includes('kit95-number-input'), html);
+assert.ok(html.includes('aria-label="Even count"'), html);
+assert.ok(html.includes('aria-label="Increment"'), html);
+assert.ok(html.includes('aria-label="Decrement"'), html);
+assert.ok(html.includes('id="headless-qty"'), html);
+assert.ok(html.includes('step="0.001"'), html);
 assert.ok(!html.includes('<style'), html);
 `
   );
@@ -1610,14 +1690,42 @@ import {
 import original from 'kit95/themes/original';
 import originalDist from 'kit95/dist/themes/original';
 import {
+  createAngularNumberInput,
+  type AngularNumberInputOptions
+} from 'kit95/number-input/angular';
+import {
   createNumberInputController,
   createNumberInputState,
   stepNumberValue,
   type NumberInputStateOptions
 } from 'kit95/number-input/core';
+import {
+  NumberInput as VueNumberInput,
+  useNumberInput,
+  type UseNumberInputOptions,
+  type VueNumberInputProps
+} from 'kit95/number-input/vue';
+import {
+  attachSvelteNumberInput,
+  createSvelteNumberInput,
+  svelteNumberInput,
+  type SvelteNumberInputOptions
+} from 'kit95/number-input/svelte';
 import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
 ${standaloneTypeChecks.statements}
+export function forwardAngularNumberInput(options: AngularNumberInputOptions) {
+  const adapter = createAngularNumberInput(options);
+  void [
+    adapter.value(),
+    adapter.inputValue(),
+    adapter.rootAttrs(),
+    adapter.fieldAttrs(),
+    adapter.inputAttrs(),
+    adapter.incrementButtonAttrs(),
+    adapter.decrementButtonAttrs()
+  ];
+}
 export function forwardNumberInput(
   el: HTMLElement,
   options: NumberInputStateOptions
@@ -1629,6 +1737,39 @@ export function forwardNumberInput(
     max: state.max,
     step: state.step
   });
+  const vueProps: VueNumberInputProps = {
+    modelValue: state.value,
+    min: state.min,
+    max: state.max,
+    step: state.step,
+    styled: false
+  };
+  const vueOpts: UseNumberInputOptions = {
+    value: () => state.value,
+    step: state.step
+  };
+  const vueNumberInput = useNumberInput(vueOpts);
+  void [VueNumberInput, vueProps, vueNumberInput.state.value.inputValue];
+}
+export function forwardSvelteNumberInput(
+  el: HTMLElement,
+  options: SvelteNumberInputOptions
+) {
+  const ni = createSvelteNumberInput(options);
+  void [
+    ni.rootProps,
+    ni.fieldProps,
+    ni.inputProps,
+    ni.buttonsProps,
+    ni.incrementButtonProps,
+    ni.decrementButtonProps,
+    ni.getIconProps('up')
+  ];
+  const cleanup = attachSvelteNumberInput(options)(el);
+  cleanup();
+  const action = svelteNumberInput(el, options);
+  action.update(options);
+  action.destroy();
 }
 export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) {
   const { items, ...props } = options;
