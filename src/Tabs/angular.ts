@@ -2,11 +2,12 @@ import {
   computed,
   isSignal,
   signal,
+  untracked,
   type Signal,
   type WritableSignal
 } from '@angular/core';
 
-import { angularControl } from '../common/adapters/angular';
+import { angularControl, type ControlHost } from '../common/adapters/angular';
 import { createAdapterState } from './adapterState';
 import {
   TABS_CLASS_NAMES,
@@ -33,7 +34,7 @@ import {
   type TabsRow,
   type TabsState
 } from './core';
-import { mountTabs } from './dom';
+import { mountTabs, type TabsOptions } from './dom';
 
 export type AngularTabsInput<T> = T | Signal<T>;
 
@@ -321,4 +322,43 @@ export {
 };
 
 export type { TabsItem, TabsOptions } from './dom';
-export const connectTabs = /* @__PURE__ */ angularControl(mountTabs);
+export function connectTabs(
+  host: ControlHost,
+  options: () => TabsOptions
+): void {
+  // The event and the render effect share a snapshot for each signal change.
+  const read = () => ({ ...options() });
+  let snapshot = computed(read);
+
+  angularControl<TabsOptions>((element, initial) => {
+    let current = initial;
+    let destroyed = false;
+    const tabs = mountTabs(element, { ...initial, onChange });
+
+    function update(next: TabsOptions) {
+      // The scheduled render still tracks the signal after a synchronous update.
+      if (current === next) return;
+      current = next;
+      tabs.update({ ...next, onChange });
+    }
+
+    function onChange(value: string, event: MouseEvent) {
+      current.onChange?.(value, event);
+      // The parent can decline, redirect or defer the selection. Only apply
+      // what it accepted, without waiting a frame for afterRenderEffect.
+      untracked(() => {
+        if (!destroyed && host()?.nativeElement === element) update(snapshot());
+      });
+    }
+
+    return {
+      update,
+      destroy() {
+        destroyed = true;
+        tabs.destroy();
+        // Release cached panel nodes while a conditional view is hidden.
+        snapshot = computed(read);
+      }
+    };
+  })(host, () => snapshot());
+}
