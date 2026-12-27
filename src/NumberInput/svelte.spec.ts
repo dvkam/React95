@@ -1867,5 +1867,69 @@ describe('NumberInput Svelte adapter', () => {
       expect(attCanInput.value).toBe('5');
       detachAttCan();
     });
+
+    it('does not replay on first untouched Increment revisit after late-canceled reset where reset listener moved focus out and updated action value to 5', async () => {
+      document.body.innerHTML = `
+        <form id="late-cancel-revisit-form">
+          <div id="lcr-root" data-variant="default">
+            <input id="lcr-input" name="lcrCount" type="number" value="2" />
+            <button id="lcr-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="lcr-out" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireForm(document, '#late-cancel-revisit-form');
+      const root = requireEl(document, '#lcr-root');
+      const input = requireInput(document, '#lcr-input');
+      const inc = requireButton(document, '#lcr-inc');
+      const out = requireButton(document, '#lcr-out');
+      const changes: number[] = [];
+      const action = svelteNumberInput(root, {
+        value: 9,
+        onChange: v => changes.push(v)
+      });
+
+      input.focus();
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+      inc.focus();
+
+      const moveAndUpdateListener = () => {
+        inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: out }));
+        out.focus();
+        action.update({ value: 5, onChange: v => changes.push(v) });
+      };
+      const lateCancelListener = (event: Event) => {
+        event.preventDefault();
+      };
+      form.addEventListener('reset', moveAndUpdateListener);
+      form.addEventListener('reset', lateCancelListener);
+      form.reset();
+      form.removeEventListener('reset', moveAndUpdateListener);
+      form.removeEventListener('reset', lateCancelListener);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(changes).toEqual([]);
+      expect(input.value).toBe('5');
+      expect(new FormData(form).get('lcrCount')).toBe('5');
+
+      // First untouched Increment revisit and exit must stay silent.
+      inc.focus();
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: out }));
+      out.focus();
+      expect(changes).toEqual([]);
+      expect(new FormData(form).get('lcrCount')).toBe('5');
+
+      // Subsequent ordinary input -> Increment -> exit still notifies once.
+      input.focus();
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+      inc.focus();
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: out }));
+      out.focus();
+      expect(changes).toEqual([5]);
+      action.destroy();
+    });
   });
 });

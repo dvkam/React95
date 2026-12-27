@@ -924,6 +924,9 @@ function createManagedNumberInputController(
         return;
       }
       if (event.defaultPrevented) {
+        if (coreResetCancelledDuringDispatch && !hasPendingSpinnerExit) {
+          staleCoreSpinnerExit = true;
+        }
         coreResetCancelledDuringDispatch = false;
         deferredSpinnerBlur?.();
         return;
@@ -970,15 +973,15 @@ function createManagedNumberInputController(
     getValue: () => controller.getValue(),
     getState: () => controller.getState(),
     setValue: value => {
-      if (
-        pendingResetTimer !== undefined &&
-        pendingResetEvent !== undefined &&
-        !pendingResetEvent.defaultPrevented
-      ) {
+      if (pendingResetTimer !== undefined && pendingResetEvent !== undefined) {
         if (pendingResetEvent.eventPhase === Event.NONE) {
-          hasPendingSpinnerExit = false;
-          inheritedSpinnerExit = false;
-          staleCoreSpinnerExit = true;
+          if (!pendingResetEvent.defaultPrevented) {
+            hasPendingSpinnerExit = false;
+            inheritedSpinnerExit = false;
+            staleCoreSpinnerExit = true;
+          } else if (!hasPendingSpinnerExit) {
+            staleCoreSpinnerExit = true;
+          }
           cancelPendingReset();
         } else {
           coreResetCancelledDuringDispatch = true;
