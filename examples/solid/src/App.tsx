@@ -1,5 +1,5 @@
 import { For, createSignal } from 'solid-js';
-import { createTabs, type TabDescriptor } from 'react95/tabs/solid';
+import { createTabs } from 'react95/tabs/solid';
 import themes from 'react95/themes';
 
 type StyledTabValue =
@@ -10,7 +10,9 @@ type StyledTabValue =
   | 'archive'
   | 'about';
 
-type ExampleTab<T extends string> = TabDescriptor<T> & {
+type ExampleTab<T extends string> = {
+  readonly value: T;
+  readonly disabled?: boolean;
   readonly label: string;
   readonly heading: string;
   readonly body: string;
@@ -191,6 +193,7 @@ export function App() {
                   {...headlessTabs.getPanelProps(tab(), {
                     className: 'headless-panel'
                   })}
+                  role='tabpanel'
                   tabindex={0}
                 >
                   <h3>{tab().item.heading}</h3>

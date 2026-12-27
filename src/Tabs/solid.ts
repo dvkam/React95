@@ -145,7 +145,7 @@ export function createTabs<
 
   const select = (nextValue: T, event?: Event): boolean => {
     const match = state().tabs.find(tab => tab.value === nextValue);
-    if (match && !match.enabled) {
+    if (!match || !match.enabled) {
       return false;
     }
     if (!isControlled) {

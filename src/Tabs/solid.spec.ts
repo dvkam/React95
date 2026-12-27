@@ -64,11 +64,71 @@ describe('Tabs Solid adapter (react95/tabs/solid)', () => {
       expect(tabs.value()).toBe('general');
       expect(onChange).not.toHaveBeenCalled();
 
+      expect(tabs.select('missing')).toBe(false);
+      expect(tabs.value()).toBe('general');
+      expect(tabs.selectedTab()?.value).toBe('general');
+      expect(onChange).not.toHaveBeenCalled();
+
       expect(tabs.select('network')).toBe(true);
       flush();
       expect(tabs.value()).toBe('network');
       expect(tabs.tabs().map(tab => tab.tabIndex)).toEqual([-1, -1, -1, 0]);
       expect(onChange).toHaveBeenCalledWith('network', undefined);
+    } finally {
+      dispose();
+    }
+  });
+
+  it('rejects missing and removed tab values in controlled and uncontrolled modes', () => {
+    const uncontrolledOnChange = vi.fn();
+    const controlledOnChange = vi.fn();
+
+    const { result, dispose } = mountInRoot(() => {
+      const [items, setItems] =
+        createSignal<readonly SampleTab[]>(SAMPLE_ITEMS);
+      const [selected, setSelected] = createSignal('general');
+
+      const uncontrolled = createTabs({
+        items,
+        defaultValue: 'general',
+        onChange: uncontrolledOnChange
+      });
+
+      const controlled = createTabs({
+        items,
+        value: selected,
+        onChange: next => {
+          controlledOnChange(next);
+          setSelected(next);
+        }
+      });
+
+      return { uncontrolled, controlled, selected, setItems };
+    });
+
+    try {
+      const { uncontrolled, controlled, selected, setItems } = result;
+
+      expect(uncontrolled.select('nonexistent')).toBe(false);
+      expect(controlled.select('nonexistent')).toBe(false);
+      expect(uncontrolled.value()).toBe('general');
+      expect(selected()).toBe('general');
+      expect(uncontrolledOnChange).not.toHaveBeenCalled();
+      expect(controlledOnChange).not.toHaveBeenCalled();
+
+      setItems(SAMPLE_ITEMS.filter(item => item.value !== 'network'));
+      flush();
+
+      expect(uncontrolled.select('network')).toBe(false);
+      expect(controlled.select('network')).toBe(false);
+      flush();
+
+      expect(uncontrolled.value()).toBe('general');
+      expect(uncontrolled.selectedTab()?.value).toBe('general');
+      expect(selected()).toBe('general');
+      expect(controlled.selectedTab()?.value).toBe('general');
+      expect(uncontrolledOnChange).not.toHaveBeenCalled();
+      expect(controlledOnChange).not.toHaveBeenCalled();
     } finally {
       dispose();
     }
