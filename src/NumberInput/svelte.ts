@@ -81,11 +81,13 @@ export type SvelteNumberInputIconProps = {
 export type SvelteNumberInputInputPropsOptions = NumberInputClassOptions & {
   readonly onInput?: ((value: number, event: Event) => void) | undefined;
   readonly onBlur?: ((event: FocusEvent) => void) | undefined;
+  readonly onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
 };
 
 export type SvelteNumberInputInputProps = NumberInputInputAttributes & {
   readonly oninput: (event: Event) => void;
   readonly onblur: (event: FocusEvent) => void;
+  readonly onkeydown: (event: KeyboardEvent) => void;
 };
 
 export type SvelteNumberInputButtonPropsOptions = NumberInputClassOptions & {
@@ -102,6 +104,7 @@ export type SvelteNumberInputOptions = NumberInputStateOptions & {
   readonly onChange?: ((value: number, event?: Event) => void) | undefined;
   readonly onInput?: ((value: number, event: Event) => void) | undefined;
   readonly onBlur?: ((event: FocusEvent) => void) | undefined;
+  readonly onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
 };
 
 export type SvelteNumberInput = {
@@ -188,7 +191,15 @@ function findOwnedInput(button: Element | null): HTMLInputElement | null {
 export function createSvelteNumberInput(
   options: SvelteNumberInputOptions = {}
 ): SvelteNumberInput {
-  const { styled = false, className, onChange, onInput, onBlur } = options;
+  const {
+    styled = false,
+    className,
+    onChange,
+    onInput,
+    onBlur,
+    onKeyDown
+  } = options;
+  const isControlled = options.value !== undefined;
   const state = createNumberInputState(options);
 
   const stepValue = (
@@ -325,9 +336,39 @@ export function createSvelteNumberInput(
       const parsed = inputEl
         ? parseNumberInputValue(inputEl.value)
         : (state.value ?? Number.NaN);
-      if (!Number.isNaN(parsed)) {
+      if (!Number.isNaN(parsed) || state.value !== undefined) {
         onChange?.(parsed, event);
       }
+    },
+    onkeydown: (event: KeyboardEvent) => {
+      inputOptions?.onKeyDown?.(event);
+      onKeyDown?.(event);
+      if (event.defaultPrevented || !isControlled || state.buttonsDisabled) {
+        return;
+      }
+      const direction: NumberInputStepDirection | null =
+        event.key === 'ArrowUp'
+          ? 'up'
+          : event.key === 'ArrowDown'
+            ? 'down'
+            : null;
+      if (!direction) {
+        return;
+      }
+      event.preventDefault();
+      const inputEl =
+        event.currentTarget instanceof HTMLInputElement
+          ? event.currentTarget
+          : event.target instanceof HTMLInputElement
+            ? event.target
+            : null;
+      const nextValue = inputEl
+        ? stepNumberInputElement(inputEl, direction)
+        : stepValue(direction);
+      if (nextValue === undefined) {
+        return;
+      }
+      onChange?.(nextValue, event);
     }
   });
 

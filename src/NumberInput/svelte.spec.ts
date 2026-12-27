@@ -382,5 +382,102 @@ describe('NumberInput Svelte adapter', () => {
       els.inc.click();
       expect(onChange).not.toHaveBeenCalled();
     });
+
+    it('supports controlled ArrowUp/ArrowDown keyboard stepping and empty-input blur parity', () => {
+      const onChange = vi.fn();
+      const controlled = createSvelteNumberInput({
+        value: 4,
+        min: 0,
+        max: 5,
+        step: 2,
+        onChange
+      });
+
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = '0';
+      input.max = '5';
+      input.step = '2';
+      input.value = '4';
+      document.body.appendChild(input);
+
+      const upEvent = new KeyboardEvent('keydown', {
+        key: 'ArrowUp',
+        cancelable: true
+      });
+      Object.defineProperty(upEvent, 'currentTarget', { value: input });
+      controlled.inputProps.onkeydown(upEvent);
+      expect(upEvent.defaultPrevented).toBe(true);
+      expect(onChange).toHaveBeenLastCalledWith(4, upEvent);
+
+      const downEvent = new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        cancelable: true
+      });
+      Object.defineProperty(downEvent, 'currentTarget', { value: input });
+      controlled.inputProps.onkeydown(downEvent);
+      expect(downEvent.defaultPrevented).toBe(true);
+      expect(onChange).toHaveBeenLastCalledWith(2, downEvent);
+
+      // Clearing a numeric value and blurring emits NaN.
+      onChange.mockClear();
+      input.value = '';
+      const clearedBlur = new FocusEvent('blur');
+      Object.defineProperty(clearedBlur, 'currentTarget', { value: input });
+      controlled.inputProps.onblur(clearedBlur);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(Number.isNaN(onChange.mock.calls[0]?.[0])).toBe(true);
+
+      // Untouched empty input stays silent on blur.
+      const emptyChange = vi.fn();
+      const emptyControl = createSvelteNumberInput({ onChange: emptyChange });
+      const emptyBlur = new FocusEvent('blur');
+      Object.defineProperty(emptyBlur, 'currentTarget', { value: input });
+      emptyControl.inputProps.onblur(emptyBlur);
+      expect(emptyChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps a cleared attached input empty across style toggles and ignores form.reset() microtasks after destroy', async () => {
+      const els = mountMarkup();
+      const form = requireEl<HTMLFormElement>(document, '#demo-form');
+      let currentValue: number | undefined = 4;
+
+      const cleanup1 = attachSvelteNumberInput({
+        value: currentValue,
+        min: 0,
+        max: 5,
+        step: 2,
+        styled: true,
+        onChange: next => {
+          currentValue = Number.isNaN(next) ? undefined : next;
+        }
+      })(els.root);
+
+      // Clear the field and blur; core emits NaN so currentValue becomes undefined.
+      els.input.value = '';
+      els.input.dispatchEvent(new Event('input', { bubbles: true }));
+      els.input.dispatchEvent(new FocusEvent('blur'));
+      expect(currentValue).toBeUndefined();
+
+      // Re-attaching with styled: false must not restore the old number.
+      cleanup1();
+      const cleanup2 = attachSvelteNumberInput({
+        value: currentValue,
+        min: 0,
+        max: 5,
+        step: 2,
+        styled: false,
+        onChange: next => {
+          currentValue = Number.isNaN(next) ? undefined : next;
+        }
+      })(els.root);
+      expect(els.input.value).toBe('');
+
+      // Queued form.reset() microtask after synchronous destroy must not re-apply managed attributes.
+      form.reset();
+      cleanup2();
+      await Promise.resolve();
+      expect(els.root.hasAttribute('data-variant')).toBe(false);
+    });
   });
 });
