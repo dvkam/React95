@@ -875,7 +875,30 @@ describe('NumberInput Svelte adapter', () => {
       });
       expect(input.value).toBe('7');
 
-      // 4. Synchronous form.reset(); outside.focus() after editing to 5 must NOT emit NaN on blur.
+      // 4a. Focus movement inside a later reset listener (during dispatch) must keep the timer pending until native reset completes.
+      detach();
+      onChange.mockClear();
+      const at5DuringDispatch = createSvelteNumberInput({ value: 5, onChange });
+      input.value = '5';
+      detach = mountInputAttachment(at5DuringDispatch.inputProps, input);
+      input.focus();
+
+      const blurDuringReset = () => {
+        const nestedBlur = new FocusEvent('blur', { relatedTarget: outside });
+        Object.defineProperty(nestedBlur, 'currentTarget', { value: input });
+        at5DuringDispatch.inputProps.onblur(nestedBlur);
+      };
+      form.addEventListener('reset', blurDuringReset);
+      form.reset();
+      form.removeEventListener('reset', blurDuringReset);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input.value).toBe('5');
+      expect(new FormData(form).get('lcCount')).toBe('5');
+
+      // 4b. Synchronous form.reset(); outside.focus() after form.reset() returns must NOT emit NaN on blur.
       detach();
       onChange.mockClear();
       const at5Again = createSvelteNumberInput({ value: 5, onChange });

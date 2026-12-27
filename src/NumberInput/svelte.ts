@@ -244,10 +244,18 @@ function createControlledResetAttachment(
         return false;
       }
       const event = pendingEvent;
-      cancel();
-      if (disposed || event?.defaultPrevented || !targetInput.isConnected) {
+      if (disposed || !targetInput.isConnected) {
+        cancel();
         return false;
       }
+      if (event?.defaultPrevented) {
+        cancel();
+        return false;
+      }
+      if (event && event.eventPhase !== Event.NONE) {
+        return true;
+      }
+      cancel();
       targetInput.value = expectedValue;
       return true;
     };
