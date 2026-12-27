@@ -65,8 +65,7 @@ export class AppComponent {
     items: TAB_ITEMS,
     defaultValue: 'display',
     rows: 2,
-    panelId: 'settings-panel',
-    styled: true
+    panelId: 'settings-panel'
   });
   readonly activeTab = this.tabs.value;
   readonly pressed = signal(false);

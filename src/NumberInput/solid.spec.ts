@@ -336,16 +336,16 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
     }
   });
 
-  it('keeps CSS classes opt-in by default and emits Kit95 classes when styled is true', () => {
+  it('uses Kit95 classes by default and honors styled: false', () => {
     const { result, dispose } = mountInRoot(() => ({
       headless: createNumberInput({
+        styled: false,
         defaultValue: 3,
         incrementLabel: 'Add one',
         decrementLabel: 'Subtract one'
       }),
       styled: createNumberInput({
-        defaultValue: 3,
-        styled: true
+        defaultValue: 3
       })
     }));
 

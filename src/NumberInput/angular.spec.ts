@@ -3,7 +3,13 @@ import { computed, signal } from '@angular/core';
 import { NUMBER_INPUT_CLASS_NAMES, createAngularNumberInput } from './angular';
 
 describe('NumberInput Angular adapter', () => {
-  it('computes headless attributes by default and applies optional Kit95 classes when styled is enabled', () => {
+  it('uses Kit95 classes by default', () => {
+    const input = createAngularNumberInput({ defaultValue: 3 });
+    expect(input.rootAttrs().class).toBe(NUMBER_INPUT_CLASS_NAMES.root);
+    expect(input.inputAttrs().class).toBe(NUMBER_INPUT_CLASS_NAMES.input);
+  });
+
+  it('updates Kit95 classes when the styled signal changes', () => {
     const styled = signal(false);
     const numberInput = createAngularNumberInput({
       defaultValue: 3,

@@ -75,9 +75,12 @@ body {
         <div>
           <h1>Docs and setup</h1>
           <p>
-            Install the local Kit95 package, choose a stylesheet and add the
-            bundled fonts. Run <code>pnpm run playground</code> in the checkout
-            to try these examples.
+            Load a theme and the stylesheets for the controls you use. This
+            playground uses React. See the{' '}
+            <a href='https://github.com/dvkam/React95/blob/master/examples/controls.md'>
+              styled controls guide
+            </a>{' '}
+            for plain HTML, Vue, Angular, Solid and Svelte.
           </p>
         </div>
       </div>

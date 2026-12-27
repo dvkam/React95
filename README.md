@@ -1,8 +1,8 @@
 # Kit95
 
-Kit95 gives your app Windows 95 controls with beveled edges, inset fields and 59 themes. It ships 34 control families as static CSS and React components.
+Kit95 is a Windows 95 component library with 34 control families and 59 themes. Kit95 supplies the design as static CSS. Load a theme and the stylesheets for the controls you use. Each framework uses the same styles.
 
-Use [FilterBar, VersionCompare, TokenField and PresenceGroup](./examples/controls.md) in plain HTML, React, Vue, Angular, Svelte or Solid. Each integration renders the controls and uses the same stylesheets. Tabs and NumberInput also have framework adapters.
+Use [FilterBar, VersionCompare, TokenField and PresenceGroup](./examples/controls.md) in plain HTML, React, Vue, Angular, Svelte or Solid. Tabs and NumberInput also have framework adapters. See [which controls render their own markup](./ARCHITECTURE.md#what-ships-today).
 
 Run `pnpm run playground` for interactive examples, code snippets and a theme picker. Run `pnpm start` for Storybook. The [example apps](./examples/README.md) install the same package your app will use.
 
@@ -27,6 +27,14 @@ pnpm add ./kit95-0.1.0.tgz
 ```
 
 If you used an earlier build of this fork, replace the local `react95` dependency and change the package name in imports, including CSS and asset URLs. For example, use `kit95/tabs/core` instead of `react95/tabs/core`. Rename `.react95-*` classes, `--react95-*` custom properties and `data-react95-theme` attributes to `.kit95-*`, `--kit95-*` and `data-kit95-theme`.
+
+### Choose a renderer
+
+Use `kit95/<control>/dom` for a plain JavaScript mount where available. For example, [mount a FilterBar](./examples/controls.md#start-with-plain-html) with `kit95/filter-bar/dom`. The same guide shows the Vue, Angular, Solid, Svelte and React imports.
+
+The package root, `kit95/react` and `kit95/<control>` are React entry points. Other frameworks can use their own entry points without installing React. Imports ending in `/core` provide lower-level helpers for applications that supply their own markup.
+
+The Angular, Solid and Svelte adapters for **Tabs and NumberInput** now apply Kit95 classes by default, as Vue already does. If your template relies on the previous class-free output, pass `styled: false`. Existing `/core` defaults are unchanged. Keep your stylesheet imports.
 
 ### React with static CSS
 
@@ -119,7 +127,7 @@ See [`examples/vue`](./examples/vue/README.md) for a working Vue 3.5 and Vite 8 
 
 ### Angular standalone CSS example
 
-Angular 22 apps can import the opt-in reset, themes, standalone component stylesheets, fonts, and the Tabs keyboard helper without installing React.
+Angular 22 apps can use Tabs and NumberInput without installing React. Import the theme and control stylesheets from the global stylesheet.
 
 ```css
 @import 'kit95/reset.css'; /* optional */
@@ -154,7 +162,7 @@ If a reset listener changes the quantity and you submit right after the reset, c
 
 ### Tabs in this fork
 
-Use `kit95/tabs/core` for framework-free behavior. For framework examples, see [Vue](./examples/vue/README.md), [Angular](./examples/angular/README.md), [Solid](./examples/solid/README.md), [Svelte](./examples/svelte/README.md) and the React example below.
+For styled tabs, see [Vue](./examples/vue/README.md), [Angular](./examples/angular/README.md), [Solid](./examples/solid/README.md), [Svelte](./examples/svelte/README.md) and the React example below. To add keyboard behavior to existing HTML, use `kit95/tabs/core`.
 
 Import Tabs from `kit95/tabs` and load both stylesheets. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.
 

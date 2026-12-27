@@ -48,6 +48,7 @@ describe('NumberInput Svelte adapter', () => {
   describe('createSvelteNumberInput', () => {
     it('builds headless and styled attributes for root, field, input, buttons, and icons', () => {
       const headless = createSvelteNumberInput({
+        styled: false,
         value: 4,
         min: 0,
         max: 5,
@@ -91,7 +92,6 @@ describe('NumberInput Svelte adapter', () => {
 
       const styled = createSvelteNumberInput({
         value: 4,
-        styled: true,
         className: 'custom-root'
       });
       expect(styled.rootProps.class).toBe(
@@ -417,13 +417,37 @@ describe('NumberInput Svelte adapter', () => {
       }
     );
 
+    it('keeps Kit95 styles off the parents of external controls', () => {
+      const root = document.createElement('div');
+      const form = document.createElement('form');
+      const input = document.createElement('input');
+      input.type = 'number';
+      const incrementButton = document.createElement('button');
+      const decrementButton = document.createElement('button');
+      form.append(root, input);
+      document.body.append(form, incrementButton, decrementButton);
+      const action = svelteNumberInput(root, {
+        input,
+        incrementButton,
+        decrementButton
+      });
+      try {
+        expect(input).toHaveClass(NUMBER_INPUT_CLASS_NAMES.input);
+        expect(incrementButton).toHaveClass(NUMBER_INPUT_CLASS_NAMES.button);
+        expect(form).not.toHaveClass(NUMBER_INPUT_CLASS_NAMES.field);
+        expect(document.body).not.toHaveClass(NUMBER_INPUT_CLASS_NAMES.buttons);
+      } finally {
+        action.destroy();
+      }
+      expect(input).not.toHaveClass(NUMBER_INPUT_CLASS_NAMES.input);
+    });
+
     it('wires stepping, form safety, controlled updates, and removes only generated classes on mode toggle and destroy', () => {
       const els = mountMarkup();
       const onChange = vi.fn();
 
       const action = svelteNumberInput(els.root, {
         value: 4,
-        styled: true,
         onChange
       });
 
@@ -514,7 +538,6 @@ describe('NumberInput Svelte adapter', () => {
         min: 0,
         max: 1,
         step: 0.001,
-        styled: true,
         readOnly: false,
         onChange
       })(els.root);

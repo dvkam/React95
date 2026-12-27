@@ -24,6 +24,8 @@ If you used an earlier build of this fork, replace the local `react95` dependenc
 
 For a React 19 app, also run `pnpm add react@19 react-dom@19`. For plain HTML, Vue, Angular, Svelte or Solid, see the [styled controls guide](https://github.com/dvkam/React95/blob/master/examples/controls.md). Each adapter uses the same theme and component CSS.
 
+Tabs and NumberInput now apply Kit95 classes by default in Angular, Solid and Svelte, as they do in Vue. Pass `styled: false` to keep the previous output in custom templates. The [support table](https://github.com/dvkam/React95/blob/master/ARCHITECTURE.md#what-ships-today) lists which integrations render the markup for you.
+
 ## Framework-neutral CSS themes
 
 For a single theme, import its stylesheet before the component styles. The optional reset goes first.

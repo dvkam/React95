@@ -113,20 +113,22 @@ function buildStandaloneConsumerScript(controls) {
     for (const [alias, target] of control.aliases ?? []) {
       checks.push(`assert.equal(${ns}.${alias}, ${ns}.${target});`);
     }
-    if (control.smokeCheck) {
-      const { component, props, children, expectedHtml } = control.smokeCheck;
-      const htmlVar = `html_${suffix}`;
+    assert.ok(control.smokeCheck, 'Missing render check for ' + control.slug);
+    const { component, props, children, expectedHtml } = control.smokeCheck;
+    const htmlVar = `html_${suffix}`;
+    checks.push(
+      `const ${htmlVar} = renderToStaticMarkup(React.createElement(${ns}.${component}, ${JSON.stringify(props ?? null)}, ${children !== undefined ? JSON.stringify(children) : 'undefined'}));`
+    );
+    checks.push(
+      `assert.ok(!${htmlVar}.includes('<style'), 'Standalone kit95/${control.slug} unexpectedly emitted <style>');`
+    );
+    checks.push(
+      `assertClass(${htmlVar}, '${control.cssMarkers[0].slice(1)}');`
+    );
+    for (const snippet of expectedHtml) {
       checks.push(
-        `const ${htmlVar} = renderToStaticMarkup(React.createElement(${ns}.${component}, ${JSON.stringify(props ?? null)}, ${children !== undefined ? JSON.stringify(children) : 'undefined'}));`
+        `assert.ok(${htmlVar}.includes(${JSON.stringify(snippet)}), \`kit95/${control.slug} missing ${snippet}: \${${htmlVar}}\`);`
       );
-      checks.push(
-        `assert.ok(!${htmlVar}.includes('<style'), 'Standalone kit95/${control.slug} unexpectedly emitted <style>');`
-      );
-      for (const snippet of expectedHtml) {
-        checks.push(
-          `assert.ok(${htmlVar}.includes(${JSON.stringify(snippet)}), \`kit95/${control.slug} missing ${snippet}: \${${htmlVar}}\`);`
-        );
-      }
     }
   }
 
@@ -134,6 +136,11 @@ function buildStandaloneConsumerScript(controls) {
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 ${imports.join('\n')}
+
+function assertClass(html, name) {
+  const classes = Array.from(html.matchAll(/ class="([^"]+)"/g), match => match[1]);
+  assert.ok(classes.some(value => value.split(/\\s+/).includes(name)), 'Missing .' + name);
+}
 
 ${checks.join('\n')}
 
@@ -982,15 +989,13 @@ const { tabs, numberInput } = createRoot(cleanup => {
         { value: 'd', label: 'D' }
       ],
       defaultValue: 'a',
-      rows: 2,
-      styled: true
+      rows: 2
     }),
     numberInput: createNumberInput({
       defaultValue: 4,
       min: 0,
       max: 5,
-      step: 2,
-      styled: true
+      step: 2
     })
   };
 });
@@ -1035,17 +1040,16 @@ const { tabs, offGrid, precision } = createRoot(cleanup => {
         { value: 'd', label: 'D' }
       ],
       defaultValue: 'a',
-      rows: 2,
-      styled: true
+      rows: 2
     }),
     offGrid: createNumberInput({
       defaultValue: 4,
       min: 0,
       max: 5,
-      step: 2,
-      styled: true
+      step: 2
     }),
     precision: createNumberInput({
+      styled: false,
       defaultValue: 0,
       step: 0.001
     })
@@ -1157,6 +1161,28 @@ try {
       }
     }
   }
+
+  // A type-only import of a framework can break TypeScript consumers even
+  // when the same module runs without that framework in JavaScript.
+  writeFileSync(
+    join(cssOnlyDir, 'src/neutral.ts'),
+    frameworkNeutralImports.join('\n')
+  );
+  writeFileSync(
+    join(cssOnlyDir, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: {
+        target: 'ES2026',
+        module: 'Preserve',
+        strict: true,
+        types: [],
+        noEmit: true,
+        skipLibCheck: false
+      },
+      files: ['src/neutral.ts']
+    })
+  );
+  execNodeCli(tscBin, ['-p', '.'], { cwd: cssOnlyDir, stdio: 'inherit' });
 
   writeFileSync(
     join(cssOnlyDir, 'src/css-only-check.mjs'),

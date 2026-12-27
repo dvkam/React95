@@ -61,14 +61,14 @@ const STYLED_TABS: readonly ExampleTab<StyledTabValue>[] = [
   }
 ];
 
-type HeadlessTabValue = 'overview' | 'keyboard' | 'aria';
+type CustomTabValue = 'overview' | 'keyboard' | 'aria';
 
-const HEADLESS_TABS: readonly ExampleTab<HeadlessTabValue>[] = [
+const CUSTOM_TABS: readonly ExampleTab<CustomTabValue>[] = [
   {
     value: 'overview',
     label: 'Overview',
-    heading: 'Headless mode',
-    body: 'Default createTabs() emits no .kit95-* classes. Style the ARIA roles with your own CSS.'
+    heading: 'Custom mode',
+    body: 'Set styled: false to supply your own tab classes. Keyboard navigation stays the same.'
   },
   {
     value: 'keyboard',
@@ -98,14 +98,14 @@ export function App() {
     value: selectedStyledTab,
     rows: 2,
     idPrefix: 'solid-styled',
-    styled: true,
     onChange: next => setSelectedStyledTab(next)
   });
 
-  const headlessTabs = createTabs({
-    items: HEADLESS_TABS,
+  const customTabs = createTabs({
+    styled: false,
+    items: CUSTOM_TABS,
     defaultValue: 'overview',
-    idPrefix: 'solid-headless'
+    idPrefix: 'solid-custom'
   });
 
   const evenCountInput = createNumberInput({
@@ -116,7 +116,6 @@ export function App() {
     id: 'solid-even-count',
     name: 'evenCount',
     ariaLabelledBy: 'solid-even-count-label',
-    styled: true,
     onChange: next => setEvenCount(Number.isNaN(next) ? undefined : next)
   });
 
@@ -125,8 +124,7 @@ export function App() {
     step: 0.001,
     id: 'solid-precision',
     name: 'precision',
-    ariaLabelledBy: 'solid-precision-label',
-    styled: true
+    ariaLabelledBy: 'solid-precision-label'
   });
 
   const readOnlyFlatInput = createNumberInput({
@@ -135,17 +133,17 @@ export function App() {
     variant: 'flat',
     id: 'solid-readonly-flat',
     name: 'locked',
-    ariaLabelledBy: 'solid-readonly-flat-label',
-    styled: true
+    ariaLabelledBy: 'solid-readonly-flat-label'
   });
 
-  const headlessNumberInput = createNumberInput({
+  const customNumberInput = createNumberInput({
+    styled: false,
     defaultValue: 2,
     min: 0,
     max: 5,
     step: 2,
-    id: 'solid-headless-number',
-    ariaLabel: 'Headless even count'
+    id: 'solid-custom-number',
+    ariaLabel: 'Custom even count'
   });
 
   const handleNumberFormSubmit = (event: SubmitEvent) => {
@@ -223,17 +221,17 @@ export function App() {
             )}
           </For>
 
-          <section class='headless-section' data-demo='headless'>
-            <h2>Headless adapter (unstyled)</h2>
+          <section class='custom-section' data-demo='custom'>
+            <h2>Tabs with custom CSS</h2>
             <div
-              {...headlessTabs.getListProps({ className: 'headless-tablist' })}
-              aria-label='Solid headless tabs'
+              {...customTabs.getListProps({ className: 'custom-tablist' })}
+              aria-label='Solid custom tabs'
             >
-              <For each={headlessTabs.tabs()} keyed={tab => tab.value}>
+              <For each={customTabs.tabs()} keyed={tab => tab.value}>
                 {tab => (
                   <button
-                    {...headlessTabs.getTabProps(tab(), {
-                      className: 'headless-tab'
+                    {...customTabs.getTabProps(tab(), {
+                      className: 'custom-tab'
                     })}
                   >
                     {tab().item.label}
@@ -241,11 +239,11 @@ export function App() {
                 )}
               </For>
             </div>
-            <For each={headlessTabs.tabs()} keyed={tab => tab.value}>
+            <For each={customTabs.tabs()} keyed={tab => tab.value}>
               {tab => (
                 <div
-                  {...headlessTabs.getPanelProps(tab(), {
-                    className: 'headless-panel'
+                  {...customTabs.getPanelProps(tab(), {
+                    className: 'custom-panel'
                   })}
                   role='tabpanel'
                   tabindex={0}
@@ -358,36 +356,36 @@ export function App() {
               </form>
             </fieldset>
 
-            <div class='headless-section' data-number-demo='headless'>
-              <h2>Headless NumberInput (unstyled)</h2>
+            <div class='custom-section' data-number-demo='custom'>
+              <h2>NumberInput with custom CSS</h2>
               <div class='row'>
                 <div
-                  {...headlessNumberInput.getRootProps({
-                    className: 'headless-number-root'
+                  {...customNumberInput.getRootProps({
+                    className: 'custom-number-root'
                   })}
                 >
                   <input
-                    {...headlessNumberInput.getInputProps({
-                      className: 'headless-number-input'
+                    {...customNumberInput.getInputProps({
+                      className: 'custom-number-input'
                     })}
                   />
                   <button
-                    {...headlessNumberInput.getIncrementButtonProps({
-                      className: 'headless-number-btn'
+                    {...customNumberInput.getIncrementButtonProps({
+                      className: 'custom-number-btn'
                     })}
                   >
                     +
                   </button>
                   <button
-                    {...headlessNumberInput.getDecrementButtonProps({
-                      className: 'headless-number-btn'
+                    {...customNumberInput.getDecrementButtonProps({
+                      className: 'custom-number-btn'
                     })}
                   >
                     -
                   </button>
                 </div>
                 <span class='meta'>
-                  Headless value: {headlessNumberInput.inputValue()}
+                  Custom value: {customNumberInput.inputValue()}
                 </span>
               </div>
             </div>

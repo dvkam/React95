@@ -286,7 +286,16 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     extraEntries: controlAdapters('filter-bar', 'FilterBar'),
     components: ['FilterBar'],
     propTypes: ['FilterBarProps'],
-    cssMarkers: ['.kit95-filter-bar']
+    cssMarkers: ['.kit95-filter-bar'],
+    smokeCheck: {
+      component: 'FilterBar',
+      props: {
+        filters: [{ id: 'owner', label: 'Owner, Me' }],
+        resultCount: 1,
+        totalCount: 3
+      },
+      expectedHtml: ['Owner, Me, remove filter', '1 of 3 files']
+    }
   },
   {
     slug: 'frame',
@@ -484,7 +493,16 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     extraEntries: controlAdapters('presence-group', 'PresenceGroup'),
     components: ['PresenceGroup'],
     propTypes: ['PresenceGroupProps'],
-    cssMarkers: ['.kit95-presence-group']
+    cssMarkers: ['.kit95-presence-group'],
+    smokeCheck: {
+      component: 'PresenceGroup',
+      props: {
+        people: [{ id: 'jo', name: 'Jo Lin', state: 'Editing' }],
+        connection: 'connected',
+        lastUpdated: '12:00'
+      },
+      expectedHtml: ['Working here', 'Jo Lin', 'Editing']
+    }
   },
   {
     slug: 'progress-bar',
@@ -768,7 +786,12 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     extraEntries: controlAdapters('token-field', 'TokenField'),
     components: ['TokenField'],
     propTypes: ['TokenFieldProps'],
-    cssMarkers: ['.kit95-token-field']
+    cssMarkers: ['.kit95-token-field'],
+    smokeCheck: {
+      component: 'TokenField',
+      props: { value: [], query: '', suggestions: [] },
+      expectedHtml: ['Find a person', 'role="combobox"']
+    }
   },
   {
     slug: 'toolbar',
@@ -900,7 +923,29 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     extraEntries: controlAdapters('version-compare', 'VersionCompare'),
     components: ['VersionCompare'],
     propTypes: ['VersionCompareProps'],
-    cssMarkers: ['.kit95-version-compare']
+    cssMarkers: ['.kit95-version-compare'],
+    smokeCheck: {
+      component: 'VersionCompare',
+      props: {
+        before: {
+          label: 'Local',
+          src: 'local.png',
+          alt: 'Old ticket',
+          width: 200,
+          height: 100
+        },
+        after: {
+          label: 'Shared',
+          src: 'shared.png',
+          alt: 'New ticket',
+          width: 200,
+          height: 100
+        },
+        description: 'The price changed.',
+        reveal: 30
+      },
+      expectedHtml: ['type="range"', '30% local, 70% shared']
+    }
   },
   {
     slug: 'window',

@@ -165,7 +165,7 @@ export function createSvelteTabs<
   T = unknown,
   TItem extends TabDescriptor<T> = TabDescriptor<T>
 >(options: SvelteTabsOptions<T, TItem>): SvelteTabs<T, TItem> {
-  const { styled = false, className, onChange, onKeyDown } = options;
+  const { styled = true, className, onChange, onKeyDown } = options;
   const state = createTabsState(options);
 
   const handleKeyDown = (
@@ -446,6 +446,7 @@ function createManagedTabsController(
   const { onChange, ...restOptions } = options;
   const controller = createTabsController(node, {
     ...restOptions,
+    styled: options.styled ?? true,
     ...(onChange
       ? {
           onChange: (value, tab, event) => {
@@ -530,7 +531,7 @@ export function svelteTabs(
         nextOptions.rows !== previous.rows ||
         nextOptions.orientation !== previous.orientation ||
         nextOptions.panels !== previous.panels ||
-        nextOptions.styled !== previous.styled;
+        (nextOptions.styled ?? true) !== (previous.styled ?? true);
 
       if (needsRecreate) {
         controller.destroy();

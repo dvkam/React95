@@ -28,8 +28,9 @@ const DEMO_ITEMS: readonly DemoTabItem[] = [
 ];
 
 describe('Tabs Angular adapter', () => {
-  it('computes multi-row ordering, roving tabIndex, and headless attributes by default', () => {
+  it('preserves multi-row ordering and roving tabIndex with styled: false', () => {
     const tabs = createAngularTabs({
+      styled: false,
       items: DEMO_ITEMS,
       defaultValue: 'display',
       rows: 2
@@ -80,7 +81,12 @@ describe('Tabs Angular adapter', () => {
     });
   });
 
-  it('applies optional Windows 95 CSS classes when styled is enabled', () => {
+  it('uses Kit95 classes by default', () => {
+    const tabs = createAngularTabs({ items: DEMO_ITEMS });
+    expect(tabs.listAttrs().class).toBe(TABS_CLASS_NAMES.list);
+  });
+
+  it('updates Kit95 classes when the styled signal changes', () => {
     const styled = signal(true);
     const tabs = createAngularTabs({
       items: DEMO_ITEMS,
@@ -136,7 +142,10 @@ describe('Tabs Angular adapter', () => {
     });
 
     expect(tabs.isMultiRow()).toBe(false);
-    expect(tabs.listAttrs()).toEqual({ role: 'tablist' });
+    expect(tabs.listAttrs()).toEqual({
+      role: 'tablist',
+      class: TABS_CLASS_NAMES.list
+    });
     expect(tabs.tabs()[0]?.id).toBe('prefs-tab-0');
     expect(tabs.tabs()[0]?.panelId).toBe('prefs-panel-0');
 
@@ -151,6 +160,7 @@ describe('Tabs Angular adapter', () => {
     expect(tabs.isMultiRow()).toBe(true);
     expect(tabs.listAttrs()).toEqual({
       role: 'tablist',
+      class: TABS_CLASS_NAMES.list,
       'aria-orientation': 'vertical',
       'data-multi-row': 'true'
     });
@@ -178,6 +188,7 @@ describe('Tabs Angular adapter', () => {
     }
     expect(tabs.getActivePanelAttributes()).toEqual({
       role: 'tabpanel',
+      class: TABS_CLASS_NAMES.panel,
       id: 'settings-panel',
       'aria-labelledby': 'prefs-tab-0'
     });
@@ -190,6 +201,7 @@ describe('Tabs Angular adapter', () => {
     }
     expect(tabs.getActivePanelAttributes()).toEqual({
       role: 'tabpanel',
+      class: TABS_CLASS_NAMES.panel,
       id: 'settings-panel',
       'aria-labelledby': 'prefs-tab-2'
     });
@@ -203,6 +215,7 @@ describe('Tabs Angular adapter', () => {
     expect(tabs.selectedTab()).toBeUndefined();
     expect(tabs.getActivePanelAttributes()).toEqual({
       role: 'tabpanel',
+      class: TABS_CLASS_NAMES.panel,
       id: 'settings-panel',
       hidden: true
     });
@@ -249,6 +262,7 @@ describe('Tabs Angular adapter', () => {
     );
     expect(tabs.getActivePanelAttributes()).toEqual({
       role: 'tabpanel',
+      class: TABS_CLASS_NAMES.panel,
       id: 'settings-panel',
       'aria-labelledby': 'prefs-tab-0'
     });
@@ -259,6 +273,7 @@ describe('Tabs Angular adapter', () => {
     expect(tabs.orderedRows()[0]?.tabs[1]?.item).toBe(soundItem);
     expect(tabs.getActivePanelAttributes()).toEqual({
       role: 'tabpanel',
+      class: TABS_CLASS_NAMES.panel,
       id: 'settings-panel',
       'aria-labelledby': 'prefs-tab-1'
     });

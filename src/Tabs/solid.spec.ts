@@ -186,9 +186,10 @@ describe('Tabs Solid adapter (kit95/tabs/solid)', () => {
     }
   });
 
-  it('keeps CSS classes opt-in by default and adds them when styled is true', () => {
+  it('uses Kit95 classes by default and honors styled: false', () => {
     const { result, dispose } = mountInRoot(() => ({
       headless: createTabs({
+        styled: false,
         items: SAMPLE_ITEMS,
         defaultValue: 'general',
         rows: 2,
@@ -198,7 +199,6 @@ describe('Tabs Solid adapter (kit95/tabs/solid)', () => {
         items: SAMPLE_ITEMS,
         defaultValue: 'general',
         rows: 2,
-        styled: true,
         idPrefix: 'styled'
       })
     }));
