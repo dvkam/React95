@@ -626,10 +626,18 @@ export function createNumberInputController(
     setManagedAttr(input, 'step', String(options.step));
   }
   if (options.disabled !== undefined) {
-    input.disabled = options.disabled;
+    if (options.disabled) {
+      setManagedAttr(input, 'disabled', '');
+    } else if (input.hasAttribute('disabled')) {
+      removeManagedAttr(input, 'disabled');
+    }
   }
   if (options.readOnly !== undefined) {
-    input.readOnly = options.readOnly;
+    if (options.readOnly) {
+      setManagedAttr(input, 'readonly', '');
+    } else if (input.hasAttribute('readonly')) {
+      removeManagedAttr(input, 'readonly');
+    }
   }
   if (options.value !== undefined) {
     input.value = formatNumberInputValue(options.value);
@@ -693,7 +701,11 @@ export function createNumberInputController(
         direction === 'up' ? state.incrementLabel : state.decrementLabel
       );
     }
-    targetButton.disabled = state.buttonsDisabled;
+    if (state.buttonsDisabled) {
+      setManagedAttr(targetButton, 'disabled', '');
+    } else if (targetButton.hasAttribute('disabled')) {
+      removeManagedAttr(targetButton, 'disabled');
+    }
   };
 
   const sync = () => {
