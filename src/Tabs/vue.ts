@@ -6,9 +6,13 @@ import {
   computed,
   defineComponent,
   h,
+  inject,
   isVNode,
+  onBeforeUnmount,
+  provide,
   toValue,
   type ComputedRef,
+  type InjectionKey,
   type MaybeRefOrGetter,
   type PropType,
   type VNode
@@ -259,6 +263,8 @@ export function useTabs<
   };
 }
 
+const TABS_CONTEXT_KEY: InjectionKey<boolean> = Symbol('Kit95Tabs');
+
 export const Tabs = defineComponent({
   name: 'Kit95Tabs',
   inheritAttrs: false,
@@ -294,6 +300,39 @@ export const Tabs = defineComponent({
     change: (_: unknown, _1: MouseEvent) => true
   },
   setup(props, { attrs, emit, slots }) {
+    provide(TABS_CONTEXT_KEY, true);
+
+    let attachedListEl: HTMLElement | null = null;
+    let latestOnKeydown: unknown = undefined;
+
+    const onListKeydown = (event: KeyboardEvent) => {
+      invokeAttrListener(latestOnKeydown, event);
+      if (!handleNonNativeTabActivation(event)) {
+        handleTabKeyDown(event);
+      }
+    };
+
+    const detachListKeydown = () => {
+      if (attachedListEl) {
+        attachedListEl.removeEventListener('keydown', onListKeydown);
+        attachedListEl = null;
+      }
+    };
+
+    const setListElement = (el: unknown) => {
+      const nextEl = el instanceof HTMLElement ? el : null;
+      if (nextEl === attachedListEl) {
+        return;
+      }
+      detachListKeydown();
+      if (nextEl) {
+        nextEl.addEventListener('keydown', onListKeydown);
+        attachedListEl = nextEl;
+      }
+    };
+
+    onBeforeUnmount(detachListKeydown);
+
     return () => {
       const childVNodes = flattenSlotVNodes(slots['default']?.());
       const items: VueTabVNodeDescriptor[] = childVNodes.map(vnode => {
@@ -334,19 +373,15 @@ export const Tabs = defineComponent({
         styled: props.styled
       });
       const { class: attrClass, onKeydown, ...restAttrs } = attrs;
+      latestOnKeydown = onKeydown;
 
       return h(
         props.as,
         {
           ...restAttrs,
           ...listAttrs,
-          class: [listAttrs.class, attrClass],
-          onKeydown: (event: KeyboardEvent) => {
-            invokeAttrListener(onKeydown, event);
-            if (!handleNonNativeTabActivation(event)) {
-              handleTabKeyDown(event);
-            }
-          }
+          ref: setListElement,
+          class: [listAttrs.class, attrClass]
         },
         tabsState.orderedRows.map(row => {
           const rowAttrs = getTabRowAttributes(row, { styled: props.styled });
@@ -433,6 +468,8 @@ export const Tab = defineComponent({
     select: (_: unknown, _1: MouseEvent) => true
   },
   setup(props, { attrs, emit, slots }) {
+    const insideTabs = inject(TABS_CONTEXT_KEY, false);
+
     return () => {
       const {
         class: attrClass,
@@ -494,15 +531,19 @@ export const Tab = defineComponent({
           ...restAttrs,
           ...tabAttrs,
           class: [tabAttrs.class, attrClass],
-          onKeydown: (event: KeyboardEvent) => {
-            invokeAttrListener(onKeydown, event);
-            if (
-              event.target instanceof HTMLElement &&
-              !event.target.closest('[role="tablist"]')
-            ) {
-              handleNonNativeTabActivation(event);
-            }
-          },
+          ...(!insideTabs || onKeydown !== undefined
+            ? {
+                onKeydown: (event: KeyboardEvent) => {
+                  invokeAttrListener(onKeydown, event);
+                  if (
+                    event.target instanceof HTMLElement &&
+                    !event.target.closest('[role="tablist"]')
+                  ) {
+                    handleNonNativeTabActivation(event);
+                  }
+                }
+              }
+            : {}),
           onMousedown: (event: MouseEvent) => {
             if (isDisabled) {
               event.preventDefault();
