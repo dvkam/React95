@@ -957,4 +957,48 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       dispose();
     }
   });
+
+  it('does not emit stale onChange on blur triggered after disposal (with or without form.reset())', () => {
+    const runCase = (withReset: boolean) => {
+      const form = document.createElement('form');
+      document.body.appendChild(form);
+      const onChange = vi.fn();
+
+      const { result: adapter, dispose } = mountInRoot(() =>
+        createNumberInput({
+          name: 'qty',
+          ariaLabel: 'Quantity',
+          onChange
+        })
+      );
+
+      try {
+        const dom = mountNumberInputDom(adapter, form);
+        dom.input.focus();
+        dom.input.value = '9';
+        dom.input.dispatchEvent(new Event('input', { bubbles: true }));
+        flush();
+        expect(adapter.value()).toBe(9);
+        onChange.mockClear();
+
+        if (withReset) {
+          form.reset();
+        }
+        // Solid <Show> disposes the reactive scope before removing DOM nodes,
+        // which triggers blur on a focused input after disposal.
+        dispose();
+        dom.input.dispatchEvent(
+          new FocusEvent('blur', { relatedTarget: document.body })
+        );
+        dom.root.remove();
+
+        expect(onChange).not.toHaveBeenCalled();
+      } finally {
+        form.remove();
+      }
+    };
+
+    runCase(false);
+    runCase(true);
+  });
 });

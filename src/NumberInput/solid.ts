@@ -391,6 +391,9 @@ export function createNumberInput(
         propsOptions?.ref?.(element);
       },
       onInput: (event: InputEvent) => {
+        if (disposed) {
+          return;
+        }
         propsOptions?.onInput?.(event);
         if (state().disabled || state().readOnly) {
           return;
@@ -417,6 +420,9 @@ export function createNumberInput(
         options.onChange?.(parsed, event);
       },
       onKeyDown: (event: KeyboardEvent) => {
+        if (disposed) {
+          return;
+        }
         propsOptions?.onKeyDown?.(event);
         if (
           event.defaultPrevented ||
@@ -435,6 +441,9 @@ export function createNumberInput(
         }
       },
       onBlur: (event: FocusEvent) => {
+        if (disposed) {
+          return;
+        }
         const flushedReset = flushPendingReset();
         propsOptions?.onBlur?.(event);
         if (flushedReset) {
@@ -498,6 +507,9 @@ export function createNumberInput(
         propsOptions?.ref?.(element);
       },
       onClick: (event: MouseEvent) => {
+        if (disposed) {
+          return;
+        }
         propsOptions?.onClick?.(event);
         if (event.defaultPrevented) {
           return;
