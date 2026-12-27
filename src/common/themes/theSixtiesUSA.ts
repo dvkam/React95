@@ -1,6 +1,6 @@
 import type { Theme } from './types';
 
-export default {
+const theme: Theme = {
   name: 'theSixtiesUSA',
 
   anchor: '#1034a6',
@@ -33,4 +33,6 @@ export default {
   materialTextInvert: '#010001',
   progress: '#0f0',
   tooltip: '#fefbcc'
-} as Theme;
+};
+
+export default theme;

@@ -12,9 +12,12 @@ import {
   provide,
   toValue,
   type ComputedRef,
+  type DefineSetupFnComponent,
   type InjectionKey,
   type MaybeRefOrGetter,
   type PropType,
+  type PublicProps,
+  type SlotsType,
   type VNode
 } from 'vue';
 
@@ -41,29 +44,94 @@ import {
   type TabsState
 } from './core';
 
-export type VueTabsProps = {
-  readonly modelValue?: unknown;
-  readonly value?: unknown;
+export type VueTabsProps<T = unknown> = {
+  readonly modelValue?: T;
+  readonly value?: T;
   readonly rows?: number;
   readonly orientation?: TabsOrientation;
   readonly styled?: boolean;
   readonly as?: string;
-  readonly idPrefix?: string;
+  readonly idPrefix?: string | undefined;
 };
 
-export type VueTabProps = {
-  readonly value?: unknown;
+export type VueTabsSlots = {
+  readonly default?: () => VNode[];
+};
+
+export type VueTabsEmits<T = unknown> = {
+  (event: 'update:modelValue', value: T): void;
+  (event: 'change', value: T, mouseEvent: MouseEvent): void;
+};
+
+export type VueTabsComponentProps<T = unknown> = VueTabsProps<T> & {
+  readonly 'onUpdate:modelValue'?: (value: T) => void;
+  readonly onChange?: (value: T, event: MouseEvent) => void;
+} & PublicProps;
+
+type VueTabsEmitOptions<T = unknown> = {
+  'update:modelValue': (value: T) => void;
+  change: (value: T, event: MouseEvent) => void;
+};
+
+export type VueTabsInstance<T = unknown> = InstanceType<
+  DefineSetupFnComponent<
+    VueTabsProps<T>,
+    VueTabsEmitOptions<T>,
+    SlotsType<VueTabsSlots>
+  >
+>;
+
+export type VueTabsComponent = {
+  readonly __isFragment?: never;
+  readonly __isTeleport?: never;
+  readonly __isSuspense?: never;
+  new <T = unknown>(props?: VueTabsComponentProps<T>): VueTabsInstance<T>;
+};
+
+export type VueTabProps<T = unknown> = {
+  readonly value?: T;
   readonly selected?: boolean;
   readonly disabled?: boolean;
-  readonly ariaDisabled?: boolean | 'true' | 'false';
+  readonly ariaDisabled?: boolean | 'true' | 'false' | undefined;
   readonly hidden?: boolean;
-  readonly href?: string;
-  readonly type?: string;
+  readonly href?: string | undefined;
+  readonly type?: string | undefined;
   readonly as?: string;
   readonly styled?: boolean;
-  readonly id?: string;
-  readonly panelId?: string;
-  readonly tabindex?: number;
+  readonly id?: string | undefined;
+  readonly panelId?: string | undefined;
+  readonly tabindex?: number | undefined;
+};
+
+export type VueTabSlots = {
+  readonly default?: () => VNode[];
+};
+
+export type VueTabEmits<T = unknown> = {
+  (event: 'select', value: T, mouseEvent: MouseEvent): void;
+};
+
+export type VueTabComponentProps<T = unknown> = VueTabProps<T> & {
+  readonly onSelect?: (value: T, event: MouseEvent) => void;
+} & PublicProps;
+
+type VueTabEmitOptions<T = unknown> = {
+  select: (value: T, event: MouseEvent) => void;
+};
+
+export type VueTabInstance<T = unknown> = InstanceType<
+  DefineSetupFnComponent<
+    VueTabProps<T>,
+    VueTabEmitOptions<T>,
+    SlotsType<VueTabSlots>
+  >
+>;
+
+export type VueTabComponent = {
+  readonly __isFragment?: never;
+  readonly __isTeleport?: never;
+  readonly __isSuspense?: never;
+  new <T = unknown>(props?: VueTabComponentProps<T>): VueTabInstance<T>;
 };
 
 export type VueTabBodyProps = {
@@ -107,7 +175,7 @@ export type UseTabsReturn<
   readonly onKeyDown: (event: KeyboardEvent) => HTMLElement | undefined;
 };
 
-type VueTabVNodeDescriptor = TabDescriptor<unknown> & {
+type VueTabVNodeDescriptor = TabDescriptor & {
   readonly vnode: VNode;
 };
 
@@ -127,15 +195,15 @@ function normalizeAriaDisabled(
   return undefined;
 }
 
-function invokeAttrListener<TEvent>(handler: unknown, event: TEvent): void {
+function invokeAttrListener(handler: unknown, event: unknown): void {
   if (typeof handler === 'function') {
-    (handler as (e: TEvent) => void)(event);
+    (handler as (e: unknown) => void)(event);
     return;
   }
   if (Array.isArray(handler)) {
     for (const item of handler) {
       if (typeof item === 'function') {
-        (item as (e: TEvent) => void)(event);
+        (item as (e: unknown) => void)(event);
       }
     }
   }
@@ -265,7 +333,7 @@ export function useTabs<
 
 const TABS_CONTEXT_KEY: InjectionKey<boolean> = Symbol('Kit95Tabs');
 
-export const Tabs = defineComponent({
+const TabsImpl = defineComponent({
   name: 'Kit95Tabs',
   inheritAttrs: false,
   props: {
@@ -336,7 +404,7 @@ export const Tabs = defineComponent({
     return () => {
       const childVNodes = flattenSlotVNodes(slots['default']?.());
       const items: VueTabVNodeDescriptor[] = childVNodes.map(vnode => {
-        const vnodeProps = vnode.props ?? {};
+        const vnodeProps: Record<string, unknown> = vnode.props ?? {};
         const panelIdRaw =
           vnodeProps['panelId'] ??
           vnodeProps['panel-id'] ??
@@ -415,7 +483,9 @@ export const Tabs = defineComponent({
   }
 });
 
-export const Tab = defineComponent({
+export const Tabs: VueTabsComponent = TabsImpl as unknown as VueTabsComponent;
+
+const TabImpl = defineComponent({
   name: 'Kit95Tab',
   inheritAttrs: false,
   props: {
@@ -563,12 +633,14 @@ export const Tab = defineComponent({
                 : event.target instanceof HTMLElement
                   ? event.target.closest<HTMLElement>('[role="tab"]')
                   : null;
-            if (tabEl && tabEl.ownerDocument.activeElement === tabEl) {
-              const list = tabEl.closest<HTMLElement>(
-                '[role="tablist"][data-multi-row="true"]'
-              );
-              if (list) {
-                preserveTabFocus(list, tabEl, event);
+            if (tabEl) {
+              if (tabEl.ownerDocument.activeElement === tabEl) {
+                const list = tabEl.closest<HTMLElement>(
+                  '[role="tablist"][data-multi-row="true"]'
+                );
+                if (list) {
+                  preserveTabFocus(list, tabEl, event);
+                }
               }
             }
             emit('select', props.value, event);
@@ -579,6 +651,8 @@ export const Tab = defineComponent({
     };
   }
 });
+
+export const Tab: VueTabComponent = TabImpl as unknown as VueTabComponent;
 
 export const TabBody = defineComponent({
   name: 'Kit95TabBody',

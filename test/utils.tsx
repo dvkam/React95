@@ -10,15 +10,15 @@ export const renderWithTheme = (component: React.ReactNode) =>
   render(<ThemeProvider theme={theme}>{component}</ThemeProvider>);
 
 export class Touch {
-  #identifier: number;
+  readonly #identifier: number;
 
-  #clientX = 0;
+  readonly #clientX: number = 0;
 
-  #clientY = 0;
+  readonly #clientY: number = 0;
 
-  #pageX = 0;
+  readonly #pageX: number = 0;
 
-  #pageY = 0;
+  readonly #pageY: number = 0;
 
   constructor({
     identifier,

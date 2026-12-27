@@ -40,7 +40,13 @@ const storybookConfig: StorybookConfig = {
     const kit95Entry = resolve(rootDir, 'src/index.ts');
 
     const alias = Array.isArray(existingAliases)
-      ? [...existingAliases, { find: 'kit95', replacement: kit95Entry }]
+      ? [
+          ...(existingAliases as ReadonlyArray<{
+            find: string | RegExp;
+            replacement: string;
+          }>),
+          { find: 'kit95', replacement: kit95Entry }
+        ]
       : {
           ...(existingAliases && !Array.isArray(existingAliases)
             ? (existingAliases as Record<string, string>)
