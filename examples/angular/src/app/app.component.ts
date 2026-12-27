@@ -12,7 +12,6 @@ interface TabItem {
   readonly value: TabId;
   readonly label: string;
   readonly id: string;
-  readonly panelId: string;
   readonly disabled?: boolean;
 }
 
@@ -20,26 +19,22 @@ const TAB_ITEMS: readonly TabItem[] = [
   {
     value: 'display',
     label: 'Display',
-    id: 'tab-display',
-    panelId: 'settings-panel'
+    id: 'tab-display'
   },
   {
     value: 'mouse',
     label: 'Mouse',
-    id: 'tab-mouse',
-    panelId: 'settings-panel'
+    id: 'tab-mouse'
   },
   {
     value: 'sound',
     label: 'Sound',
-    id: 'tab-sound',
-    panelId: 'settings-panel'
+    id: 'tab-sound'
   },
   {
     value: 'printer',
     label: 'Printer',
     id: 'tab-printer',
-    panelId: 'settings-panel',
     disabled: true
   }
 ];
@@ -66,6 +61,7 @@ export class AppComponent {
     items: TAB_ITEMS,
     defaultValue: 'display',
     rows: 2,
+    panelId: 'settings-panel',
     styled: true
   });
   readonly activeTab = this.tabs.value;

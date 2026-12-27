@@ -103,9 +103,9 @@ describe('Tabs Angular adapter', () => {
     expect(tabs.getRowAttributes(row).class).toBe(TABS_CLASS_NAMES.row);
     expect(tabs.getTabAttributes(tab).class).toBe(TABS_CLASS_NAMES.tab);
     expect(tabs.getPanelAttributes(tab).class).toBe(TABS_CLASS_NAMES.panel);
-    expect(tabs.getActivePanelAttributes({ id: 'custom-panel' })).toEqual({
+    expect(tabs.getActivePanelAttributes()).toEqual({
       role: 'tabpanel',
-      id: 'custom-panel',
+      id: 'panel',
       'aria-labelledby': 'tab-sound',
       class: TABS_CLASS_NAMES.panel
     });
@@ -155,6 +155,57 @@ describe('Tabs Angular adapter', () => {
       'data-multi-row': 'true'
     });
     expect(tabs.logicalRows().length).toBe(2);
+  });
+
+  it('keeps shared panelId in sync across tabs and active panel and hides panel when selection disappears', () => {
+    const items = signal<readonly DemoTabItem[]>([
+      { value: 'display', label: 'Display' },
+      { value: 'mouse', label: 'Mouse' },
+      { value: 'sound', label: 'Sound' }
+    ]);
+
+    const tabs = createAngularTabs({
+      items,
+      defaultValue: 'display',
+      idPrefix: 'prefs',
+      panelId: 'settings-panel'
+    });
+
+    for (const tab of tabs.tabs()) {
+      expect(tabs.getTabAttributes(tab)['aria-controls']).toBe(
+        'settings-panel'
+      );
+    }
+    expect(tabs.getActivePanelAttributes()).toEqual({
+      role: 'tabpanel',
+      id: 'settings-panel',
+      'aria-labelledby': 'prefs-tab-0'
+    });
+
+    expect(tabs.select('sound')).toBe(true);
+    for (const tab of tabs.tabs()) {
+      expect(tabs.getTabAttributes(tab)['aria-controls']).toBe(
+        'settings-panel'
+      );
+    }
+    expect(tabs.getActivePanelAttributes()).toEqual({
+      role: 'tabpanel',
+      id: 'settings-panel',
+      'aria-labelledby': 'prefs-tab-2'
+    });
+
+    // Removing the active tab hides the shared panel instead of leaving a visible unlabelled panel.
+    items.set([
+      { value: 'display', label: 'Display' },
+      { value: 'mouse', label: 'Mouse' }
+    ]);
+
+    expect(tabs.selectedTab()).toBeUndefined();
+    expect(tabs.getActivePanelAttributes()).toEqual({
+      role: 'tabpanel',
+      id: 'settings-panel',
+      hidden: true
+    });
   });
 
   it('guards disabled and hidden tabs and supports controlled WritableSignal and read-only Signal', () => {

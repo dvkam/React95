@@ -47,12 +47,9 @@ export type AngularTabsOptions<
   readonly rows?: AngularTabsInput<number | undefined>;
   readonly orientation?: AngularTabsInput<TabsOrientation | undefined>;
   readonly idPrefix?: AngularTabsInput<string | undefined>;
+  readonly panelId?: AngularTabsInput<string | undefined>;
   readonly styled?: AngularTabsInput<boolean | undefined>;
   readonly onChange?: (value: NoInfer<T>, event?: Event) => void;
-};
-
-export type AngularActivePanelOptions = TabsClassOptions & {
-  readonly id?: string;
 };
 
 export type AngularTabsAdapter<
@@ -84,7 +81,7 @@ export type AngularTabsAdapter<
     options?: TabsClassOptions
   ) => TabPanelAttributes;
   readonly getActivePanelAttributes: (
-    options?: AngularActivePanelOptions
+    options?: TabsClassOptions
   ) => TabPanelAttributes;
   readonly select: (value: T, event?: Event) => boolean;
   readonly onTabMouseDown: (
@@ -124,16 +121,28 @@ export function createAngularTabs<
     options.value ? options.value() : internalValue()
   );
   const styled = computed(() => Boolean(readInput(options.styled)));
+  const sharedPanelId = computed(() => readInput(options.panelId));
 
-  const state = computed<TabsState<T, TItem>>(() =>
-    createTabsState({
-      items: readInput(options.items),
+  const state = computed<TabsState<T, TItem>>(() => {
+    const rawItems = readInput(options.items);
+    const fallbackPanelId = sharedPanelId();
+    const resolvedItems =
+      fallbackPanelId !== undefined
+        ? rawItems.map(item =>
+            item.panelId !== undefined
+              ? item
+              : ({ ...item, panelId: fallbackPanelId } as TItem)
+          )
+        : rawItems;
+
+    return createTabsState({
+      items: resolvedItems,
       value: value(),
       rows: readInput(options.rows),
       orientation: readInput(options.orientation),
       idPrefix: readInput(options.idPrefix)
-    })
-  );
+    });
+  });
 
   const tabs = computed(() => state().tabs);
   const logicalRows = computed(() => state().logicalRows);
@@ -180,14 +189,14 @@ export function createAngularTabs<
     getCoreTabPanelAttributes(tab, mergeClassOptions(classOptions));
 
   const getActivePanelAttributes = (
-    panelOptions?: AngularActivePanelOptions
+    panelOptions?: TabsClassOptions
   ): TabPanelAttributes => {
     const selected = selectedTab();
     return getCoreTabPanelAttributes(
       {
-        selected: true,
+        selected: Boolean(selected),
         id: selected?.id,
-        panelId: panelOptions?.id ?? selected?.panelId
+        panelId: selected?.panelId ?? sharedPanelId()
       },
       mergeClassOptions(panelOptions)
     );

@@ -63,15 +63,13 @@
           }
         </div>
 
-        @let panelAttrs =
-          tabs.getActivePanelAttributes({
-            id: 'settings-panel'
-          });
+        @let panelAttrs = tabs.getActivePanelAttributes();
         <div
           [id]="panelAttrs.id ?? null"
           [class]="panelAttrs.class ?? null"
           [attr.role]="panelAttrs.role"
           [attr.aria-labelledby]="panelAttrs['aria-labelledby'] ?? null"
+          [hidden]="panelAttrs.hidden ?? false"
           tabindex="0"
         >
           @switch (activeTab()) {
