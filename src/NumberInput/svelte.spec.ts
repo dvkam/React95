@@ -1993,6 +1993,109 @@ describe('NumberInput Svelte adapter', () => {
       detach();
     });
 
+    it('handles queued input -> Increment -> outside blur after attachSvelteNumberInput re-attaches during reset: silent and keeps 5 on accepted reset, emits 5 once on canceled reset', async () => {
+      document.body.innerHTML = `
+        <form id="queued-spinner-blur-attach-form">
+          <div id="qsba-root" data-variant="default">
+            <input id="qsba-input" name="qsbaCount" type="number" value="2" />
+            <button id="qsba-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="qsba-out" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireForm(document, '#queued-spinner-blur-attach-form');
+      const root = requireEl(document, '#qsba-root');
+      const input = requireInput(document, '#qsba-input');
+      const inc = requireButton(document, '#qsba-inc');
+      const out = requireButton(document, '#qsba-out');
+
+      // 1. Accepted reset: queued input -> Increment -> outside blur emits nothing and keeps parent/DOM/FormData at 5.
+      const acceptedChanges: number[] = [];
+      let acceptedParent = 9;
+      const onAcceptedChange = (next: number) => {
+        acceptedChanges.push(next);
+        acceptedParent = next;
+      };
+      let detach = attachSvelteNumberInput({
+        value: acceptedParent,
+        onChange: onAcceptedChange
+      })(root);
+      input.focus();
+
+      setTimeout(() => {
+        inc.focus();
+        out.focus();
+      }, 0);
+
+      const acceptedResetListener = () => {
+        acceptedParent = 5;
+        detach();
+        detach = attachSvelteNumberInput({
+          value: acceptedParent,
+          onChange: onAcceptedChange
+        })(root);
+      };
+      form.addEventListener('reset', acceptedResetListener);
+      form.reset();
+      form.removeEventListener('reset', acceptedResetListener);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 10);
+      });
+
+      expect(acceptedChanges).toEqual([]);
+      expect(acceptedParent).toBe(5);
+      expect(input.value).toBe('5');
+      expect(new FormData(form).get('qsbaCount')).toBe('5');
+      detach();
+
+      // 2. Canceled reset: queued input -> Increment -> outside blur emits 5 once and keeps parent/DOM/FormData at 5.
+      const canceledChanges: number[] = [];
+      let canceledParent = 9;
+      const onCanceledChange = (next: number) => {
+        canceledChanges.push(next);
+        canceledParent = next;
+      };
+      detach = attachSvelteNumberInput({
+        value: canceledParent,
+        onChange: onCanceledChange
+      })(root);
+      input.focus();
+
+      setTimeout(() => {
+        inc.focus();
+        out.focus();
+      }, 0);
+
+      const canceledResetListener = () => {
+        canceledParent = 5;
+        detach();
+        detach = attachSvelteNumberInput({
+          value: canceledParent,
+          onChange: onCanceledChange
+        })(root);
+      };
+      const cancelListener = (event: Event) => {
+        event.preventDefault();
+      };
+      form.addEventListener('reset', canceledResetListener);
+      form.addEventListener('reset', cancelListener);
+      form.reset();
+      form.removeEventListener('reset', canceledResetListener);
+      form.removeEventListener('reset', cancelListener);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 10);
+      });
+
+      expect(canceledChanges).toEqual([5]);
+      expect(canceledParent).toBe(5);
+      expect(input.value).toBe('5');
+      expect(new FormData(form).get('qsbaCount')).toBe('5');
+      detach();
+    });
+
     it('suppresses early blur callbacks on createSvelteNumberInput props when a post-mount capture reset listener moves focus out of the input', async () => {
       document.body.innerHTML = `
         <form id="capture-reset-props-form">

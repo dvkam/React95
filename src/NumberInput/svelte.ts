@@ -804,6 +804,14 @@ function createManagedNumberInputController(
       'blur',
       onBeforeInputBlurForInheritedReset
     );
+    elements.incrementButton?.addEventListener(
+      'blur',
+      onBeforeInputBlurForInheritedReset
+    );
+    elements.decrementButton?.addEventListener(
+      'blur',
+      onBeforeInputBlurForInheritedReset
+    );
   }
 
   const controller = createNumberInputController(node, {
@@ -949,7 +957,8 @@ function createManagedNumberInputController(
     }, 0);
   };
   inheritedResetBlurRef.handle = (event: FocusEvent) => {
-    if (isSpinButtonTarget(event.relatedTarget)) {
+    const related = event.relatedTarget;
+    if (related === elements.input || isSpinButtonTarget(related)) {
       return;
     }
     if (
@@ -965,22 +974,27 @@ function createManagedNumberInputController(
     }
     suppressedInheritedBlurEvent = event;
     if (pendingResetEvent.eventPhase !== Event.NONE) {
-      pendingDeferredSpinnerBlur = () => {
-        const parsed = elements.input
-          ? parseNumberInputValue(elements.input.value)
-          : Number.NaN;
-        const current = getControlledState();
-        if (
-          !Number.isNaN(parsed) ||
-          hasValueOrEdited ||
-          (current.controlled && current.value !== undefined)
-        ) {
-          options.onChange?.(parsed, event);
-        }
-      };
+      const fromButton = isSpinButtonTarget(event.currentTarget);
+      if (!fromButton || hasPendingSpinnerExit) {
+        pendingDeferredSpinnerBlur = () => {
+          const parsed = elements.input
+            ? parseNumberInputValue(elements.input.value)
+            : Number.NaN;
+          const current = getControlledState();
+          if (
+            !Number.isNaN(parsed) ||
+            hasValueOrEdited ||
+            (current.controlled && current.value !== undefined)
+          ) {
+            options.onChange?.(parsed, event);
+          }
+        };
+      }
       return;
     }
     flushCompletedControlledReset();
+    hasPendingSpinnerExit = false;
+    inheritedSpinnerExit = false;
   };
   elements.input?.addEventListener('input', onControlledInput);
   elements.input?.addEventListener('blur', onInputBlurForSpinner);
@@ -1063,6 +1077,14 @@ function createManagedNumberInputController(
       cancelPendingReset();
       if (hasActiveInheritedReset) {
         elements.input?.removeEventListener(
+          'blur',
+          onBeforeInputBlurForInheritedReset
+        );
+        elements.incrementButton?.removeEventListener(
+          'blur',
+          onBeforeInputBlurForInheritedReset
+        );
+        elements.decrementButton?.removeEventListener(
           'blur',
           onBeforeInputBlurForInheritedReset
         );
