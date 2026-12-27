@@ -1,7 +1,7 @@
 import './manager.css';
-
 import React from 'react';
 import { addons, types } from 'storybook/manager-api';
+
 import theme from './theme';
 import { THEMES_ID, THEMES_PANEL_ID } from './theme-picker/constants';
 import { ThemeList } from './theme-picker/ThemeList';

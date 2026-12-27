@@ -1,8 +1,8 @@
 import { forwardRef } from 'react';
 import { type CSSProperties } from 'styled-components';
-import styled from '../common/styled';
 
 import { createBorderStyles, createBoxStyles } from '../common';
+import styled from '../common/styled';
 import type { CommonStyledProps } from '../types';
 
 type AppBarProps = {

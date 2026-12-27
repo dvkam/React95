@@ -13,6 +13,7 @@ import {
   Tabs,
   TextInput
 } from 'react95';
+
 import {
   buildAppSetupSnippet,
   buildComponentJsxSnippet,

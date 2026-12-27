@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import styled, { ThemeProvider } from 'styled-components';
+
 import type { Theme } from '../../src/types';
 
 const SwatchButton = styled.button<{ $active: boolean; theme: Theme }>`

@@ -5,6 +5,7 @@ import {
   Anchor as BaseAnchor,
   type AnchorProps
 } from './Anchor';
+
 import anchorCss from './Anchor.css?raw';
 
 const ANCHOR_THEME_KEYS: readonly ThemeColorKey[] = ['anchor', 'anchorVisited'];

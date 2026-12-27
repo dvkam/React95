@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KEYBOARD_KEY_CODES } from '../common/constants';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { clamp } from '../common/utils';
-
 import type { SelectOption, SelectInnerProps } from './Select.types';
 
 const TYPING_RESET_DELAY = 1000;

@@ -8,7 +8,9 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { defineConfig, type Plugin } from 'vite';
+
 import {
   getStandaloneCssCopies,
   getStandaloneViteEntries,

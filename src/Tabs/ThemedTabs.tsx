@@ -1,8 +1,10 @@
 import { forwardRef } from 'react';
 import { css } from 'styled-components';
+
 import styled from '../common/styled';
 import { themeCssVars } from '../common/themes/css';
 import type { Theme } from '../types';
+import { tabsStyles } from './styles';
 import {
   Tab as StandaloneTab,
   TabBody as StandaloneTabBody,
@@ -11,7 +13,6 @@ import {
   type TabProps,
   type TabsProps
 } from './Tabs';
-import { tabsStyles } from './styles';
 
 const TABS_THEME_KEYS = [
   'material',

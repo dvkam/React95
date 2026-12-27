@@ -6,8 +6,8 @@ import {
   type LabelHTMLAttributes
 } from 'react';
 
-import { themeCssVars, type ThemeColorKey } from './themes/css';
 import type { CommonStyledProps, Theme } from '../types';
+import { themeCssVars, type ThemeColorKey } from './themes/css';
 
 export const size = 20;
 
