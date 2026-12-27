@@ -10,6 +10,27 @@ This example uses Svelte 5, Vite 8, and TypeScript 7.1 with `kit95/tabs/svelte`,
 - `kit95/themes/all.css` for all 59 themes, switched with `data-kit95-theme` on an ancestor element.
 - `kit95/button.css`, `kit95/checkbox.css`, `kit95/groupbox.css`, `kit95/anchor.css`, and `kit95/fonts/ms_sans_serif*.woff2`.
 
+## Submitting a controlled NumberInput
+
+The props, action and attachment APIs wait for Svelte to render pending changes before they report a controlled blur. A new edit or reset can cancel the pending notification. Spin buttons still report a step on click.
+
+The browser reads the rendered field when it submits a form. If one handler changes the parent value and calls `form.requestSubmit()` or `new FormData(form)`, use `await tick()` after the assignment. For a synchronous handler, use `flushSync` instead.
+
+```js
+import { flushSync } from 'svelte';
+
+let quantity = $state(9);
+
+function submitFive(form) {
+  flushSync(() => {
+    quantity = 5;
+  });
+  form.requestSubmit();
+}
+```
+
+If a reset listener changes the quantity, flush the assignment inside the listener. Submit after `form.reset()` returns so the browser has finished processing the reset.
+
 ## Run locally
 
 Build the library at the repository root first so `dist/` exists:

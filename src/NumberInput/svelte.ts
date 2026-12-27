@@ -34,6 +34,7 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
+import { observeNumberInputResetReads } from './resetRead';
 
 export {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
@@ -197,6 +198,26 @@ function findOwnedInput(button: Element | null): HTMLInputElement | null {
   );
 }
 
+// Svelte can replace an attachment in the microtask between a parent write
+// and its render. Read the field after that render and notify the current
+// attachment. A fresh edit, step or reset supersedes the pending blur.
+type ChangeHandler = (value: number, event: Event) => void;
+const blurHandlers = new WeakMap<HTMLInputElement, ChangeHandler>();
+const pendingBlurs = new WeakMap<HTMLInputElement, Event>();
+
+function notifyAfterUpdate(input: HTMLInputElement, event: Event): void {
+  pendingBlurs.set(input, event);
+  // A later listener in the same dispatch can still enqueue the render.
+  // Wait for that microtask too, without deferring to a later user action.
+  queueMicrotask(() => {
+    queueMicrotask(() => {
+      if (pendingBlurs.get(input) !== event) return;
+      pendingBlurs.delete(input);
+      blurHandlers.get(input)?.(parseNumberInputValue(input.value), event);
+    });
+  });
+}
+
 const RESET_ATTACHMENT_KEY = Symbol('@attach');
 
 type InputResetState = {
@@ -212,6 +233,7 @@ function cancelPendingInputReset(inputEl: HTMLInputElement | null): void {
   if (!inputEl) {
     return;
   }
+  pendingBlurs.delete(inputEl);
   inputResetStates.get(inputEl)?.cancel();
 }
 
@@ -229,15 +251,18 @@ function resolvePendingInputReset(inputEl: HTMLInputElement | null): void {
   if (!inputEl) {
     return;
   }
+  pendingBlurs.delete(inputEl);
   inputResetStates.get(inputEl)?.resolveBeforeStep();
 }
 
 function createInputResetAttachment(
-  expectedValue: string | undefined
+  expectedValue: string | undefined,
+  onChange: ChangeHandler | undefined
 ): (node: HTMLInputElement) => () => void {
   const isControlled = expectedValue !== undefined;
   return (node: HTMLInputElement) => {
     const targetInput = node;
+    if (isControlled && onChange) blurHandlers.set(node, onChange);
     const form = targetInput.form;
     let disposed = false;
     let pendingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -293,7 +318,13 @@ function createInputResetAttachment(
         targetInput.value = expectedValue;
       }
     };
+    const stopObserving = observeNumberInputResetReads(node, () =>
+      pendingEvent?.eventPhase === Event.NONE && !pendingEvent.defaultPrevented
+        ? expectedValue
+        : undefined
+    );
     const handler = (event: Event) => {
+      pendingBlurs.delete(node);
       cancel();
       pendingEvent = event;
       pendingTimer = setTimeout(() => {
@@ -336,6 +367,8 @@ function createInputResetAttachment(
           : undefined;
       disposed = true;
       cancel();
+      stopObserving();
+      blurHandlers.delete(node);
       form?.removeEventListener('reset', handler, true);
       if (inputResetStates.get(targetInput) === stateEntry) {
         inputResetStates.delete(targetInput);
@@ -482,7 +515,8 @@ export function createSvelteNumberInput(
       ...restInputAttrs,
       ...valueProps,
       [RESET_ATTACHMENT_KEY]: createInputResetAttachment(
-        isControlled ? attrValue : undefined
+        isControlled ? attrValue : undefined,
+        onChange
       ),
       oninput: (event: Event) => {
         if (state.disabled || state.readOnly) {
@@ -528,6 +562,10 @@ export function createSvelteNumberInput(
             ? parseNumberInputValue(inputEl.value)
             : (state.value ?? Number.NaN);
           if (!Number.isNaN(parsed) || state.value !== undefined) {
+            if (isControlled && inputEl && blurHandlers.has(inputEl)) {
+              notifyAfterUpdate(inputEl, event);
+              return;
+            }
             onChange?.(parsed, event);
           }
         };
@@ -814,21 +852,26 @@ function createManagedNumberInputController(
     );
   }
 
+  const input = elements.input;
+  const notify = (value: number, event?: Event) => {
+    if (
+      suppressedInheritedBlurEvent &&
+      event === suppressedInheritedBlurEvent
+    ) {
+      suppressedInheritedBlurEvent = null;
+      return;
+    }
+    if (input && event?.type === 'blur' && getControlledState().controlled) {
+      notifyAfterUpdate(input, event);
+      return;
+    }
+    options.onChange?.(value, event);
+  };
+  if (input && options.onChange) blurHandlers.set(input, options.onChange);
   const controller = createNumberInputController(node, {
     ...options,
     styled: false,
-    onChange: hasActiveInheritedReset
-      ? (value, event) => {
-          if (
-            suppressedInheritedBlurEvent !== null &&
-            event === suppressedInheritedBlurEvent
-          ) {
-            suppressedInheritedBlurEvent = null;
-            return;
-          }
-          options.onChange?.(value, event);
-        }
-      : options.onChange
+    onChange: notify
   });
 
   if (hasOwnValueOption(options) && options.value === undefined) {
@@ -865,17 +908,33 @@ function createManagedNumberInputController(
     }
   };
   const boundForm = elements.input?.form ?? null;
+  const stopObserving =
+    input &&
+    observeNumberInputResetReads(input, () => {
+      if (
+        pendingResetEvent?.eventPhase !== Event.NONE ||
+        pendingResetEvent.defaultPrevented
+      )
+        return undefined;
+      const current = getControlledState();
+      return current.controlled
+        ? formatNumberInputValue(current.value)
+        : undefined;
+    });
   const onControlledInput = () => {
+    if (input) pendingBlurs.delete(input);
     cancelPendingReset();
     hasValueOrEdited = true;
   };
   const onBeforeStepClick = () => {
+    if (input) pendingBlurs.delete(input);
     flushCompletedControlledReset();
     hasPendingSpinnerExit = false;
     inheritedSpinnerExit = false;
   };
   const onBeforeStepKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      if (input) pendingBlurs.delete(input);
       flushCompletedControlledReset();
     }
   };
@@ -913,7 +972,7 @@ function createManagedNumberInputController(
         hasValueOrEdited ||
         (current.controlled && current.value !== undefined)
       ) {
-        options.onChange?.(parsed, event);
+        notify(parsed, event);
       }
     };
     if (pendingResetTimer !== undefined && pendingResetEvent) {
@@ -928,6 +987,7 @@ function createManagedNumberInputController(
     commitInheritedBlur();
   };
   const onControlledFormReset = (event: Event) => {
+    if (input) pendingBlurs.delete(input);
     cancelPendingReset();
     pendingResetEvent = event;
     pendingResetTimer = setTimeout(() => {
@@ -1112,6 +1172,8 @@ function createManagedNumberInputController(
         'blur',
         onButtonBlurForSpinner
       );
+      if (input) blurHandlers.delete(input);
+      stopObserving?.();
       boundForm?.removeEventListener('reset', onControlledFormReset, true);
       controller.destroy();
       for (const [el, classes] of generatedClasses) {

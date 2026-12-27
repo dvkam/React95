@@ -284,6 +284,139 @@ describe('NumberInput Svelte adapter', () => {
       };
     }
 
+    const afterBlur = () =>
+      new Promise<void>(resolve => {
+        setTimeout(resolve, 0);
+      });
+
+    it.each(['props', 'action', 'attachment'])(
+      'keeps the parent value when focus leaves before a Svelte %s update',
+      async api => {
+        for (const origin of ['input', 'increment', 'decrement']) {
+          for (const scenario of ['ordinary', 'canceled', 'blur first']) {
+            const { root, input, inc, dec } = mountMarkup();
+            inc.setAttribute('data-number-input-action', 'increment');
+            dec.setAttribute('data-number-input-action', 'decrement');
+            const form = requireForm(document, '#demo-form');
+            const outside = document.createElement('button');
+            document.body.append(outside);
+            const changes: number[] = [];
+            let parent = 9;
+            const onChange = (next: number) => {
+              changes.push(next);
+              parent = next;
+            };
+
+            let detach = () => {};
+            const action =
+              api === 'action'
+                ? svelteNumberInput(root, { value: parent, onChange })
+                : undefined;
+            const renderParent = () => {
+              const options = { value: parent, onChange };
+              if (action) {
+                action.update(options);
+                return;
+              }
+              detach();
+              if (api === 'props') {
+                const props = createSvelteNumberInput(options).inputProps;
+                input.value = props.value ?? '';
+                input.onblur = props.onblur;
+                detach = mountInputAttachment(props, input);
+              } else {
+                detach = attachSvelteNumberInput(options)(root);
+              }
+            };
+            renderParent();
+            input.focus();
+            if (origin === 'increment') inc.focus();
+            if (origin === 'decrement') dec.focus();
+
+            const update = () => {
+              parent = 5;
+              queueMicrotask(renderParent);
+            };
+            if (scenario === 'blur first') outside.focus();
+            if (scenario === 'canceled') {
+              form.addEventListener('reset', update);
+              form.addEventListener('reset', event => event.preventDefault());
+              form.reset();
+            } else update();
+            expect(input.value).toBe('9');
+            outside.focus();
+            expect(changes).toEqual([]);
+
+            await afterBlur();
+            expect(parent).toBe(5);
+            expect(input.value).toBe('5');
+            expect(new FormData(form).get('count')).toBe('5');
+            expect(changes).toEqual(
+              api === 'props' && origin !== 'input' ? [] : [5]
+            );
+            detach();
+            action?.destroy();
+          }
+        }
+      }
+    );
+
+    it('drops queued controlled blur on fresh input, a step, reset or disposal', async () => {
+      for (const next of ['edit', 'step', 'reset', 'dispose']) {
+        const { root, input, dec } = mountMarkup();
+        const onChange = vi.fn();
+        const detach = attachSvelteNumberInput({ value: 4, onChange })(root);
+        input.focus();
+        input.blur();
+        if (next === 'edit') {
+          input.value = '2';
+          input.dispatchEvent(new Event('input'));
+        } else if (next === 'step') dec.click();
+        else if (next === 'reset') input.form?.reset();
+        else detach();
+        await afterBlur();
+        const stepCall = [2, expect.any(MouseEvent)];
+        expect(onChange.mock.calls).toEqual(next === 'step' ? [stepCall] : []);
+        if (next !== 'dispose') detach();
+      }
+    });
+
+    it.each(['props', 'action', 'attachment'])(
+      'restores the rendered %s value on the first read or submit after reset',
+      api => {
+        const { root, input } = mountMarkup();
+        const form = requireForm(document, '#demo-form');
+        const options = { value: 2, onChange: vi.fn() };
+        const props = createSvelteNumberInput(options).inputProps;
+        input.value = props.value ?? '';
+        const detach =
+          api === 'props'
+            ? mountInputAttachment(props, input)
+            : api === 'action'
+              ? svelteNumberInput(root, options).destroy
+              : attachSvelteNumberInput(options)(root);
+        form.reset();
+        const formData = new FormData(form);
+        // jsdom does not dispatch the browser's formdata event.
+        form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
+        expect(formData.get('count')).toBe('2');
+
+        const submitted: FormDataEntryValue[] = [];
+        form.addEventListener('submit', event => {
+          event.preventDefault();
+          submitted.push(...new FormData(form).getAll('count'));
+        });
+        form.reset();
+        form.requestSubmit();
+        expect(submitted).toEqual(['2']);
+        expect(options.onChange).not.toHaveBeenCalled();
+        detach();
+        form.reset();
+        form.requestSubmit();
+        expect(submitted).toEqual(['2', '4']);
+      }
+    );
+
     it('wires stepping, form safety, controlled updates, and removes only generated classes on mode toggle and destroy', () => {
       const els = mountMarkup();
       const onChange = vi.fn();
@@ -481,6 +614,7 @@ describe('NumberInput Svelte adapter', () => {
       els.input.value = '';
       els.input.dispatchEvent(new Event('input', { bubbles: true }));
       els.input.dispatchEvent(new FocusEvent('blur'));
+      await afterBlur();
       expect(currentValue).toBeUndefined();
 
       // Re-attaching with styled: false must not restore the old number.
@@ -741,6 +875,7 @@ describe('NumberInput Svelte adapter', () => {
       form.removeEventListener('reset', cancelReset);
 
       input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      await afterBlur();
       expect(onChange).toHaveBeenCalledWith(5, expect.any(FocusEvent));
       cleanup3();
     });
@@ -1252,6 +1387,7 @@ describe('NumberInput Svelte adapter', () => {
 
       inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
       outside.focus();
+      await afterBlur();
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(5, expect.any(FocusEvent));
 
@@ -1260,6 +1396,7 @@ describe('NumberInput Svelte adapter', () => {
       inc.focus();
       inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
       outside.focus();
+      await afterBlur();
       expect(onChange).not.toHaveBeenCalled();
 
       // 2. Draft 9 -> parent update to 5 while spinner is focused -> spinner exit notifies 5 once (not stale 9).
@@ -1276,6 +1413,7 @@ describe('NumberInput Svelte adapter', () => {
 
       inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
       outside.focus();
+      await afterBlur();
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(5, expect.any(FocusEvent));
 
@@ -1652,6 +1790,7 @@ describe('NumberInput Svelte adapter', () => {
         new FocusEvent('blur', { relatedTarget: canceledOut })
       );
       canceledOut.focus();
+      await afterBlur();
       expect(canceledChanges).toEqual([5]);
 
       canceledInc.focus();
@@ -1659,6 +1798,7 @@ describe('NumberInput Svelte adapter', () => {
         new FocusEvent('blur', { relatedTarget: canceledOut })
       );
       canceledOut.focus();
+      await afterBlur();
       expect(canceledChanges).toEqual([5]);
       canceledAction.destroy();
 
@@ -1688,6 +1828,7 @@ describe('NumberInput Svelte adapter', () => {
         new FocusEvent('blur', { relatedTarget: ordinaryOut })
       );
       ordinaryOut.focus();
+      await afterBlur();
       expect(ordinaryChanges).toEqual([5]);
 
       ordinaryInc.focus();
@@ -1695,6 +1836,7 @@ describe('NumberInput Svelte adapter', () => {
         new FocusEvent('blur', { relatedTarget: ordinaryOut })
       );
       ordinaryOut.focus();
+      await afterBlur();
       expect(ordinaryChanges).toEqual([5]);
       ordinaryAction.destroy();
     });
@@ -1923,6 +2065,7 @@ describe('NumberInput Svelte adapter', () => {
       inc.focus();
       inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: out }));
       out.focus();
+      await afterBlur();
       expect(changes).toEqual([]);
       expect(new FormData(form).get('lcrCount')).toBe('5');
 
@@ -1932,6 +2075,7 @@ describe('NumberInput Svelte adapter', () => {
       inc.focus();
       inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: out }));
       out.focus();
+      await afterBlur();
       expect(changes).toEqual([5]);
       action.destroy();
     });
