@@ -651,7 +651,9 @@ describe('<NumberInput />', () => {
     acceptedForm.removeEventListener('reset', moveFocusOnAccepted);
     accepted.unmount();
 
-    // 2. Accepted reset where parent resets value to 5, focus moved outside during dispatch -> no stale 9
+    // 2. Accepted reset where parent resets value to 5, focus moved outside from spinner during dispatch ->
+    // no stale 9, and revisiting spinner + leaving without edit must not spuriously emit 5,
+    // while a normal input -> spinner -> outside exit still emits 5 once
     onChangeSpy.mockClear();
     const parentReset = renderWithTheme(<ControlledForm resetToValue={5} />);
     const parentResetForm = parentReset.container.querySelector(
@@ -660,6 +662,7 @@ describe('<NumberInput />', () => {
     const parentResetInput = parentReset.container.querySelector(
       'input'
     ) as HTMLInputElement;
+    const parentResetInc = parentReset.getByTestId('increment');
     const parentResetOutside = parentReset.getByTestId('outside');
 
     const moveFocusParentReset = () => {
@@ -667,6 +670,7 @@ describe('<NumberInput />', () => {
     };
     parentResetForm.addEventListener('reset', moveFocusParentReset);
     parentResetInput.focus();
+    parentResetInc.focus();
     await act(async () => {
       parentResetForm.reset();
       expect(onChangeSpy).not.toHaveBeenCalled();
@@ -677,6 +681,19 @@ describe('<NumberInput />', () => {
     expect(parentResetInput.value).toBe('5');
     expect(new FormData(parentResetForm).get('qty')).toBe('5');
     expect(onChangeSpy).not.toHaveBeenCalled();
+
+    // Revisiting spinner and leaving without editing must not replay onChange(5)
+    parentResetInc.focus();
+    parentResetOutside.focus();
+    expect(onChangeSpy).not.toHaveBeenCalled();
+
+    // Ordinary input -> spinner -> outside exit without reset keeps normal behavior
+    parentResetInput.focus();
+    parentResetInc.focus();
+    parentResetOutside.focus();
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(onChangeSpy).toHaveBeenCalledWith(5);
+
     parentResetForm.removeEventListener('reset', moveFocusParentReset);
     parentReset.unmount();
 

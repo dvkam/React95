@@ -165,6 +165,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             }
           })
         ) {
+          pendingBlurCommitRef.current = false;
           return;
         }
         if (flushPendingResetRef.current()) {
@@ -200,6 +201,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             }
           })
         ) {
+          pendingBlurCommitRef.current = false;
           return;
         }
         if (flushPendingResetRef.current()) {
