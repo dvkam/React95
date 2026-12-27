@@ -319,7 +319,7 @@ function createInputResetAttachment(
       resolveBeforeStep
     };
     inputResetStates.set(targetInput, stateEntry);
-    form?.addEventListener('reset', handler);
+    form?.addEventListener('reset', handler, true);
     const inheritedReset = reattachInputResets.get(targetInput);
     reattachInputResets.delete(targetInput);
     if (inheritedReset && !inheritedReset.defaultPrevented) {
@@ -336,7 +336,7 @@ function createInputResetAttachment(
           : undefined;
       disposed = true;
       cancel();
-      form?.removeEventListener('reset', handler);
+      form?.removeEventListener('reset', handler, true);
       if (inputResetStates.get(targetInput) === stateEntry) {
         inputResetStates.delete(targetInput);
       }
@@ -786,11 +786,41 @@ function createManagedNumberInputController(
   let hasValueOrEdited =
     (inheritedSpinnerExit && Boolean(inheritedEntry?.hasValueOrEdited)) ||
     !Number.isNaN(parseNumberInputValue(elements.input?.value ?? ''));
+  const inheritedReset = reattachInFlightResets.get(node);
+  reattachInFlightResets.delete(node);
+  const hasActiveInheritedReset = Boolean(
+    inheritedReset && !inheritedReset.defaultPrevented
+  );
+  let suppressedInheritedBlurEvent: Event | null = null;
   let pendingDeferredSpinnerBlur: (() => void) | undefined;
+  const inheritedResetBlurRef: {
+    handle?: (event: FocusEvent) => void;
+  } = {};
+  const onBeforeInputBlurForInheritedReset = (event: FocusEvent) => {
+    inheritedResetBlurRef.handle?.(event);
+  };
+  if (hasActiveInheritedReset) {
+    elements.input?.addEventListener(
+      'blur',
+      onBeforeInputBlurForInheritedReset
+    );
+  }
 
   const controller = createNumberInputController(node, {
     ...options,
-    styled: false
+    styled: false,
+    onChange: hasActiveInheritedReset
+      ? (value, event) => {
+          if (
+            suppressedInheritedBlurEvent !== null &&
+            event === suppressedInheritedBlurEvent
+          ) {
+            suppressedInheritedBlurEvent = null;
+            return;
+          }
+          options.onChange?.(value, event);
+        }
+      : options.onChange
   });
 
   if (hasOwnValueOption(options) && options.value === undefined) {
@@ -918,6 +948,40 @@ function createManagedNumberInputController(
       }
     }, 0);
   };
+  inheritedResetBlurRef.handle = (event: FocusEvent) => {
+    if (isSpinButtonTarget(event.relatedTarget)) {
+      return;
+    }
+    if (
+      pendingResetTimer === undefined ||
+      !pendingResetEvent ||
+      pendingResetEvent !== inheritedReset
+    ) {
+      return;
+    }
+    if (pendingResetEvent.defaultPrevented) {
+      cancelPendingReset();
+      return;
+    }
+    suppressedInheritedBlurEvent = event;
+    if (pendingResetEvent.eventPhase !== Event.NONE) {
+      pendingDeferredSpinnerBlur = () => {
+        const parsed = elements.input
+          ? parseNumberInputValue(elements.input.value)
+          : Number.NaN;
+        const current = getControlledState();
+        if (
+          !Number.isNaN(parsed) ||
+          hasValueOrEdited ||
+          (current.controlled && current.value !== undefined)
+        ) {
+          options.onChange?.(parsed, event);
+        }
+      };
+      return;
+    }
+    flushCompletedControlledReset();
+  };
   elements.input?.addEventListener('input', onControlledInput);
   elements.input?.addEventListener('blur', onInputBlurForSpinner);
   elements.input?.addEventListener('keydown', onBeforeStepKeyDown, {
@@ -931,10 +995,8 @@ function createManagedNumberInputController(
   });
   elements.incrementButton?.addEventListener('blur', onButtonBlurForSpinner);
   elements.decrementButton?.addEventListener('blur', onButtonBlurForSpinner);
-  boundForm?.addEventListener('reset', onControlledFormReset);
-  const inheritedReset = reattachInFlightResets.get(node);
-  reattachInFlightResets.delete(node);
-  if (inheritedReset && !inheritedReset.defaultPrevented) {
+  boundForm?.addEventListener('reset', onControlledFormReset, true);
+  if (hasActiveInheritedReset && inheritedReset) {
     onControlledFormReset(inheritedReset);
   }
 
@@ -999,6 +1061,12 @@ function createManagedNumberInputController(
           : undefined;
       disposed = true;
       cancelPendingReset();
+      if (hasActiveInheritedReset) {
+        elements.input?.removeEventListener(
+          'blur',
+          onBeforeInputBlurForInheritedReset
+        );
+      }
       elements.input?.removeEventListener('input', onControlledInput);
       elements.input?.removeEventListener('blur', onInputBlurForSpinner);
       elements.input?.removeEventListener('keydown', onBeforeStepKeyDown, {
@@ -1022,7 +1090,7 @@ function createManagedNumberInputController(
         'blur',
         onButtonBlurForSpinner
       );
-      boundForm?.removeEventListener('reset', onControlledFormReset);
+      boundForm?.removeEventListener('reset', onControlledFormReset, true);
       controller.destroy();
       for (const [el, classes] of generatedClasses) {
         for (const cls of classes) {

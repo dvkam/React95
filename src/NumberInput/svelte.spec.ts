@@ -921,7 +921,11 @@ describe('NumberInput Svelte adapter', () => {
       const removeSpy = vi.spyOn(form, 'removeEventListener');
       detach();
       input.remove();
-      expect(removeSpy).toHaveBeenCalledWith('reset', expect.any(Function));
+      expect(removeSpy).toHaveBeenCalledWith(
+        'reset',
+        expect.any(Function),
+        true
+      );
       form.reset();
       await new Promise(resolve => {
         setTimeout(resolve, 0);
@@ -1930,6 +1934,108 @@ describe('NumberInput Svelte adapter', () => {
       out.focus();
       expect(changes).toEqual([5]);
       action.destroy();
+    });
+
+    it('restores parent 5 without emitting native default 2 when attachSvelteNumberInput re-attaches during accepted reset and a queued setTimeout(0) blur runs before the re-attached reset timer', async () => {
+      document.body.innerHTML = `
+        <form id="queued-blur-attach-form">
+          <div id="qba-root" data-variant="default">
+            <input id="qba-input" name="qbaCount" type="number" value="2" />
+            <button id="qba-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="qba-out" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireForm(document, '#queued-blur-attach-form');
+      const root = requireEl(document, '#qba-root');
+      const input = requireInput(document, '#qba-input');
+      const out = requireButton(document, '#qba-out');
+      const changes: number[] = [];
+      let parentValue = 9;
+
+      const onChange = (next: number) => {
+        changes.push(next);
+        parentValue = next;
+      };
+
+      let detach = attachSvelteNumberInput({
+        value: parentValue,
+        onChange
+      })(root);
+      input.focus();
+
+      // Queue outside focus BEFORE the reset listener re-attaches and schedules its reset timer.
+      setTimeout(() => {
+        out.focus();
+      }, 0);
+
+      const resetListener = () => {
+        parentValue = 5;
+        detach();
+        detach = attachSvelteNumberInput({
+          value: parentValue,
+          onChange
+        })(root);
+      };
+      form.addEventListener('reset', resetListener);
+      form.reset();
+      form.removeEventListener('reset', resetListener);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 10);
+      });
+
+      expect(changes).toEqual([]);
+      expect(parentValue).toBe(5);
+      expect(input.value).toBe('5');
+      expect(new FormData(form).get('qbaCount')).toBe('5');
+      detach();
+    });
+
+    it('suppresses early blur callbacks on createSvelteNumberInput props when a post-mount capture reset listener moves focus out of the input', async () => {
+      document.body.innerHTML = `
+        <form id="capture-reset-props-form">
+          <div id="crp-root" data-variant="default">
+            <input id="crp-input" name="crpCount" type="number" value="2" />
+            <button id="crp-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="crp-out" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireForm(document, '#capture-reset-props-form');
+      const input = requireInput(document, '#crp-input');
+      const out = requireButton(document, '#crp-out');
+      const changes: number[] = [];
+
+      const props = createSvelteNumberInput({
+        value: 9,
+        onChange: v => changes.push(v)
+      });
+      input.value = '9';
+      const detach = mountInputAttachment(props.inputProps, input);
+      input.focus();
+
+      // Post-mount capture listener moves focus out before cancellation is known.
+      const captureResetListener = () => {
+        const nestedBlur = new FocusEvent('blur', { relatedTarget: out });
+        Object.defineProperty(nestedBlur, 'currentTarget', { value: input });
+        props.inputProps.onblur(nestedBlur);
+        out.focus();
+      };
+      form.addEventListener('reset', captureResetListener, true);
+      form.reset();
+      form.removeEventListener('reset', captureResetListener, true);
+
+      expect(changes).toEqual([]);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(changes).toEqual([]);
+      expect(input.value).toBe('9');
+      expect(new FormData(form).get('crpCount')).toBe('9');
+      detach();
     });
   });
 });
