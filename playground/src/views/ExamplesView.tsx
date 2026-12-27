@@ -415,7 +415,7 @@ export function ExamplesView({
           directory disambiguation, stale response races, IME composition,
           partial invitation recovery, and roster disconnect/shrink behavior.
         </p>
-        <ShareAccessStudy onStatus={onStatus} />
+        <ShareAccessStudy onStatus={onStatus} overlayActive={overlayActive} />
       </GroupBox>
 
       <GroupBox label='Embedded command palette (custom commands and nested pages)'>

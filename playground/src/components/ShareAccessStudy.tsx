@@ -31,12 +31,14 @@ import { TokenField } from './TokenField';
 
 export type ShareAccessStudyProps = {
   onStatus?: (msg: string) => void;
+  overlayActive?: boolean;
   /** Optional custom directory lookup for deterministic async race testing. */
   directoryLookup?: (query: string) => Promise<PersonRef[]>;
 };
 
 export function ShareAccessStudy({
   onStatus,
+  overlayActive = false,
   directoryLookup
 }: ShareAccessStudyProps) {
   const titleId = useId();
@@ -96,7 +98,7 @@ export function ShareAccessStudy({
   const modalInputRef = useRef<HTMLInputElement | null>(null);
   const changeBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  useDialogFocusTrap(modalOpen, modalOpen, modalWindowRef, {
+  useDialogFocusTrap(modalOpen, modalOpen && !overlayActive, modalWindowRef, {
     initialFocusRef: modalInputRef
   });
 

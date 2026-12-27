@@ -992,7 +992,7 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
   .pg-share-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 400;
+    z-index: 55;
     background: rgba(0, 0, 0, 0.35);
     display: flex;
     align-items: flex-start;
