@@ -145,7 +145,7 @@ jobs:
 
       - name: Install Vue example dependencies
         working-directory: examples/vue
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Type-check Vue example (.ts)
         working-directory: examples/vue
