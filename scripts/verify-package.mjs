@@ -1471,9 +1471,14 @@ assert.equal(
     `import assert from 'node:assert/strict';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import {
+  NumberInput as VueNumberInput,
+  useNumberInput
+} from 'kit95/number-input/vue';
 import { Tab, TabBody, Tabs, useTabs } from 'kit95/tabs/vue';
 
 assert.equal(typeof useTabs, 'function');
+assert.equal(typeof useNumberInput, 'function');
 const app = createSSRApp({
   render() {
     return h('div', [
@@ -1493,7 +1498,23 @@ const app = createSSRApp({
         TabBody,
         { id: 'ssr-panel-0', tabId: 'ssr-tab-0', selected: true },
         () => 'General panel'
-      )
+      ),
+      h(VueNumberInput, {
+        modelValue: 4,
+        min: 0,
+        max: 5,
+        step: 2,
+        width: 130,
+        name: 'evenCount',
+        'aria-label': 'Even count'
+      }),
+      h(VueNumberInput, {
+        defaultValue: 0.001,
+        step: 0.001,
+        styled: false,
+        id: 'headless-qty',
+        'aria-label': 'Headless precision'
+      })
     ]);
   }
 });
@@ -1504,6 +1525,12 @@ assert.ok(html.includes('aria-selected="true"'), html);
 assert.ok(html.includes('aria-controls="ssr-panel-0"'), html);
 assert.ok(html.includes('aria-labelledby="ssr-tab-0"'), html);
 assert.ok(html.includes('kit95-tab-body'), html);
+assert.ok(html.includes('kit95-number-input'), html);
+assert.ok(html.includes('aria-label="Even count"'), html);
+assert.ok(html.includes('aria-label="Increment"'), html);
+assert.ok(html.includes('aria-label="Decrement"'), html);
+assert.ok(html.includes('id="headless-qty"'), html);
+assert.ok(html.includes('step="0.001"'), html);
 assert.ok(!html.includes('<style'), html);
 `
   );
@@ -1609,6 +1636,12 @@ import {
   type NumberInputStateOptions
 } from 'kit95/number-input/core';
 import {
+  NumberInput as VueNumberInput,
+  useNumberInput,
+  type UseNumberInputOptions,
+  type VueNumberInputProps
+} from 'kit95/number-input/vue';
+import {
   attachSvelteNumberInput,
   createSvelteNumberInput,
   svelteNumberInput,
@@ -1628,6 +1661,19 @@ export function forwardNumberInput(
     max: state.max,
     step: state.step
   });
+  const vueProps: VueNumberInputProps = {
+    modelValue: state.value,
+    min: state.min,
+    max: state.max,
+    step: state.step,
+    styled: false
+  };
+  const vueOpts: UseNumberInputOptions = {
+    value: () => state.value,
+    step: state.step
+  };
+  const vueNumberInput = useNumberInput(vueOpts);
+  void [VueNumberInput, vueProps, vueNumberInput.state.value.inputValue];
 }
 export function forwardSvelteNumberInput(
   el: HTMLElement,

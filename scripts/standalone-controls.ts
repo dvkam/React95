@@ -326,6 +326,11 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
           'stepNumberValue',
           'svelteNumberInput'
         ]
+      },
+      {
+        exportPath: './number-input/vue',
+        source: 'NumberInput/vue.ts',
+        namedExports: ['NumberInput', 'useNumberInput']
       }
     ],
     components: ['NumberInput'],
