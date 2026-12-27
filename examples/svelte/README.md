@@ -29,7 +29,7 @@ function submitFive(form) {
 }
 ```
 
-If a reset listener changes the quantity, flush the assignment inside the listener. Submit after `form.reset()` returns so the browser has finished processing the reset.
+If a reset listener changes the quantity and you submit right after the reset, call `flushSync(() => form.reset())` before `form.requestSubmit()`. This lets the browser restore the native default before Svelte renders the new value. The browser checks constraints before it fires the submit event, so an invalid native default can block submission if it remains in the field.
 
 ## Run locally
 

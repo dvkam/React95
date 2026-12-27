@@ -357,11 +357,14 @@ function createInputResetAttachment(
       handler(inheritedReset);
     }
     return () => {
-      const inFlightReset =
+      // A render can replace the attachment after native reset but before
+      // the focused input leaves. An accepted reset must still suppress the blur.
+      const resetToTransfer =
         pendingTimer !== undefined &&
         pendingEvent &&
         !pendingEvent.defaultPrevented &&
-        pendingEvent.eventPhase !== Event.NONE &&
+        (pendingEvent.eventPhase !== Event.NONE ||
+          getActiveElement(targetInput) === targetInput) &&
         targetInput.isConnected
           ? pendingEvent
           : undefined;
@@ -373,10 +376,10 @@ function createInputResetAttachment(
       if (inputResetStates.get(targetInput) === stateEntry) {
         inputResetStates.delete(targetInput);
       }
-      if (inFlightReset) {
-        reattachInputResets.set(targetInput, inFlightReset);
+      if (resetToTransfer) {
+        reattachInputResets.set(targetInput, resetToTransfer);
         queueMicrotask(() => {
-          if (reattachInputResets.get(targetInput) === inFlightReset) {
+          if (reattachInputResets.get(targetInput) === resetToTransfer) {
             reattachInputResets.delete(targetInput);
           }
         });
@@ -764,7 +767,7 @@ type ReattachSpinnerExit = {
 };
 
 const reattachSpinnerExits = new WeakMap<HTMLElement, ReattachSpinnerExit>();
-const reattachInFlightResets = new WeakMap<HTMLElement, Event>();
+const reattachPendingResets = new WeakMap<HTMLElement, Event>();
 
 function getActiveElement(node: HTMLElement): Element | null {
   const root = node.getRootNode();
@@ -831,8 +834,8 @@ function createManagedNumberInputController(
   let hasValueOrEdited =
     (inheritedSpinnerExit && Boolean(inheritedEntry?.hasValueOrEdited)) ||
     !Number.isNaN(parseNumberInputValue(elements.input?.value ?? ''));
-  const inheritedReset = reattachInFlightResets.get(node);
-  reattachInFlightResets.delete(node);
+  const inheritedReset = reattachPendingResets.get(node);
+  reattachPendingResets.delete(node);
   const hasActiveInheritedReset = Boolean(
     inheritedReset && !inheritedReset.defaultPrevented
   );
@@ -1132,11 +1135,12 @@ function createManagedNumberInputController(
         node.isConnected &&
         activeEl instanceof HTMLElement &&
         isSpinButtonTarget(activeEl);
-      const inFlightReset =
+      const resetToTransfer =
         pendingResetTimer !== undefined &&
         pendingResetEvent &&
         !pendingResetEvent.defaultPrevented &&
-        pendingResetEvent.eventPhase !== Event.NONE &&
+        (pendingResetEvent.eventPhase !== Event.NONE ||
+          activeEl === elements.input) &&
         node.isConnected
           ? pendingResetEvent
           : undefined;
@@ -1201,11 +1205,11 @@ function createManagedNumberInputController(
           }
         });
       }
-      if (inFlightReset) {
-        reattachInFlightResets.set(node, inFlightReset);
+      if (resetToTransfer) {
+        reattachPendingResets.set(node, resetToTransfer);
         queueMicrotask(() => {
-          if (reattachInFlightResets.get(node) === inFlightReset) {
-            reattachInFlightResets.delete(node);
+          if (reattachPendingResets.get(node) === resetToTransfer) {
+            reattachPendingResets.delete(node);
           }
         });
       }

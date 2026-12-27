@@ -1352,6 +1352,39 @@ describe('NumberInput Svelte adapter', () => {
       action.destroy();
     });
 
+    it.each(['props', 'attachment'])(
+      'keeps a focused input silent when Svelte replaces its %s after an accepted reset',
+      async api => {
+        const { root, input } = mountMarkup();
+        const form = requireForm(document, '#demo-form');
+        const onChange = vi.fn();
+        const mount = (value: number) => {
+          if (api === 'attachment') {
+            return attachSvelteNumberInput({ value, onChange })(root);
+          }
+          const props = createSvelteNumberInput({ value, onChange }).inputProps;
+          input.value = props.value ?? '';
+          input.onblur = props.onblur;
+          return mountInputAttachment(props, input);
+        };
+        const detach = mount(9);
+        input.focus();
+        form.reset();
+        detach();
+        const cleanup = mount(5);
+        input.blur();
+        await afterBlur();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(new FormData(form).get('count')).toBe('5');
+        input.focus();
+        input.blur();
+        await afterBlur();
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledWith(5, expect.any(FocusEvent));
+        cleanup();
+      }
+    );
+
     it('keeps the active spinner across reattachment inside a shadow root', async () => {
       for (const reset of ['none', 'canceled', 'accepted']) {
         const { root, input, inc } = mountMarkup();
