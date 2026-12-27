@@ -205,6 +205,7 @@ export function createAngularNumberInput(
     trackResetForForm(input.form);
   };
   let pendingResetEvent: Event | null = null;
+  let valueAtReset: number | undefined;
   let stopObserving: (() => void) | undefined;
   let pendingResetInput: HTMLInputElement | null = null;
   let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
@@ -574,7 +575,20 @@ export function createAngularNumberInput(
       }
       return;
     }
-    cancelPendingReset();
+    // A canceled reset still keeps a new value supplied by the parent.
+    if (pendingResetEvent?.eventPhase === Event.NONE) {
+      if (
+        pendingResetEvent.defaultPrevented &&
+        isControlled &&
+        value() !== valueAtReset
+      ) {
+        const previousInput = pendingResetInput;
+        cancelPendingReset();
+        applyReset(previousInput);
+      } else {
+        flushPendingReset();
+      }
+    }
     if (event.defaultPrevented) {
       return;
     }
@@ -582,11 +596,12 @@ export function createAngularNumberInput(
     // A shadow root can clear event.target after dispatch, before the timer.
     pendingResetInput = resolveResetInput(event, input);
     if (pendingResetInput && isControlled) {
-      const previous = value();
+      valueAtReset = value();
       stopObserving = observeNumberInputResetReads(pendingResetInput, () => {
         if (event.eventPhase !== Event.NONE) return undefined;
         const current = value();
-        if (event.defaultPrevented && current === previous) return undefined;
+        if (event.defaultPrevented && current === valueAtReset)
+          return undefined;
         return formatNumberInputValue(current);
       });
     }

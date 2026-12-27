@@ -1427,6 +1427,49 @@ describe('NumberInput Angular adapter', () => {
     }
   );
 
+  it.each([false, true])(
+    'keeps the previous signal when a second reset is canceled, first canceled = %s',
+    async canceled => {
+      const shadow = document
+        .createElement('div')
+        .attachShadow({ mode: 'open' });
+      const form = document.createElement('form');
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.name = 'qty';
+      input.defaultValue = '2';
+      input.value = '9';
+      form.append(input);
+      shadow.append(form);
+      const quantity = signal<number | undefined>(9);
+      const adapter = createAngularNumberInput({
+        name: 'qty',
+        value: quantity
+      });
+      form.addEventListener('reset', event => adapter.onReset(event));
+      form.addEventListener(
+        'reset',
+        event => {
+          quantity.set(5);
+          if (canceled) event.preventDefault();
+        },
+        { once: true }
+      );
+      form.reset();
+      form.addEventListener('reset', event => event.preventDefault(), {
+        once: true
+      });
+      form.reset();
+      const data = new FormData(form);
+      form.dispatchEvent(
+        Object.assign(new Event('formdata'), { formData: data })
+      );
+      expect(data.get('qty')).toBe('5');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(input.value).toBe('5');
+    }
+  );
+
   it('restores an unfocused controlled field after the shadow root clears the reset target', async () => {
     const shadow = document.createElement('div').attachShadow({ mode: 'open' });
     const form = document.createElement('form');
