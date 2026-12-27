@@ -710,6 +710,38 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'tooltip',
+    source: 'Tooltip/Tooltip.tsx',
+    css: { kind: 'static', source: 'Tooltip/Tooltip.css' },
+    components: ['Tooltip'],
+    distinctFromRoot: ['Tooltip'],
+    extraEntries: [
+      {
+        exportPath: './tooltip/core',
+        source: 'Tooltip/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['createTooltipController', 'getTooltipPlacement']
+      }
+    ],
+    classNames: {
+      TOOLTIP_CLASS_NAME: 'kit95-tooltip',
+      TOOLTIP_TRIGGER_CLASS_NAME: 'kit95-tooltip-trigger'
+    },
+    propTypes: ['TooltipProps'],
+    cssMarkers: ['.kit95-tooltip-trigger', '.kit95-tooltip'],
+    smokeCheck: {
+      component: 'Tooltip',
+      props: { text: 'Save the document' },
+      children: 'Save',
+      expectedHtml: [
+        'class="kit95-tooltip-trigger"',
+        'role="tooltip"',
+        'Save the document',
+        'hidden'
+      ]
+    }
+  },
+  {
     slug: 'tree-view',
     source: 'TreeView/TreeView.tsx',
     css: { kind: 'static', source: 'TreeView/TreeView.css' },
