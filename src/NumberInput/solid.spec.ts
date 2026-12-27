@@ -665,4 +665,70 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       dispose();
     }
   });
+
+  it('leaves current value unchanged on canceled reset and never commits stale edits on blur after a successful reset', async () => {
+    const form = document.createElement('form');
+    document.body.appendChild(form);
+    const onChange = vi.fn();
+
+    const { result: adapter, dispose } = mountInRoot(() =>
+      createNumberInput({
+        name: 'qty',
+        ariaLabel: 'Quantity',
+        onChange
+      })
+    );
+
+    try {
+      const dom = mountNumberInputDom(adapter, form);
+
+      // Edit initially empty input, then reset successfully -> blur must not commit stale edit or NaN
+      dom.input.value = '5';
+      dom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(adapter.value()).toBe(5);
+      onChange.mockClear();
+
+      form.reset();
+      await Promise.resolve();
+      flush();
+      dom.syncDom();
+      expect(adapter.value()).toBeUndefined();
+      expect(dom.input.value).toBe('');
+
+      dom.input.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: document.body })
+      );
+      expect(onChange).not.toHaveBeenCalled();
+
+      // Canceled reset (even registered after adapter's listener) leaves current value unchanged
+      const cancelReset = (event: Event) => {
+        event.preventDefault();
+      };
+      form.addEventListener('reset', cancelReset);
+
+      dom.input.value = '7';
+      dom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(adapter.value()).toBe(7);
+      onChange.mockClear();
+
+      form.reset();
+      await Promise.resolve();
+      flush();
+      dom.syncDom();
+      expect(adapter.value()).toBe(7);
+      expect(dom.input.value).toBe('7');
+      expect(new FormData(form).get('qty')).toBe('7');
+
+      dom.input.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: document.body })
+      );
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(7, expect.any(FocusEvent));
+
+      form.removeEventListener('reset', cancelReset);
+    } finally {
+      form.remove();
+      dispose();
+    }
+  });
 });

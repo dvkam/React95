@@ -202,25 +202,22 @@ export function createNumberInput(
   let hasValueOrEdited =
     options.defaultValue !== undefined || rawValue() !== undefined;
 
-  const onFormReset = () => {
-    if (disposed) {
-      return;
-    }
-    if (!isControlled && options.defaultValue !== undefined) {
-      setInternalValue({ current: options.defaultValue });
-    }
+  const onFormReset = (event: Event) => {
     queueMicrotask(() => {
-      if (disposed || !inputEl) {
+      if (disposed || event.defaultPrevented || !inputEl) {
         return;
       }
       if (isControlled) {
-        const controlledText = formatNumberInputValue(state().value);
+        const controlledValue = state().value;
+        hasValueOrEdited = controlledValue !== undefined;
+        const controlledText = formatNumberInputValue(controlledValue);
         if (inputEl.value !== controlledText) {
           inputEl.value = controlledText;
         }
         return;
       }
       if (options.defaultValue !== undefined) {
+        hasValueOrEdited = true;
         const expectedText = formatNumberInputValue(options.defaultValue);
         if (inputEl.value !== expectedText) {
           inputEl.value = expectedText;
@@ -230,6 +227,7 @@ export function createNumberInput(
       }
       const parsed = parseNumberInputValue(inputEl.value);
       const next = Number.isNaN(parsed) ? undefined : parsed;
+      hasValueOrEdited = next !== undefined;
       setInternalValue({ current: next });
     });
   };
