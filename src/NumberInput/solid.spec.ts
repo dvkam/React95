@@ -439,7 +439,7 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       expect(onChange).toHaveBeenLastCalledWith(4, expect.any(FocusEvent));
 
       form.reset();
-      await Promise.resolve();
+      await new Promise(resolve => setTimeout(resolve, 0));
       flush();
       dom.syncDom();
       expect(adapter.value()).toBe(2);
@@ -576,7 +576,7 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
 
       // Native form.reset() blanks controlled input (no defaultValue attr) while signal stays 4
       form.reset();
-      await Promise.resolve();
+      await new Promise(resolve => setTimeout(resolve, 0));
       flush();
 
       expect(result.even()).toBe(4);
@@ -689,7 +689,7 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       onChange.mockClear();
 
       form.reset();
-      await Promise.resolve();
+      await new Promise(resolve => setTimeout(resolve, 0));
       flush();
       dom.syncDom();
       expect(adapter.value()).toBeUndefined();
@@ -712,7 +712,7 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       onChange.mockClear();
 
       form.reset();
-      await Promise.resolve();
+      await new Promise(resolve => setTimeout(resolve, 0));
       flush();
       dom.syncDom();
       expect(adapter.value()).toBe(7);
@@ -816,6 +816,48 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
       flush();
       expect(result.emptyUncontrolled.value()).toBe(9);
+    } finally {
+      form.remove();
+      dispose();
+    }
+  });
+
+  it('does not clobber defaultValue 2 edited to 7 during a microtask before a later canceling reset listener runs', async () => {
+    const form = document.createElement('form');
+    document.body.appendChild(form);
+
+    const { result: adapter, dispose } = mountInRoot(() =>
+      createNumberInput({
+        defaultValue: 2,
+        name: 'qty',
+        ariaLabel: 'Quantity'
+      })
+    );
+
+    try {
+      const dom = mountNumberInputDom(adapter, form);
+      dom.input.value = '7';
+      dom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(adapter.value()).toBe(7);
+      expect(dom.input.value).toBe('7');
+      expect(new FormData(form).get('qty')).toBe('7');
+
+      // Simulate Chrome running a microtask checkpoint after the adapter's reset
+      // listener and BEFORE a later reset listener calls event.preventDefault()
+      const resetEvent = new Event('reset', { cancelable: true });
+      form.dispatchEvent(resetEvent);
+      await Promise.resolve();
+      flush();
+      expect(adapter.value()).toBe(7);
+      expect(dom.input.value).toBe('7');
+
+      resetEvent.preventDefault();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+
+      expect(adapter.value()).toBe(7);
+      expect(dom.input.value).toBe('7');
+      expect(new FormData(form).get('qty')).toBe('7');
     } finally {
       form.remove();
       dispose();

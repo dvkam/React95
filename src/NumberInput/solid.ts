@@ -246,11 +246,6 @@ export function createNumberInput(
       syncAfterReset(event);
     };
     pendingResetSync = run;
-    queueMicrotask(() => {
-      if (pendingResetSync === run) {
-        run();
-      }
-    });
     pendingResetTimer = setTimeout(() => {
       if (pendingResetSync === run) {
         pendingResetTimer = null;
