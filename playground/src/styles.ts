@@ -977,7 +977,16 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
 
   .pg-share-window-modal {
     max-width: 560px;
+    max-height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+    margin: auto;
     container-type: inline-size;
+  }
+
+  .pg-share-window-modal .pg-share-content {
+    overflow-y: auto;
+    min-height: 0;
   }
 
   .pg-share-backdrop {
@@ -986,8 +995,9 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     z-index: 400;
     background: rgba(0, 0, 0, 0.35);
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
+    overflow-y: auto;
     padding: 12px;
   }
 
