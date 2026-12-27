@@ -62,7 +62,9 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
       />
     );
 
-    const input = screen.getByLabelText('Files to upload') as HTMLInputElement;
+    const input = screen.getByLabelText(
+      /Files to upload.*Browse files/i
+    ) as HTMLInputElement;
     expect(input.getAttribute('aria-describedby')).toBeTruthy();
     input.focus();
     expect(document.activeElement).toBe(input);
@@ -73,13 +75,14 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     // Input value reset so choosing the same corrected file works again
     expect(input.value).toBe('');
 
-    // Rejections are rendered with dismiss buttons
+    // Rejections are rendered with dismiss buttons; dismissing when unfocused leaves focus alone
     expect(screen.getByText(/Poster\.pdf is 14 MB/i)).toBeInTheDocument();
     expect(
       screen.getByText(/notes\.txt is not a PNG or PDF/i)
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss Poster.pdf' }));
     expect(screen.queryByText(/Poster\.pdf is 14 MB/i)).toBeNull();
+    expect(document.activeElement).toBe(input);
 
     unmount();
 
@@ -133,6 +136,37 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     expect(dropResults).toEqual(pickerResults);
     expect(pickerResults[0]?.accepted).toEqual(['banner.png', 'spec.pdf']);
     expect(pickerResults[0]?.summary).toBe('Two files added. Two rejected.');
+  });
+
+  it('recovers focus across Dismiss buttons and back to Browse when a focused rejection is dismissed', () => {
+    const batch = [
+      makeFile('Poster.pdf', 14 * 1024 * 1024, 'application/pdf'),
+      makeFile('notes.txt', 1024, 'text/plain')
+    ];
+
+    renderWithTheme(<FileDropField onPick={() => {}} />);
+
+    const input = screen.getByLabelText(
+      /Files to upload.*Browse files/i
+    ) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: batch } });
+
+    const firstDismiss = screen.getByRole('button', {
+      name: 'Dismiss Poster.pdf'
+    });
+    const secondDismiss = screen.getByRole('button', {
+      name: 'Dismiss notes.txt'
+    });
+
+    // Focus first Dismiss and activate -> focus moves to second Dismiss
+    firstDismiss.focus();
+    expect(document.activeElement).toBe(firstDismiss);
+    fireEvent.click(firstDismiss);
+    expect(document.activeElement).toBe(secondDismiss);
+
+    // Activate remaining focused Dismiss -> focus returns to Browse input
+    fireEvent.click(secondDismiss);
+    expect(document.activeElement).toBe(input);
   });
 
   it('starts only one new attempt on rapid double Retry and ignores stale failure events', () => {

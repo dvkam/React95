@@ -1,4 +1,10 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react';
 import { Button } from 'react95';
 import {
   DEFAULT_ACCEPT,
@@ -52,11 +58,18 @@ export function FileDropField({
   announceInternally = true
 }: FileDropFieldProps) {
   const inputId = useId();
+  const labelId = useId();
+  const browseLabelId = useId();
   const hintId = useId();
   const internalInputRef = useRef<HTMLInputElement | null>(null);
   const inputRef = browseInputRef ?? internalInputRef;
 
   const dragDepthRef = useRef(0);
+  const dismissRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const pendingDismissFocusRef = useRef<{
+    removedId: string;
+    removedIndex: number;
+  } | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [internalRejections, setInternalRejections] = useState<FileRejection[]>(
     []
@@ -142,7 +155,35 @@ export function FileDropField({
     processFiles(incoming);
   };
 
-  const handleDismiss = (id: string) => {
+  useLayoutEffect(() => {
+    const pending = pendingDismissFocusRef.current;
+    if (!pending) return;
+    const stillPresent = rejections.some(item => item.id === pending.removedId);
+    if (stillPresent) return;
+
+    pendingDismissFocusRef.current = null;
+    const nextItem =
+      rejections[pending.removedIndex] ?? rejections[pending.removedIndex - 1];
+    if (nextItem) {
+      dismissRefs.current.get(nextItem.id)?.focus();
+      return;
+    }
+    inputRef.current?.focus();
+  }, [rejections, inputRef]);
+
+  const registerDismissRef = (id: string, el: HTMLButtonElement | null) => {
+    if (el) {
+      dismissRefs.current.set(id, el);
+    } else {
+      dismissRefs.current.delete(id);
+    }
+  };
+
+  const handleDismiss = (id: string, index: number) => {
+    const dismissBtn = dismissRefs.current.get(id);
+    if (dismissBtn && document.activeElement === dismissBtn) {
+      pendingDismissFocusRef.current = { removedId: id, removedIndex: index };
+    }
     if (onDismissRejection) {
       onDismissRejection(id);
     } else {
@@ -154,7 +195,7 @@ export function FileDropField({
 
   return (
     <div className='td-drop-field'>
-      <label className='td-drop-label' htmlFor={inputId}>
+      <label id={labelId} className='td-drop-label' htmlFor={inputId}>
         {label}
       </label>
 
@@ -184,11 +225,16 @@ export function FileDropField({
               className='td-file-input'
               multiple={multiple}
               accept={acceptAttr}
+              aria-labelledby={`${labelId} ${browseLabelId}`}
               aria-describedby={hintId}
               disabled={disabled}
               onChange={handleInputChange}
             />
-            <span className='td-browse-face' aria-hidden='true'>
+            <span
+              id={browseLabelId}
+              className='td-browse-face'
+              aria-hidden='true'
+            >
               Browse files…
             </span>
           </div>
@@ -197,7 +243,7 @@ export function FileDropField({
 
       {rejections.length > 0 && (
         <ul className='td-rejections' aria-label='Rejected files'>
-          {rejections.map(rej => (
+          {rejections.map((rej, index) => (
             <li key={rej.id} className='td-rejection-item'>
               <div className='td-rejection-text'>
                 <span className='td-error-glyph' aria-hidden='true'>
@@ -209,8 +255,11 @@ export function FileDropField({
                 type='button'
                 size='sm'
                 className='td-action-btn'
+                ref={(el: HTMLButtonElement | null) =>
+                  registerDismissRef(rej.id, el)
+                }
                 aria-label={`Dismiss ${rej.name}`}
-                onClick={() => handleDismiss(rej.id)}
+                onClick={() => handleDismiss(rej.id, index)}
               >
                 Dismiss
               </Button>
