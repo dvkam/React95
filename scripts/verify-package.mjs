@@ -913,9 +913,12 @@ try {
     'dist/Anchor/Anchor.css.js',
     'dist/Button/Button.css.js',
     'dist/Checkbox/Checkbox.css.js',
+    'dist/ColorInput/ColorInput.css.js',
     'dist/GroupBox/GroupBox.css.js',
     'dist/NumberInput/NumberInput.css.js',
+    'dist/Radio/Radio.css.js',
     'dist/ScrollView/ScrollView.css.js',
+    'dist/TextInput/TextInput.css.js',
     'dist/Window/Window.css.js',
     'dist/common/SwitchBase.css.js'
   ]) {
@@ -928,9 +931,12 @@ try {
   for (const compatModule of [
     'dist/Anchor/AnchorCompat.js',
     'dist/Checkbox/CheckboxCompat.js',
+    'dist/ColorInput/ColorInputCompat.js',
     'dist/GroupBox/GroupBox.js',
     'dist/NumberInput/NumberInputCompat.js',
+    'dist/Radio/RadioCompat.js',
     'dist/ScrollView/ScrollViewCompat.js',
+    'dist/TextInput/TextInputCompat.js',
     'dist/Window/WindowCompat.js'
   ]) {
     const content = readFileSync(join(pkgDir, compatModule), 'utf8');
@@ -1578,6 +1584,31 @@ import originalDist from 'kit95/dist/themes/original';
 import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
 ${standaloneTypeChecks.statements}
+export const inputExamples = <>
+  <Standalone_text_input_TextInput
+    type="search"
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => event.currentTarget.select()}
+  />
+  <Standalone_text_input_TextInput
+    multiline
+    rows={3}
+    ref={React.createRef<HTMLTextAreaElement>()}
+    onChange={event => { const rows: number = event.currentTarget.rows; void rows; }}
+  />
+  <Standalone_radio_Radio
+    label={0}
+    value={false}
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => { const checked: boolean = event.currentTarget.checked; void checked; }}
+  />
+  <Standalone_color_input_ColorInput
+    defaultValue="#008080"
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => { const color: string = event.currentTarget.value; void color; }}
+  />
+</>;
+
 export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) {
   const { items, ...props } = options;
   createTabsController(el, options);

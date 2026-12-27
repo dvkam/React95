@@ -3,8 +3,13 @@
 import { fireEvent } from '@testing-library/react';
 import React from 'react';
 
+import { injectStyle } from '../../test/injectStyle';
 import { renderWithTheme } from '../../test/utils';
 import { TextInput } from './TextInput';
+
+import css from './TextInput.css?raw';
+
+beforeAll(() => injectStyle(css));
 
 describe('<TextInput />', () => {
   it('should render an <input /> inside the div', () => {
