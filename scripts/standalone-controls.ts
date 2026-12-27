@@ -24,9 +24,17 @@ export type StandaloneCssSpec =
       readonly distPath: string;
     };
 
+type SmokeCheckValue =
+  | boolean
+  | number
+  | string
+  | null
+  | readonly SmokeCheckValue[]
+  | { readonly [key: string]: SmokeCheckValue };
+
 export type StandaloneSmokeCheck = {
   readonly component: string;
-  readonly props?: Readonly<Record<string, boolean | number | string>>;
+  readonly props?: Readonly<Record<string, SmokeCheckValue>>;
   readonly children?: string;
   readonly expectedHtml: readonly string[];
 };
