@@ -138,9 +138,38 @@ function normalizeFiniteNumber(value: number | undefined): number | undefined {
   return Object.is(value, -0) ? 0 : value;
 }
 
+const activeResetEvents = new WeakMap<HTMLFormElement, Event>();
+const trackedResetRoots = new WeakSet<EventTarget>();
+
+const trackResetRoot = (root: EventTarget | null | undefined): void => {
+  if (!root || trackedResetRoots.has(root)) {
+    return;
+  }
+  trackedResetRoots.add(root);
+  root.addEventListener(
+    'reset',
+    event => {
+      if (event.target instanceof HTMLFormElement) {
+        activeResetEvents.set(event.target, event);
+      }
+    },
+    true
+  );
+};
+
+const isEventUndecided = (event: Event | null | undefined): event is Event => {
+  if (!event) {
+    return false;
+  }
+  return event.eventPhase !== 0 && !event.defaultPrevented;
+};
+
 export function createAngularNumberInput(
   options: AngularNumberInputOptions = {}
 ): AngularNumberInputAdapter {
+  if (typeof window !== 'undefined') {
+    trackResetRoot(window);
+  }
   const initialValue = normalizeFiniteNumber(options.defaultValue);
   const defaultValue = formatNumberInputValue(initialValue);
   const isControlled = options.value !== undefined;
@@ -497,13 +526,51 @@ export function createAngularNumberInput(
     }
   };
 
-  const isUndecidedResetDispatch = (): boolean => {
-    if (!pendingResetEvent) {
-      return false;
+  const armPendingReset = (
+    event: Event,
+    input?: HTMLInputElement | null
+  ): void => {
+    if (pendingResetEvent === event) {
+      if (input) {
+        pendingResetInput = input;
+      }
+      return;
     }
-    return (
-      pendingResetEvent.eventPhase !== 0 && !pendingResetEvent.defaultPrevented
-    );
+    cancelPendingReset();
+    if (event.defaultPrevented) {
+      return;
+    }
+    pendingResetEvent = event;
+    pendingResetInput = input ?? null;
+    pendingResetTimer = setTimeout(() => {
+      if (pendingResetEvent !== event) {
+        return;
+      }
+      const resetInput = pendingResetInput;
+      const deferredBlur = pendingResetBlur;
+      cancelPendingReset();
+      if (event.defaultPrevented) {
+        if (deferredBlur) {
+          commitBlur(deferredBlur.event, deferredBlur.input);
+        }
+        return;
+      }
+      applyReset(resolveResetInput(event, resetInput));
+    }, 0);
+  };
+
+  const getActiveUndecidedReset = (
+    input?: HTMLInputElement | null
+  ): Event | null => {
+    if (isEventUndecided(pendingResetEvent)) {
+      return pendingResetEvent;
+    }
+    const form = input?.form ?? lastInput?.form ?? null;
+    if (!form) {
+      return null;
+    }
+    const activeEvent = activeResetEvents.get(form);
+    return isEventUndecided(activeEvent) ? activeEvent : null;
   };
 
   const flushPendingReset = (input?: HTMLInputElement | null): boolean => {
@@ -535,8 +602,11 @@ export function createAngularNumberInput(
     const input = target instanceof HTMLInputElement ? target : null;
     if (input) {
       lastInput = input;
+      trackResetRoot(input.form?.ownerDocument.defaultView);
     }
-    if (isUndecidedResetDispatch()) {
+    const activeReset = getActiveUndecidedReset(input);
+    if (activeReset) {
+      armPendingReset(activeReset, input);
       if (isSpinButtonTarget(event.relatedTarget, target, buttonsContainer)) {
         pendingBlurCommit = true;
         pendingBlurInput = input;
@@ -567,8 +637,11 @@ export function createAngularNumberInput(
     const resolvedInput = input ?? pendingBlurInput;
     if (resolvedInput) {
       lastInput = resolvedInput;
+      trackResetRoot(resolvedInput.form?.ownerDocument.defaultView);
     }
-    if (isUndecidedResetDispatch()) {
+    const activeReset = getActiveUndecidedReset(resolvedInput);
+    if (activeReset) {
+      armPendingReset(activeReset, resolvedInput);
       if (!pendingBlurCommit) {
         return;
       }
@@ -618,30 +691,11 @@ export function createAngularNumberInput(
     if (input) {
       lastInput = input;
     }
-    cancelPendingReset();
     if (event) {
-      if (event.defaultPrevented) {
-        return;
-      }
-      pendingResetEvent = event;
-      pendingResetInput = input ?? null;
-      pendingResetTimer = setTimeout(() => {
-        if (pendingResetEvent !== event) {
-          return;
-        }
-        const resetInput = pendingResetInput;
-        const deferredBlur = pendingResetBlur;
-        cancelPendingReset();
-        if (event.defaultPrevented) {
-          if (deferredBlur) {
-            commitBlur(deferredBlur.event, deferredBlur.input);
-          }
-          return;
-        }
-        applyReset(resolveResetInput(event, resetInput));
-      }, 0);
+      armPendingReset(event, input);
       return;
     }
+    cancelPendingReset();
     applyReset(resolveResetInput(undefined, input));
   };
 

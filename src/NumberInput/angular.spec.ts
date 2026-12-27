@@ -1145,4 +1145,143 @@ describe('NumberInput Angular adapter', () => {
       }
     }
   });
+
+  it('defers blur without early callbacks when a form capture reset listener registered after mount moves focus from input or spinner', async () => {
+    for (const origin of ['input', 'spinner'] as const) {
+      const backing = signal<number | undefined>(2);
+      const onChange = vi.fn((next: number) => {
+        if (Number.isFinite(next)) {
+          backing.set(next);
+        }
+      });
+      const adapter = createAngularNumberInput({
+        value: backing.asReadonly(),
+        name: `cap-${origin}`,
+        onChange
+      });
+
+      const form = document.createElement('form');
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.name = `cap-${origin}`;
+      input.setAttribute('value', adapter.defaultValue);
+      input.value = adapter.inputValue();
+      const buttons = document.createElement('div');
+      const inc = document.createElement('button');
+      inc.type = 'button';
+      inc.setAttribute('data-number-input-action', 'increment');
+      buttons.append(inc);
+      const outside = document.createElement('button');
+      outside.type = 'button';
+
+      form.append(input, buttons);
+      document.body.append(form, outside);
+
+      input.addEventListener('input', event => adapter.onInput(event));
+      input.addEventListener('blur', event => adapter.onBlur(event, buttons));
+      inc.addEventListener('blur', event =>
+        adapter.onButtonBlur(event, input, buttons)
+      );
+      let shouldCancel = false;
+      form.addEventListener('reset', event => {
+        adapter.onReset(event, input);
+        if (shouldCancel) {
+          event.preventDefault();
+        }
+      });
+
+      // Registered AFTER mount in capture phase — runs before bubble adapter.onReset.
+      form.addEventListener(
+        'reset',
+        () => {
+          outside.focus();
+        },
+        true
+      );
+
+      try {
+        // 1. Accepted reset: zero callbacks during or after dispatch, parent stays 2.
+        shouldCancel = false;
+        input.focus();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (origin === 'spinner') {
+          inc.focus();
+        }
+        onChange.mockClear();
+
+        form.reset();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(backing()).toBe(2);
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(onChange).not.toHaveBeenCalled();
+        expect(backing()).toBe(2);
+        expect(input.value).toBe('2');
+        expect(new FormData(form).get(`cap-${origin}`)).toBe('2');
+
+        // Revisiting spinner emits nothing.
+        inc.focus();
+        outside.focus();
+        expect(onChange).not.toHaveBeenCalled();
+
+        // 2. Canceled reset: no early callback during dispatch, commits 9 once after dispatch.
+        shouldCancel = true;
+        input.focus();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (origin === 'spinner') {
+          inc.focus();
+        }
+        onChange.mockClear();
+
+        form.reset();
+        expect(onChange).not.toHaveBeenCalled();
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(9, expect.any(FocusEvent));
+        expect(backing()).toBe(9);
+
+        inc.focus();
+        outside.focus();
+        expect(onChange).toHaveBeenCalledTimes(1);
+
+        // 3. Parent substitution + canceled reset with capture focus move: emits 5, not stale 9.
+        backing.set(2);
+        input.value = adapter.inputValue();
+        onChange.mockClear();
+        input.focus();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (origin === 'spinner') {
+          inc.focus();
+        }
+        backing.set(5);
+        form.reset();
+        expect(onChange).not.toHaveBeenCalled();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(5, expect.any(FocusEvent));
+        expect(backing()).toBe(5);
+        expect(input.value).toBe('5');
+
+        // 4. Ordinary exit (no active reset) still notifies synchronously.
+        onChange.mockClear();
+        input.focus();
+        input.value = '7';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (origin === 'spinner') {
+          inc.focus();
+        }
+        outside.focus();
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(7, expect.any(FocusEvent));
+        expect(backing()).toBe(7);
+      } finally {
+        form.remove();
+        outside.remove();
+      }
+    }
+  });
 });
