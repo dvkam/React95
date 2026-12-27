@@ -117,7 +117,7 @@ export type AngularNumberInputAdapter = {
     event?: Event,
     input?: HTMLInputElement | null
   ) => number | undefined;
-  readonly onReset: (event?: Event) => void;
+  readonly onReset: (event?: Event, input?: HTMLInputElement | null) => void;
 };
 
 function readInput<T>(input: AngularNumberInputInput<T>): T {
@@ -143,9 +143,14 @@ export function createAngularNumberInput(
   const initialValue = normalizeFiniteNumber(options.defaultValue);
   const defaultValue = formatNumberInputValue(initialValue);
   const isControlled = options.value !== undefined;
-  let hasValueOrEdited = initialValue !== undefined;
+  let hasValueOrEdited = isControlled
+    ? normalizeFiniteNumber(options.value?.()) !== undefined
+    : initialValue !== undefined;
   let pendingBlurCommit = false;
   let pendingBlurInput: HTMLInputElement | null = null;
+  let lastInput: HTMLInputElement | null = null;
+  let pendingResetEvent: Event | null = null;
+  let pendingResetInput: HTMLInputElement | null = null;
   const internalValue = signal<number | undefined>(initialValue);
   const draftInputValue = signal<string | null>(null);
   const value = computed<number | undefined>(() =>
@@ -272,6 +277,10 @@ export function createAngularNumberInput(
         null;
     }
 
+    if (targetInput) {
+      lastInput = targetInput;
+    }
+
     const nextValue = targetInput
       ? stepNumberInputElement(targetInput, direction, count)
       : stepNumberValue(
@@ -317,6 +326,7 @@ export function createAngularNumberInput(
     if (!(target instanceof HTMLInputElement)) {
       return;
     }
+    lastInput = target;
     if (target.value === '' && target.validity?.badInput) {
       return;
     }
@@ -341,6 +351,9 @@ export function createAngularNumberInput(
     }
     const resolvedInput =
       input ?? (event.target instanceof HTMLInputElement ? event.target : null);
+    if (resolvedInput) {
+      lastInput = resolvedInput;
+    }
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       step('up', 1, event, resolvedInput);
@@ -400,12 +413,89 @@ export function createAngularNumberInput(
     }
   };
 
+  const resolveResetInput = (
+    event?: Event,
+    explicitInput?: HTMLInputElement | null
+  ): HTMLInputElement | null => {
+    if (explicitInput) {
+      return explicitInput;
+    }
+    const form = event?.target instanceof HTMLFormElement ? event.target : null;
+    if (lastInput && (!form || lastInput.form === form)) {
+      return lastInput;
+    }
+    if (form) {
+      const current = state();
+      const inputs: HTMLInputElement[] = [];
+      for (const element of Array.from(form.elements)) {
+        if (element instanceof HTMLInputElement) {
+          inputs.push(element);
+        }
+      }
+      if (current.id) {
+        const byId = inputs.find(el => el.id === current.id);
+        if (byId) {
+          return byId;
+        }
+      }
+      if (current.name) {
+        const byName = inputs.filter(el => el.name === current.name);
+        if (byName.length === 1) {
+          return byName[0] ?? null;
+        }
+      }
+      const numberInputs = inputs.filter(el => el.type === 'number');
+      if (numberInputs.length === 1) {
+        return numberInputs[0] ?? null;
+      }
+    }
+    return lastInput;
+  };
+
+  const applyReset = (input: HTMLInputElement | null): void => {
+    pendingBlurCommit = false;
+    pendingBlurInput = null;
+    draftInputValue.set(null);
+
+    if (isControlled) {
+      hasValueOrEdited = value() !== undefined;
+    } else {
+      setValue(options.defaultValue);
+    }
+
+    if (input) {
+      const inputEl = input;
+      inputEl.value = inputValue();
+    }
+  };
+
+  const flushPendingReset = (input?: HTMLInputElement | null): boolean => {
+    if (!pendingResetEvent) {
+      return false;
+    }
+    const resetEvent = pendingResetEvent;
+    const resetInput = input ?? pendingResetInput;
+    pendingResetEvent = null;
+    pendingResetInput = null;
+    if (resetEvent.defaultPrevented) {
+      return false;
+    }
+    applyReset(resolveResetInput(resetEvent, resetInput));
+    return true;
+  };
+
   const onBlur = (
     event: FocusEvent,
     buttonsContainer?: HTMLElement | null
   ): void => {
     const target = event.target;
     const input = target instanceof HTMLInputElement ? target : null;
+    if (input) {
+      lastInput = input;
+    }
+    if (flushPendingReset(input)) {
+      return;
+    }
     if (isSpinButtonTarget(event.relatedTarget, target, buttonsContainer)) {
       pendingBlurCommit = true;
       pendingBlurInput = input;
@@ -420,10 +510,16 @@ export function createAngularNumberInput(
     input?: HTMLInputElement | null,
     buttonsContainer?: HTMLElement | null
   ): void => {
+    const resolvedInput = input ?? pendingBlurInput;
+    if (resolvedInput) {
+      lastInput = resolvedInput;
+    }
+    if (flushPendingReset(resolvedInput)) {
+      return;
+    }
     if (!pendingBlurCommit) {
       return;
     }
-    const resolvedInput = input ?? pendingBlurInput;
     const related = event.relatedTarget;
     if (related && resolvedInput && related === resolvedInput) {
       pendingBlurCommit = false;
@@ -446,17 +542,36 @@ export function createAngularNumberInput(
     input?: HTMLInputElement | null
   ): number | undefined => step('down', 1, event, input);
 
-  const onReset = (event?: Event): void => {
+  const onReset = (event?: Event, input?: HTMLInputElement | null): void => {
+    if (input) {
+      lastInput = input;
+    }
     if (event) {
+      if (event.defaultPrevented) {
+        return;
+      }
+      pendingResetEvent = event;
+      pendingResetInput = input ?? null;
       queueMicrotask(() => {
-        if (event.defaultPrevented) {
+        if (pendingResetEvent !== event) {
           return;
         }
-        setValue(options.defaultValue);
+        flushPendingReset(input);
       });
+      if (isControlled) {
+        setTimeout(() => {
+          if (event.defaultPrevented) {
+            return;
+          }
+          const inputEl = resolveResetInput(event, input);
+          if (inputEl) {
+            inputEl.value = inputValue();
+          }
+        }, 0);
+      }
       return;
     }
-    setValue(options.defaultValue);
+    applyReset(resolveResetInput(undefined, input));
   };
 
   return {

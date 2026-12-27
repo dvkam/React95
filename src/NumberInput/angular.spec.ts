@@ -480,4 +480,164 @@ describe('NumberInput Angular adapter', () => {
     );
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('keeps controlled read-only and writable signals in sync with parent model on form reset', async () => {
+    // 1. Controlled read-only signal 4 without defaultValue: reset must keep DOM & FormData at 4.
+    const backingNoDefault = signal<number | undefined>(4);
+    const onRoNoDefaultChange = vi.fn();
+    const roNoDefault = createAngularNumberInput({
+      value: backingNoDefault.asReadonly(),
+      name: 'roNoDefault',
+      onChange: onRoNoDefaultChange
+    });
+
+    // 2. Controlled read-only signal 6 with defaultValue 4: reset must keep DOM & FormData at 6
+    // unless the parent updates its model.
+    const backingWithDefault = signal<number | undefined>(6);
+    const roWithDefault = createAngularNumberInput({
+      value: backingWithDefault.asReadonly(),
+      defaultValue: 4,
+      name: 'roWithDefault'
+    });
+
+    // 3. Controlled writable signal stepped 4 -> 2 without defaultValue: reset must NOT wipe to undefined.
+    const writable = signal<number | undefined>(4);
+    const onWritableChange = vi.fn();
+    const writableAdapter = createAngularNumberInput({
+      value: writable,
+      min: 0,
+      max: 10,
+      step: 2,
+      name: 'writableCount',
+      onChange: onWritableChange
+    });
+
+    const form = document.createElement('form');
+    const roInput1 = document.createElement('input');
+    roInput1.type = 'number';
+    roInput1.name = 'roNoDefault';
+    roInput1.setAttribute('value', roNoDefault.defaultValue);
+    roInput1.value = roNoDefault.inputValue();
+
+    const roInput2 = document.createElement('input');
+    roInput2.type = 'number';
+    roInput2.name = 'roWithDefault';
+    roInput2.setAttribute('value', roWithDefault.defaultValue);
+    roInput2.value = roWithDefault.inputValue();
+
+    const writableInput = document.createElement('input');
+    writableInput.type = 'number';
+    writableInput.name = 'writableCount';
+    writableInput.min = '0';
+    writableInput.max = '10';
+    writableInput.step = '2';
+    writableInput.setAttribute('value', writableAdapter.defaultValue);
+    writableInput.value = writableAdapter.inputValue();
+
+    form.append(roInput1, roInput2, writableInput);
+    document.body.appendChild(form);
+
+    try {
+      // Step writable signal from 4 -> 2.
+      expect(writableAdapter.stepDown(1, writableInput)).toBe(2);
+      writableInput.value = writableAdapter.inputValue();
+      expect(writable()).toBe(2);
+      onWritableChange.mockClear();
+
+      form.addEventListener('reset', event => {
+        roNoDefault.onReset(event);
+        roWithDefault.onReset(event);
+        writableAdapter.onReset(event);
+      });
+
+      // Trigger native form.reset() (clobbers roInput1 -> '', roInput2 -> '4', writableInput -> '').
+      form.reset();
+      await Promise.resolve();
+
+      expect(roNoDefault.value()).toBe(4);
+      expect(roInput1.value).toBe('4');
+      expect(new FormData(form).get('roNoDefault')).toBe('4');
+      expect(onRoNoDefaultChange).not.toHaveBeenCalled();
+
+      expect(roWithDefault.value()).toBe(6);
+      expect(roInput2.value).toBe('6');
+      expect(new FormData(form).get('roWithDefault')).toBe('6');
+
+      expect(writable()).toBe(2);
+      expect(writableAdapter.value()).toBe(2);
+      expect(writableInput.value).toBe('2');
+      expect(new FormData(form).get('writableCount')).toBe('2');
+      expect(onWritableChange).not.toHaveBeenCalled();
+
+      // When parent handles reset by updating its own signal, DOM & FormData follow the parent model.
+      form.addEventListener('reset', () => {
+        backingWithDefault.set(4);
+      });
+      form.reset();
+      await Promise.resolve();
+      expect(roWithDefault.value()).toBe(4);
+      expect(roInput2.value).toBe('4');
+      expect(new FormData(form).get('roWithDefault')).toBe('4');
+    } finally {
+      form.remove();
+    }
+  });
+
+  it('handles synchronous form.reset() followed immediately by outside.focus() without stale onChange or value flash', async () => {
+    const onChange = vi.fn();
+    const adapter = createAngularNumberInput({
+      name: 'emptyField',
+      onChange
+    });
+
+    const form = document.createElement('form');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.name = 'emptyField';
+    const buttons = document.createElement('div');
+    const inc = document.createElement('button');
+    inc.type = 'button';
+    inc.setAttribute('data-number-input-action', 'increment');
+    buttons.append(inc);
+    const outside = document.createElement('button');
+    outside.type = 'button';
+
+    form.append(input, buttons);
+    document.body.append(form, outside);
+
+    form.addEventListener('reset', event => {
+      adapter.onReset(event, input);
+    });
+    input.addEventListener('input', event => adapter.onInput(event));
+    input.addEventListener('blur', event => adapter.onBlur(event, buttons));
+    inc.addEventListener('blur', event =>
+      adapter.onButtonBlur(event, input, buttons)
+    );
+
+    try {
+      // Type 5 into initially empty field, then move focus to Increment.
+      input.focus();
+      input.value = '5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(adapter.value()).toBe(5);
+
+      inc.focus();
+      // Synchronously run form.reset() followed by outside.focus() before microtasks flush.
+      form.reset();
+      outside.focus();
+
+      // Immediately after outside.focus() (before microtasks), input must NOT flash '5' or fire onChange(NaN).
+      expect(input.value).toBe('');
+      expect(adapter.value()).toBeUndefined();
+      expect(onChange).not.toHaveBeenCalled();
+
+      await Promise.resolve();
+      expect(input.value).toBe('');
+      expect(adapter.value()).toBeUndefined();
+      expect(onChange).not.toHaveBeenCalled();
+    } finally {
+      form.remove();
+      outside.remove();
+    }
+  });
 });
