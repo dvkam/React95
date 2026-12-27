@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
   closeSync,
@@ -7,12 +7,13 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
-const MAX_WARNINGS = 15;
+const DEFAULT_MAX_WARNINGS = 15;
 const TEMP_FILE_PREFIX = '.__oxlint_sfc_';
 const TEMP_FILE_IGNORE_GLOB = `**/${TEMP_FILE_PREFIX}*.ts`;
 
@@ -26,8 +27,24 @@ const IGNORED_DIRS = new Set([
   'storybook'
 ]);
 
+const VALUE_FLAGS = new Set([
+  '-A',
+  '--allow',
+  '-W',
+  '--warn',
+  '-D',
+  '--deny',
+  '-c',
+  '--config',
+  '--tsconfig',
+  '--ignore-path',
+  '--ignore-pattern',
+  '--threads'
+]);
+
+const FIX_FLAGS = new Set(['--fix', '--fix-suggestions', '--fix-dangerously']);
+
 const SCRIPT_BLOCK_RE = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
-const SUMMARY_RE = /Found\s+(\d+)\s+warnings?\s+and\s+(\d+)\s+errors?\./g;
 
 function resolveOxlintBin() {
   const require = createRequire(import.meta.url);
@@ -40,31 +57,130 @@ function resolveOxlintBin() {
   return resolve(dirname(pkgPath), binRel);
 }
 
-function collectSfcFiles(dir, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (!IGNORED_DIRS.has(entry.name)) {
-        collectSfcFiles(join(dir, entry.name), out);
+function parseCliArgs(argv) {
+  let outputFormat = 'default';
+  let maxWarnings = DEFAULT_MAX_WARNINGS;
+  const sharedFlags = [];
+  const step1OnlyFlags = [];
+  const targets = [];
+  let afterDoubleDash = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (afterDoubleDash) {
+      targets.push(arg);
+      continue;
+    }
+    if (arg === '--') {
+      afterDoubleDash = true;
+      continue;
+    }
+    if (arg === '-f' || arg === '--format') {
+      const next = argv[i + 1];
+      if (next !== undefined) {
+        outputFormat = next;
+        i++;
       }
       continue;
     }
-    if (entry.name.endsWith('.vue') || entry.name.endsWith('.svelte')) {
+    if (arg.startsWith('--format=')) {
+      outputFormat = arg.slice('--format='.length);
+      continue;
+    }
+    if (arg.startsWith('-f=')) {
+      outputFormat = arg.slice('-f='.length);
+      continue;
+    }
+    if (arg === '--max-warnings') {
+      const next = argv[i + 1];
+      if (next !== undefined) {
+        maxWarnings = Number(next);
+        i++;
+      }
+      continue;
+    }
+    if (arg.startsWith('--max-warnings=')) {
+      maxWarnings = Number(arg.slice('--max-warnings='.length));
+      continue;
+    }
+    if (FIX_FLAGS.has(arg)) {
+      step1OnlyFlags.push(arg);
+      continue;
+    }
+    if (VALUE_FLAGS.has(arg)) {
+      sharedFlags.push(arg);
+      const next = argv[i + 1];
+      if (next !== undefined) {
+        sharedFlags.push(next);
+        i++;
+      }
+      continue;
+    }
+    if (arg.startsWith('-')) {
+      sharedFlags.push(arg);
+      continue;
+    }
+    targets.push(arg);
+  }
+
+  return { outputFormat, maxWarnings, sharedFlags, step1OnlyFlags, targets };
+}
+
+function isSfcFile(filePath) {
+  return filePath.endsWith('.vue') || filePath.endsWith('.svelte');
+}
+
+function collectSfcFilesFromDir(dir, out) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (!IGNORED_DIRS.has(entry.name)) {
+        collectSfcFilesFromDir(join(dir, entry.name), out);
+      }
+      continue;
+    }
+    if (isSfcFile(entry.name)) {
       out.push(join(dir, entry.name));
+    }
+  }
+}
+
+function collectSfcFiles(rootDir, targets) {
+  const out = [];
+  if (targets.length === 0) {
+    collectSfcFilesFromDir(rootDir, out);
+    return out;
+  }
+  const seen = new Set();
+  for (const target of targets) {
+    const absPath = resolve(rootDir, target);
+    if (!existsSync(absPath)) {
+      continue;
+    }
+    const stat = statSync(absPath);
+    if (stat.isDirectory()) {
+      collectSfcFilesFromDir(absPath, out);
+    } else if (stat.isFile() && isSfcFile(absPath) && !seen.has(absPath)) {
+      seen.add(absPath);
+      out.push(absPath);
     }
   }
   return out;
 }
 
 function extractTsScriptBlocks(source) {
+  const withoutComments = source.replace(/<!--[\s\S]*?-->/g, match =>
+    match.replace(/[^\r\n]/g, ' ')
+  );
   const blocks = [];
-  for (const match of source.matchAll(SCRIPT_BLOCK_RE)) {
+  for (const match of withoutComments.matchAll(SCRIPT_BLOCK_RE)) {
     const attrs = match[1] ?? '';
     const body = match[2] ?? '';
-    if (!/\blang\s*=\s*["']ts["']/i.test(attrs)) {
+    if (!/\blang\s*=\s*(?:["']tsx?["']|tsx?(?=[\s/>]|$))/i.test(attrs)) {
       continue;
     }
     const openTagEnd = (match.index ?? 0) + match[0].indexOf('>') + 1;
-    const lineOffset = source.slice(0, openTagEnd).split(/\r?\n/).length - 1;
+    const lineOffset =
+      withoutComments.slice(0, openTagEnd).split(/\r?\n/).length - 1;
     blocks.push({
       content: '\n'.repeat(lineOffset) + body
     });
@@ -95,59 +211,9 @@ function createExclusiveTempFile(dir, base, index, content) {
   throw new Error(`Could not allocate unique temp file in ${dir}`);
 }
 
-function parseCounts(output) {
-  let warnings = 0;
-  let errors = 0;
-  let matched = false;
-  for (const match of output.matchAll(SUMMARY_RE)) {
-    warnings = Number(match[1]);
-    errors = Number(match[2]);
-    matched = true;
-  }
-  return { warnings, errors, matched };
-}
-
-function hasFormatArg(args) {
-  return args.some(
-    arg =>
-      arg === '-f' ||
-      arg === '--format' ||
-      arg.startsWith('--format=') ||
-      arg.startsWith('-f=')
-  );
-}
-
-const rootDir = process.cwd();
-const oxlintBin = resolveOxlintBin();
-const extraArgs = process.argv.slice(2);
-const formatArgs = hasFormatArg(extraArgs) ? [] : ['-f', 'default'];
-
-const step1 = spawnSync(
-  process.execPath,
-  [
-    oxlintBin,
-    ...formatArgs,
-    `--max-warnings=${MAX_WARNINGS}`,
-    '--ignore-pattern',
-    TEMP_FILE_IGNORE_GLOB,
-    ...extraArgs
-  ],
-  { encoding: 'utf8' }
-);
-
-if (step1.stdout) {
-  process.stdout.write(step1.stdout);
-}
-if (step1.stderr) {
-  process.stderr.write(step1.stderr);
-}
-
-const step1Counts = parseCounts(`${step1.stdout}\n${step1.stderr}`);
-const remainingWarnings = Math.max(0, MAX_WARNINGS - step1Counts.warnings);
-
-const sfcFiles = collectSfcFiles(rootDir);
-const tempMappings = [];
 const createdTempPaths = [];
+let activeChild = null;
+let interruptedSignal = null;
 
 function cleanupTempFiles() {
   while (createdTempPaths.length > 0) {
@@ -159,12 +225,122 @@ function cleanupTempFiles() {
 }
 
 const onSignal = signal => {
+  interruptedSignal = signal;
+  if (activeChild && !activeChild.killed) {
+    activeChild.kill(signal);
+  }
   cleanupTempFiles();
   process.exit(signal === 'SIGINT' ? 130 : 143);
 };
 
 process.once('SIGINT', onSignal);
 process.once('SIGTERM', onSignal);
+
+function runOxlintJson(oxlintBin, args) {
+  return new Promise(resolvePromise => {
+    const child = spawn(process.execPath, [oxlintBin, '-f', 'json', ...args], {
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    activeChild = child;
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', chunk => {
+      stdout += chunk;
+    });
+    child.stderr.on('data', chunk => {
+      stderr += chunk;
+    });
+    child.on('close', (status, signal) => {
+      if (activeChild === child) {
+        activeChild = null;
+      }
+      const result = { status, signal, stdout, stderr };
+      if (signal || interruptedSignal) {
+        resolvePromise({ ok: false, result, report: null });
+        return;
+      }
+      const trimmed = stdout.trim();
+      if (!trimmed) {
+        resolvePromise({ ok: false, result, report: null });
+        return;
+      }
+      try {
+        const report = JSON.parse(trimmed);
+        resolvePromise({ ok: true, result, report });
+      } catch {
+        resolvePromise({ ok: false, result, report: null });
+      }
+    });
+  });
+}
+
+function diagnosticKey(diag) {
+  const firstLabel = Array.isArray(diag.labels) ? diag.labels[0] : undefined;
+  const line = firstLabel?.span?.line ?? 0;
+  const column = firstLabel?.span?.column ?? 0;
+  return `${diag.filename}\0${line}\0${column}\0${diag.code ?? ''}`;
+}
+
+function formatDefaultReport(diagnostics, warnings, errors, maxWarnings, meta) {
+  const lines = [];
+  for (const diag of diagnostics) {
+    const firstLabel = Array.isArray(diag.labels) ? diag.labels[0] : undefined;
+    const line = firstLabel?.span?.line ?? 0;
+    const column = firstLabel?.span?.column ?? 0;
+    const loc = line > 0 ? `${diag.filename}:${line}:${column}` : diag.filename;
+    const code = diag.code ? ` ${diag.code}` : '';
+    lines.push(`${loc}: ${diag.severity}${code}: ${diag.message}`);
+    if (diag.help) {
+      lines.push(`  help: ${diag.help}`);
+    }
+  }
+  lines.push(
+    `Found ${warnings} ${warnings === 1 ? 'warning' : 'warnings'} and ${errors} ${errors === 1 ? 'error' : 'errors'}.`
+  );
+  if (warnings > maxWarnings) {
+    lines.push(
+      `Exceeded maximum number of warnings (${warnings} > ${maxWarnings}).`
+    );
+  }
+  lines.push(
+    `Finished on ${meta.number_of_files} ${meta.number_of_files === 1 ? 'file' : 'files'} with ${meta.number_of_rules} rules.`
+  );
+  return `${lines.join('\n')}\n`;
+}
+
+const rootDir = process.cwd();
+const oxlintBin = resolveOxlintBin();
+const { outputFormat, maxWarnings, sharedFlags, step1OnlyFlags, targets } =
+  parseCliArgs(process.argv.slice(2));
+
+const step1Args = [
+  '--ignore-pattern',
+  TEMP_FILE_IGNORE_GLOB,
+  ...sharedFlags,
+  ...step1OnlyFlags,
+  ...targets
+];
+const step1 = await runOxlintJson(oxlintBin, step1Args);
+
+if (!step1.ok || !step1.report) {
+  if (step1.result.signal) {
+    cleanupTempFiles();
+    process.exit(step1.result.signal === 'SIGINT' ? 130 : 143);
+  }
+  if (step1.result.stdout) {
+    process.stdout.write(step1.result.stdout);
+  }
+  if (step1.result.stderr) {
+    process.stderr.write(step1.result.stderr);
+  }
+  const exitCode = step1.result.status ?? 1;
+  process.exit(exitCode === 0 ? 1 : exitCode);
+}
+
+const sfcFiles = collectSfcFiles(rootDir, targets);
+const tempMappings = [];
 
 try {
   for (const sfcFile of sfcFiles) {
@@ -182,74 +358,119 @@ try {
       const origRel = relative(rootDir, sfcFile);
       tempMappings.push({
         tempPath,
+        tempPathPosix: tempPath.replaceAll('\\', '/'),
         tempRel,
         tempRelPosix: tempRel.replaceAll('\\', '/'),
-        origRel,
         origRelPosix: origRel.replaceAll('\\', '/')
       });
     });
   }
 
-  let step2Status = 0;
-  let step2Counts = { warnings: 0, errors: 0, matched: true };
-
+  let step2Report = null;
   if (tempMappings.length > 0) {
-    const step2 = spawnSync(
-      process.execPath,
-      [
-        oxlintBin,
-        ...formatArgs,
-        `--max-warnings=${remainingWarnings}`,
-        '-A',
-        'no-unused-vars',
-        '-A',
-        'prefer-const',
-        '-A',
-        'react/rules-of-hooks',
-        ...extraArgs,
-        ...tempMappings.map(m => m.tempRel)
-      ],
-      { encoding: 'utf8' }
-    );
+    const step2 = await runOxlintJson(oxlintBin, [
+      '-A',
+      'no-unused-vars',
+      '-A',
+      'prefer-const',
+      '-A',
+      'react/rules-of-hooks',
+      ...sharedFlags,
+      ...tempMappings.map(m => m.tempRel)
+    ]);
 
-    const rewrite = text => {
-      let out = text;
-      for (const m of tempMappings) {
-        out = out
-          .replaceAll(m.tempPath, m.origRel)
-          .replaceAll(m.tempRel, m.origRel)
-          .replaceAll(m.tempRelPosix, m.origRelPosix);
+    if (!step2.ok || !step2.report) {
+      if (step2.result.signal) {
+        process.exitCode = step2.result.signal === 'SIGINT' ? 130 : 143;
+      } else {
+        if (step2.result.stdout) {
+          process.stdout.write(step2.result.stdout);
+        }
+        if (step2.result.stderr) {
+          process.stderr.write(step2.result.stderr);
+        }
+        const exitCode = step2.result.status ?? 1;
+        process.exitCode = exitCode === 0 ? 1 : exitCode;
       }
-      return out;
+      step2Report = null;
+    } else {
+      step2Report = step2.report;
+    }
+  }
+
+  if (process.exitCode === undefined) {
+    const tempToOrig = new Map();
+    for (const m of tempMappings) {
+      tempToOrig.set(m.tempPath, m.origRelPosix);
+      tempToOrig.set(m.tempPathPosix, m.origRelPosix);
+      tempToOrig.set(m.tempRel, m.origRelPosix);
+      tempToOrig.set(m.tempRelPosix, m.origRelPosix);
+    }
+
+    const deduped = [];
+    const seen = new Set();
+
+    const addDiagnostic = rawDiag => {
+      const normalizedFilename = String(rawDiag.filename ?? '').replaceAll(
+        '\\',
+        '/'
+      );
+      const mappedFilename =
+        tempToOrig.get(rawDiag.filename) ??
+        tempToOrig.get(normalizedFilename) ??
+        normalizedFilename;
+      const diag = { ...rawDiag, filename: mappedFilename };
+      const key = diagnosticKey(diag);
+      if (seen.has(key)) {
+        return;
+      }
+      seen.add(key);
+      deduped.push(diag);
     };
 
-    if (step2.stdout) {
-      process.stdout.write(rewrite(step2.stdout));
+    for (const diag of step1.report.diagnostics ?? []) {
+      addDiagnostic(diag);
     }
-    if (step2.stderr) {
-      process.stderr.write(rewrite(step2.stderr));
+    if (step2Report) {
+      for (const diag of step2Report.diagnostics ?? []) {
+        addDiagnostic(diag);
+      }
     }
 
-    step2Status = step2.status ?? 1;
-    step2Counts = parseCounts(`${step2.stdout}\n${step2.stderr}`);
+    let warnings = 0;
+    let errors = 0;
+    for (const diag of deduped) {
+      if (diag.severity === 'error') {
+        errors++;
+      } else if (diag.severity === 'warning') {
+        warnings++;
+      }
+    }
+
+    const mergedReport = {
+      diagnostics: deduped,
+      number_of_files: step1.report.number_of_files ?? 0,
+      number_of_rules: step1.report.number_of_rules ?? 0,
+      threads_count: step1.report.threads_count ?? 1,
+      start_time: step1.report.start_time ?? 0
+    };
+
+    if (outputFormat === 'json') {
+      process.stdout.write(`${JSON.stringify(mergedReport, null, 2)}\n`);
+    } else {
+      process.stdout.write(
+        formatDefaultReport(
+          deduped,
+          warnings,
+          errors,
+          maxWarnings,
+          mergedReport
+        )
+      );
+    }
+
+    process.exitCode = errors > 0 || warnings > maxWarnings ? 1 : 0;
   }
-
-  const totalWarnings = step1Counts.warnings + step2Counts.warnings;
-  const totalErrors = step1Counts.errors + step2Counts.errors;
-
-  if (totalWarnings > MAX_WARNINGS && totalErrors === 0) {
-    process.stderr.write(
-      `Lint failed: ${totalWarnings} total warnings across regular and SFC files exceeds maximum of ${MAX_WARNINGS}.\n`
-    );
-  }
-
-  const failed =
-    (step1.status ?? 1) !== 0 ||
-    step2Status !== 0 ||
-    totalErrors > 0 ||
-    totalWarnings > MAX_WARNINGS;
-
-  process.exitCode = failed ? 1 : 0;
 } finally {
   process.off('SIGINT', onSignal);
   process.off('SIGTERM', onSignal);

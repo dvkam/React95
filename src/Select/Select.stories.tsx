@@ -1,5 +1,4 @@
 import type { Meta } from '@storybook/react-vite';
-import React from 'react';
 import {
   GroupBox,
   ScrollView,
@@ -7,7 +6,8 @@ import {
   SelectNative,
   Window,
   WindowContent
-} from 'react95';
+} from 'kit95';
+import React from 'react';
 import styled from 'styled-components';
 
 import { PokemonOptions } from './Select.stories.data';

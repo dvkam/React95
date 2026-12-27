@@ -95,7 +95,7 @@ describe('<WindowHeader />', () => {
       <>
         <style>{windowCss}</style>
         <WindowHeader>
-          <span>react95.exe</span>
+          <span>kit95.exe</span>
           <button className={BUTTON_CLASS_NAME} type='button'>
             X
           </button>

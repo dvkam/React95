@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import * as kit95 from 'kit95';
 import React from 'react';
 import { ThemeProvider } from 'styled-components';
 
@@ -31,6 +32,12 @@ function renderWithTheme(
 describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('keeps Transfer Desk components out of the Kit95 root exports', () => {
+    expect('FileDropField' in kit95).toBe(false);
+    expect('TransferQueue' in kit95).toBe(false);
+    expect('TransferDesk' in kit95).toBe(false);
   });
 
   it('produces identical accepted files, rejections, and spoken summary from picker and drag-and-drop without stealing focus', () => {

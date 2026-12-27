@@ -1,9 +1,9 @@
 import { render } from '@solidjs/web';
 
-import 'react95/themes/all.css';
-import 'react95/button.css';
-import 'react95/groupbox.css';
-import 'react95/tabs.css';
+import 'kit95/themes/all.css';
+import 'kit95/button.css';
+import 'kit95/groupbox.css';
+import 'kit95/tabs.css';
 
 import { App } from './App';
 

@@ -56,11 +56,11 @@ function buildStandaloneRuntimeChecksSource(controls) {
   for (const control of controls) {
     const suffix = toIdentifierSuffix(control.slug);
     const ns = `standalone_${suffix}`;
-    imports.push(`import * as ${ns} from 'react95/${control.slug}';`);
+    imports.push(`import * as ${ns} from 'kit95/${control.slug}';`);
 
     for (const component of control.components) {
       assertions.push(
-        `assert.ok(${ns}.${component}, 'Missing ${component} in react95/${control.slug}');`
+        `assert.ok(${ns}.${component}, 'Missing ${component} in kit95/${control.slug}');`
       );
     }
     for (const [constName, expectedValue] of Object.entries(
@@ -70,16 +70,16 @@ function buildStandaloneRuntimeChecksSource(controls) {
         `assert.equal(${ns}.${constName}, ${JSON.stringify(expectedValue)});`
       );
       assertions.push(
-        `assert.equal(react95.${constName}, ${JSON.stringify(expectedValue)});`
+        `assert.equal(kit95.${constName}, ${JSON.stringify(expectedValue)});`
       );
     }
     for (const [alias, target] of control.aliases ?? []) {
       assertions.push(`assert.equal(${ns}.${alias}, ${ns}.${target});`);
-      assertions.push(`assert.equal(react95.${alias}, react95.${target});`);
+      assertions.push(`assert.equal(kit95.${alias}, kit95.${target});`);
     }
     for (const component of control.distinctFromRoot ?? []) {
       assertions.push(
-        `assert.notEqual(react95.${component}, ${ns}.${component});`
+        `assert.notEqual(kit95.${component}, ${ns}.${component});`
       );
     }
   }
@@ -97,7 +97,7 @@ function buildStandaloneConsumerScript(controls) {
   for (const control of controls) {
     const suffix = toIdentifierSuffix(control.slug);
     const ns = `standalone_${suffix}`;
-    imports.push(`import * as ${ns} from 'react95/${control.slug}';`);
+    imports.push(`import * as ${ns} from 'kit95/${control.slug}';`);
 
     for (const [constName, expectedValue] of Object.entries(
       control.classNames ?? {}
@@ -116,11 +116,11 @@ function buildStandaloneConsumerScript(controls) {
         `const ${htmlVar} = renderToStaticMarkup(React.createElement(${ns}.${component}, ${JSON.stringify(props ?? null)}, ${children !== undefined ? JSON.stringify(children) : 'undefined'}));`
       );
       checks.push(
-        `assert.ok(!${htmlVar}.includes('<style'), 'Standalone react95/${control.slug} unexpectedly emitted <style>');`
+        `assert.ok(!${htmlVar}.includes('<style'), 'Standalone kit95/${control.slug} unexpectedly emitted <style>');`
       );
       for (const snippet of expectedHtml) {
         checks.push(
-          `assert.ok(${htmlVar}.includes(${JSON.stringify(snippet)}), \`react95/${control.slug} missing ${snippet}: \${${htmlVar}}\`);`
+          `assert.ok(${htmlVar}.includes(${JSON.stringify(snippet)}), \`kit95/${control.slug} missing ${snippet}: \${${htmlVar}}\`);`
         );
       }
     }
@@ -258,7 +258,7 @@ function buildStandaloneTypeChecksSource(controls) {
       name => `type ${name} as Standalone_${suffix}_${name}`
     );
     imports.push(
-      `import {\n  ${[...componentSpecifiers, ...classNameSpecifiers, ...typeSpecifiers].join(',\n  ')}\n} from 'react95/${control.slug}';`
+      `import {\n  ${[...componentSpecifiers, ...classNameSpecifiers, ...typeSpecifiers].join(',\n  ')}\n} from 'kit95/${control.slug}';`
     );
 
     for (const constName of Object.keys(control.classNames ?? {})) {
@@ -280,7 +280,7 @@ function buildStandaloneTypeChecksSource(controls) {
       const extraSuffix = toIdentifierSuffix(extraSubpath);
       if (extra.namedExports && extra.namedExports.length > 0) {
         imports.push(
-          `import { ${extra.namedExports.map(name => `${name} as extra_${extraSuffix}_${name}`).join(', ')} } from 'react95/${extraSubpath}';`
+          `import { ${extra.namedExports.map(name => `${name} as extra_${extraSuffix}_${name}`).join(', ')} } from 'kit95/${extraSubpath}';`
         );
         for (const name of extra.namedExports) {
           statements.push(`void extra_${extraSuffix}_${name};`);
@@ -328,7 +328,7 @@ const tscBin = resolvePackageBin('typescript', 'tsc');
 // 3. Verify packed tarball in an isolated consumer with native Node ESM,
 //    default Vite SSR (no ssr.noExternal override), and TypeScript 7.1
 const workDir = mkdtempSync(
-  join(realpathSync.native(tmpdir()), 'react95 verify ')
+  join(realpathSync.native(tmpdir()), 'kit95 verify ')
 );
 const consumerDir = join(workDir, 'consumer');
 const consumerNodeModules = join(consumerDir, 'node_modules');
@@ -348,13 +348,14 @@ try {
     `pnpm pack did not produce a tarball:\n${String(tgzOutput)}`
   );
 
-  const pkgDir = join(consumerNodeModules, 'react95');
+  const pkgDir = join(consumerNodeModules, 'kit95');
   extractTarGz(join(workDir, tgzFile), pkgDir, { strip: 1 });
 
   // Verify every static export target in package.json exists in the packed tarball.
   const packedPackageJson = JSON.parse(
     readFileSync(join(pkgDir, 'package.json'), 'utf8')
   );
+  assert.equal(packedPackageJson.name, 'kit95');
   const staticExportTargets = collectStaticExportTargets(
     packedPackageJson.exports
   );
@@ -407,26 +408,26 @@ try {
 
   writeFileSync(
     join(consumerDir, 'package.json'),
-    JSON.stringify({ name: 'react95-verify-consumer', type: 'module' }, null, 2)
+    JSON.stringify({ name: 'kit95-verify-consumer', type: 'module' }, null, 2)
   );
 
   const standaloneRuntime =
     buildStandaloneRuntimeChecksSource(STANDALONE_CONTROLS);
   const standaloneCssAssetSpecifiers = STANDALONE_CONTROLS.flatMap(control =>
     Object.keys(getControlCssExports(control)).map(
-      subpath => `react95/${subpath.replace(/^\.\//, '')}`
+      subpath => `kit95/${subpath.replace(/^\.\//, '')}`
     )
   );
   const runtimeAssets = [
-    'react95/reset.css',
-    'react95/dist/reset.css',
-    'react95/common.css',
-    'react95/dist/common.css',
+    'kit95/reset.css',
+    'kit95/dist/reset.css',
+    'kit95/common.css',
+    'kit95/dist/common.css',
     ...standaloneCssAssetSpecifiers,
-    'react95/fonts/ms_sans_serif.woff2',
-    'react95/dist/fonts/ms_sans_serif.woff2',
-    'react95/images/logo.png',
-    'react95/dist/images/logo.png'
+    'kit95/fonts/ms_sans_serif.woff2',
+    'kit95/dist/fonts/ms_sans_serif.woff2',
+    'kit95/images/logo.png',
+    'kit95/dist/images/logo.png'
   ];
 
   writeFileSync(
@@ -437,24 +438,24 @@ import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import styledModule, { ServerStyleSheet, ThemeProvider } from 'styled-components';
-import * as react95 from 'react95';
+import * as kit95 from 'kit95';
 ${standaloneRuntime.imports}
-import themes from 'react95/themes';
+import themes from 'kit95/themes';
 import {
   THEME_ATTRIBUTE,
   cssVarTheme,
   themeCssVars,
   themeToCss,
   themesToCss
-} from 'react95/themes/css';
+} from 'kit95/themes/css';
 import {
   themeToCss as distThemeToCss,
   themesToCss as distThemesToCss
-} from 'react95/dist/themes/css';
-import original from 'react95/themes/original';
-import originalJs from 'react95/themes/original.js';
-import originalDist from 'react95/dist/themes/original';
-import originalDistJs from 'react95/dist/themes/original.js';
+} from 'kit95/dist/themes/css';
+import original from 'kit95/themes/original';
+import originalJs from 'kit95/themes/original.js';
+import originalDist from 'kit95/dist/themes/original';
+import originalDistJs from 'kit95/dist/themes/original.js';
 
 const styled =
   typeof styledModule === 'function' ? styledModule : styledModule.default;
@@ -462,9 +463,9 @@ const tabsTree = components => React.createElement(
   components.Tabs, { value: 1 },
   React.createElement(components.Tab, { value: 1 }, 'Settings')
 );
-const CustomTabs = styled(react95.Tabs)\`margin-top:24px;\`;
-const CustomTab = styled(react95.Tab)\`padding:12px 24px;\`;
-const CustomTabBody = styled(react95.TabBody)\`padding:32px;\`;
+const CustomTabs = styled(kit95.Tabs)\`margin-top:24px;\`;
+const CustomTab = styled(kit95.Tab)\`padding:12px 24px;\`;
+const CustomTabBody = styled(kit95.TabBody)\`padding:32px;\`;
 const tabsSheet = new ServerStyleSheet();
 try {
   const rootTabs = renderToStaticMarkup(
@@ -485,8 +486,8 @@ try {
         React.createElement(
           ThemeProvider,
           { theme: themes.blue },
-          tabsTree(react95),
-          React.createElement(react95.TabBody, null, 'Blue panel')
+          tabsTree(kit95),
+          React.createElement(kit95.TabBody, null, 'Blue panel')
         )
       )
     )
@@ -523,8 +524,8 @@ assert.equal(cssVarTheme.material, 'var(--react95-material)');
 assert.equal(themeCssVars.material, '--react95-material');
 assert.equal(themeToCss, distThemeToCss);
 assert.equal(themesToCss, distThemesToCss);
-assert.equal(react95.themeToCss, themeToCss);
-assert.equal(react95.themesToCss, themesToCss);
+assert.equal(kit95.themeToCss, themeToCss);
+assert.equal(kit95.themesToCss, themesToCss);
 assert.deepEqual(original, themes.original);
 assert.deepEqual(originalJs, themes.original);
 assert.deepEqual(originalDist, themes.original);
@@ -534,7 +535,7 @@ ${standaloneRuntime.assertions}
 
 const numberInputSheet = new ServerStyleSheet();
 try {
-  const CustomNumberInput = styled(react95.NumberInput)\`
+  const CustomNumberInput = styled(kit95.NumberInput)\`
     display: flex;
     align-items: flex-start;
     margin-top: 12px;
@@ -565,12 +566,12 @@ try {
         React.createElement(
           ThemeProvider,
           { theme: themes.tokyoDark },
-          React.createElement(react95.NumberInput, { defaultValue: 4, width: 130 })
+          React.createElement(kit95.NumberInput, { defaultValue: 4, width: 130 })
         ),
         React.createElement(
           ThemeProvider,
           { theme: customTheme },
-          React.createElement(react95.NumberInput, { defaultValue: 5, width: 130 })
+          React.createElement(kit95.NumberInput, { defaultValue: 5, width: 130 })
         )
       )
     )
@@ -605,8 +606,8 @@ for (const asset of ${JSON.stringify(runtimeAssets, null, 2)}) {
   assert.ok(existsSync(fileURLToPath(import.meta.resolve(asset))), asset);
 }
 
-const expectedResetCss = \`\${react95.styleReset.trim()}\\n\`;
-for (const specifier of ['react95/reset.css', 'react95/dist/reset.css']) {
+const expectedResetCss = \`\${kit95.styleReset.trim()}\\n\`;
+for (const specifier of ['kit95/reset.css', 'kit95/dist/reset.css']) {
   const resolvedUrl = new URL(import.meta.resolve(specifier));
   const resolvedPath = fileURLToPath(resolvedUrl);
   assert.ok(resolvedUrl.pathname.endsWith('/dist/reset.css'), specifier);
@@ -617,8 +618,8 @@ const verifiedStylesheets = new Set();
 for (const name of themeNames) {
   const expectedCss = themeToCss(themes[name]);
   for (const specifier of [
-    \`react95/themes/\${name}.css\`,
-    \`react95/dist/themes/\${name}.css\`
+    \`kit95/themes/\${name}.css\`,
+    \`kit95/dist/themes/\${name}.css\`
   ]) {
     const resolvedUrl = new URL(import.meta.resolve(specifier));
     const resolvedPath = fileURLToPath(resolvedUrl);
@@ -634,8 +635,8 @@ for (const name of themeNames) {
 
 const expectedAllCss = themesToCss(themes);
 for (const specifier of [
-  'react95/themes/all.css',
-  'react95/dist/themes/all.css'
+  'kit95/themes/all.css',
+  'kit95/dist/themes/all.css'
 ]) {
   const resolvedUrl = new URL(import.meta.resolve(specifier));
   const resolvedPath = fileURLToPath(resolvedUrl);
@@ -651,18 +652,18 @@ const html = renderToStaticMarkup(
     ThemeProvider,
     { theme: original },
     React.createElement(
-      react95.Window,
+      kit95.Window,
       null,
-      React.createElement(react95.WindowHeader, null, 'Title'),
+      React.createElement(kit95.WindowHeader, null, 'Title'),
       React.createElement(
-        react95.WindowContent,
+        kit95.WindowContent,
         null,
-        React.createElement(react95.Anchor, { href: 'https://example.com' }, 'Link'),
-        React.createElement(react95.Button, null, 'Click'),
-        React.createElement(react95.Checkbox, { label: 'Check' }),
-        React.createElement(react95.GroupBox, { label: 'Box' }, 'Inside'),
-        React.createElement(react95.ScrollView, null, 'Scrolled'),
-        React.createElement(react95.Slider, { defaultValue: 50 })
+        React.createElement(kit95.Anchor, { href: 'https://example.com' }, 'Link'),
+        React.createElement(kit95.Button, null, 'Click'),
+        React.createElement(kit95.Checkbox, { label: 'Check' }),
+        React.createElement(kit95.GroupBox, { label: 'Box' }, 'Inside'),
+        React.createElement(kit95.ScrollView, null, 'Scrolled'),
+        React.createElement(kit95.Slider, { defaultValue: 50 })
       )
     )
   )
@@ -687,7 +688,7 @@ const rootDisabledDivHtml = renderToStaticMarkup(
     ThemeProvider,
     { theme: original },
     React.createElement(
-      react95.Button,
+      kit95.Button,
       { as: 'div', disabled: true },
       'Disabled div'
     )
@@ -701,18 +702,18 @@ assert.ok(
   rootDisabledDivHtml
 );
 
-const StyledOverrideWindow = styled(react95.Window)\`
+const StyledOverrideWindow = styled(kit95.Window)\`
   padding: 20px;
   border: 6px solid rgb(1, 2, 3);
   background: rgb(10, 20, 30);
   box-shadow: none;
 \`;
-const StyledOverrideWindowHeader = styled(react95.WindowHeader)\`
+const StyledOverrideWindowHeader = styled(kit95.WindowHeader)\`
   height: 42px;
   background: rgb(40, 50, 60);
   color: rgb(250, 251, 252);
 \`;
-const StyledOverrideWindowContent = styled(react95.WindowContent)\`
+const StyledOverrideWindowContent = styled(kit95.WindowContent)\`
   padding: 32px;
 \`;
 const windowSheet = new ServerStyleSheet();
@@ -726,10 +727,10 @@ try {
           ThemeProvider,
           { theme: original },
           React.createElement(
-            react95.Window,
+            kit95.Window,
             null,
-            React.createElement(react95.WindowHeader, null, 'Light'),
-            React.createElement(react95.WindowContent, null, 'Body A')
+            React.createElement(kit95.WindowHeader, null, 'Light'),
+            React.createElement(kit95.WindowContent, null, 'Body A')
           )
         ),
         React.createElement(
@@ -781,17 +782,17 @@ try {
         React.createElement(
           ThemeProvider,
           { theme: original },
-          React.createElement(react95.GroupBox, { label: 'Light' }, 'A')
+          React.createElement(kit95.GroupBox, { label: 'Light' }, 'A')
         ),
         React.createElement(
           ThemeProvider,
           { theme: themes.tokyoDark },
-          React.createElement(react95.GroupBox, { label: 'Dark' }, 'B')
+          React.createElement(kit95.GroupBox, { label: 'Dark' }, 'B')
         ),
         React.createElement(
           ThemeProvider,
           { theme: customTheme },
-          React.createElement(react95.GroupBox, { label: 'Custom' }, 'C')
+          React.createElement(kit95.GroupBox, { label: 'Custom' }, 'C')
         )
       )
     )
@@ -814,12 +815,12 @@ try {
         ThemeProvider,
         { theme: themes.tokyoDark },
         React.createElement(
-          react95.StyledScrollView,
+          kit95.StyledScrollView,
           { as: 'section', shadow: true },
           'Packed Frame'
         ),
         React.createElement(
-          react95.ScrollView,
+          kit95.ScrollView,
           { as: 'article', shadow: false },
           'Packed View'
         )
@@ -870,11 +871,11 @@ try {
     '<!doctype html><html><body><script type="module" src="/src/css-entry.js"></script></body></html>'
   );
   const allStandaloneCssImports = STANDALONE_CONTROLS.map(
-    control => `import 'react95/${control.slug}.css';`
+    control => `import 'kit95/${control.slug}.css';`
   ).join('\n');
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    `import 'react95/reset.css';\nimport 'react95/common.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n${allStandaloneCssImports}\n`
+    `import 'kit95/reset.css';\nimport 'kit95/common.css';\nimport 'kit95/themes/original.css';\nimport 'kit95/dist/themes/all.css';\n${allStandaloneCssImports}\n`
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -902,7 +903,7 @@ try {
     for (const marker of control.cssMarkers) {
       assert.ok(
         bundledCss.includes(marker),
-        `Bundled Vite CSS missing marker "${marker}" for react95/${control.slug}.css`
+        `Bundled Vite CSS missing marker "${marker}" for kit95/${control.slug}.css`
       );
     }
   }
@@ -956,7 +957,7 @@ try {
     `import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider } from 'styled-components';
-import original from 'react95/themes/original';
+import original from 'kit95/themes/original';
 import {
   Checkbox,
   GroupBox,
@@ -967,7 +968,7 @@ import {
   Window,
   WindowContent,
   WindowHeader
-} from 'react95';
+} from 'kit95';
 
 createRoot(document.getElementById('root')).render(
   React.createElement(
@@ -1021,7 +1022,7 @@ createRoot(document.getElementById('root')).render(
   const standaloneNodeModules = join(standaloneDir, 'node_modules');
   mkdirSync(join(standaloneDir, 'src'), { recursive: true });
   mkdirSync(standaloneNodeModules, { recursive: true });
-  const standalonePkgDir = join(standaloneNodeModules, 'react95');
+  const standalonePkgDir = join(standaloneNodeModules, 'kit95');
   extractTarGz(join(workDir, tgzFile), standalonePkgDir, { strip: 1 });
   for (const dep of ['react', 'react-dom']) {
     linkDirectory(
@@ -1036,7 +1037,7 @@ createRoot(document.getElementById('root')).render(
   writeFileSync(
     join(standaloneDir, 'package.json'),
     JSON.stringify(
-      { name: 'react95-standalone-controls-consumer', type: 'module' },
+      { name: 'kit95-standalone-controls-consumer', type: 'module' },
       null,
       2
     )
@@ -1054,7 +1055,7 @@ createRoot(document.getElementById('root')).render(
     `import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Button } from 'react95/button';
+import { Button } from 'kit95/button';
 
 const CustomAnchor = React.forwardRef((props, ref) => {
   const { disabled: _1, type: _2, ...rest } = props;
@@ -1118,7 +1119,7 @@ assert.ok(
   const solidOnlyNodeModules = join(solidOnlyDir, 'node_modules');
   mkdirSync(join(solidOnlyDir, 'src'), { recursive: true });
   mkdirSync(solidOnlyNodeModules, { recursive: true });
-  const solidOnlyPkgDir = join(solidOnlyNodeModules, 'react95');
+  const solidOnlyPkgDir = join(solidOnlyNodeModules, 'kit95');
   extractTarGz(join(workDir, tgzFile), solidOnlyPkgDir, { strip: 1 });
   linkDirectory(
     join(rootDir, 'node_modules', 'solid-js'),
@@ -1133,7 +1134,7 @@ assert.ok(
   writeFileSync(
     join(solidOnlyDir, 'package.json'),
     JSON.stringify(
-      { name: 'react95-solid-only-consumer', type: 'module' },
+      { name: 'kit95-solid-only-consumer', type: 'module' },
       null,
       2
     )
@@ -1142,7 +1143,7 @@ assert.ok(
     join(solidOnlyDir, 'src/solid-ssr-check.mjs'),
     `import assert from 'node:assert/strict';
 import { createRoot } from 'solid-js';
-import { createTabs, TABS_CLASS_NAMES } from 'react95/tabs/solid';
+import { createTabs, TABS_CLASS_NAMES } from 'kit95/tabs/solid';
 
 assert.equal(TABS_CLASS_NAMES.list, 'react95-tabs');
 let dispose = () => {};
@@ -1178,7 +1179,7 @@ dispose();
     join(solidOnlyDir, 'src/solid-check.mjs'),
     `import assert from 'node:assert/strict';
 import { createRoot, flush } from 'solid-js';
-import { createTabs, TABS_CLASS_NAMES } from 'react95/tabs/solid';
+import { createTabs, TABS_CLASS_NAMES } from 'kit95/tabs/solid';
 
 assert.equal(TABS_CLASS_NAMES.list, 'react95-tabs');
 let dispose = () => {};
@@ -1231,7 +1232,7 @@ try {
   writeFileSync(
     join(cssOnlyDir, 'package.json'),
     JSON.stringify(
-      { name: 'react95-css-only-consumer', private: true, type: 'module' },
+      { name: 'kit95-css-only-consumer', private: true, type: 'module' },
       null,
       2
     )
@@ -1261,7 +1262,7 @@ try {
   );
   assert.deepEqual(
     installedTopLevel,
-    ['react95'],
+    ['kit95'],
     `Unexpected packages installed for CSS-only consumer: ${installedTopLevel.join(', ')}`
   );
 
@@ -1275,7 +1276,7 @@ try {
       const subpath = extra.exportPath.replace(/^\.\//, '');
       const ns = `neutral_${toIdentifierSuffix(subpath)}`;
       frameworkNeutralImports.push(
-        `import * as ${ns} from 'react95/${subpath}';`
+        `import * as ${ns} from 'kit95/${subpath}';`
       );
       for (const name of extra.namedExports ?? []) {
         frameworkNeutralAssertions.push(
@@ -1291,8 +1292,8 @@ try {
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 ${frameworkNeutralImports.join('\n')}
-import themes from 'react95/themes';
-import { themeToCss, themesToCss } from 'react95/themes/css';
+import themes from 'kit95/themes';
+import { themeToCss, themesToCss } from 'kit95/themes/css';
 
 ${frameworkNeutralAssertions.join('\n')}
 const names = Object.keys(themes);
@@ -1300,8 +1301,8 @@ assert.equal(names.length, 59);
 for (const name of names) {
   const expected = themeToCss(themes[name]);
   for (const spec of [
-    \`react95/themes/\${name}.css\`,
-    \`react95/dist/themes/\${name}.css\`
+    \`kit95/themes/\${name}.css\`,
+    \`kit95/dist/themes/\${name}.css\`
   ]) {
     const filePath = fileURLToPath(import.meta.resolve(spec));
     assert.ok(existsSync(filePath), spec);
@@ -1309,27 +1310,27 @@ for (const name of names) {
   }
 }
 const expectedAll = themesToCss(themes);
-for (const spec of ['react95/themes/all.css', 'react95/dist/themes/all.css']) {
+for (const spec of ['kit95/themes/all.css', 'kit95/dist/themes/all.css']) {
   const filePath = fileURLToPath(import.meta.resolve(spec));
   assert.ok(existsSync(filePath), spec);
   assert.equal(readFileSync(filePath, 'utf8'), expectedAll, spec);
 }
 const resetCss = readFileSync(
-  fileURLToPath(import.meta.resolve('react95/reset.css')),
+  fileURLToPath(import.meta.resolve('kit95/reset.css')),
   'utf8'
 );
 assert.ok(
   resetCss.includes('border-collapse: collapse;') &&
     resetCss.includes('-moz-appearance: textfield;'),
-  'react95/reset.css missing expected reset rules'
+  'kit95/reset.css missing expected reset rules'
 );
 assert.equal(
-  readFileSync(fileURLToPath(import.meta.resolve('react95/dist/reset.css')), 'utf8'),
+  readFileSync(fileURLToPath(import.meta.resolve('kit95/dist/reset.css')), 'utf8'),
   resetCss,
-  'react95/dist/reset.css does not match react95/reset.css'
+  'kit95/dist/reset.css does not match kit95/reset.css'
 );
 const commonCss = readFileSync(
-  fileURLToPath(import.meta.resolve('react95/common.css')),
+  fileURLToPath(import.meta.resolve('kit95/common.css')),
   'utf8'
 );
 assert.ok(
@@ -1339,12 +1340,12 @@ assert.ok(
     commonCss.includes('.react95-flat-box') &&
     commonCss.includes('.react95-hatched') &&
     commonCss.includes('.react95-scrollbars'),
-  'react95/common.css missing expected shared rules'
+  'kit95/common.css missing expected shared rules'
 );
 assert.equal(
-  readFileSync(fileURLToPath(import.meta.resolve('react95/dist/common.css')), 'utf8'),
+  readFileSync(fileURLToPath(import.meta.resolve('kit95/dist/common.css')), 'utf8'),
   commonCss,
-  'react95/dist/common.css does not match react95/common.css'
+  'kit95/dist/common.css does not match kit95/common.css'
 );
 `
   );
@@ -1358,7 +1359,7 @@ assert.equal(
   );
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    `${allStandaloneCssImports}\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n`
+    `${allStandaloneCssImports}\nimport 'kit95/themes/original.css';\nimport 'kit95/dist/themes/all.css';\n`
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: cssOnlyDir,
@@ -1378,7 +1379,7 @@ assert.equal(
     for (const marker of control.cssMarkers) {
       assert.ok(
         cssOnlyBundled.includes(marker),
-        `CSS-only Vite build dropped "${marker}" from react95/${control.slug}.css`
+        `CSS-only Vite build dropped "${marker}" from kit95/${control.slug}.css`
       );
     }
   }
@@ -1388,12 +1389,12 @@ assert.equal(
   assert.ok(
     !globalResetTableRule.test(cssOnlyBundled) &&
       !globalResetQuotesRule.test(cssOnlyBundled),
-    'Reset CSS should remain opt-in when react95/reset.css is not imported'
+    'Reset CSS should remain opt-in when kit95/reset.css is not imported'
   );
 
   writeFileSync(
     join(cssOnlyDir, 'src/main.js'),
-    `import 'react95/reset.css';\n${allStandaloneCssImports}\nimport 'react95/themes/original.css';\n`
+    `import 'kit95/reset.css';\n${allStandaloneCssImports}\nimport 'kit95/themes/original.css';\n`
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client-with-reset'], {
     cwd: cssOnlyDir,
@@ -1411,13 +1412,13 @@ assert.equal(
   assert.ok(
     globalResetTableRule.test(cssOnlyBundledWithReset) &&
       globalResetQuotesRule.test(cssOnlyBundledWithReset),
-    'Vite dropped opt-in react95/reset.css'
+    'Vite dropped opt-in kit95/reset.css'
   );
   for (const control of STANDALONE_CONTROLS) {
     for (const marker of control.cssMarkers) {
       assert.ok(
         cssOnlyBundledWithReset.includes(marker),
-        `CSS-only Vite build with reset dropped "${marker}" from react95/${control.slug}.css`
+        `CSS-only Vite build with reset dropped "${marker}" from kit95/${control.slug}.css`
       );
     }
   }
@@ -1427,7 +1428,7 @@ assert.equal(
   const vueOnlyNodeModules = join(vueOnlyDir, 'node_modules');
   mkdirSync(join(vueOnlyDir, 'src'), { recursive: true });
   mkdirSync(vueOnlyNodeModules, { recursive: true });
-  extractTarGz(join(workDir, tgzFile), join(vueOnlyNodeModules, 'react95'), {
+  extractTarGz(join(workDir, tgzFile), join(vueOnlyNodeModules, 'kit95'), {
     strip: 1
   });
   linkDirectory(
@@ -1436,18 +1437,14 @@ assert.equal(
   );
   writeFileSync(
     join(vueOnlyDir, 'package.json'),
-    JSON.stringify(
-      { name: 'react95-vue-only-consumer', type: 'module' },
-      null,
-      2
-    )
+    JSON.stringify({ name: 'kit95-vue-only-consumer', type: 'module' }, null, 2)
   );
   writeFileSync(
     join(vueOnlyDir, 'src/vue-check.mjs'),
     `import assert from 'node:assert/strict';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { Tab, TabBody, Tabs, useTabs } from 'react95/tabs/vue';
+import { Tab, TabBody, Tabs, useTabs } from 'kit95/tabs/vue';
 
 assert.equal(typeof useTabs, 'function');
 const app = createSSRApp({
@@ -1496,7 +1493,7 @@ assert.ok(!html.includes('<style'), html);
   for (const control of STANDALONE_CONTROLS) {
     execFileSync(
       process.execPath,
-      ['--input-type=module', '-e', `import 'react95/${control.slug}'`],
+      ['--input-type=module', '-e', `import 'kit95/${control.slug}'`],
       {
         cwd: cssOnlyDir,
         stdio: 'inherit'
@@ -1504,7 +1501,7 @@ assert.ok(!html.includes('<style'), html);
     );
   }
 
-  // TypeScript 7.1 checks (nodenext + bundler, including react95/dist/types and CSS helpers)
+  // TypeScript 7.1 checks (nodenext + bundler, including kit95/dist/types and CSS helpers)
   const standaloneTypeChecks =
     buildStandaloneTypeChecksSource(STANDALONE_CONTROLS);
   writeFileSync(
@@ -1560,25 +1557,25 @@ import {
   themeToCssVariables,
   themeTokenToCssVar,
   themesToCss
-} from 'react95';
+} from 'kit95';
 ${standaloneTypeChecks.imports}
-import type { Color, Theme } from 'react95/types';
-import type { Theme as DistTheme, WindowsTheme } from 'react95/dist/types';
-import themes from 'react95/themes';
+import type { Color, Theme } from 'kit95/types';
+import type { Theme as DistTheme, WindowsTheme } from 'kit95/dist/types';
+import themes from 'kit95/themes';
 import {
   type ThemeColorKey as SubpathThemeColorKey,
   type ThemeCssVarName as SubpathThemeCssVarName,
   type ThemeToCssOptions as SubpathThemeToCssOptions,
   cssVarTheme as subpathCssVarTheme,
   themeToCss as subpathThemeToCss
-} from 'react95/themes/css';
+} from 'kit95/themes/css';
 import {
   type ThemesToCssOptions as DistThemesToCssOptions,
   themesToCss as distThemesToCss
-} from 'react95/dist/themes/css';
-import original from 'react95/themes/original';
-import originalDist from 'react95/dist/themes/original';
-import { createTabsController, createTabsState, type TabsStateOptions } from 'react95/tabs/core';
+} from 'kit95/dist/themes/css';
+import original from 'kit95/themes/original';
+import originalDist from 'kit95/dist/themes/original';
+import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
 ${standaloneTypeChecks.statements}
 export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) {

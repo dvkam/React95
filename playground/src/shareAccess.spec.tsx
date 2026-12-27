@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import * as react95 from 'react95';
+import * as kit95 from 'kit95';
 import { ThemeProvider } from 'styled-components';
 
 import original from '../../src/common/themes/original';
@@ -786,8 +786,8 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
   });
 
   it('respects the public API gate by keeping TokenField and PresenceGroup example-only', () => {
-    expect('TokenField' in react95).toBe(false);
-    expect('PresenceGroup' in react95).toBe(false);
+    expect('TokenField' in kit95).toBe(false);
+    expect('PresenceGroup' in kit95).toBe(false);
   });
 
   it('keeps DIRECTORY_PEOPLE IDs unique', () => {

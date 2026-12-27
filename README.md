@@ -1,52 +1,39 @@
-<h1 align="center">React95</h1>
+# Kit95
 
-<p align="center">
-  Fork of <a href="https://github.com/react95-io/React95">react95-io/React95</a> at version <code>0.1.0</code>. This fork is not published to npm.
-</p>
+Windows 95 UI components with optional styles. Tabs has a headless TypeScript core that works without React. The package also includes the original React components.
 
-<p align="center">
-  Fork workflow:
-  <a href="https://github.com/dvkam/React95/actions/workflows/ci.yml"><img src="https://github.com/dvkam/React95/actions/workflows/ci.yml/badge.svg" alt="Fork CI workflow status" /></a>
-</p>
+Kit95 is a fork of [react95-io/React95](https://github.com/react95-io/React95). [CI](https://github.com/dvkam/React95/actions/workflows/ci.yml)
 
-<p align="center">
-  Upstream <code>react95</code> npm package:
-  <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/dt/react95" alt="Upstream npm downloads" /></a>
-  <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/v/react95" alt="Upstream npm version" /></a>
-  <a href="https://www.npmjs.com/package/react95"><img src="https://flat.badgen.net/npm/license/react95" alt="Upstream npm license" /></a>
-  <a href="https://twitter.com/intent/follow?screen_name=react95_io"><img src="https://img.shields.io/twitter/follow/react95_io" alt="Upstream Twitter" /></a>
-</p>
-<h3 align="center">
-  <a href="https://storybook.react95.io/?path=/story/window--default">Components</a> -
-  <a href="https://coins95.web.app/">Demo app</a> -
-  <a href="https://github.com/react95-io/react95-native">React Native</a> -
-  <a href="https://join.slack.com/t/react95/shared_invite/enQtOTA1NzEyNjAyNTc4LWYxZjU3NWRiMWJlMGJiMjhkNzE2MDA3ZmZjZDc1YmY0ODdlZjMwZDA1NWJiYWExYmY1NTJmNmE4OWVjNWFhMTE">Slack</a>
-</h3>
-<p align="center">
-  <b>Refreshed</b> Windows95 UI components for your modern React apps. <br /> Built with styled-components 💅</p>
+## Getting started
 
-![hero](https://user-images.githubusercontent.com/28541613/81947711-28b05580-9601-11ea-964a-c3a6de998496.png)
+Kit95 is not published to npm. The [react95](https://www.npmjs.com/package/react95) package on npm belongs to the upstream project.
 
-## Getting Started
-
-This fork at `dvkam/React95` version `0.1.0` is not published to npm. Consumers of the root React entry must install `react`, `react-dom`, and `styled-components` explicitly because those peer dependencies are optional so CSS-only consumers do not install them. The commands below install the published upstream `react95` package with its React peer dependencies:
+Build the tarball in the [dvkam/React95](https://github.com/dvkam/React95) checkout with Node 26:
 
 ```sh
-# pnpm
-$ pnpm add react95 react react-dom styled-components
-
-# npm
-$ npm install react95 react react-dom styled-components
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm pack
 ```
+
+Copy the tarball into your app and run:
+
+```sh
+pnpm add ./kit95-0.1.0.tgz
+```
+
+If you used an earlier build of this fork, replace the local `react95` dependency and change the package name in imports, including CSS and asset URLs. For example, use `kit95/tabs/core` instead of `react95/tabs/core`. Keep your `.react95-*` classes, `--react95-*` variables and `data-react95-theme` attributes.
+
+The Tabs core and CSS need no framework. The root React entry requires `pnpm add react@19 react-dom@19 styled-components@5.3.11`.
 
 ### Framework-neutral CSS themes
 
-Non-React consumers (Vue, Angular, or plain HTML) can install only `react95` without `react`, `react-dom`, or `styled-components` and import the static theme stylesheets directly:
+Non-React consumers (Vue, Angular, or plain HTML) can install only `kit95` without `react`, `react-dom`, or `styled-components` and import the static theme stylesheets directly:
 
 ```js
-import 'react95/themes/original.css';
+import 'kit95/themes/original.css';
 // Or load all 59 themes and switch with data-react95-theme="<name>":
-import 'react95/themes/all.css';
+import 'kit95/themes/all.css';
 ```
 
 Every theme defines 30 `--react95-*` custom properties (for example `var(--react95-material)` and `var(--react95-material-text)`).
@@ -54,56 +41,58 @@ Every theme defines 30 `--react95-*` custom properties (for example `var(--react
 To apply the same global CSS reset without React or `styled-components`, import the opt-in reset stylesheet before your component styles:
 
 ```js
-import 'react95/reset.css';
+import 'kit95/reset.css';
 ```
 
 In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 
 ### Vue example and standalone styles
 
-Vue 3 and other non-React apps can import the opt-in reset, standalone component stylesheets, and keyboard helper directly without installing `react`, `react-dom`, or `styled-components`:
+Vue 3 apps can import the Tabs adapter and standalone styles without installing `react`, `react-dom`, or `styled-components`:
 
 ```js
-import 'react95/reset.css'; // optional
-import 'react95/themes/all.css';
-import 'react95/anchor.css';
-import 'react95/button.css';
-import 'react95/checkbox.css';
-import 'react95/groupbox.css';
-import 'react95/tabs.css';
-import { handleTabKeyDown } from 'react95/tabs/keyboard';
+import 'kit95/reset.css'; // optional
+import 'kit95/themes/all.css';
+import 'kit95/anchor.css';
+import 'kit95/button.css';
+import 'kit95/checkbox.css';
+import 'kit95/groupbox.css';
+import 'kit95/tabs.css';
+import { Tab, TabBody, Tabs } from 'kit95/tabs/vue';
 ```
 
-See [`examples/vue`](./examples/vue/README.md) for a working Vue 3.5 and Vite 8 app that switches themes with `data-react95-theme` and wires `handleTabKeyDown` to multi-row tabs.
+See [`examples/vue`](./examples/vue/README.md) for a working Vue 3.5 and Vite 8 app that switches themes with `data-react95-theme` and uses the Vue adapter for multi-row tabs.
 
 ### Angular standalone CSS example
 
 Angular 22 apps can import the opt-in reset, themes, standalone component stylesheets, fonts, and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
 
 ```css
-@import 'react95/reset.css'; /* optional */
-@import 'react95/themes/all.css';
-@import 'react95/anchor.css';
-@import 'react95/button.css';
-@import 'react95/checkbox.css';
-@import 'react95/groupbox.css';
-@import 'react95/tabs.css';
+@import 'kit95/reset.css'; /* optional */
+@import 'kit95/themes/all.css';
+@import 'kit95/anchor.css';
+@import 'kit95/button.css';
+@import 'kit95/checkbox.css';
+@import 'kit95/groupbox.css';
+@import 'kit95/tabs.css';
 ```
 
-See [`examples/angular`](./examples/angular/README.md) for a working Angular 22 zoneless standalone app that switches themes with `data-react95-theme` and wires `handleTabKeyDown` from `react95/tabs/keyboard` to multi-row tabs.
+See [`examples/angular`](./examples/angular/README.md) for an Angular 22 app that switches themes with `data-react95-theme` and uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
 
 ### Tabs in this fork
 
-Existing imports from `react95` still use `ThemeProvider`. React 19 adds the shared stylesheet once, so these consumers need no CSS imports.
+Use `kit95/tabs/core` for framework-free behavior. For framework examples, see [Vue](./examples/vue/README.md), [Angular](./examples/angular/README.md), [Solid](./examples/solid/README.md), [Svelte](./examples/svelte/README.md) and the React example below.
 
-To use Tabs without styled-components, import from `react95/tabs` and load both stylesheets. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.
+The root React components in `kit95` still use `ThemeProvider`. React 19 adds the shared stylesheet once, so these consumers need no CSS imports.
+
+To use Tabs without styled-components, import from `kit95/tabs` and load both stylesheets. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.
 
 ```jsx
+import { Tab, TabBody, Tabs } from 'kit95/tabs';
 import { useState } from 'react';
-import { Tab, TabBody, Tabs } from 'react95/tabs';
 
-import 'react95/themes/original.css';
-import 'react95/tabs.css';
+import 'kit95/themes/original.css';
+import 'kit95/tabs.css';
 
 function Settings() {
   const [selected, setSelected] = useState('display');
@@ -234,7 +223,7 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
 </script>
 ```
 
-Bundlers can import `handleTabKeyDown` from `react95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
+Bundlers can import `handleTabKeyDown` from `kit95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
 
 ### GroupBox in this fork
 
@@ -245,13 +234,13 @@ When `GroupBox` renders its default native `<fieldset>` with `disabled`, it sets
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀
 
 ```jsx
-import React from 'react';
-import { MenuList, MenuListItem, Separator, styleReset } from 'react95';
+import { MenuList, MenuListItem, Separator, styleReset } from 'kit95';
 // original Windows95 font (optionally)
-import ms_sans_serif from 'react95/dist/fonts/ms_sans_serif.woff2';
-import ms_sans_serif_bold from 'react95/dist/fonts/ms_sans_serif_bold.woff2';
+import ms_sans_serif from 'kit95/dist/fonts/ms_sans_serif.woff2';
+import ms_sans_serif_bold from 'kit95/dist/fonts/ms_sans_serif_bold.woff2';
 // pick a theme of your choice
-import original from 'react95/dist/themes/original';
+import original from 'kit95/dist/themes/original';
+import React from 'react';
 import { createGlobalStyle, ThemeProvider } from 'styled-components';
 
 const GlobalStyles = createGlobalStyle`
@@ -289,10 +278,6 @@ const App = () => (
 
 export default App;
 ```
-
-### Submit your project
-
-Apps built with React95 will be featured on the official React95 [website](https://react95.io) 🤟🏻
 
 ### Contributing
 

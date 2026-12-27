@@ -1,5 +1,5 @@
 {
-  "name": "react95-svelte-example",
+  "name": "kit95-svelte-example",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "svelte-check --tsconfig ./tsconfig.svelte-check.json"
   },
   "dependencies": {
-    "react95": "file:../..",
+    "kit95": "file:../..",
     "svelte": "^5.63.0"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { attachSvelteTabs, createSvelteTabs } from 'react95/tabs/svelte';
+  import { attachSvelteTabs, createSvelteTabs } from 'kit95/tabs/svelte';
 
   import {
     exampleTabs,
@@ -46,7 +46,7 @@
 <div class="desktop" data-react95-theme={selectedTheme}>
   <main class="shell">
     <header class="titlebar">
-      <h1>React95 Headless Tabs (Svelte 5)</h1>
+      <h1>Kit95 Headless Tabs (Svelte 5)</h1>
       <div class="titlebar-controls">
         <label class="theme-picker">
           <span>Theme</span>
@@ -76,7 +76,7 @@
 
       <div
         {...tabs.listProps}
-        aria-label="React95 Svelte Tabs example"
+        aria-label="Kit95 Svelte Tabs example"
         data-testid="primary-tablist"
       >
         {#each tabs.orderedRows as row (row.index)}

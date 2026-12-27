@@ -6,10 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import * as kit95 from 'kit95';
 import * as React from 'react';
 import { renderToString } from 'react-dom/server';
 import * as jsxRuntime from 'react/jsx-runtime';
-import * as react95 from 'react95';
 import * as styledComponents from 'styled-components';
 import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import { transformWithOxc } from 'vite';
@@ -73,7 +73,7 @@ async function compileSnippetToComponent<T = React.ComponentType>(
       __deps: {
         react: React,
         'react/jsx-runtime': jsxRuntime,
-        react95,
+        kit95,
         'styled-components': styledComponents
       }
     }
@@ -86,7 +86,7 @@ async function flushRaf() {
   });
 }
 
-describe('React95 Playground regressions', () => {
+describe('Kit95 Playground regressions', () => {
   let scrollIntoViewMock: ReturnType<typeof vi.fn<() => void>>;
 
   beforeEach(() => {
@@ -772,7 +772,7 @@ describe('React95 Playground regressions', () => {
     });
     fireEvent.click(screen.getByRole('tab', { name: 'App setup' }));
     expect(getCode()).toContain(
-      "import tokyoDark from 'react95/dist/themes/tokyoDark';"
+      "import tokyoDark from 'kit95/dist/themes/tokyoDark';"
     );
     expect(getCode()).toContain('<ThemeProvider theme={tokyoDark}>');
   });
@@ -875,7 +875,7 @@ describe('React95 Playground regressions', () => {
       'command-palette.tsx': COMMAND_PALETTE_SNIPPET
     };
 
-    const tempDir = mkdtempSync(join(tmpdir(), 'react95-snippets-'));
+    const tempDir = mkdtempSync(join(tmpdir(), 'kit95-snippets-'));
     try {
       for (const [filename, content] of Object.entries(snippets)) {
         writeFileSync(join(tempDir, filename), content, 'utf8');
@@ -904,8 +904,8 @@ describe('React95 Playground regressions', () => {
               noEmit: true,
               typeRoots: [join(REPO_ROOT, 'node_modules/@types')],
               paths: {
-                react95: [join(REPO_ROOT, 'src/index.ts')],
-                'react95/dist/themes/*': [
+                kit95: [join(REPO_ROOT, 'src/index.ts')],
+                'kit95/dist/themes/*': [
                   join(REPO_ROOT, 'src/common/themes/*.ts')
                 ],
                 react: [join(REPO_ROOT, 'node_modules/@types/react')],
@@ -1437,7 +1437,7 @@ describe('React95 Playground regressions', () => {
     expect(document.querySelector('.pg-taskbar-start')).not.toBeNull();
     expect(
       document.querySelector('.pg-taskbar-window-btn .pg-taskbar-window-label')
-    ).toHaveTextContent('React95 Playground');
+    ).toHaveTextContent('Kit95 Playground');
     expect(
       document.querySelector('.pg-taskbar-tray .pg-taskbar-tray-btn')
     ).toHaveTextContent('Alerts: 0');

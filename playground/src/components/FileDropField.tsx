@@ -1,3 +1,4 @@
+import { Button } from 'kit95';
 import React, {
   useEffect,
   useId,
@@ -5,7 +6,6 @@ import React, {
   useRef,
   useState
 } from 'react';
-import { Button } from 'react95';
 
 import {
   DEFAULT_ACCEPT,

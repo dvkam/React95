@@ -2,9 +2,8 @@ import { create } from 'storybook/theming/create';
 
 export default create({
   base: 'light',
-  brandTitle: 'React95',
+  brandTitle: 'Kit95',
   brandUrl: 'https://github.com/dvkam/React95',
-  brandImage: './logo.png',
   brandTarget: '_self',
 
   // UI

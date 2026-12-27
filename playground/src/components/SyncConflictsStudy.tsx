@@ -1,3 +1,4 @@
+import { Button, Frame, Window, WindowContent, WindowHeader } from 'kit95';
 import {
   useCallback,
   useEffect,
@@ -6,7 +7,6 @@ import {
   useRef,
   useState
 } from 'react';
-import { Button, Frame, Window, WindowContent, WindowHeader } from 'react95';
 
 import type { Theme } from '../themes';
 import { FilterBar } from './FilterBar';

@@ -1,5 +1,5 @@
+import { Button, Frame } from 'kit95';
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Button, Frame } from 'react95';
 
 export type VersionCompareSide = {
   label: string;
