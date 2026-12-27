@@ -446,4 +446,45 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     expect(precision.stepValue('up')).toBe(0.001);
     expect(precision.stepValue('up', 2)).toBe(0.002);
   });
+
+  it('preserves uncontrolled edits when a form reset event is canceled', async () => {
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', { onReset: (e: Event) => e.preventDefault() }, [
+            h(NumberInput, {
+              name: 'qty',
+              defaultValue: 2,
+              min: 0,
+              max: 10,
+              step: 2,
+              'aria-label': 'Quantity'
+            })
+          ]);
+        }
+      })
+    );
+
+    const form = requireEl<HTMLFormElement>(container, 'form');
+    const input = requireEl<HTMLInputElement>(container, 'input');
+    const inc = requireEl<HTMLButtonElement>(
+      container,
+      '[data-number-input-action="increment"]'
+    );
+
+    inc.click();
+    await nextTick();
+    expect(input.value).toBe('4');
+
+    const resetEvent = new Event('reset', { cancelable: true });
+    form.dispatchEvent(resetEvent);
+    expect(resetEvent.defaultPrevented).toBe(true);
+    await Promise.resolve();
+    await nextTick();
+
+    expect(input.value).toBe('4');
+    expect(new FormData(form).get('qty')).toBe('4');
+
+    unmount();
+  });
 });

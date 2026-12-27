@@ -302,6 +302,7 @@ export const NumberInput = defineComponent({
     let inputEl: HTMLInputElement | null = null;
     let buttonsEl: HTMLDivElement | null = null;
     let boundForm: HTMLFormElement | null = null;
+    let isUnmounted = false;
 
     const isControlled = computed(
       () => props.modelValue !== undefined || props.value !== undefined
@@ -317,13 +318,14 @@ export const NumberInput = defineComponent({
       return internalValue.value;
     });
 
-    const onFormReset = () => {
+    const onFormReset = (event: Event) => {
       queueMicrotask(() => {
-        if (!isControlled.value) {
-          internalValue.value = props.defaultValue;
-          if (inputEl) {
-            inputEl.value = formatNumberInputValue(props.defaultValue);
-          }
+        if (isUnmounted || event.defaultPrevented || isControlled.value) {
+          return;
+        }
+        internalValue.value = props.defaultValue;
+        if (inputEl) {
+          inputEl.value = formatNumberInputValue(props.defaultValue);
         }
       });
     };
@@ -363,7 +365,10 @@ export const NumberInput = defineComponent({
     };
 
     onMounted(attachFormListener);
-    onBeforeUnmount(detachFormListener);
+    onBeforeUnmount(() => {
+      isUnmounted = true;
+      detachFormListener();
+    });
 
     const performStep = (
       direction: NumberInputStepDirection,
