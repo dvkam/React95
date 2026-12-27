@@ -143,9 +143,10 @@ export function createAngularNumberInput(
   const initialValue = normalizeFiniteNumber(options.defaultValue);
   const defaultValue = formatNumberInputValue(initialValue);
   const isControlled = options.value !== undefined;
-  let hasValueOrEdited = isControlled
-    ? normalizeFiniteNumber(options.value?.()) !== undefined
-    : initialValue !== undefined;
+  let hasValueOrEdited =
+    options.value !== undefined
+      ? normalizeFiniteNumber(options.value()) !== undefined
+      : initialValue !== undefined;
   let pendingBlurCommit = false;
   let pendingBlurInput: HTMLInputElement | null = null;
   let lastInput: HTMLInputElement | null = null;
@@ -339,7 +340,7 @@ export function createAngularNumberInput(
       return;
     }
     lastInput = target;
-    if (target.value === '' && target.validity?.badInput) {
+    if (target.value === '' && target.validity.badInput) {
       return;
     }
     cancelPendingReset();
@@ -437,7 +438,7 @@ export function createAngularNumberInput(
     if (!form) {
       return lastInput;
     }
-    if (lastInput && lastInput.form === form) {
+    if (lastInput?.form === form) {
       return lastInput;
     }
     const current = state();
@@ -475,7 +476,7 @@ export function createAngularNumberInput(
   };
 
   const flushPendingReset = (input?: HTMLInputElement | null): boolean => {
-    if (!pendingResetEvent || pendingResetEvent.eventPhase !== 0) {
+    if (pendingResetEvent?.eventPhase !== 0) {
       return false;
     }
     const resetEvent = pendingResetEvent;
