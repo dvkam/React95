@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { resolve } from 'node:path';
-import { runInNewContext } from 'node:vm';
 
 import { build, normalizePath } from 'vite';
 
@@ -19,7 +18,7 @@ it('preserves every theme field and token order in the production playground', a
       rolldownOptions: {
         input,
         preserveEntrySignatures: 'strict',
-        output: { format: 'cjs', exports: 'default' }
+        output: { format: 'es' }
       }
     }
   });
@@ -28,7 +27,7 @@ it('preserves every theme field and token order in the production playground', a
 
   // A missed path match would silently bundle all 59 individual modules.
   expect(entry.moduleIds.map(normalizePath)).toEqual([normalizePath(input)]);
-  const compiled = { exports: {} };
-  runInNewContext(entry.code, { module: compiled });
-  expect(JSON.stringify(compiled.exports)).toBe(JSON.stringify(themes));
+  const url = `data:text/javascript;base64,${Buffer.from(entry.code).toString('base64')}`;
+  const compiled: unknown = await import(/* @vite-ignore */ url);
+  expect(JSON.stringify(compiled)).toBe(JSON.stringify({ default: themes }));
 });
