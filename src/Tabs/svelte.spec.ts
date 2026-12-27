@@ -687,7 +687,7 @@ describe('Tabs Svelte adapter', () => {
             <div id="${prefix}-list" class="author-list">
               <button type="button" id="${prefix}-a" class="author-tab" role="tab" data-tab-value="a">A</button>
               <button type="button" id="${prefix}-b" class="author-tab react95-tab" role="tab" data-tab-value="b">B</button>
-              <button type="button" id="${prefix}-c" class="author-tab" role="tab" data-tab-value="c">C</button>
+              <button type="button" id="${prefix}-c" class="author-tab" role="tab" data-tab-value="c"><svg viewBox="0 0 10 10"><path id="${prefix}-c-icon" d="M0 0h10v10H0z" /></svg>C</button>
               <button type="button" id="${prefix}-d" class="author-tab" role="tab" data-tab-value="d">D</button>
             </div>
             <div id="${prefix}-pa" class="author-panel" data-tab-panel="a">Panel A</div>
@@ -744,7 +744,11 @@ describe('Tabs Svelte adapter', () => {
         styled: true
       });
       const actAppended = act.appendTabs();
-      requireEl(document, '#clk-act-c').click();
+      const actPath = document.querySelector('#clk-act-c-icon');
+      if (!actPath) {
+        throw new Error('Expected SVG path inside tab C');
+      }
+      actPath.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
       expect(actAppended.tabE.classList.contains(TABS_CLASS_NAMES.tab)).toBe(
         true
@@ -790,7 +794,11 @@ describe('Tabs Svelte adapter', () => {
         styled: true
       })(att.list);
       const attAppended = att.appendTabs();
-      requireEl(document, '#clk-att-c').click();
+      const attPath = document.querySelector('#clk-att-c-icon');
+      if (!attPath) {
+        throw new Error('Expected SVG path inside tab C');
+      }
+      attPath.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
       expect(attAppended.tabE.classList.contains(TABS_CLASS_NAMES.tab)).toBe(
         true

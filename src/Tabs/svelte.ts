@@ -243,7 +243,7 @@ export function createSvelteTabs<
         const tabEl =
           event.currentTarget instanceof HTMLElement
             ? event.currentTarget
-            : event.target instanceof HTMLElement
+            : event.target instanceof Element
               ? event.target.closest<HTMLElement>('[role="tab"]')
               : null;
         if (state.isMultiRow && tabEl) {
@@ -411,11 +411,13 @@ function createManagedTabsController(
   };
 
   const isOwnedTabEvent = (event: Event): boolean => {
-    if (!(event.target instanceof HTMLElement)) {
+    if (!(event.target instanceof Element)) {
       return false;
     }
-    const tab = event.target.closest<HTMLElement>('[role="tab"]');
-    return Boolean(tab && tab.closest('[role="tablist"]') === node);
+    const tab = event.target.closest('[role="tab"]');
+    return (
+      tab instanceof HTMLElement && tab.closest('[role="tablist"]') === node
+    );
   };
 
   const onBeforeClick = (event: MouseEvent) => {
