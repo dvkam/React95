@@ -3,9 +3,11 @@ import { createTabsController } from 'kit95/tabs/core';
 createTabsController(document.querySelector('[role="tablist"]'));
 
 const amount = document.getElementById('amount');
-document.getElementById('up').addEventListener('click', () => amount.stepUp());
 document
-  .getElementById('down')
+  .querySelector('[aria-label="Increment"]')
+  .addEventListener('click', () => amount.stepUp());
+document
+  .querySelector('[aria-label="Decrement"]')
   .addEventListener('click', () => amount.stepDown());
 document
   .querySelector('form')

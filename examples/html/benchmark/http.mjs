@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { extname } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 const types = {
   '': 'text/html',
@@ -12,25 +12,38 @@ const types = {
 
 // Each run gets a new origin. Retain even closed sockets so a reconnect cannot
 // erase traffic. The server reads what the browser sent and writes what it got.
-export async function serve(files) {
+export async function serve(files, encoding) {
   const sockets = new Set();
   const requests = [];
+  const compress =
+    encoding === 'br'
+      ? data =>
+          brotliCompressSync(data, {
+            params: { [constants.BROTLI_PARAM_QUALITY]: 6 }
+          })
+      : data => gzipSync(data, { level: 6 });
   const assets = new Map();
   for (const [url, contents] of files) {
-    assets.set(url, gzipSync(contents, { level: 6 }));
+    assets.set(
+      url,
+      typeof contents === 'function'
+        ? () => compress(contents())
+        : compress(contents)
+    );
   }
 
   const server = createServer((request, response) => {
     const { method, url } = request;
-    const body = assets.get(url);
-    requests.push({ method, url, gzip: body?.length });
+    const asset = assets.get(url);
+    const body = typeof asset === 'function' ? asset() : asset;
+    requests.push({ method, url, [encoding]: body?.length });
     if (method !== 'GET' || !body) {
       response.writeHead(404).end();
       return;
     }
     response.writeHead(200, {
       'Cache-Control': 'no-store',
-      'Content-Encoding': 'gzip',
+      'Content-Encoding': encoding,
       'Content-Length': body.length,
       'Content-Type': types[extname(url)]
     });

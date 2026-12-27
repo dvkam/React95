@@ -9,7 +9,12 @@ import { version as vite } from 'vite';
 import { buildStores } from './build.mjs';
 import { serve } from './http.mjs';
 
-const output = resolve(import.meta.dirname, '../dist/benchmark');
+const encoding = process.argv.includes('--brotli') ? 'br' : 'gzip';
+const output = resolve(
+  import.meta.dirname,
+  '../dist/benchmark',
+  encoding === 'br' ? 'brotli' : ''
+);
 const viewport = { width: 1280, height: 720 };
 const trials = 5;
 
@@ -19,7 +24,7 @@ function readOrder(page) {
 
 // Outside the timed runs, edit the HTML before the module can execute.
 async function checkEarlyEdit(browser, files) {
-  const server = await serve(files);
+  const server = await serve(files, encoding);
   const page = await browser.newPage({ viewport });
   const script = Promise.withResolvers();
   try {
@@ -32,6 +37,8 @@ async function checkEarlyEdit(browser, files) {
     await page.getByRole('spinbutton', { name: 'Amount' }).fill('7');
     await page.getByText('Fast shipping').click();
     assert.deepEqual(await readOrder(page), [['amount', '7']]);
+    assert.ok(await page.locator('.kit95-checkbox__checkmark').isHidden());
+    assert.ok(await page.locator('.kit95-number-input__buttons').isHidden());
     assert.ok(await page.locator('.kit95-tabs').evaluate(list => list.inert));
     script.resolve();
     await page.waitForLoadState('load');
@@ -113,7 +120,7 @@ async function interact(page, name, trial) {
 }
 
 async function measure(browser, name, files, trial) {
-  const server = await serve(files);
+  const server = await serve(files, encoding);
   try {
     const page = await browser.newPage({ viewport, serviceWorkers: 'block' });
     page.setDefaultTimeout(5000);
@@ -154,7 +161,8 @@ async function measure(browser, name, files, trial) {
     assert.equal(urls.length, files.size);
     assert.ok(cumulative.sent > 0);
     assert.ok(
-      cumulative.received > server.requests.reduce((sum, r) => sum + r.gzip, 0)
+      cumulative.received >
+        server.requests.reduce((sum, r) => sum + r[encoding], 0)
     );
     return { readyMs, initial, cumulative, requests: server.requests };
   } finally {
@@ -173,7 +181,8 @@ const browser = await chromium.launch({
 });
 try {
   await checkEarlyEdit(browser, stores.html);
-  const runs = { root: [], standalone: [], html: [] };
+  await checkEarlyEdit(browser, stores.server);
+  const runs = Object.fromEntries(Object.keys(stores).map(name => [name, []]));
   for (let trial = 0; trial < trials; trial++) {
     for (const [name, files] of Object.entries(stores)) {
       runs[name].push(await measure(browser, name, files, trial));
@@ -184,6 +193,7 @@ try {
     node: process.version,
     vite,
     viewport,
+    encoding,
     runs
   };
   writeFileSync(
@@ -203,14 +213,17 @@ try {
       `${name}  ${requests} requests  ${initial} B initial  ${total} B cumulative  ${saved}% saved vs root  ${ready.toFixed(1)} ms ready\n`
     );
   }
-  assert.ok(
-    totals.html * 2 <= totals.root,
-    'HTML missed the 50% target against root'
-  );
-  assert.ok(
-    totals.html <= Math.floor(105291 / 2),
-    'HTML exceeded the historical half-budget'
-  );
+  for (const name of ['server', 'html']) {
+    assert.ok(
+      totals[name] * 2 <= totals.root,
+      name + ' missed the 50% target against root'
+    );
+    if (encoding === 'gzip')
+      assert.ok(
+        totals[name] <= Math.floor(105291 / 2),
+        name + ' exceeded the historical half-budget'
+      );
+  }
 } finally {
   await browser.close();
 }

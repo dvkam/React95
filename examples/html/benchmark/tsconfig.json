@@ -2,6 +2,7 @@
   "extends": "../../../tsconfig.json",
   "compilerOptions": {
     "allowJs": true,
+    "types": ["vite/client"],
     "paths": {
       "kit95": ["../../../src/index.ts"],
       "kit95/themes/*": ["../../../src/common/themes/*"]
