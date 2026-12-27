@@ -969,8 +969,7 @@ export function createNumberInputController(
       return;
     }
     const hadOverride =
-      pendingResetEvent !== null &&
-      pendingResetEvent.eventPhase === 0 &&
+      pendingResetEvent?.eventPhase === 0 &&
       !pendingResetEvent.defaultPrevented &&
       pendingResetOverride !== null;
     if (applyPendingReset() && hadOverride && input.name && !input.disabled) {
