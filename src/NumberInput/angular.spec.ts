@@ -1290,4 +1290,93 @@ describe('NumberInput Angular adapter', () => {
       }
     }
   });
+
+  it('registers a fresh ShadowRoot on focus before the first reset when the field is untouched', async () => {
+    for (const shouldCancel of [false, true]) {
+      const backing = signal<number | undefined>(2);
+      const onChange = vi.fn<(value: number, event?: Event) => void>(next => {
+        if (Number.isFinite(next)) {
+          backing.set(next);
+        }
+      });
+      const adapter = createAngularNumberInput({
+        value: backing.asReadonly(),
+        name: `fresh-shadow-${shouldCancel ? 'cancel' : 'accept'}`,
+        onChange
+      });
+
+      const host = document.createElement('div');
+      const shadow = host.attachShadow({ mode: 'open' });
+      const form = document.createElement('form');
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.name = `fresh-shadow-${shouldCancel ? 'cancel' : 'accept'}`;
+      input.setAttribute('value', adapter.defaultValue);
+      input.value = adapter.inputValue();
+      const buttons = document.createElement('div');
+      const inc = document.createElement('button');
+      inc.type = 'button';
+      inc.setAttribute('data-number-input-action', 'increment');
+      buttons.append(inc);
+      const outside = document.createElement('button');
+      outside.type = 'button';
+
+      form.append(input, buttons);
+      shadow.append(form);
+      document.body.append(host, outside);
+
+      input.addEventListener('focus', event => adapter.onFocus(event));
+      input.addEventListener('blur', event => adapter.onBlur(event, buttons));
+      inc.addEventListener('focus', event => adapter.onFocus(event, input));
+      inc.addEventListener('blur', event =>
+        adapter.onButtonBlur(event, input, buttons)
+      );
+      form.addEventListener('reset', event => {
+        adapter.onReset(event, input);
+        if (shouldCancel) {
+          event.preventDefault();
+        }
+      });
+      form.addEventListener(
+        'reset',
+        () => {
+          outside.focus();
+        },
+        true
+      );
+
+      try {
+        // Fresh shadow root: focus untouched input at 2 with NO prior input, blur, or reset.
+        input.focus();
+        form.reset();
+
+        expect(onChange).not.toHaveBeenCalled();
+        expect(backing()).toBe(2);
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+
+        expect(onChange.mock.calls.map(([next]) => next)).toEqual(
+          shouldCancel ? [2] : []
+        );
+        expect(
+          onChange.mock.calls.every(([, event]) => event instanceof FocusEvent)
+        ).toBe(true);
+        expect(backing()).toBe(2);
+        expect(input.value).toBe('2');
+        expect(
+          new FormData(form).get(
+            `fresh-shadow-${shouldCancel ? 'cancel' : 'accept'}`
+          )
+        ).toBe('2');
+
+        // Revisiting spinner does not emit a stale change.
+        inc.focus();
+        outside.focus();
+        expect(onChange).toHaveBeenCalledTimes(shouldCancel ? 1 : 0);
+      } finally {
+        host.remove();
+        outside.remove();
+      }
+    }
+  });
 });

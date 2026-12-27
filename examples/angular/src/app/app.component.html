@@ -259,6 +259,7 @@
                                 evenInputAttrs['aria-label'] ?? null
                               "
                               [class]="evenInputAttrs.class ?? null"
+                              (focus)="evenCount.onFocus($event)"
                               (input)="evenCount.onInput($event)"
                               (blur)="evenCount.onBlur($event, evenButtons)"
                             />
@@ -275,6 +276,7 @@
                               "
                               [disabled]="evenInc.disabled ?? false"
                               [class]="evenInc.class ?? null"
+                              (focus)="evenCount.onFocus($event, evenInput)"
                               (click)="
                                 evenCount.onIncrementClick($event, evenInput)
                               "
@@ -302,6 +304,7 @@
                               "
                               [disabled]="evenDec.disabled ?? false"
                               [class]="evenDec.class ?? null"
+                              (focus)="evenCount.onFocus($event, evenInput)"
                               (click)="
                                 evenCount.onDecrementClick($event, evenInput)
                               "
@@ -362,6 +365,7 @@
                                 precInputAttrs['aria-label'] ?? null
                               "
                               [class]="precInputAttrs.class ?? null"
+                              (focus)="precisionInput.onFocus($event)"
                               (input)="precisionInput.onInput($event)"
                               (blur)="
                                 precisionInput.onBlur($event, precButtons)
@@ -380,6 +384,9 @@
                               "
                               [disabled]="precInc.disabled ?? false"
                               [class]="precInc.class ?? null"
+                              (focus)="
+                                precisionInput.onFocus($event, precInput)
+                              "
                               (click)="
                                 precisionInput.onIncrementClick(
                                   $event,
@@ -410,6 +417,9 @@
                               "
                               [disabled]="precDec.disabled ?? false"
                               [class]="precDec.class ?? null"
+                              (focus)="
+                                precisionInput.onFocus($event, precInput)
+                              "
                               (click)="
                                 precisionInput.onDecrementClick(
                                   $event,
@@ -467,6 +477,7 @@
                                 roInputAttrs['aria-label'] ?? null
                               "
                               [class]="roInputAttrs.class ?? null"
+                              (focus)="readOnlyInput.onFocus($event)"
                               (input)="readOnlyInput.onInput($event)"
                               (blur)="readOnlyInput.onBlur($event, roButtons)"
                             />
@@ -483,6 +494,7 @@
                               "
                               [disabled]="roInc.disabled ?? false"
                               [class]="roInc.class ?? null"
+                              (focus)="readOnlyInput.onFocus($event, roInput)"
                               (click)="
                                 readOnlyInput.onIncrementClick($event, roInput)
                               "
@@ -510,6 +522,7 @@
                               "
                               [disabled]="roDec.disabled ?? false"
                               [class]="roDec.class ?? null"
+                              (focus)="readOnlyInput.onFocus($event, roInput)"
                               (click)="
                                 readOnlyInput.onDecrementClick($event, roInput)
                               "
@@ -632,6 +645,7 @@
                               speedInputAttrs['aria-label'] ?? null
                             "
                             [class]="speedInputAttrs.class ?? null"
+                            (focus)="pointerSpeed.onFocus($event)"
                             (input)="pointerSpeed.onInput($event)"
                             (blur)="pointerSpeed.onBlur($event, speedButtons)"
                           />
@@ -648,6 +662,7 @@
                             "
                             [disabled]="speedInc.disabled ?? false"
                             [class]="speedInc.class ?? null"
+                            (focus)="pointerSpeed.onFocus($event, speedInput)"
                             (click)="
                               pointerSpeed.onIncrementClick($event, speedInput)
                             "
@@ -673,6 +688,7 @@
                             "
                             [disabled]="speedDec.disabled ?? false"
                             [class]="speedDec.class ?? null"
+                            (focus)="pointerSpeed.onFocus($event, speedInput)"
                             (click)="
                               pointerSpeed.onDecrementClick($event, speedInput)
                             "

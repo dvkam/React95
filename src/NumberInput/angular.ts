@@ -96,6 +96,10 @@ export type AngularNumberInputAdapter = {
     count?: number,
     input?: HTMLInputElement | null
   ) => number | undefined;
+  readonly onFocus: (
+    event: FocusEvent,
+    input?: HTMLInputElement | null
+  ) => void;
   readonly onInput: (event: Event) => void;
   readonly onKeyDown: (
     event: KeyboardEvent,
@@ -388,6 +392,21 @@ export function createAngularNumberInput(
     count = 1,
     input?: HTMLInputElement | null
   ): number | undefined => step('down', count, undefined, input);
+
+  const onFocus = (
+    event: FocusEvent,
+    input?: HTMLInputElement | null
+  ): void => {
+    const resolvedInput =
+      input ?? (event.target instanceof HTMLInputElement ? event.target : null);
+    if (resolvedInput) {
+      rememberInput(resolvedInput);
+      return;
+    }
+    if (event.target instanceof HTMLButtonElement) {
+      trackResetForForm(event.target.form);
+    }
+  };
 
   const onInput = (event: Event): void => {
     const current = state();
@@ -728,6 +747,7 @@ export function createAngularNumberInput(
     step,
     stepUp,
     stepDown,
+    onFocus,
     onInput,
     onKeyDown,
     onBlur,
