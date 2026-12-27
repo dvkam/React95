@@ -83,6 +83,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const pendingBlurCommitRef = useRef(false);
     const latestControlledValueRef = useRef(value);
     const cancelPendingResetRef = useRef<() => void>(() => {});
+    const discardDeferredBlurRef = useRef<() => void>(() => {});
     const flushPendingResetRef = useRef<() => boolean>(() => false);
     const deferBlurIfResetDispatchingRef = useRef<
       (commit: () => void) => boolean
@@ -247,7 +248,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     useEffect(() => {
       latestControlledValueRef.current = value;
       if (isControlled) {
-        cancelPendingResetRef.current();
+        discardDeferredBlurRef.current();
       }
     }, [isControlled, value]);
 
@@ -255,6 +256,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       const form = inputRef.current?.form;
       if (!form) {
         cancelPendingResetRef.current = () => {};
+        discardDeferredBlurRef.current = () => {};
         flushPendingResetRef.current = () => false;
         deferBlurIfResetDispatchingRef.current = () => false;
         return undefined;
@@ -263,6 +265,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
       let pendingResetEvent: Event | null = null;
       let deferredBlurCommit: (() => void) | null = null;
+
+      const discardDeferredBlur = () => {
+        deferredBlurCommit = null;
+      };
 
       const cancelPendingReset = () => {
         if (pendingResetTimer !== undefined) {
@@ -310,6 +316,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       };
 
       cancelPendingResetRef.current = cancelPendingReset;
+      discardDeferredBlurRef.current = discardDeferredBlur;
       flushPendingResetRef.current = flushPendingReset;
       deferBlurIfResetDispatchingRef.current = deferBlurIfResetDispatching;
 
@@ -323,6 +330,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         cancelled = true;
         cancelPendingReset();
         cancelPendingResetRef.current = () => {};
+        discardDeferredBlurRef.current = () => {};
         flushPendingResetRef.current = () => false;
         deferBlurIfResetDispatchingRef.current = () => false;
         form.removeEventListener('reset', handleReset, true);

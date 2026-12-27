@@ -788,6 +788,111 @@ describe('<NumberInput />', () => {
     expect(new FormData(immStepForm).get('qty')).toBe('10');
     expect(onChangeSpy).toHaveBeenCalledTimes(1);
     expect(onChangeSpy).toHaveBeenCalledWith(10);
+    immStep.unmount();
+
+    // 6. Focus stays on Increment throughout a controlled reset whose parent 9 -> 5 update
+    // commits BEFORE the reset timer: leaving the spinner must NOT emit onChange(5),
+    // while canceled reset and ordinary parent updates without reset still notify on exit
+    onChangeSpy.mockClear();
+    const stayAccepted = renderWithTheme(<ControlledForm resetToValue={5} />);
+    const stayAcceptedForm = stayAccepted.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const stayAcceptedInput = stayAccepted.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const stayAcceptedInc = stayAccepted.getByTestId('increment');
+    const stayAcceptedOutside = stayAccepted.getByTestId('outside');
+
+    stayAcceptedInput.focus();
+    stayAcceptedInc.focus();
+    act(() => {
+      stayAcceptedForm.reset();
+    });
+    expect(stayAcceptedInput.value).toBe('5');
+    stayAcceptedOutside.focus();
+    await act(async () => {
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(stayAcceptedInput.value).toBe('5');
+    expect(new FormData(stayAcceptedForm).get('qty')).toBe('5');
+    expect(onChangeSpy).not.toHaveBeenCalled();
+    stayAccepted.unmount();
+
+    // Canceled reset with focus staying on Increment still notifies once on exit
+    onChangeSpy.mockClear();
+    const stayCanceled = renderWithTheme(<ControlledForm />);
+    const stayCanceledForm = stayCanceled.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const stayCanceledInput = stayCanceled.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const stayCanceledInc = stayCanceled.getByTestId('increment');
+    const stayCanceledOutside = stayCanceled.getByTestId('outside');
+    const preventStayCancel = (event: Event) => {
+      event.preventDefault();
+    };
+    stayCanceledForm.addEventListener('reset', preventStayCancel);
+    stayCanceledInput.focus();
+    stayCanceledInc.focus();
+    act(() => {
+      stayCanceledForm.reset();
+    });
+    stayCanceledOutside.focus();
+    await act(async () => {
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(stayCanceledInput.value).toBe('9');
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(onChangeSpy).toHaveBeenCalledWith(9);
+    stayCanceledForm.removeEventListener('reset', preventStayCancel);
+    stayCanceled.unmount();
+
+    // Ordinary parent update 9 -> 5 (no reset) while focus stays on Increment still notifies 5 on exit
+    onChangeSpy.mockClear();
+    function OrdinaryParentUpdate() {
+      const [val, setVal] = useState(9);
+      return (
+        <div>
+          <NumberInput
+            aria-label='Ordinary parent update'
+            value={val}
+            onChange={next => {
+              onChangeSpy(next);
+              setVal(next);
+            }}
+          />
+          <button
+            type='button'
+            data-testid='set-five'
+            onClick={() => setVal(5)}
+          >
+            Set 5
+          </button>
+          <button type='button' data-testid='outside-ordinary'>
+            Outside
+          </button>
+        </div>
+      );
+    }
+    const ordinary = renderWithTheme(<OrdinaryParentUpdate />);
+    const ordinaryInput = ordinary.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const ordinaryInc = ordinary.getByTestId('increment');
+    const ordinaryOutside = ordinary.getByTestId('outside-ordinary');
+    ordinaryInput.focus();
+    ordinaryInc.focus();
+    fireEvent.click(ordinary.getByTestId('set-five'));
+    ordinaryOutside.focus();
+    expect(ordinaryInput.value).toBe('5');
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(onChangeSpy).toHaveBeenCalledWith(5);
   });
 
   it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {
