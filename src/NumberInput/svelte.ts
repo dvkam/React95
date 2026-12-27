@@ -197,35 +197,33 @@ function findOwnedInput(button: Element | null): HTMLInputElement | null {
   );
 }
 
-const CONTROLLED_RESET_ATTACHMENT_KEY = Symbol('@attach');
+const RESET_ATTACHMENT_KEY = Symbol('@attach');
 
-type ControlledResetState = {
+type InputResetState = {
   readonly cancel: () => void;
   readonly flushOnBlur: () => boolean;
 };
 
-const controlledResetStates = new WeakMap<
-  HTMLInputElement,
-  ControlledResetState
->();
+const inputResetStates = new WeakMap<HTMLInputElement, InputResetState>();
 
-function cancelControlledReset(inputEl: HTMLInputElement | null): void {
+function cancelPendingInputReset(inputEl: HTMLInputElement | null): void {
   if (!inputEl) {
     return;
   }
-  controlledResetStates.get(inputEl)?.cancel();
+  inputResetStates.get(inputEl)?.cancel();
 }
 
-function flushControlledResetOnBlur(inputEl: HTMLInputElement | null): boolean {
+function flushInputResetOnBlur(inputEl: HTMLInputElement | null): boolean {
   if (!inputEl) {
     return false;
   }
-  return controlledResetStates.get(inputEl)?.flushOnBlur() ?? false;
+  return inputResetStates.get(inputEl)?.flushOnBlur() ?? false;
 }
 
-function createControlledResetAttachment(
-  expectedValue: string
+function createInputResetAttachment(
+  expectedValue: string | undefined
 ): (node: HTMLInputElement) => () => void {
+  const isControlled = expectedValue !== undefined;
   return (node: HTMLInputElement) => {
     const targetInput = node;
     const form = targetInput.form;
@@ -256,7 +254,9 @@ function createControlledResetAttachment(
         return true;
       }
       cancel();
-      targetInput.value = expectedValue;
+      if (isControlled) {
+        targetInput.value = expectedValue;
+      }
       return true;
     };
     const handler = (event: Event) => {
@@ -268,18 +268,20 @@ function createControlledResetAttachment(
         if (disposed || event.defaultPrevented || !targetInput.isConnected) {
           return;
         }
-        targetInput.value = expectedValue;
+        if (isControlled) {
+          targetInput.value = expectedValue;
+        }
       }, 0);
     };
-    const stateEntry: ControlledResetState = { cancel, flushOnBlur };
-    controlledResetStates.set(targetInput, stateEntry);
+    const stateEntry: InputResetState = { cancel, flushOnBlur };
+    inputResetStates.set(targetInput, stateEntry);
     form?.addEventListener('reset', handler);
     return () => {
       disposed = true;
       cancel();
       form?.removeEventListener('reset', handler);
-      if (controlledResetStates.get(targetInput) === stateEntry) {
-        controlledResetStates.delete(targetInput);
+      if (inputResetStates.get(targetInput) === stateEntry) {
+        inputResetStates.delete(targetInput);
       }
     };
   };
@@ -414,12 +416,9 @@ export function createSvelteNumberInput(
     return {
       ...restInputAttrs,
       ...valueProps,
-      ...(isControlled
-        ? {
-            [CONTROLLED_RESET_ATTACHMENT_KEY]:
-              createControlledResetAttachment(attrValue)
-          }
-        : {}),
+      [RESET_ATTACHMENT_KEY]: createInputResetAttachment(
+        isControlled ? attrValue : undefined
+      ),
       oninput: (event: Event) => {
         if (state.disabled || state.readOnly) {
           return;
@@ -430,9 +429,7 @@ export function createSvelteNumberInput(
             : event.target instanceof HTMLInputElement
               ? event.target
               : null;
-        if (isControlled) {
-          cancelControlledReset(target);
-        }
+        cancelPendingInputReset(target);
         const nextValue = target
           ? parseNumberInputValue(target.value)
           : Number.NaN;
@@ -452,7 +449,7 @@ export function createSvelteNumberInput(
             : event.target instanceof HTMLInputElement
               ? event.target
               : null;
-        if (isControlled && flushControlledResetOnBlur(inputEl)) {
+        if (flushInputResetOnBlur(inputEl)) {
           return;
         }
         const rootEl = inputEl?.closest('[data-variant]');
@@ -493,7 +490,7 @@ export function createSvelteNumberInput(
             : event.target instanceof HTMLInputElement
               ? event.target
               : null;
-        cancelControlledReset(inputEl);
+        cancelPendingInputReset(inputEl);
         const nextValue = inputEl
           ? stepNumberInputElement(inputEl, direction)
           : stepValue(direction);
@@ -527,9 +524,7 @@ export function createSvelteNumberInput(
             ? event.target.closest('button')
             : null;
       const inputEl = findOwnedInput(buttonEl);
-      if (isControlled) {
-        cancelControlledReset(inputEl);
-      }
+      cancelPendingInputReset(inputEl);
       const nextValue = inputEl
         ? stepNumberInputElement(inputEl, direction, 1, {
             commit: !isControlled

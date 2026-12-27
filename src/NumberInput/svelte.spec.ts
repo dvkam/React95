@@ -928,5 +928,93 @@ describe('NumberInput Svelte adapter', () => {
       });
       expect(input.isConnected).toBe(false);
     });
+
+    it('suppresses premature blur commit during reset dispatch on uncontrolled createSvelteNumberInput for both accepted and canceled resets', async () => {
+      document.body.innerHTML = `
+        <form id="unc-reset-blur-form">
+          <div id="urb-root" data-variant="default">
+            <input id="urb-input" name="urbCount" type="number" value="2" />
+          </div>
+          <button id="urb-outside" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireForm(document, '#unc-reset-blur-form');
+      const input = requireInput(document, '#urb-input');
+      const outside = requireButton(document, '#urb-outside');
+      const onChange = vi.fn();
+
+      const control = createSvelteNumberInput({
+        defaultValue: 2,
+        onChange
+      });
+      const detach = mountInputAttachment(control.inputProps, input);
+
+      // Accepted reset: type 7, reset listener moves focus out -> no premature 7, FormData is 2, next blur emits 2.
+      input.focus();
+      input.value = '7';
+      onChange.mockClear();
+
+      const moveFocusDuringReset = () => {
+        const nestedBlur = new FocusEvent('blur', { relatedTarget: outside });
+        Object.defineProperty(nestedBlur, 'currentTarget', { value: input });
+        control.inputProps.onblur(nestedBlur);
+      };
+      form.addEventListener('reset', moveFocusDuringReset);
+      form.reset();
+      form.removeEventListener('reset', moveFocusDuringReset);
+
+      expect(onChange).not.toHaveBeenCalled();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input.value).toBe('2');
+      expect(new FormData(form).get('urbCount')).toBe('2');
+
+      const nextAcceptedBlur = new FocusEvent('blur', {
+        relatedTarget: outside
+      });
+      Object.defineProperty(nextAcceptedBlur, 'currentTarget', {
+        value: input
+      });
+      control.inputProps.onblur(nextAcceptedBlur);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(2, nextAcceptedBlur);
+
+      // Canceled reset: type 7, first listener moves focus out, second cancels reset -> no premature 7, FormData stays 7, next blur emits 7.
+      input.focus();
+      input.value = '7';
+      onChange.mockClear();
+
+      const cancelReset = (event: Event) => {
+        event.preventDefault();
+      };
+      form.addEventListener('reset', moveFocusDuringReset);
+      form.addEventListener('reset', cancelReset);
+      form.reset();
+      form.removeEventListener('reset', moveFocusDuringReset);
+      form.removeEventListener('reset', cancelReset);
+
+      expect(onChange).not.toHaveBeenCalled();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input.value).toBe('7');
+      expect(new FormData(form).get('urbCount')).toBe('7');
+
+      const nextCanceledBlur = new FocusEvent('blur', {
+        relatedTarget: outside
+      });
+      Object.defineProperty(nextCanceledBlur, 'currentTarget', {
+        value: input
+      });
+      control.inputProps.onblur(nextCanceledBlur);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(7, nextCanceledBlur);
+
+      detach();
+    });
   });
 });
