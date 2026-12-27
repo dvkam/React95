@@ -1212,5 +1212,87 @@ describe('NumberInput Svelte adapter', () => {
       expect(new FormData(actionForm).get('isactCount')).toBe('10');
       action.destroy();
     });
+
+    it('preserves pending spinner exit across reactive attachSvelteNumberInput parent updates without changing real disposal semantics', async () => {
+      document.body.innerHTML = `
+        <form id="attach-spinner-update-form">
+          <div id="asu-root" data-variant="default">
+            <input id="asu-input" name="asuCount" type="number" value="2" />
+            <button id="asu-inc" type="button" data-number-input-action="increment">+</button>
+            <button id="asu-dec" type="button" data-number-input-action="decrement">-</button>
+          </div>
+          <button id="asu-outside" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireForm(document, '#attach-spinner-update-form');
+      const root = requireEl(document, '#asu-root');
+      const input = requireInput(document, '#asu-input');
+      const inc = requireButton(document, '#asu-inc');
+      const outside = requireButton(document, '#asu-outside');
+      const onChange = vi.fn();
+
+      // 1. Clean parent update (2 -> 5) while spinner is focused after input -> spinner exit notifies 5 once.
+      let detach = attachSvelteNumberInput({ value: 2, onChange })(root);
+      input.focus();
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+      inc.focus();
+
+      // Simulate Svelte 5 reactive {@attach} teardown + synchronous re-attach on the same node.
+      detach();
+      detach = attachSvelteNumberInput({ value: 5, onChange })(root);
+
+      expect(input.value).toBe('5');
+      expect(new FormData(form).get('asuCount')).toBe('5');
+      expect(onChange).not.toHaveBeenCalled();
+
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      outside.focus();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(5, expect.any(FocusEvent));
+
+      // Revisit spinner without editing -> no replay.
+      onChange.mockClear();
+      inc.focus();
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      outside.focus();
+      expect(onChange).not.toHaveBeenCalled();
+
+      // 2. Draft 9 -> parent update to 5 while spinner is focused -> spinner exit notifies 5 once (not stale 9).
+      input.focus();
+      input.value = '9';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+      inc.focus();
+
+      detach();
+      detach = attachSvelteNumberInput({ value: 5, onChange })(root);
+      expect(input.value).toBe('5');
+      expect(new FormData(form).get('asuCount')).toBe('5');
+
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      outside.focus();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(5, expect.any(FocusEvent));
+
+      // 3. Real disposal: detaching removes listeners immediately and expires the handoff after the microtask.
+      onChange.mockClear();
+      input.focus();
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+      inc.focus();
+
+      detach();
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      expect(onChange).not.toHaveBeenCalled();
+
+      await Promise.resolve();
+      const freshDetach = attachSvelteNumberInput({ value: 5, onChange })(root);
+      inc.focus();
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      outside.focus();
+      expect(onChange).not.toHaveBeenCalled();
+
+      freshDetach();
+    });
   });
 });

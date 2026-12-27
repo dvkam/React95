@@ -698,6 +698,12 @@ type ControlledValueReader = () => {
   readonly value: number | undefined;
 };
 
+type ReattachSpinnerExit = {
+  readonly activeSpinner: HTMLElement;
+};
+
+const reattachSpinnerExits = new WeakMap<HTMLElement, ReattachSpinnerExit>();
+
 function createManagedNumberInputController(
   node: HTMLElement,
   options: SvelteNumberInputActionOptions,
@@ -738,6 +744,23 @@ function createManagedNumberInputController(
     );
   }
 
+  const isSpinButtonTarget = (target: EventTarget | null): boolean =>
+    target instanceof Node &&
+    (target === elements.incrementButton ||
+      target === elements.decrementButton ||
+      Boolean(elements.incrementButton?.contains(target)) ||
+      Boolean(elements.decrementButton?.contains(target)));
+
+  const inheritedEntry = reattachSpinnerExits.get(node);
+  reattachSpinnerExits.delete(node);
+  let inheritedSpinnerExit = Boolean(
+    inheritedEntry &&
+    document.activeElement === inheritedEntry.activeSpinner &&
+    isSpinButtonTarget(inheritedEntry.activeSpinner)
+  );
+  let hasPendingSpinnerExit = inheritedSpinnerExit;
+  let pendingDeferredSpinnerBlur: (() => void) | undefined;
+
   const controller = createNumberInputController(node, {
     ...options,
     styled: false
@@ -756,6 +779,7 @@ function createManagedNumberInputController(
       pendingResetTimer = undefined;
     }
     pendingResetEvent = undefined;
+    pendingDeferredSpinnerBlur = undefined;
   };
   const flushCompletedControlledReset = () => {
     if (pendingResetTimer === undefined) {
@@ -781,21 +805,78 @@ function createManagedNumberInputController(
   };
   const onBeforeStepClick = () => {
     flushCompletedControlledReset();
+    hasPendingSpinnerExit = false;
+    inheritedSpinnerExit = false;
   };
   const onBeforeStepKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       flushCompletedControlledReset();
     }
   };
+  const onInputBlurForSpinner = (event: FocusEvent) => {
+    if (isSpinButtonTarget(event.relatedTarget)) {
+      hasPendingSpinnerExit = true;
+      return;
+    }
+    hasPendingSpinnerExit = false;
+    inheritedSpinnerExit = false;
+  };
+  const onButtonBlurForSpinner = (event: FocusEvent) => {
+    const related = event.relatedTarget;
+    if (related === elements.input) {
+      hasPendingSpinnerExit = false;
+      inheritedSpinnerExit = false;
+      return;
+    }
+    if (isSpinButtonTarget(related)) {
+      return;
+    }
+    const shouldNotifyInherited = inheritedSpinnerExit;
+    hasPendingSpinnerExit = false;
+    inheritedSpinnerExit = false;
+    if (!shouldNotifyInherited) {
+      return;
+    }
+    const commitInheritedBlur = () => {
+      const parsed = elements.input
+        ? parseNumberInputValue(elements.input.value)
+        : Number.NaN;
+      const current = getControlledState();
+      if (
+        !Number.isNaN(parsed) ||
+        (current.controlled && current.value !== undefined)
+      ) {
+        options.onChange?.(parsed, event);
+      }
+    };
+    if (pendingResetTimer !== undefined && pendingResetEvent) {
+      if (!pendingResetEvent.defaultPrevented) {
+        if (pendingResetEvent.eventPhase !== Event.NONE) {
+          pendingDeferredSpinnerBlur = commitInheritedBlur;
+        }
+        return;
+      }
+      cancelPendingReset();
+    }
+    commitInheritedBlur();
+  };
   const onControlledFormReset = (event: Event) => {
     cancelPendingReset();
     pendingResetEvent = event;
     pendingResetTimer = setTimeout(() => {
+      const deferredSpinnerBlur = pendingDeferredSpinnerBlur;
       pendingResetTimer = undefined;
       pendingResetEvent = undefined;
-      if (disposed || event.defaultPrevented) {
+      pendingDeferredSpinnerBlur = undefined;
+      if (disposed) {
         return;
       }
+      if (event.defaultPrevented) {
+        deferredSpinnerBlur?.();
+        return;
+      }
+      hasPendingSpinnerExit = false;
+      inheritedSpinnerExit = false;
       const current = getControlledState();
       if (current.controlled) {
         controller.setValue(current.value);
@@ -803,6 +884,7 @@ function createManagedNumberInputController(
     }, 0);
   };
   elements.input?.addEventListener('input', onControlledInput);
+  elements.input?.addEventListener('blur', onInputBlurForSpinner);
   elements.input?.addEventListener('keydown', onBeforeStepKeyDown, {
     capture: true
   });
@@ -812,6 +894,8 @@ function createManagedNumberInputController(
   elements.decrementButton?.addEventListener('click', onBeforeStepClick, {
     capture: true
   });
+  elements.incrementButton?.addEventListener('blur', onButtonBlurForSpinner);
+  elements.decrementButton?.addEventListener('blur', onButtonBlurForSpinner);
   boundForm?.addEventListener('reset', onControlledFormReset);
 
   return {
@@ -823,17 +907,28 @@ function createManagedNumberInputController(
     },
     stepUp: count => {
       flushCompletedControlledReset();
+      hasPendingSpinnerExit = false;
+      inheritedSpinnerExit = false;
       return controller.stepUp(count);
     },
     stepDown: count => {
       flushCompletedControlledReset();
+      hasPendingSpinnerExit = false;
+      inheritedSpinnerExit = false;
       return controller.stepDown(count);
     },
     sync: () => controller.sync(),
     destroy: () => {
+      const activeEl = document.activeElement;
+      const preserveSpinnerExit =
+        hasPendingSpinnerExit &&
+        node.isConnected &&
+        activeEl instanceof HTMLElement &&
+        isSpinButtonTarget(activeEl);
       disposed = true;
       cancelPendingReset();
       elements.input?.removeEventListener('input', onControlledInput);
+      elements.input?.removeEventListener('blur', onInputBlurForSpinner);
       elements.input?.removeEventListener('keydown', onBeforeStepKeyDown, {
         capture: true
       });
@@ -847,6 +942,14 @@ function createManagedNumberInputController(
         onBeforeStepClick,
         { capture: true }
       );
+      elements.incrementButton?.removeEventListener(
+        'blur',
+        onButtonBlurForSpinner
+      );
+      elements.decrementButton?.removeEventListener(
+        'blur',
+        onButtonBlurForSpinner
+      );
       boundForm?.removeEventListener('reset', onControlledFormReset);
       controller.destroy();
       for (const [el, classes] of generatedClasses) {
@@ -855,6 +958,15 @@ function createManagedNumberInputController(
         }
       }
       generatedClasses.clear();
+      if (preserveSpinnerExit) {
+        const entry: ReattachSpinnerExit = { activeSpinner: activeEl };
+        reattachSpinnerExits.set(node, entry);
+        queueMicrotask(() => {
+          if (reattachSpinnerExits.get(node) === entry) {
+            reattachSpinnerExits.delete(node);
+          }
+        });
+      }
     }
   };
 }
