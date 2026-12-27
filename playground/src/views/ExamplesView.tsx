@@ -15,6 +15,7 @@ import {
   CommandPaletteDialog
 } from '../components/CommandPalette';
 import { KeyboardMenu, type KeyboardMenuEntry } from '../components/Overlays';
+import { ShareAccessStudy } from '../components/ShareAccessStudy';
 import type { Theme } from '../themes';
 import type { AlertKind, ModalConfig } from '../types';
 
@@ -407,6 +408,15 @@ export function ExamplesView({
           </div>
         </GroupBox>
       </div>
+
+      <GroupBox label='Share access study (TokenField and PresenceGroup, example only)'>
+        <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
+          Separates live presence from authoritative access permissions. Test
+          directory disambiguation, stale response races, IME composition,
+          partial invitation recovery, and roster disconnect/shrink behavior.
+        </p>
+        <ShareAccessStudy onStatus={onStatus} />
+      </GroupBox>
 
       <GroupBox label='Embedded command palette (custom commands and nested pages)'>
         <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
