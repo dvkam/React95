@@ -540,4 +540,55 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       form.remove();
     }
   });
+
+  it('restores controlled input DOM value and uncontrolled defaultValue after form.reset()', async () => {
+    const form = document.createElement('form');
+    document.body.appendChild(form);
+
+    const { result, dispose } = mountInRoot(() => {
+      const [even, setEven] = createSignal<number | undefined>(4);
+      const controlled = createNumberInput({
+        value: even,
+        min: 0,
+        max: 5,
+        step: 2,
+        name: 'evenCount',
+        ariaLabel: 'Even count',
+        onChange: next => setEven(Number.isNaN(next) ? undefined : next)
+      });
+      const uncontrolled = createNumberInput({
+        defaultValue: 0,
+        step: 0.001,
+        name: 'precision',
+        ariaLabel: 'Precision'
+      });
+      return { controlled, uncontrolled, even };
+    });
+
+    try {
+      const controlledDom = mountNumberInputDom(result.controlled, form);
+      const uncontrolledDom = mountNumberInputDom(result.uncontrolled, form);
+
+      // Edit uncontrolled precision input before resetting the form
+      uncontrolledDom.increment.click();
+      expect(result.uncontrolled.value()).toBe(0.001);
+      expect(uncontrolledDom.input.value).toBe('0.001');
+
+      // Native form.reset() blanks controlled input (no defaultValue attr) while signal stays 4
+      form.reset();
+      await Promise.resolve();
+      flush();
+
+      expect(result.even()).toBe(4);
+      expect(controlledDom.input.value).toBe('4');
+      expect(new FormData(form).get('evenCount')).toBe('4');
+
+      expect(result.uncontrolled.value()).toBe(0);
+      expect(uncontrolledDom.input.value).toBe('0');
+      expect(new FormData(form).get('precision')).toBe('0');
+    } finally {
+      form.remove();
+      dispose();
+    }
+  });
 });

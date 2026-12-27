@@ -201,16 +201,33 @@ export function createNumberInput(
   let disposed = false;
 
   const onFormReset = () => {
-    if (disposed || isControlled) {
+    if (disposed) {
       return;
     }
-    setInternalValue({ current: options.defaultValue });
+    if (!isControlled && options.defaultValue !== undefined) {
+      setInternalValue({ current: options.defaultValue });
+    }
     queueMicrotask(() => {
       if (disposed || !inputEl) {
         return;
       }
+      if (isControlled) {
+        const controlledText = formatNumberInputValue(state().value);
+        if (inputEl.value !== controlledText) {
+          inputEl.value = controlledText;
+        }
+        return;
+      }
+      if (options.defaultValue !== undefined) {
+        const expectedText = formatNumberInputValue(options.defaultValue);
+        if (inputEl.value !== expectedText) {
+          inputEl.value = expectedText;
+        }
+        setInternalValue({ current: options.defaultValue });
+        return;
+      }
       const parsed = parseNumberInputValue(inputEl.value);
-      const next = Number.isNaN(parsed) ? options.defaultValue : parsed;
+      const next = Number.isNaN(parsed) ? undefined : parsed;
       setInternalValue({ current: next });
     });
   };
