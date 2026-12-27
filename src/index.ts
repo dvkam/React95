@@ -32,7 +32,7 @@ export * from './Frame/FrameCompat';
 export * from './GroupBox/GroupBox';
 export * from './Handle/HandleCompat';
 export * from './Hourglass/HourglassCompat';
-export * from './MenuList/MenuList';
+export * from './MenuList/MenuListCompat';
 export * from './Monitor/MonitorCompat';
 export * from './NumberInput/NumberInputCompat';
 export * from './ProgressBar/ProgressBarCompat';

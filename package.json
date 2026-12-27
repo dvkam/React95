@@ -139,6 +139,17 @@
     "./hourglass.css": "./dist/Hourglass/Hourglass.css",
     "./Hourglass/Hourglass.css": "./dist/Hourglass/Hourglass.css",
     "./dist/Hourglass/Hourglass.css": "./dist/Hourglass/Hourglass.css",
+    "./menu-list": {
+      "types": "./dist/MenuList/MenuList.d.ts",
+      "import": "./dist/MenuList/MenuList.js"
+    },
+    "./menu-list/core": {
+      "types": "./dist/MenuList/core.d.ts",
+      "import": "./dist/MenuList/core.js"
+    },
+    "./menu-list.css": "./dist/MenuList/MenuList.css",
+    "./MenuList/MenuList.css": "./dist/MenuList/MenuList.css",
+    "./dist/MenuList/MenuList.css": "./dist/MenuList/MenuList.css",
     "./monitor": {
       "types": "./dist/Monitor/Monitor.d.ts",
       "import": "./dist/Monitor/Monitor.js"

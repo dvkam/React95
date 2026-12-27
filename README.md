@@ -297,6 +297,8 @@ With `Select`, press Space, Up or Down to open the list. Home and End move to th
 
 A form reset restores an uncontrolled menu's default. A canceled reset leaves the choice alone. After `form.reset()` returns, `new FormData(form)` and form submissions use the restored choice, including when several fields share a name. The custom menu can update its displayed label on the next task. A controlled menu keeps the value supplied by its parent.
 
+Use unique values in `SelectNative` if you reorder choices. When several options share a value, `SelectNative` keeps their order within that value. A reset to that value chooses the first match.
+
 Applications with their own rendering code can import `getSelectState`, `getSelectKeyAction`, `moveSelectIndex` and `searchSelectOptions` from `kit95/select/core`. These functions run without React or the DOM. Keep the active option separate from the selected value until the user commits a choice.
 
 ### Text, color and radio inputs
@@ -534,6 +536,44 @@ export function NameHeading({
 ```
 
 The [Table story](./src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers.
+
+### Keyboard menus
+
+Load `kit95/menu-list.css` and your theme. Give each menu a label. Tab enters the menu once. Arrow keys move between enabled items. Type the start of a label to find a command. Enter and Space activate it. A popup owner handles Escape and returns focus to the trigger.
+
+```html
+<ul class="kit95-menu-list" id="file-actions" role="menu" aria-label="File">
+  <li class="kit95-menu-item" role="menuitem" tabindex="0">Open</li>
+  <li class="kit95-menu-item" role="menuitem" aria-disabled="true">Save</li>
+  <li class="kit95-menu-item" role="menuitem">Print</li>
+</ul>
+```
+
+```js
+import { createMenuController } from 'kit95/menu-list/core';
+
+const menu = document.getElementById('file-actions');
+const controller = createMenuController(menu);
+// Register click handlers for your commands.
+// Call controller.destroy() when you remove the menu.
+```
+
+React attaches the controller for you. Set `inline` for horizontal navigation. If your app already controls focus, pass `manageFocus={false}`.
+
+```tsx
+import { MenuList, MenuListItem } from 'kit95/menu-list';
+
+import 'kit95/menu-list.css';
+
+export function PrintMenu() {
+  return (
+    <MenuList aria-label='Document'>
+      <MenuListItem onClick={() => window.print()}>Print</MenuListItem>
+      <MenuListItem disabled>Print selection</MenuListItem>
+    </MenuList>
+  );
+}
+```
 
 ### Slider
 

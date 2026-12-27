@@ -315,6 +315,36 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'menu-list',
+    source: 'MenuList/MenuList.tsx',
+    css: { kind: 'static', source: 'MenuList/MenuList.css' },
+    components: ['MenuList', 'MenuListItem'],
+    distinctFromRoot: ['MenuList', 'MenuListItem'],
+    extraEntries: [
+      {
+        exportPath: './menu-list/core',
+        source: 'MenuList/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['createMenuController']
+      }
+    ],
+    classNames: {
+      MENU_LIST_CLASS_NAME: 'kit95-menu-list',
+      MENU_LIST_ITEM_CLASS_NAME: 'kit95-menu-item'
+    },
+    propTypes: ['MenuListProps', 'MenuListItemProps'],
+    cssMarkers: ['.kit95-menu-list', '.kit95-menu-item'],
+    smokeCheck: {
+      component: 'MenuList',
+      props: { inline: true, 'aria-label': 'Edit' },
+      expectedHtml: [
+        'kit95-menu-list',
+        'role="menu"',
+        'aria-orientation="horizontal"'
+      ]
+    }
+  },
+  {
     slug: 'monitor',
     source: 'Monitor/Monitor.tsx',
     css: { kind: 'static', source: 'Monitor/Monitor.css' },
