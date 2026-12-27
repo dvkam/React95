@@ -96,9 +96,21 @@
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
     },
+    "./tabs/angular": {
+      "types": "./dist/Tabs/angular.d.ts",
+      "import": "./dist/Tabs/angular.js"
+    },
+    "./tabs/core": {
+      "types": "./dist/Tabs/core.d.ts",
+      "import": "./dist/Tabs/core.js"
+    },
     "./tabs/keyboard": {
       "types": "./dist/Tabs/keyboard.d.ts",
       "import": "./dist/Tabs/keyboard.js"
+    },
+    "./tabs/solid": {
+      "types": "./dist/Tabs/solid.d.ts",
+      "import": "./dist/Tabs/solid.js"
     },
     "./tabs.css": "./dist/tabs.css",
     "./window": {
@@ -167,6 +179,7 @@
     "cz": "git-cz"
   },
   "devDependencies": {
+    "@angular/core": "^22.3.4",
     "@storybook/addon-docs": "11.1.0",
     "@storybook/react-vite": "11.1.0",
     "@testing-library/jest-dom": "^8.0.0",
@@ -188,6 +201,7 @@
     "oxlint-tsgolint": "^7.1.2000",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "solid-js": "^2.0.6",
     "storybook": "11.1.0",
     "styled-components": "^5.3.5",
     "typescript": "7.1.2",
@@ -195,15 +209,23 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
+    "@angular/core": "^22.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "solid-js": "^2.0.0",
     "styled-components": ">= 5.3.3"
   },
   "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },
     "react-dom": {
+      "optional": true
+    },
+    "solid-js": {
       "optional": true
     },
     "styled-components": {

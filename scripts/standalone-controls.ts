@@ -194,10 +194,45 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     css: { kind: 'generated', distPath: 'dist/tabs.css' },
     extraEntries: [
       {
+        exportPath: './tabs/angular',
+        source: 'Tabs/angular.ts',
+        namedExports: ['createAngularTabs']
+      },
+      {
+        exportPath: './tabs/core',
+        source: 'Tabs/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'createTabsController',
+          'createTabsState',
+          'getTabAttributes',
+          'getTabPanelAttributes',
+          'getTabRowAttributes',
+          'getTabsListAttributes',
+          'handleTabKeyDown',
+          'isTabDisabled',
+          'isTabEnabled',
+          'preserveTabFocus',
+          'resolveNextTab'
+        ]
+      },
+      {
         exportPath: './tabs/keyboard',
         source: 'Tabs/keyboard.ts',
         frameworkNeutral: true,
         namedExports: ['handleTabKeyDown']
+      },
+      {
+        exportPath: './tabs/solid',
+        source: 'Tabs/solid.ts',
+        namedExports: [
+          'createTabs',
+          'handleTabKeyDown',
+          'isTabDisabled',
+          'isTabEnabled',
+          'preserveTabFocus',
+          'resolveNextTab'
+        ]
       }
     ],
     components: ['Tab', 'TabBody', 'Tabs'],

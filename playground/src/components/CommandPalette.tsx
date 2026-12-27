@@ -951,7 +951,7 @@ const PLAYGROUND_PAGES: CommandPage[] = [
     id: 'themes',
     title: 'Themes (59)',
     pathSegment: 'Themes',
-    placeholder: 'Filter 59 themes by name or category...'
+    placeholder: 'Filter 59 themes or categories...'
   },
   {
     id: 'components',
@@ -963,7 +963,7 @@ const PLAYGROUND_PAGES: CommandPage[] = [
     id: 'workbench',
     title: 'Workbench',
     pathSegment: 'Workbench',
-    placeholder: 'Filter stress and accessibility controls...'
+    placeholder: 'Filter stress and accessibility...'
   }
 ];
 

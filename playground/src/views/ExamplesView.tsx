@@ -16,6 +16,7 @@ import {
 } from '../components/CommandPalette';
 import { KeyboardMenu, type KeyboardMenuEntry } from '../components/Overlays';
 import { ShareAccessStudy } from '../components/ShareAccessStudy';
+import { SyncConflictsStudy } from '../components/SyncConflictsStudy';
 import type { Theme } from '../themes';
 import type { AlertKind, ModalConfig } from '../types';
 
@@ -249,6 +250,15 @@ export function ExamplesView({
         </div>
       </div>
 
+      <GroupBox label='Sync conflicts study (FilterBar and VersionCompare)'>
+        <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
+          Filter conflicting files, compare image or document revisions without
+          dragging, review exact replacements, and recover safely when a shared
+          copy changes before commit.
+        </p>
+        <SyncConflictsStudy theme={theme} onStatus={onStatus} />
+      </GroupBox>
+
       <div className='pg-grid-2'>
         <GroupBox label='Command palette (0ms open)'>
           <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
@@ -429,7 +439,7 @@ export function ExamplesView({
           embedded
           theme={theme}
           title='Workspace Command'
-          placeholder='Filter files or utilities (e.g. dfrg)...'
+          placeholder='Filter files, utilities, or dfrg...'
           inputAriaLabel='Filter workspace commands'
           listboxAriaLabel='Workspace commands'
           pages={WORKSPACE_DEMO_PAGES}

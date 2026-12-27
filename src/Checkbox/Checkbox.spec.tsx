@@ -14,7 +14,10 @@ import { MenuList, MenuListItem } from '../MenuList/MenuList';
 import { CHECKBOX_CLASS_NAME, Checkbox } from './Checkbox';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
-const checkboxCss = readFileSync(resolve(currentDir, 'Checkbox.css'), 'utf8');
+const checkboxCss = readFileSync(
+  resolve(currentDir, 'Checkbox.css'),
+  'utf8'
+).replaceAll('\r\n', '\n');
 
 function injectStyle(cssText: string) {
   const styleEl = document.createElement('style');
