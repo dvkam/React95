@@ -113,6 +113,74 @@ describe('<NumberInput />', () => {
     expect(handleChange).toHaveBeenCalledWith(3);
   });
 
+  it('commits typed value when focus tabs from input through spin buttons to another element', () => {
+    const handleChange = vi.fn();
+    const { container, getByTestId, getByText } = renderWithTheme(
+      <div>
+        <NumberInput onChange={handleChange} defaultValue={0} />
+        <button type='button'>Next</button>
+      </div>
+    );
+    const input = container.querySelector('input') as HTMLInputElement;
+    const incrementButton = getByTestId('increment');
+    const nextButton = getByText('Next');
+
+    fireEvent.change(input, { target: { value: '42' } });
+    fireEvent.blur(input, { relatedTarget: incrementButton });
+    expect(handleChange).not.toHaveBeenCalled();
+
+    fireEvent.blur(incrementButton, { relatedTarget: nextButton });
+    expect(handleChange).toHaveBeenCalledTimes(1);
+    expect(handleChange).toHaveBeenCalledWith(42);
+  });
+
+  it('resets uncontrolled React NumberInput value on form.reset()', () => {
+    const { container, getByTestId } = renderWithTheme(
+      <form>
+        <NumberInput
+          aria-label='Quantity'
+          name='qty'
+          defaultValue={2}
+          min={0}
+          max={5}
+          step={2}
+        />
+      </form>
+    );
+    const form = container.querySelector('form') as HTMLFormElement;
+    const input = container.querySelector('input') as HTMLInputElement;
+    const incrementButton = getByTestId('increment');
+
+    fireEvent.click(incrementButton);
+    expect(input.value).toBe('4');
+    expect(new FormData(form).get('qty')).toBe('4');
+
+    fireEvent.reset(form);
+    expect(input.value).toBe('2');
+    expect(new FormData(form).get('qty')).toBe('2');
+  });
+
+  it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {
+    const handleChange = vi.fn();
+    const { container } = renderWithTheme(
+      <NumberInput
+        aria-label='Even count'
+        value={4}
+        min={0}
+        max={5}
+        step={2}
+        onChange={handleChange}
+      />
+    );
+    const input = container.querySelector('input') as HTMLInputElement;
+
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(handleChange).toHaveBeenCalledWith(4);
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(handleChange).toHaveBeenCalledWith(2);
+  });
+
   it('should reach max value', () => {
     const { getByTestId, container } = renderWithTheme(
       <NumberInput defaultValue={90} min={0} max={100} step={10} />

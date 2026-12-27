@@ -13,13 +13,29 @@ import {
   stepNumberValue
 } from './core';
 
-function requireEl<T extends HTMLElement = HTMLElement>(
-  parent: ParentNode,
-  selector: string
-): T {
-  const el = parent.querySelector<T>(selector);
+function requireEl(parent: ParentNode, selector: string): HTMLElement {
+  const el = parent.querySelector<HTMLElement>(selector);
   if (!el) {
     throw new Error(`Expected element matching ${selector}`);
+  }
+  return el;
+}
+
+function requireInput(parent: ParentNode, selector: string): HTMLInputElement {
+  const el = parent.querySelector<HTMLInputElement>(selector);
+  if (!el) {
+    throw new Error(`Expected input matching ${selector}`);
+  }
+  return el;
+}
+
+function requireButton(
+  parent: ParentNode,
+  selector: string
+): HTMLButtonElement {
+  const el = parent.querySelector<HTMLButtonElement>(selector);
+  if (!el) {
+    throw new Error(`Expected button matching ${selector}`);
   }
   return el;
 }
@@ -222,12 +238,12 @@ describe('NumberInput headless core', () => {
       document.body.appendChild(container);
       try {
         const offGridRoot = requireEl(container, '#off-grid');
-        const offGridInput = requireEl<HTMLInputElement>(offGridRoot, 'input');
-        const offGridInc = requireEl<HTMLButtonElement>(
+        const offGridInput = requireInput(offGridRoot, 'input');
+        const offGridInc = requireButton(
           offGridRoot,
           '[data-number-input-action="increment"]'
         );
-        const offGridDec = requireEl<HTMLButtonElement>(
+        const offGridDec = requireButton(
           offGridRoot,
           '[data-number-input-action="decrement"]'
         );
@@ -259,15 +275,12 @@ describe('NumberInput headless core', () => {
         offGridCtrl.destroy();
 
         const precisionRoot = requireEl(container, '#precision');
-        const precisionInput = requireEl<HTMLInputElement>(
-          precisionRoot,
-          'input'
-        );
-        const precisionInc = requireEl<HTMLButtonElement>(
+        const precisionInput = requireInput(precisionRoot, 'input');
+        const precisionInc = requireButton(
           precisionRoot,
           '[data-number-input-action="increment"]'
         );
-        const precisionDec = requireEl<HTMLButtonElement>(
+        const precisionDec = requireButton(
           precisionRoot,
           '[data-number-input-action="decrement"]'
         );
@@ -317,7 +330,7 @@ describe('NumberInput headless core', () => {
       document.body.appendChild(form);
       try {
         const root = requireEl(form, '#form-qty');
-        const input = requireEl<HTMLInputElement>(root, 'input');
+        const input = requireInput(root, 'input');
         const buttons = root.querySelectorAll<HTMLButtonElement>('button');
         const inc = buttons[0];
         const dec = buttons[1];
@@ -385,7 +398,7 @@ describe('NumberInput headless core', () => {
       `;
       document.body.appendChild(root);
       try {
-        const input = requireEl<HTMLInputElement>(root, 'input');
+        const input = requireInput(root, 'input');
         const buttons = root.querySelectorAll<HTMLButtonElement>('button');
         const inc = buttons[0];
         const dec = buttons[1];
@@ -431,6 +444,161 @@ describe('NumberInput headless core', () => {
         expect(inc.hasAttribute('aria-label')).toBe(false);
         inc.click();
         expect(input.value).toBe('6');
+      } finally {
+        root.remove();
+      }
+    });
+
+    it('preserves stepBase in createNumberInputState', () => {
+      const state = createNumberInputState({
+        value: 1,
+        step: 2,
+        stepBase: 1
+      });
+      expect(state.stepBase).toBe(1);
+      expect(
+        stepNumberValue(state.value, 'up', {
+          min: state.min,
+          max: state.max,
+          step: state.step,
+          stepBase: state.stepBase
+        })
+      ).toBe(3);
+    });
+
+    it('does not hijack submit buttons or non-number inputs, commits deferred blur on tab-out, and restores disabled on destroy', () => {
+      const form = document.createElement('form');
+      form.innerHTML = `
+        <div id="mixed">
+          <input id="label-text" type="text" value="hello" />
+          <input id="qty" type="number" name="qty" value="2" />
+          <button id="inc" data-number-input-action="increment">+</button>
+          <button id="save" type="submit">Save</button>
+        </div>
+        <button id="next" type="button">Next</button>
+      `;
+      document.body.appendChild(form);
+      try {
+        const root = requireEl(form, '#mixed');
+        const textInput = requireInput(root, '#label-text');
+        const numInput = requireInput(root, '#qty');
+        const inc = requireButton(root, '#inc');
+        const save = requireButton(root, '#save');
+        const next = requireButton(form, '#next');
+        const onChange = vi.fn();
+
+        const ctrl = createNumberInputController(root, { onChange });
+        expect(textInput.type).toBe('text');
+        expect(textInput.value).toBe('hello');
+        expect(save.getAttribute('type')).toBe('submit');
+        expect(save.hasAttribute('data-number-input-action')).toBe(false);
+
+        inc.click();
+        expect(numInput.value).toBe('3');
+        expect(onChange).toHaveBeenCalledWith(3, expect.any(MouseEvent));
+        onChange.mockClear();
+
+        // Tabbing from edited input to spin button and then away commits the typed value
+        numInput.value = '42';
+        numInput.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+        expect(onChange).not.toHaveBeenCalled();
+        inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: next }));
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledWith(42, expect.any(FocusEvent));
+
+        ctrl.destroy();
+
+        // Setting disabled: true via options is restored on destroy
+        const disabledCtrl = createNumberInputController(root, {
+          disabled: true
+        });
+        expect(numInput.disabled).toBe(true);
+        expect(inc.disabled).toBe(true);
+        disabledCtrl.destroy();
+        expect(numInput.disabled).toBe(false);
+        expect(inc.disabled).toBe(false);
+      } finally {
+        form.remove();
+      }
+    });
+
+    it('cleans up controller-added styling classes and ignores queued reset microtasks after destroy', async () => {
+      const form = document.createElement('form');
+      form.innerHTML = `
+        <div id="teardown" class="custom-root">
+          <input class="custom-input" name="qty" type="number" value="5" />
+          <button class="custom-btn"></button>
+          <button class="custom-btn ${NUMBER_INPUT_CLASS_NAMES.button}"></button>
+        </div>
+      `;
+      document.body.appendChild(form);
+      try {
+        const root = requireEl(form, '#teardown');
+        const input = requireInput(root, 'input');
+        const buttons = root.querySelectorAll<HTMLButtonElement>('button');
+        const inc = buttons[0];
+        const dec = buttons[1];
+        if (!inc || !dec) {
+          throw new Error('Expected two buttons');
+        }
+
+        const ctrl = createNumberInputController(root, {
+          styled: true,
+          variant: 'flat'
+        });
+
+        expect(root).toHaveClass('custom-root', NUMBER_INPUT_CLASS_NAME);
+        expect(input).toHaveClass(
+          'custom-input',
+          NUMBER_INPUT_CLASS_NAMES.input
+        );
+        expect(inc).toHaveClass('custom-btn', NUMBER_INPUT_CLASS_NAMES.button);
+        expect(dec).toHaveClass('custom-btn', NUMBER_INPUT_CLASS_NAMES.button);
+
+        // Reset immediately followed by synchronous destroy
+        form.reset();
+        ctrl.destroy();
+        await Promise.resolve();
+
+        // Pre-existing classes survive; controller-added classes and attributes are removed
+        expect(root).toHaveClass('custom-root');
+        expect(root).not.toHaveClass(NUMBER_INPUT_CLASS_NAME);
+        expect(root.hasAttribute('data-variant')).toBe(false);
+        expect(input).toHaveClass('custom-input');
+        expect(input).not.toHaveClass(NUMBER_INPUT_CLASS_NAMES.input);
+        expect(inc).toHaveClass('custom-btn');
+        expect(inc).not.toHaveClass(NUMBER_INPUT_CLASS_NAMES.button);
+        expect(inc.hasAttribute('type')).toBe(false);
+        expect(inc.hasAttribute('aria-label')).toBe(false);
+        expect(inc.hasAttribute('data-number-input-action')).toBe(false);
+        // Pre-existing kit95 button class on dec survives teardown
+        expect(dec).toHaveClass('custom-btn', NUMBER_INPUT_CLASS_NAMES.button);
+      } finally {
+        form.remove();
+      }
+    });
+
+    it('matches React empty-input blur contract (silent when untouched empty, emits NaN when cleared)', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `<input type="number" /><button>+</button><button>-</button>`;
+      document.body.appendChild(root);
+      try {
+        const input = requireInput(root, 'input');
+        const onChange = vi.fn();
+        const ctrl = createNumberInputController(root, { onChange });
+
+        input.dispatchEvent(new FocusEvent('blur'));
+        expect(onChange).not.toHaveBeenCalled();
+
+        input.value = '5';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new FocusEvent('blur'));
+
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(Number.isNaN(onChange.mock.calls[0]?.[0])).toBe(true);
+        ctrl.destroy();
       } finally {
         root.remove();
       }

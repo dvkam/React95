@@ -66,6 +66,7 @@ export type NumberInputState = {
   readonly min: number | undefined;
   readonly max: number | undefined;
   readonly step: NumberInputStep;
+  readonly stepBase: number | undefined;
   readonly disabled: boolean;
   readonly readOnly: boolean;
   readonly buttonsDisabled: boolean;
@@ -382,6 +383,7 @@ export function createNumberInputState(
     min: resolveFiniteNumber(options.min),
     max: resolveFiniteNumber(options.max),
     step: resolveStep(options.step),
+    stepBase: resolveFiniteNumber(options.stepBase),
     disabled,
     readOnly,
     buttonsDisabled: disabled || readOnly,
@@ -537,9 +539,15 @@ function resolveButton(
   if (iconButton instanceof HTMLButtonElement) {
     return iconButton;
   }
+  if (root.querySelector('button[data-number-input-action]')) {
+    return null;
+  }
   const buttons = Array.from(
     root.querySelectorAll<HTMLButtonElement>('button')
-  );
+  ).filter(button => {
+    const typeAttr = button.getAttribute('type')?.toLowerCase();
+    return typeAttr !== 'submit' && typeAttr !== 'reset';
+  });
   if (buttons.length >= 2) {
     return (direction === 'up' ? buttons[0] : buttons[1]) ?? null;
   }
@@ -553,7 +561,7 @@ function hasAccessibleName(button: HTMLButtonElement): boolean {
   ) {
     return true;
   }
-  return (button.textContent ?? '').trim().length > 0;
+  return button.textContent.trim().length > 0;
 }
 
 export function createNumberInputController(
@@ -562,7 +570,8 @@ export function createNumberInputController(
 ): NumberInputController {
   const input =
     options.input ??
-    root.querySelector<HTMLInputElement>('input[type="number"], input');
+    root.querySelector<HTMLInputElement>('input[type="number"]') ??
+    root.querySelector<HTMLInputElement>('input');
   if (!input) {
     throw new Error(
       'createNumberInputController requires an <input> element inside the root element or via options.input.'
@@ -619,10 +628,18 @@ export function createNumberInputController(
     setManagedAttr(input, 'step', String(options.step));
   }
   if (options.disabled !== undefined) {
-    input.disabled = options.disabled;
+    if (options.disabled) {
+      setManagedAttr(input, 'disabled', '');
+    } else if (input.hasAttribute('disabled')) {
+      removeManagedAttr(input, 'disabled');
+    }
   }
   if (options.readOnly !== undefined) {
-    input.readOnly = options.readOnly;
+    if (options.readOnly) {
+      setManagedAttr(input, 'readonly', '');
+    } else if (input.hasAttribute('readonly')) {
+      removeManagedAttr(input, 'readonly');
+    }
   }
   if (options.value !== undefined) {
     input.value = formatNumberInputValue(options.value);
@@ -631,11 +648,24 @@ export function createNumberInputController(
     setManagedAttr(root, 'data-variant', options.variant);
   }
 
+  const addedClasses: Array<{
+    readonly el: HTMLElement;
+    readonly token: string;
+  }> = [];
+
+  const addManagedClass = (el: HTMLElement | null, token: string) => {
+    if (!el || el.classList.contains(token)) {
+      return;
+    }
+    el.classList.add(token);
+    addedClasses.push({ el, token });
+  };
+
   if (options.styled) {
-    root.classList.add(NUMBER_INPUT_CLASS_NAME);
-    input.classList.add(NUMBER_INPUT_INPUT_CLASS_NAME);
-    incrementButton?.classList.add(NUMBER_INPUT_BUTTON_CLASS_NAME);
-    decrementButton?.classList.add(NUMBER_INPUT_BUTTON_CLASS_NAME);
+    addManagedClass(root, NUMBER_INPUT_CLASS_NAME);
+    addManagedClass(input, NUMBER_INPUT_INPUT_CLASS_NAME);
+    addManagedClass(incrementButton, NUMBER_INPUT_BUTTON_CLASS_NAME);
+    addManagedClass(decrementButton, NUMBER_INPUT_BUTTON_CLASS_NAME);
   }
 
   const readState = (): NumberInputState => {
@@ -686,10 +716,19 @@ export function createNumberInputController(
         direction === 'up' ? state.incrementLabel : state.decrementLabel
       );
     }
-    targetButton.disabled = state.buttonsDisabled;
+    if (state.buttonsDisabled) {
+      setManagedAttr(targetButton, 'disabled', '');
+    } else if (targetButton.hasAttribute('disabled')) {
+      removeManagedAttr(targetButton, 'disabled');
+    }
   };
 
+  let disposed = false;
+
   const sync = () => {
+    if (disposed) {
+      return;
+    }
     currentState = readState();
     if (currentState.disabled) {
       setManagedAttr(root, 'data-disabled', '');
@@ -708,11 +747,22 @@ export function createNumberInputController(
     syncButton(decrementButton, 'down', currentState);
   };
 
+  let pendingBlurCommit = false;
+  let hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
+
+  const isSpinButtonTarget = (target: EventTarget | null): boolean =>
+    target instanceof Node &&
+    (target === incrementButton ||
+      target === decrementButton ||
+      Boolean(incrementButton?.contains(target)) ||
+      Boolean(decrementButton?.contains(target)));
+
   const performStep = (
     direction: NumberInputStepDirection,
     count = 1,
     event?: Event
   ): number | undefined => {
+    pendingBlurCommit = false;
     const previousValue = input.value;
     const nextValue = stepNumberInputElement(input, direction, count, {
       commit: true
@@ -740,36 +790,57 @@ export function createNumberInputController(
   };
 
   const onInputBlur = (event: FocusEvent) => {
-    const related = event.relatedTarget;
-    if (
-      related instanceof Node &&
-      (related === incrementButton ||
-        related === decrementButton ||
-        Boolean(incrementButton?.contains(related)) ||
-        Boolean(decrementButton?.contains(related)))
-    ) {
+    if (isSpinButtonTarget(event.relatedTarget)) {
+      pendingBlurCommit = true;
       return;
     }
+    pendingBlurCommit = false;
     sync();
     const parsed = parseNumberInputValue(input.value);
-    if (!Number.isNaN(parsed)) {
+    if (!Number.isNaN(parsed) || hasValueOrEdited) {
+      options.onChange?.(parsed, event);
+    }
+  };
+
+  const onButtonBlur = (event: FocusEvent) => {
+    if (!pendingBlurCommit) {
+      return;
+    }
+    const related = event.relatedTarget;
+    if (related === input) {
+      pendingBlurCommit = false;
+      return;
+    }
+    if (isSpinButtonTarget(related)) {
+      return;
+    }
+    pendingBlurCommit = false;
+    sync();
+    const parsed = parseNumberInputValue(input.value);
+    if (!Number.isNaN(parsed) || hasValueOrEdited) {
       options.onChange?.(parsed, event);
     }
   };
 
   const onInputEvent = () => {
+    hasValueOrEdited = true;
     sync();
   };
 
   const boundForm = input.form;
   const onFormReset = () => {
     queueMicrotask(() => {
+      if (disposed) {
+        return;
+      }
       sync();
     });
   };
 
   incrementButton?.addEventListener('click', onIncrementClick);
   decrementButton?.addEventListener('click', onDecrementClick);
+  incrementButton?.addEventListener('blur', onButtonBlur);
+  decrementButton?.addEventListener('blur', onButtonBlur);
   input.addEventListener('blur', onInputBlur);
   input.addEventListener('input', onInputEvent);
   boundForm?.addEventListener('reset', onFormReset);
@@ -786,6 +857,7 @@ export function createNumberInputController(
       return currentState;
     },
     setValue: value => {
+      hasValueOrEdited = value !== undefined && !Number.isNaN(value);
       input.value = formatNumberInputValue(value);
       sync();
     },
@@ -793,11 +865,17 @@ export function createNumberInputController(
     stepDown: (count = 1) => performStep('down', count),
     sync,
     destroy: () => {
+      disposed = true;
       incrementButton?.removeEventListener('click', onIncrementClick);
       decrementButton?.removeEventListener('click', onDecrementClick);
+      incrementButton?.removeEventListener('blur', onButtonBlur);
+      decrementButton?.removeEventListener('blur', onButtonBlur);
       input.removeEventListener('blur', onInputBlur);
       input.removeEventListener('input', onInputEvent);
       boundForm?.removeEventListener('reset', onFormReset);
+      for (const { el, token } of addedClasses) {
+        el.classList.remove(token);
+      }
       for (const { el, name, previous } of managedAttrs) {
         if (previous === null) {
           el.removeAttribute(name);

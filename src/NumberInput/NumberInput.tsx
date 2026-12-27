@@ -1,9 +1,10 @@
-import { forwardRef, useCallback, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useRef } from 'react';
 import type {
   ChangeEvent,
   CSSProperties,
   ElementType,
-  FocusEvent
+  FocusEvent,
+  KeyboardEvent
 } from 'react';
 
 import { Button } from '../Button/Button';
@@ -68,6 +69,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     },
     ref
   ) => {
+    const isControlled = value !== undefined;
     const [valueDerived, setValueState] = useControlledOrUncontrolled({
       defaultValue,
       onChange,
@@ -77,6 +79,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const inputRef = useRef<HTMLInputElement>(null);
     const buttonsRef = useRef<HTMLDivElement>(null);
+    const pendingBlurCommitRef = useRef(false);
     const mergedRef = useCallback(
       (node: HTMLInputElement | null) => {
         inputRef.current = node;
@@ -113,6 +116,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleStep = useCallback(
       (direction: NumberInputStepDirection) => {
+        pendingBlurCommitRef.current = false;
         const input = inputRef.current;
         if (!input) {
           return;
@@ -135,8 +139,31 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           e.relatedTarget instanceof Node &&
           buttonsRef.current?.contains(e.relatedTarget)
         ) {
+          pendingBlurCommitRef.current = true;
           return;
         }
+        pendingBlurCommitRef.current = false;
+        if (valueDerived !== undefined) {
+          onChange?.(valueDerived);
+        }
+      },
+      [onChange, valueDerived]
+    );
+
+    const onButtonsBlur = useCallback(
+      (e: FocusEvent<HTMLDivElement>) => {
+        if (!pendingBlurCommitRef.current) {
+          return;
+        }
+        const related = e.relatedTarget;
+        if (related === inputRef.current) {
+          pendingBlurCommitRef.current = false;
+          return;
+        }
+        if (related instanceof Node && buttonsRef.current?.contains(related)) {
+          return;
+        }
+        pendingBlurCommitRef.current = false;
         if (valueDerived !== undefined) {
           onChange?.(valueDerived);
         }
@@ -151,6 +178,39 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const stepDown = useCallback(() => {
       handleStep('down');
     }, [handleStep]);
+
+    const handleInputKeyDown = useCallback(
+      (e: KeyboardEvent<HTMLInputElement>) => {
+        if (!isControlled) {
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          handleStep('up');
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          handleStep('down');
+        }
+      },
+      [handleStep, isControlled]
+    );
+
+    useEffect(() => {
+      if (isControlled) {
+        return undefined;
+      }
+      const form = inputRef.current?.form;
+      if (!form) {
+        return undefined;
+      }
+      const handleReset = () => {
+        setValueState(defaultValue);
+      };
+      form.addEventListener('reset', handleReset);
+      return () => {
+        form.removeEventListener('reset', handleReset);
+      };
+    }, [defaultValue, isControlled, setValueState]);
 
     const Component = as as ElementType;
     const hasRootClass =
@@ -193,6 +253,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             name={name}
             onBlur={onBlur}
             onChange={disabled ? undefined : handleInputChange}
+            onKeyDown={disabled ? undefined : handleInputKeyDown}
             readOnly={readOnly}
             ref={mergedRef}
             step={step}
@@ -200,7 +261,11 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             value={inputValue}
           />
         </div>
-        <div className={NUMBER_INPUT_CLASS_NAMES.buttons} ref={buttonsRef}>
+        <div
+          className={NUMBER_INPUT_CLASS_NAMES.buttons}
+          onBlur={onButtonsBlur}
+          ref={buttonsRef}
+        >
           <Button
             aria-label={NUMBER_INPUT_DEFAULT_INCREMENT_LABEL}
             className={NUMBER_INPUT_CLASS_NAMES.button}
