@@ -1393,13 +1393,13 @@ describe('React95 Playground regressions', () => {
       name: 'Filter workspace commands'
     }) as HTMLInputElement;
     expect(embeddedInput.placeholder).toBe(
-      'Filter files or utilities (e.g. dfrg)...'
+      'Filter files, utilities, or dfrg...'
     );
     expect(
       document.querySelector('.pg-cmdk-embedded .pg-cmdk-content')
     ).not.toBeNull();
 
-    // Narrow-screen CSS wraps option rows and labels instead of clipping them
+    // Narrow-screen CSS wraps option rows, labels, and nested titles instead of clipping them
     const sheet = new ServerStyleSheet();
     try {
       renderToString(
@@ -1410,6 +1410,9 @@ describe('React95 Playground regressions', () => {
         )
       );
       const styleText = sheet.getStyleTags();
+      expect(styleText).toMatch(
+        /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-cmdk-window\s+\.pg-window-title\s*\{[^}]*white-space:\s*normal/
+      );
       expect(styleText).toMatch(
         /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-cmdk-option\s*\{[^}]*flex-wrap:\s*wrap/
       );

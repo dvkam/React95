@@ -917,6 +917,21 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
       animation: pg-toast-in var(--r95-dur-drawer) var(--r95-ease-drawer) both;
     }
 
+    .pg-cmdk-window .pg-window-header {
+      height: auto !important;
+      min-height: 33px;
+      line-height: 1.25 !important;
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+
+    .pg-cmdk-window .pg-window-title {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: break-word;
+    }
+
     .pg-cmdk-content {
       padding: 8px !important;
     }

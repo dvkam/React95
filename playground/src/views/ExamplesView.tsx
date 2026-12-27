@@ -419,7 +419,7 @@ export function ExamplesView({
           embedded
           theme={theme}
           title='Workspace Command'
-          placeholder='Filter files or utilities (e.g. dfrg)...'
+          placeholder='Filter files, utilities, or dfrg...'
           inputAriaLabel='Filter workspace commands'
           listboxAriaLabel='Workspace commands'
           pages={WORKSPACE_DEMO_PAGES}
