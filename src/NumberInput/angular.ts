@@ -577,14 +577,15 @@ export function createAngularNumberInput(
     }
     // A canceled reset still keeps a new value supplied by the parent.
     if (pendingResetEvent?.eventPhase === Event.NONE) {
-      if (
-        pendingResetEvent.defaultPrevented &&
-        isControlled &&
-        value() !== valueAtReset
-      ) {
+      if (pendingResetEvent.defaultPrevented) {
         const previousInput = pendingResetInput;
+        const blur = pendingResetBlur;
         cancelPendingReset();
-        applyReset(previousInput);
+        if (previousInput && isControlled && value() !== valueAtReset) {
+          applyReset(previousInput);
+        } else {
+          pendingResetBlur = blur;
+        }
       } else {
         flushPendingReset();
       }
