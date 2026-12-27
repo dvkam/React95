@@ -717,6 +717,64 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     animation: pg-popover-in var(--r95-dur-fast) var(--r95-ease-out) both;
   }
 
+  .pg-taskbar-toolbar {
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 42px;
+    padding: 2px 6px;
+  }
+
+  .pg-taskbar-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .pg-taskbar-start {
+    flex-shrink: 0;
+  }
+
+  .pg-taskbar-window-btn {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .pg-taskbar-window-label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pg-taskbar-tray {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 10px;
+    font-size: 12px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .pg-taskbar-tray-btn {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .pg-taskbar-clock {
+    white-space: nowrap;
+  }
+
   @keyframes pg-popover-in {
     from {
       opacity: 0;
@@ -958,6 +1016,20 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
 
     .pg-cmdk-option-right {
       margin-left: auto;
+    }
+
+    .pg-taskbar-toolbar {
+      gap: 4px;
+      padding: 2px 4px;
+    }
+
+    .pg-taskbar-left {
+      gap: 4px;
+    }
+
+    .pg-taskbar-tray {
+      gap: 6px;
+      padding: 3px 6px;
     }
   }
 `;
