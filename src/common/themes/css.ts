@@ -14,77 +14,55 @@ type CamelToKebab<S extends string> = S extends `${infer Head}${infer Tail}`
 export type ThemeCssVarName<K extends ThemeColorKey = ThemeColorKey> =
   `--react95-${CamelToKebab<K>}`;
 
-export const THEME_COLOR_KEYS: readonly ThemeColorKey[] = Object.freeze([
-  'anchor',
-  'anchorVisited',
-  'borderDark',
-  'borderDarkest',
-  'borderLight',
-  'borderLightest',
-  'canvas',
-  'canvasText',
-  'canvasTextDisabled',
-  'canvasTextDisabledShadow',
-  'canvasTextInvert',
-  'checkmark',
-  'checkmarkDisabled',
-  'desktopBackground',
-  'flatDark',
-  'flatLight',
-  'focusSecondary',
-  'headerBackground',
-  'headerNotActiveBackground',
-  'headerNotActiveText',
-  'headerText',
-  'hoverBackground',
-  'material',
-  'materialDark',
-  'materialText',
-  'materialTextDisabled',
-  'materialTextDisabledShadow',
-  'materialTextInvert',
-  'progress',
-  'tooltip'
-]);
-
-export const themeCssVars: Readonly<{
-  [K in ThemeColorKey]: ThemeCssVarName<K>;
-}> = Object.freeze({
-  anchor: '--react95-anchor',
-  anchorVisited: '--react95-anchor-visited',
-  borderDark: '--react95-border-dark',
-  borderDarkest: '--react95-border-darkest',
-  borderLight: '--react95-border-light',
-  borderLightest: '--react95-border-lightest',
-  canvas: '--react95-canvas',
-  canvasText: '--react95-canvas-text',
-  canvasTextDisabled: '--react95-canvas-text-disabled',
-  canvasTextDisabledShadow: '--react95-canvas-text-disabled-shadow',
-  canvasTextInvert: '--react95-canvas-text-invert',
-  checkmark: '--react95-checkmark',
-  checkmarkDisabled: '--react95-checkmark-disabled',
-  desktopBackground: '--react95-desktop-background',
-  flatDark: '--react95-flat-dark',
-  flatLight: '--react95-flat-light',
-  focusSecondary: '--react95-focus-secondary',
-  headerBackground: '--react95-header-background',
-  headerNotActiveBackground: '--react95-header-not-active-background',
-  headerNotActiveText: '--react95-header-not-active-text',
-  headerText: '--react95-header-text',
-  hoverBackground: '--react95-hover-background',
-  material: '--react95-material',
-  materialDark: '--react95-material-dark',
-  materialText: '--react95-material-text',
-  materialTextDisabled: '--react95-material-text-disabled',
-  materialTextDisabledShadow: '--react95-material-text-disabled-shadow',
-  materialTextInvert: '--react95-material-text-invert',
-  progress: '--react95-progress',
-  tooltip: '--react95-tooltip'
-});
+export const THEME_COLOR_KEYS: readonly ThemeColorKey[] =
+  /* @__PURE__ */ Object.freeze([
+    'anchor',
+    'anchorVisited',
+    'borderDark',
+    'borderDarkest',
+    'borderLight',
+    'borderLightest',
+    'canvas',
+    'canvasText',
+    'canvasTextDisabled',
+    'canvasTextDisabledShadow',
+    'canvasTextInvert',
+    'checkmark',
+    'checkmarkDisabled',
+    'desktopBackground',
+    'flatDark',
+    'flatLight',
+    'focusSecondary',
+    'headerBackground',
+    'headerNotActiveBackground',
+    'headerNotActiveText',
+    'headerText',
+    'hoverBackground',
+    'material',
+    'materialDark',
+    'materialText',
+    'materialTextDisabled',
+    'materialTextDisabledShadow',
+    'materialTextInvert',
+    'progress',
+    'tooltip'
+  ]);
 
 export const themeTokenToCssVar = <K extends ThemeColorKey>(
   key: K
-): ThemeCssVarName<K> => themeCssVars[key];
+): ThemeCssVarName<K> =>
+  `${THEME_CSS_VAR_PREFIX}${key.replace(/[A-Z]/g, '-$&').toLowerCase()}` as ThemeCssVarName<K>;
+
+type ThemeCssVars = { readonly [K in ThemeColorKey]: ThemeCssVarName<K> };
+
+const buildThemeCssVars = () =>
+  Object.freeze(
+    Object.fromEntries(
+      THEME_COLOR_KEYS.map(key => [key, themeTokenToCssVar(key)])
+    )
+  ) as ThemeCssVars;
+
+export const themeCssVars = /* @__PURE__ */ buildThemeCssVars();
 
 const buildCssVarTheme = (): Readonly<Theme> => {
   const result = { name: 'cssVars' } as Theme;
@@ -94,7 +72,7 @@ const buildCssVarTheme = (): Readonly<Theme> => {
   return Object.freeze(result);
 };
 
-export const cssVarTheme: Readonly<Theme> = buildCssVarTheme();
+export const cssVarTheme: Readonly<Theme> = /* @__PURE__ */ buildCssVarTheme();
 
 export const themeToCssVariables = (
   theme: Theme
