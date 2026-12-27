@@ -1,11 +1,4 @@
-import {
-  cpSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync
-} from 'node:fs';
-import { createRequire } from 'node:module';
+import { cpSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,38 +12,6 @@ import {
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 const themesDir = resolve(rootDir, 'src/common/themes');
-
-const requireFromSelf = createRequire(import.meta.url);
-const requireFromVite = createRequire(requireFromSelf.resolve('vite'));
-const lightningcss = requireFromVite('lightningcss') as {
-  transform: (options: {
-    filename: string;
-    code: Uint8Array;
-    minify: boolean;
-  }) => { code: Uint8Array };
-};
-
-function minifyRawCss(): Plugin {
-  return {
-    name: 'minify-raw-css',
-    enforce: 'pre',
-    apply: 'build',
-    load(id) {
-      if (!id.endsWith('.css?raw') || id.endsWith('/reset.css?raw')) {
-        return null;
-      }
-      const filePath = id.slice(0, -4);
-      const minified = Buffer.from(
-        lightningcss.transform({
-          filename: filePath,
-          code: readFileSync(filePath),
-          minify: true
-        }).code
-      ).toString('utf8');
-      return `export default ${JSON.stringify(minified)};`;
-    }
-  };
-}
 
 validateStandaloneControls();
 
@@ -98,7 +59,7 @@ function copyStaticAssets(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [minifyRawCss(), copyStaticAssets()],
+  plugins: [copyStaticAssets()],
   build: {
     target: 'es2026',
     cssCodeSplit: true,
@@ -113,8 +74,7 @@ export default defineConfig({
         ...standaloneEntries,
         ...themeEntries
       },
-      formats: ['es'],
-      cssFileName: 'controls'
+      formats: ['es']
     },
     rolldownOptions: {
       external: id =>

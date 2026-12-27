@@ -88,10 +88,7 @@ function SelectInnerOption<T>({
   );
 }
 
-export function createSelect(
-  Frame: typeof SelectFrame,
-  Trigger: React.ElementType = 'div'
-) {
+export function createSelect(Frame: typeof SelectFrame) {
   function SelectInner<T>(
     {
       'aria-label': ariaLabel,
@@ -125,7 +122,7 @@ export function createSelect(
     }: SelectProps<T>,
     ref: React.ForwardedRef<SelectRef>
   ) {
-    const Field = (as ?? Trigger) as React.ElementType;
+    const Field = (as ?? 'div') as React.ElementType;
     const options = useSelectOptions(optionsProp);
     const resetValue = defaultValue ?? options[0]?.value;
     const [value, setValue] = useControlledOrUncontrolled({

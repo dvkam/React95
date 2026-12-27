@@ -70,10 +70,7 @@ function useColorPreview(
   return [value ?? preview, setPreview] as const;
 }
 
-export function createColorInput(
-  Trigger: React.ComponentType<TriggerProps>,
-  StyledInput?: React.ElementType
-) {
+export function createColorInput(Trigger: React.ComponentType<TriggerProps>) {
   const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
     (
       {
@@ -92,7 +89,7 @@ export function createColorInput(
       const inputRef = useRef<HTMLInputElement>(null);
       const mergedRef = useForkRef(inputRef, ref);
       const [color, setColor] = useColorPreview(inputRef, defaultValue, value);
-      const Field = (StyledInput ?? as ?? 'input') as React.ElementType;
+      const Field = (as ?? 'input') as React.ElementType;
       const handleChange: React.ChangeEventHandler<
         HTMLInputElement
       > = event => {
@@ -106,7 +103,6 @@ export function createColorInput(
         <Trigger disabled={disabled} variant={variant}>
           <Field
             {...props}
-            as={StyledInput ? as : undefined}
             className={mergeClassName('kit95-color-input__input', className)}
             defaultValue={value === undefined ? defaultValue : undefined}
             disabled={disabled}

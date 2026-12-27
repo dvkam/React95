@@ -27,12 +27,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'playground',
-          include: ['playground/src/**/*.spec.{ts,tsx}'],
-          // Avoid jsdom O(N^2) full-stylesheet re-parsing on styled-components TextTag
-          // inserts; playground specs do not rely on raw-CSS toHaveStyleRule assertions.
-          env: {
-            SC_DISABLE_SPEEDY: 'false'
-          }
+          include: ['playground/src/**/*.spec.{ts,tsx}']
         }
       }
     ],

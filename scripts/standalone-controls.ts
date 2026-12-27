@@ -45,7 +45,6 @@ export type StandaloneControl = {
   readonly css: StandaloneCssSpec;
   readonly extraEntries?: readonly StandaloneExtraEntry[];
   readonly components: readonly string[];
-  readonly distinctFromRoot?: readonly string[];
   readonly aliases?: readonly (readonly [string, string])[];
   readonly classNames?: Readonly<Record<string, string>>;
   readonly propTypes?: readonly string[];
@@ -61,7 +60,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Anchor/Anchor.tsx',
     css: { kind: 'static', source: 'Anchor/Anchor.css' },
     components: ['Anchor'],
-    distinctFromRoot: ['Anchor'],
     classNames: { ANCHOR_CLASS_NAME: 'kit95-anchor' },
     propTypes: ['AnchorProps'],
     cssMarkers: ['.kit95-anchor'],
@@ -82,7 +80,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'AppBar/AppBar.tsx',
     css: { kind: 'static', source: 'AppBar/AppBar.css' },
     components: ['AppBar'],
-    distinctFromRoot: ['AppBar'],
     classNames: { APP_BAR_CLASS_NAME: 'kit95-app-bar' },
     propTypes: ['AppBarProps'],
     cssMarkers: ['.kit95-app-bar'],
@@ -103,7 +100,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Avatar/Avatar.tsx',
     css: { kind: 'static', source: 'Avatar/Avatar.css' },
     components: ['Avatar'],
-    distinctFromRoot: ['Avatar'],
     classNames: { AVATAR_CLASS_NAME: 'kit95-avatar' },
     propTypes: ['AvatarProps'],
     cssMarkers: ['.kit95-avatar'],
@@ -124,7 +120,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Button/Button.tsx',
     css: { kind: 'static', source: 'Button/Button.css' },
     components: ['Button', 'StyledButton'],
-    distinctFromRoot: ['Button'],
     aliases: [['StyledButton', 'Button']],
     classNames: { BUTTON_CLASS_NAME: 'kit95-button' },
     propTypes: ['ButtonProps'],
@@ -146,7 +141,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Checkbox/Checkbox.tsx',
     css: { kind: 'static', source: 'Checkbox/Checkbox.css' },
     components: ['Checkbox'],
-    distinctFromRoot: ['Checkbox'],
     classNames: { CHECKBOX_CLASS_NAME: 'kit95-checkbox' },
     propTypes: ['CheckboxProps'],
     cssMarkers: ['.kit95-checkbox'],
@@ -170,7 +164,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'ColorInput/ColorInput.tsx',
     css: { kind: 'static', source: 'ColorInput/ColorInput.css' },
     components: ['ColorInput'],
-    distinctFromRoot: ['ColorInput'],
     classNames: { COLOR_INPUT_CLASS_NAME: 'kit95-color-input' },
     propTypes: ['ColorInputProps'],
     cssMarkers: ['.kit95-color-input', '.kit95-color-input__preview'],
@@ -190,7 +183,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Counter/Counter.tsx',
     css: { kind: 'static', source: 'Counter/Counter.css' },
     components: ['Counter'],
-    distinctFromRoot: ['Counter'],
     classNames: { COUNTER_CLASS_NAME: 'kit95-counter' },
     propTypes: ['CounterProps'],
     cssMarkers: ['.kit95-counter'],
@@ -259,7 +251,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       }
     ],
     components: ['FileDropField'],
-    distinctFromRoot: ['FileDropField'],
     classNames: { FILE_DROP_FIELD_CLASS_NAME: 'kit95-file-drop-field' },
     propTypes: [
       'FileDropFieldProps',
@@ -278,7 +269,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Frame/Frame.tsx',
     css: { kind: 'static', source: 'Frame/Frame.css' },
     components: ['Frame'],
-    distinctFromRoot: ['Frame'],
     classNames: { FRAME_CLASS_NAME: 'kit95-frame' },
     propTypes: ['FrameProps'],
     cssMarkers: ['.kit95-frame'],
@@ -299,7 +289,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'GroupBox/GroupBox.standalone.tsx',
     css: { kind: 'static', source: 'GroupBox/GroupBox.css' },
     components: ['GroupBox'],
-    distinctFromRoot: ['GroupBox'],
     classNames: {
       GROUP_BOX_CLASS_NAME: 'kit95-groupbox',
       GROUP_BOX_LEGEND_CLASS_NAME: 'kit95-groupbox-legend'
@@ -329,7 +318,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Handle/Handle.tsx',
     css: { kind: 'static', source: 'Handle/Handle.css' },
     components: ['Handle'],
-    distinctFromRoot: ['Handle'],
     classNames: { HANDLE_CLASS_NAME: 'kit95-handle' },
     propTypes: ['HandleProps'],
     cssMarkers: ['.kit95-handle'],
@@ -344,7 +332,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Hourglass/Hourglass.tsx',
     css: { kind: 'static', source: 'Hourglass/Hourglass.css' },
     components: ['Hourglass'],
-    distinctFromRoot: ['Hourglass'],
     classNames: { HOURGLASS_CLASS_NAME: 'kit95-hourglass' },
     propTypes: ['HourglassProps'],
     cssMarkers: ['.kit95-hourglass'],
@@ -359,7 +346,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'MenuList/MenuList.tsx',
     css: { kind: 'static', source: 'MenuList/MenuList.css' },
     components: ['MenuList', 'MenuListItem'],
-    distinctFromRoot: ['MenuList', 'MenuListItem'],
     extraEntries: [
       {
         exportPath: './menu-list/core',
@@ -389,7 +375,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Monitor/Monitor.tsx',
     css: { kind: 'static', source: 'Monitor/Monitor.css' },
     components: ['Monitor'],
-    distinctFromRoot: ['Monitor'],
     classNames: { MONITOR_CLASS_NAME: 'kit95-monitor' },
     propTypes: ['MonitorProps'],
     cssMarkers: ['.kit95-monitor'],
@@ -455,7 +440,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       }
     ],
     components: ['NumberInput'],
-    distinctFromRoot: ['NumberInput'],
     classNames: { NUMBER_INPUT_CLASS_NAME: 'kit95-number-input' },
     propTypes: ['NumberInputProps'],
     cssMarkers: ['.kit95-number-input', '.kit95-number-input__field'],
@@ -474,7 +458,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'ProgressBar/ProgressBar.tsx',
     css: { kind: 'static', source: 'ProgressBar/ProgressBar.css' },
     components: ['ProgressBar'],
-    distinctFromRoot: ['ProgressBar'],
     classNames: { PROGRESS_BAR_CLASS_NAME: 'kit95-progress-bar' },
     propTypes: ['ProgressBarProps'],
     cssMarkers: ['.kit95-progress-bar', '.kit95-progress-bar__track'],
@@ -493,7 +476,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Radio/Radio.tsx',
     css: { kind: 'static', source: 'Radio/Radio.css' },
     components: ['Radio'],
-    distinctFromRoot: ['Radio'],
     classNames: { RADIO_CLASS_NAME: 'kit95-radio' },
     propTypes: ['RadioProps'],
     cssMarkers: ['.kit95-radio', '.kit95-radio__box'],
@@ -514,7 +496,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'ScrollView/ScrollView.tsx',
     css: { kind: 'static', source: 'ScrollView/ScrollView.css' },
     components: ['ScrollView'],
-    distinctFromRoot: ['ScrollView'],
     classNames: {
       SCROLL_VIEW_CLASS_NAME: 'kit95-scrollview',
       SCROLL_VIEW_CONTENT_CLASS_NAME: 'kit95-scrollview-content'
@@ -551,7 +532,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       }
     ],
     components: ['Select', 'SelectNative'],
-    distinctFromRoot: ['Select', 'SelectNative'],
     classNames: { SELECT_CLASS_NAME: 'kit95-select' },
     propTypes: ['SelectProps', 'SelectNativeProps', 'SelectRef'],
     cssMarkers: [
@@ -577,7 +557,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Separator/Separator.tsx',
     css: { kind: 'static', source: 'Separator/Separator.css' },
     components: ['Separator'],
-    distinctFromRoot: ['Separator'],
     classNames: { SEPARATOR_CLASS_NAME: 'kit95-separator' },
     propTypes: ['SeparatorProps'],
     cssMarkers: ['.kit95-separator'],
@@ -604,7 +583,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       }
     ],
     components: ['Slider'],
-    distinctFromRoot: ['Slider'],
     classNames: { SLIDER_CLASS_NAME: 'kit95-slider' },
     propTypes: ['SliderProps', 'SliderOnChangeHandler'],
     cssMarkers: ['.kit95-slider', '.kit95-slider-thumb'],
@@ -625,14 +603,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Table/Table.tsx',
     css: { kind: 'static', source: 'Table/Table.css' },
     components: [
-      'Table',
-      'TableBody',
-      'TableHead',
-      'TableRow',
-      'TableDataCell',
-      'TableHeadCell'
-    ],
-    distinctFromRoot: [
       'Table',
       'TableBody',
       'TableHead',
@@ -732,7 +702,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       }
     ],
     components: ['Tab', 'TabBody', 'Tabs'],
-    distinctFromRoot: ['Tab', 'TabBody', 'Tabs'],
     propTypes: ['TabProps', 'TabBodyProps', 'TabsProps'],
     cssMarkers: [
       '.kit95-tab-body',
@@ -750,7 +719,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'TextInput/TextInput.tsx',
     css: { kind: 'static', source: 'TextInput/TextInput.css' },
     components: ['TextInput'],
-    distinctFromRoot: ['TextInput'],
     classNames: { TEXT_INPUT_CLASS_NAME: 'kit95-text-input' },
     propTypes: ['TextInputProps'],
     cssMarkers: ['.kit95-text-input', '.kit95-text-input__field'],
@@ -765,7 +733,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Toolbar/Toolbar.tsx',
     css: { kind: 'static', source: 'Toolbar/Toolbar.css' },
     components: ['Toolbar'],
-    distinctFromRoot: ['Toolbar'],
     classNames: { TOOLBAR_CLASS_NAME: 'kit95-toolbar' },
     propTypes: ['ToolbarProps'],
     cssMarkers: ['.kit95-toolbar'],
@@ -781,7 +748,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Tooltip/Tooltip.tsx',
     css: { kind: 'static', source: 'Tooltip/Tooltip.css' },
     components: ['Tooltip'],
-    distinctFromRoot: ['Tooltip'],
     extraEntries: [
       {
         exportPath: './tooltip/core',
@@ -828,7 +794,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       }
     ],
     components: ['TransferQueue'],
-    distinctFromRoot: ['TransferQueue'],
     classNames: { TRANSFER_QUEUE_CLASS_NAME: 'kit95-transfer-queue' },
     propTypes: [
       'TransferQueueProps',
@@ -864,7 +829,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       }
     ],
     components: ['TreeView'],
-    distinctFromRoot: ['TreeView'],
     classNames: { TREE_VIEW_CLASS_NAME: 'kit95-tree-view' },
     propTypes: ['TreeViewProps', 'TreeLeaf'],
     cssMarkers: ['.kit95-tree-view', '.kit95-tree-item'],
@@ -892,7 +856,6 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Window/Window.tsx',
     css: { kind: 'static', source: 'Window/Window.css' },
     components: ['Window', 'WindowContent', 'WindowHeader'],
-    distinctFromRoot: ['Window', 'WindowContent', 'WindowHeader'],
     classNames: {
       WINDOW_CLASS_NAME: 'kit95-window',
       WINDOW_CONTENT_CLASS_NAME: 'kit95-window-content',

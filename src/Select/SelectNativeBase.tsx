@@ -5,10 +5,7 @@ import type { SelectNativeProps } from './Select.types';
 import { DropdownButton, type SelectFrame } from './SelectFrame';
 import { useSelectOptions } from './useSelectOptions';
 
-export function createSelectNative(
-  Frame: typeof SelectFrame,
-  Field: React.ElementType = 'select'
-) {
+export function createSelectNative(Frame: typeof SelectFrame) {
   const SelectNative = forwardRef<HTMLSelectElement, SelectNativeProps>(
     (
       {
@@ -91,7 +88,7 @@ export function createSelectNative(
           variant={variant}
         >
           <div className='kit95-select__trigger'>
-            <Field
+            <select
               {...props}
               className='kit95-select__native'
               defaultValue={value === undefined ? defaultValue : undefined}
@@ -101,7 +98,7 @@ export function createSelectNative(
               value={value}
             >
               {optionNodes}
-            </Field>
+            </select>
             <DropdownButton variant={variant} disabled={disabled} />
           </div>
         </Frame>

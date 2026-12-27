@@ -1,9 +1,8 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import styleReset from '../dist/common/styleReset.js';
-import { tabsStyles } from '../dist/Tabs/styles.js';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(currentDir, '..');
@@ -17,6 +16,12 @@ const { themeToCss, themesToCss } = await import(
   pathToFileURL(path.join(themesDistDir, 'css.js')).href
 );
 
+const tabsCss = await Promise.all(
+  ['Tabs', 'Surface', 'TabBody', 'Tab'].map(file =>
+    readFile(path.join(rootDir, 'src', 'Tabs', file + '.css'), 'utf8')
+  )
+);
+
 const themeEntries = Object.entries(themes).sort(([a], [b]) =>
   a.localeCompare(b)
 );
@@ -27,7 +32,7 @@ await Promise.all([
     `${styleReset.trim()}\n`,
     'utf8'
   ),
-  writeFile(path.join(rootDir, 'dist', 'tabs.css'), tabsStyles.all, 'utf8'),
+  writeFile(path.join(rootDir, 'dist', 'tabs.css'), tabsCss.join('\n'), 'utf8'),
   ...themeEntries.map(async ([name, theme]) =>
     writeFile(
       path.join(themesDistDir, `${name}.css`),
