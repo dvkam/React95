@@ -58,6 +58,20 @@ export function formatNumberInputValue(value: number | undefined): string {
   return String(normalizeZero(value));
 }
 
+// Native validation can run immediately after reset(), before submit or formdata.
+// Keep the draft intact in case a later listener cancels the reset.
+export function setNumberInputDefault(
+  input: HTMLInputElement,
+  value: number | undefined
+) {
+  const formatted = formatNumberInputValue(value);
+  if (input.defaultValue === formatted) return;
+  const target = input;
+  const draft = target.value;
+  target.defaultValue = formatted;
+  if (target.value !== draft) target.value = draft;
+}
+
 export function stepNumberInputElement(
   input: HTMLInputElement,
   direction: NumberInputStepDirection,

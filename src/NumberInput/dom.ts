@@ -1,16 +1,14 @@
 import type { MountedControl } from '../common/adapters/control';
 import { createControlElements } from '../common/controlElements';
-import { getSize } from '../common/utils';
-import { bindNumberInput } from './binding';
+import { bindNumberInput, createNumberInputState, formatSize } from './binding';
+import type { NumberInputStateOptions } from './core';
 import {
   NUMBER_INPUT_CLASS_NAMES as classes,
-  createNumberInputState,
+  numberInputStepKey,
   formatNumberInputValue,
   parseNumberInputValue,
-  type NumberInputStateOptions
-} from './core';
-import { setNumberInputDefault } from './resetRead';
-import { numberInputStepKey } from './step';
+  setNumberInputDefault
+} from './step';
 
 export type NumberInputOptions = Omit<NumberInputStateOptions, 'stepBase'> & {
   readonly defaultValue?: number | undefined;
@@ -124,7 +122,7 @@ export function mountNumberInput(
     const styled = next.styled ?? true;
     root.className = styled ? classes.root : '';
     root.dataset['variant'] = state.variant;
-    root.style.width = next.width !== undefined ? getSize(next.width) : '';
+    root.style.width = next.width !== undefined ? formatSize(next.width) : '';
     attribute(root, 'dir', next.dir);
     field.className = styled ? classes.field : '';
     input.className = styled ? classes.input : '';
