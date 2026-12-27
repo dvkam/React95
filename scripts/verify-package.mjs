@@ -533,6 +533,27 @@ assert.deepEqual(originalDistJs, themes.original);
 
 ${standaloneRuntime.assertions}
 
+const tableSheet = new ServerStyleSheet();
+try {
+  const h = React.createElement;
+  const html = renderToStaticMarkup(tableSheet.collectStyles(
+    h(ThemeProvider, { theme: original },
+      h(kit95.Table, null,
+        h(kit95.TableHead, null, h(kit95.TableRow, null,
+          h(kit95.TableHeadCell, { sort: 'asc', onSort() {} }, 'Name'))),
+        h(kit95.TableBody, null, h(kit95.TableRow, null,
+          h(kit95.TableDataCell, null, 'Notes')))))
+  ));
+  assert.ok(html.includes('aria-sort="ascending"') && html.includes('type="button"'), html);
+  const css = tableSheet.getStyleTags();
+  for (const rule of ['border-collapse:collapse', 'display:table-header-group', 'display:table-row-group',
+    'display:table-row;', 'padding:0 8px', 'outline-offset:-6px']) {
+    assert.ok(css.includes(rule), 'Missing packed table style ' + rule);
+  }
+} finally {
+  tableSheet.seal();
+}
+
 const numberInputSheet = new ServerStyleSheet();
 try {
   const CustomNumberInput = styled(kit95.NumberInput)\`

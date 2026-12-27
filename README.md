@@ -320,6 +320,62 @@ export function CopyStatus({ percent }) {
 
 Values outside 0 to 100 stop at the nearest endpoint. Omit `value` when the total is unknown. The bar stays empty and omits `aria-valuenow`. The `hideValue` prop hides the text and keeps the percentage available to assistive technology. The root import and the `Progress` alias still use your React theme.
 
+### Sortable tables
+
+Load `kit95/table.css` to style a native table. Keep the table in a `.kit95-table-frame` so wide columns can scroll without moving the whole page. Use a button inside a sortable heading. Enter and Space activate the button without custom key handlers.
+
+```html
+<div class="kit95-table-frame">
+  <table class="kit95-table" aria-label="Files">
+    <thead class="kit95-table-head">
+      <tr class="kit95-table-row">
+        <th class="kit95-table-heading" scope="col" aria-sort="ascending">
+          <button type="button" class="kit95-table-sort">
+            Name <span aria-hidden="true">▲</span>
+          </button>
+        </th>
+      </tr>
+    </thead>
+    <tbody class="kit95-table-body">
+      <tr class="kit95-table-row">
+        <td class="kit95-table-cell">Readme.txt</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+The example shows the current order. To change it, keep the active column and direction in your application. Call `nextTableSort(column, current)` from `kit95/table/core` when a user activates a sort button. It starts a new column in ascending order and reverses the current column. Reorder your rows with the returned direction and update the headers with `getTableSortAttributes(direction)`. Omit `aria-sort` on inactive headings.
+
+React apps can import all six parts from `kit95/table` and load the same CSS. With a text label, pass `onSort` to render a native button. Pass `sort` only for the active column. Omit `onSort` when you supply your own controls.
+
+```tsx
+import { TableHeadCell } from 'kit95/table';
+import { nextTableSort, type TableSort } from 'kit95/table/core';
+
+import 'kit95/table.css';
+
+export function NameHeading({
+  sort,
+  onChange
+}: {
+  sort: TableSort<'name' | 'size'>;
+  onChange: (sort: TableSort<'name' | 'size'>) => void;
+}) {
+  return (
+    <TableHeadCell
+      scope='col'
+      sort={sort.column === 'name' ? sort.direction : null}
+      onSort={() => onChange(nextTableSort('name', sort))}
+    >
+      Name
+    </TableHeadCell>
+  );
+}
+```
+
+The [Table story](./src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers.
+
 ### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀

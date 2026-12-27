@@ -284,6 +284,54 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'table',
+    source: 'Table/Table.tsx',
+    css: { kind: 'static', source: 'Table/Table.css' },
+    components: [
+      'Table',
+      'TableBody',
+      'TableHead',
+      'TableRow',
+      'TableDataCell',
+      'TableHeadCell'
+    ],
+    distinctFromRoot: [
+      'Table',
+      'TableBody',
+      'TableHead',
+      'TableRow',
+      'TableDataCell',
+      'TableHeadCell'
+    ],
+    extraEntries: [
+      {
+        exportPath: './table/core',
+        source: 'Table/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['nextTableSort', 'getTableSortAttributes']
+      }
+    ],
+    classNames: { TABLE_CLASS_NAME: 'kit95-table' },
+    propTypes: [
+      'TableProps',
+      'TableBodyProps',
+      'TableHeadProps',
+      'TableRowProps',
+      'TableDataCellProps',
+      'TableHeadCellProps'
+    ],
+    cssMarkers: [
+      '.kit95-table-frame',
+      '.kit95-table-row',
+      '.kit95-table-heading'
+    ],
+    smokeCheck: {
+      component: 'Table',
+      props: { 'aria-label': 'Documents' },
+      expectedHtml: ['kit95-table-frame', '<table', 'aria-label="Documents"']
+    }
+  },
+  {
     slug: 'tabs',
     source: 'Tabs/Tabs.tsx',
     css: { kind: 'generated', distPath: 'dist/tabs.css' },
