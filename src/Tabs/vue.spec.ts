@@ -474,4 +474,344 @@ describe('Vue Tabs adapter (react95/tabs/vue)', () => {
     expect(state.value.orderedRows.map(row => row.index)).toEqual([0, 1]);
     expect(state.value.selectedTab?.value).toBe('sound');
   });
+
+  it('preserves explicit aria-controls when Tabs uses idPrefix and keeps every tab linked after switching', async () => {
+    const { container, unmount } = mountVue(
+      defineComponent({
+        setup() {
+          const active = ref('controls');
+          return () =>
+            h('div', [
+              h(
+                Tabs,
+                {
+                  modelValue: active.value,
+                  'onUpdate:modelValue': (next: unknown) => {
+                    active.value = String(next);
+                  },
+                  idPrefix: 'prefs',
+                  rows: 2
+                },
+                {
+                  default: () => [
+                    h(
+                      Tab,
+                      {
+                        value: 'controls',
+                        key: 'controls',
+                        'aria-controls': 'example-tabpanel'
+                      },
+                      () => 'Controls'
+                    ),
+                    h(
+                      Tab,
+                      {
+                        value: 'theme',
+                        key: 'theme',
+                        'aria-controls': 'example-tabpanel'
+                      },
+                      () => 'Theme'
+                    ),
+                    h(
+                      Tab,
+                      {
+                        value: 'about',
+                        key: 'about',
+                        'aria-controls': 'example-tabpanel'
+                      },
+                      () => 'About'
+                    ),
+                    h(Tab, { value: 'extra', key: 'extra' }, () => 'Extra')
+                  ]
+                }
+              ),
+              h(
+                TabBody,
+                {
+                  id: 'example-tabpanel',
+                  role: 'tabpanel'
+                },
+                () => `Panel for ${active.value}`
+              )
+            ]);
+        }
+      })
+    );
+
+    const panel = requireEl(container, '#example-tabpanel');
+    const assertSharedLinks = () => {
+      const tabs = Array.from(
+        container.querySelectorAll<HTMLElement>('[role="tab"]')
+      );
+      const sharedTabs = tabs.filter(tab => tab.textContent !== 'Extra');
+      expect(sharedTabs).toHaveLength(3);
+      for (const tab of sharedTabs) {
+        expect(tab).toHaveAttribute('aria-controls', 'example-tabpanel');
+        expect(
+          container.querySelector(`#${tab.getAttribute('aria-controls')}`)
+        ).toBe(panel);
+      }
+      const extraTab = tabs.find(tab => tab.textContent === 'Extra');
+      expect(extraTab).toHaveAttribute('aria-controls', 'prefs-panel-3');
+    };
+
+    expect(requireEl(container, '#prefs-tab-0')).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    assertSharedLinks();
+
+    // Switch via click across rows
+    requireEl(container, '#prefs-tab-2').click();
+    await nextTick();
+    expect(requireEl(container, '#prefs-tab-2')).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(panel.textContent).toBe('Panel for about');
+    assertSharedLinks();
+
+    // Switch via keyboard
+    const tab2 = requireEl(container, '#prefs-tab-2');
+    tab2.focus();
+    tab2.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })
+    );
+    await nextTick();
+    expect(requireEl(container, '#prefs-tab-0')).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(panel.textContent).toBe('Panel for controls');
+    assertSharedLinks();
+
+    unmount();
+  });
+
+  it('activates non-native tabs via Enter and Space without double-firing native buttons', async () => {
+    const onDivUpdate = vi.fn();
+    const onDivChange = vi.fn();
+    const { container, unmount } = mountVue(
+      defineComponent({
+        setup() {
+          const active = ref<string | undefined>(undefined);
+          return () =>
+            h(
+              Tabs,
+              {
+                modelValue: active.value,
+                'onUpdate:modelValue': (next: unknown) => {
+                  onDivUpdate(next);
+                  active.value = String(next);
+                },
+                onChange: onDivChange
+              },
+              {
+                default: () => [
+                  h(
+                    Tab,
+                    { value: 'disabled', as: 'div', disabled: true },
+                    () => 'Disabled'
+                  ),
+                  h(Tab, { value: 'first', as: 'div' }, () => 'First'),
+                  h(Tab, { value: 'second', as: 'div' }, () => 'Second'),
+                  h(
+                    Tab,
+                    { value: 'aria-off', as: 'div', 'aria-disabled': 'true' },
+                    () => 'AriaOff'
+                  ),
+                  h(
+                    Tab,
+                    {
+                      value: 'cancelled',
+                      as: 'div',
+                      onKeydown: (event: KeyboardEvent) =>
+                        event.preventDefault()
+                    },
+                    () => 'Cancelled'
+                  )
+                ]
+              }
+            );
+        }
+      })
+    );
+
+    const tabs = Array.from(
+      container.querySelectorAll<HTMLElement>('[role="tab"]')
+    );
+    const [disabledTab, firstTab, secondTab, ariaOffTab, cancelledTab] = tabs;
+    if (
+      !disabledTab ||
+      !firstTab ||
+      !secondTab ||
+      !ariaOffTab ||
+      !cancelledTab
+    ) {
+      throw new Error('Expected all five div tabs');
+    }
+
+    // With no initial selection, first enabled div tab is the sole tab stop.
+    expect(tabs.filter(tab => tab.tabIndex === 0)).toEqual([firstTab]);
+    expect(firstTab).toHaveAttribute('aria-selected', 'false');
+
+    // Enter selects the first enabled div tab with exactly one update.
+    firstTab.focus();
+    const enterEvent = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true
+    });
+    firstTab.dispatchEvent(enterEvent);
+    await nextTick();
+    expect(enterEvent.defaultPrevented).toBe(true);
+    expect(firstTab).toHaveAttribute('aria-selected', 'true');
+    expect(onDivUpdate).toHaveBeenCalledTimes(1);
+    expect(onDivUpdate).toHaveBeenLastCalledWith('first');
+    expect(onDivChange).toHaveBeenCalledTimes(1);
+
+    // Space selects the second div tab with exactly one update.
+    secondTab.focus();
+    const spaceEvent = new KeyboardEvent('keydown', {
+      key: ' ',
+      bubbles: true,
+      cancelable: true
+    });
+    secondTab.dispatchEvent(spaceEvent);
+    await nextTick();
+    expect(spaceEvent.defaultPrevented).toBe(true);
+    expect(secondTab).toHaveAttribute('aria-selected', 'true');
+    expect(onDivUpdate).toHaveBeenCalledTimes(2);
+    expect(onDivUpdate).toHaveBeenLastCalledWith('second');
+    expect(onDivChange).toHaveBeenCalledTimes(2);
+
+    // Disabled and aria-disabled div tabs do not activate on Enter or Space.
+    for (const el of [disabledTab, ariaOffTab]) {
+      for (const key of ['Enter', ' ']) {
+        const ev = new KeyboardEvent('keydown', {
+          key,
+          bubbles: true,
+          cancelable: true
+        });
+        el.dispatchEvent(ev);
+        expect(ev.defaultPrevented).toBe(true);
+      }
+    }
+    await nextTick();
+    expect(onDivUpdate).toHaveBeenCalledTimes(2);
+    expect(onDivChange).toHaveBeenCalledTimes(2);
+
+    // Tab-level cancelled keydown prevents activation.
+    cancelledTab.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true
+      })
+    );
+    await nextTick();
+    expect(onDivUpdate).toHaveBeenCalledTimes(2);
+    expect(onDivChange).toHaveBeenCalledTimes(2);
+
+    unmount();
+
+    // Parent Tabs-level cancelled keydown also prevents non-native activation.
+    const onParentCancelled = vi.fn();
+    const cancelledMount = mountVue(
+      defineComponent({
+        render() {
+          return h(
+            Tabs,
+            {
+              'onUpdate:modelValue': onParentCancelled,
+              onKeydown: (event: KeyboardEvent) => event.preventDefault()
+            },
+            {
+              default: () => [h(Tab, { value: 'a', as: 'div' }, () => 'A')]
+            }
+          );
+        }
+      })
+    );
+    const parentCancelledTab = requireEl(
+      cancelledMount.container,
+      '[role="tab"]'
+    );
+    parentCancelledTab.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: ' ',
+        bubbles: true,
+        cancelable: true
+      })
+    );
+    expect(onParentCancelled).not.toHaveBeenCalled();
+    cancelledMount.unmount();
+
+    // Native button tabs do not synthesize a duplicate click on Enter/Space.
+    const onButtonUpdate = vi.fn();
+    const onButtonChange = vi.fn();
+    const buttonMount = mountVue(
+      defineComponent({
+        setup() {
+          const active = ref<string | undefined>(undefined);
+          return () =>
+            h(
+              Tabs,
+              {
+                modelValue: active.value,
+                'onUpdate:modelValue': (next: unknown) => {
+                  onButtonUpdate(next);
+                  active.value = String(next);
+                },
+                onChange: onButtonChange
+              },
+              {
+                default: () => [
+                  h(Tab, { value: 'alpha' }, () => 'Alpha'),
+                  h(Tab, { value: 'beta' }, () => 'Beta')
+                ]
+              }
+            );
+        }
+      })
+    );
+
+    const [alphaBtn, betaBtn] = Array.from(
+      buttonMount.container.querySelectorAll<HTMLElement>('[role="tab"]')
+    );
+    if (!alphaBtn || !betaBtn) {
+      throw new Error('Expected native button tabs');
+    }
+
+    // Simulate browser native button activation: keydown followed by native click.
+    alphaBtn.focus();
+    const btnEnter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true
+    });
+    alphaBtn.dispatchEvent(btnEnter);
+    expect(btnEnter.defaultPrevented).toBe(false);
+    alphaBtn.click();
+    await nextTick();
+    expect(onButtonUpdate).toHaveBeenCalledTimes(1);
+    expect(onButtonUpdate).toHaveBeenLastCalledWith('alpha');
+    expect(onButtonChange).toHaveBeenCalledTimes(1);
+
+    betaBtn.focus();
+    const btnSpace = new KeyboardEvent('keydown', {
+      key: ' ',
+      bubbles: true,
+      cancelable: true
+    });
+    betaBtn.dispatchEvent(btnSpace);
+    expect(btnSpace.defaultPrevented).toBe(false);
+    betaBtn.click();
+    await nextTick();
+    expect(onButtonUpdate).toHaveBeenCalledTimes(2);
+    expect(onButtonUpdate).toHaveBeenLastCalledWith('beta');
+    expect(onButtonChange).toHaveBeenCalledTimes(2);
+
+    buttonMount.unmount();
+  });
 });

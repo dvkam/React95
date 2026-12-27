@@ -136,6 +136,58 @@ function invokeAttrListener<TEvent>(handler: unknown, event: TEvent): void {
   }
 }
 
+function resolveOptionalString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+function isElementTabDisabled(el: HTMLElement): boolean {
+  return (
+    el.hasAttribute('disabled') ||
+    el.getAttribute('aria-disabled') === 'true' ||
+    el.getAttribute('data-disabled') === '' ||
+    el.getAttribute('data-disabled') === 'true'
+  );
+}
+
+function handleNonNativeTabActivation(event: KeyboardEvent): boolean {
+  if (
+    event.defaultPrevented ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    !(event.target instanceof HTMLElement)
+  ) {
+    return false;
+  }
+
+  const isEnter = event.key === 'Enter';
+  const isSpace = event.key === ' ' || event.key === 'Spacebar';
+  if (!isEnter && !isSpace) {
+    return false;
+  }
+
+  const target = event.target;
+  if (!target.matches('[role="tab"]')) {
+    return false;
+  }
+
+  if (target.tagName === 'BUTTON') {
+    return false;
+  }
+
+  if (isEnter && target.tagName === 'A' && target.hasAttribute('href')) {
+    return false;
+  }
+
+  event.preventDefault();
+  if (isElementTabDisabled(target)) {
+    return true;
+  }
+
+  target.click();
+  return true;
+}
+
 function flattenSlotVNodes(nodes: readonly VNode[] | undefined): VNode[] {
   if (!nodes) {
     return [];
@@ -237,7 +289,11 @@ export const Tabs = defineComponent({
       const childVNodes = flattenSlotVNodes(slots.default?.());
       const items: VueTabVNodeDescriptor[] = childVNodes.map(vnode => {
         const vnodeProps = vnode.props ?? {};
-        const panelIdRaw = vnodeProps.panelId ?? vnodeProps['panel-id'];
+        const panelIdRaw =
+          vnodeProps.panelId ??
+          vnodeProps['panel-id'] ??
+          vnodeProps['aria-controls'] ??
+          vnodeProps.ariaControls;
         return {
           vnode,
           value: vnodeProps.value,
@@ -246,8 +302,8 @@ export const Tabs = defineComponent({
             vnodeProps.ariaDisabled ?? vnodeProps['aria-disabled']
           ),
           hidden: isVNodeBooleanPropTrue(vnodeProps.hidden),
-          id: typeof vnodeProps.id === 'string' ? vnodeProps.id : undefined,
-          panelId: typeof panelIdRaw === 'string' ? panelIdRaw : undefined
+          id: resolveOptionalString(vnodeProps.id),
+          panelId: resolveOptionalString(panelIdRaw)
         };
       });
 
@@ -275,7 +331,9 @@ export const Tabs = defineComponent({
           class: [listAttrs.class, attrClass],
           onKeydown: (event: KeyboardEvent) => {
             invokeAttrListener(onKeydown, event);
-            handleTabKeyDown(event);
+            if (!handleNonNativeTabActivation(event)) {
+              handleTabKeyDown(event);
+            }
           }
         },
         tabsState.orderedRows.map(row => {
@@ -367,13 +425,18 @@ export const Tab = defineComponent({
       const {
         class: attrClass,
         onClick,
+        onKeydown,
         onMousedown,
         'aria-disabled': attrAriaDisabled,
+        'aria-controls': attrAriaControls,
         ...restAttrs
       } = attrs;
 
       const resolvedAriaDisabled =
         props.ariaDisabled ?? normalizeAriaDisabled(attrAriaDisabled);
+      const resolvedPanelId =
+        resolveOptionalString(props.panelId) ??
+        resolveOptionalString(attrAriaControls);
       const isNativeButton = props.as === 'button';
       const isNonButtonIntrinsic = !isNativeButton;
       const isDisabled = isTabDisabled({
@@ -392,7 +455,7 @@ export const Tab = defineComponent({
           hidden: props.hidden,
           tabIndex: resolvedTabIndex,
           id: props.id,
-          panelId: props.panelId,
+          panelId: resolvedPanelId,
           item: {
             disabled: props.disabled,
             ariaDisabled: resolvedAriaDisabled
@@ -413,6 +476,15 @@ export const Tab = defineComponent({
           ...restAttrs,
           ...tabAttrs,
           class: [tabAttrs.class, attrClass],
+          onKeydown: (event: KeyboardEvent) => {
+            invokeAttrListener(onKeydown, event);
+            if (
+              event.target instanceof HTMLElement &&
+              !event.target.closest('[role="tablist"]')
+            ) {
+              handleNonNativeTabActivation(event);
+            }
+          },
           onMousedown: (event: MouseEvent) => {
             if (isDisabled) {
               event.preventDefault();
