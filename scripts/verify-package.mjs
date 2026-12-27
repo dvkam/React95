@@ -382,6 +382,17 @@ try {
       linkDirectory(srcDep, join(consumerNodeModules, dep));
     }
   }
+  const srcAngularDir = join(rootDir, 'node_modules', '@angular');
+  if (existsSync(srcAngularDir)) {
+    const consumerAngularDir = join(consumerNodeModules, '@angular');
+    mkdirSync(consumerAngularDir, { recursive: true });
+    for (const entry of readdirSync(srcAngularDir)) {
+      linkDirectory(
+        join(srcAngularDir, entry),
+        join(consumerAngularDir, entry)
+      );
+    }
+  }
   const srcTypesDir = join(rootDir, 'node_modules', '@types');
   if (existsSync(srcTypesDir)) {
     const consumerTypesDir = join(consumerNodeModules, '@types');
@@ -919,7 +930,12 @@ try {
     { cwd: cssOnlyDir, stdio: 'inherit' }
   );
   const cssOnlyNodeModules = join(cssOnlyDir, 'node_modules');
-  for (const forbidden of ['react', 'react-dom', 'styled-components']) {
+  for (const forbidden of [
+    '@angular/core',
+    'react',
+    'react-dom',
+    'styled-components'
+  ]) {
     assert.ok(
       !existsSync(join(cssOnlyNodeModules, forbidden)),
       `Default npm install unexpectedly pulled in ${forbidden}`

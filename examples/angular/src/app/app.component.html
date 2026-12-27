@@ -24,39 +24,54 @@
       </fieldset>
 
       <section aria-label="Settings tabs">
+        @let listAttrs = tabs.listAttrs();
         <div
-          class="react95-tabs"
-          role="tablist"
+          [class]="listAttrs.class ?? null"
+          [attr.role]="listAttrs.role"
           aria-label="System settings"
-          data-multi-row="true"
-          (keydown)="onTabKeyDown($event)"
+          [attr.aria-orientation]="listAttrs['aria-orientation'] ?? null"
+          [attr.data-multi-row]="listAttrs['data-multi-row'] ?? null"
+          (keydown)="tabs.onKeyDown($event)"
         >
-          @for (row of orderedRows(); track row.index) {
-            <div class="react95-tab-row" [attr.data-row-index]="row.index">
-              @for (tab of row.tabs; track tab.id) {
+          @for (row of tabs.orderedRows(); track row.index) {
+            @let rowAttrs = tabs.getRowAttributes(row);
+            <div
+              [class]="rowAttrs.class ?? null"
+              [attr.data-row-index]="rowAttrs['data-row-index']"
+            >
+              @for (tab of row.tabs; track tab.value) {
+                @let tabAttrs = tabs.getTabAttributes(tab);
                 <button
-                  type="button"
-                  class="react95-tab"
-                  role="tab"
-                  [id]="'tab-' + tab.id"
-                  aria-controls="settings-panel"
-                  [attr.aria-selected]="activeTab() === tab.id"
-                  [attr.tabindex]="activeTab() === tab.id ? 0 : -1"
-                  [disabled]="tab.disabled ?? false"
-                  (click)="selectTab(tab.id)"
+                  [attr.type]="tabAttrs.type ?? null"
+                  [class]="tabAttrs.class ?? null"
+                  [attr.role]="tabAttrs.role"
+                  [id]="tabAttrs.id ?? null"
+                  [attr.aria-controls]="tabAttrs['aria-controls'] ?? null"
+                  [attr.aria-selected]="tabAttrs['aria-selected']"
+                  [attr.aria-disabled]="tabAttrs['aria-disabled'] ?? null"
+                  [attr.data-disabled]="tabAttrs['data-disabled'] ?? null"
+                  [attr.tabindex]="tabAttrs.tabindex"
+                  [disabled]="tabAttrs.disabled ?? false"
+                  [hidden]="tabAttrs.hidden ?? false"
+                  (mousedown)="tabs.onTabMouseDown(tab, $event)"
+                  (click)="tabs.onTabClick(tab, $event)"
                 >
-                  {{ tab.label }}
+                  {{ tab.item.label }}
                 </button>
               }
             </div>
           }
         </div>
 
+        @let panelAttrs =
+          tabs.getActivePanelAttributes({
+            id: 'settings-panel'
+          });
         <div
-          id="settings-panel"
-          class="react95-tab-body"
-          role="tabpanel"
-          [attr.aria-labelledby]="'tab-' + activeTab()"
+          [id]="panelAttrs.id ?? null"
+          [class]="panelAttrs.class ?? null"
+          [attr.role]="panelAttrs.role"
+          [attr.aria-labelledby]="panelAttrs['aria-labelledby'] ?? null"
           tabindex="0"
         >
           @switch (activeTab()) {
@@ -242,7 +257,7 @@
               <div class="stack">
                 <p>
                   Use arrow keys, Home, and End on the tab list to switch tabs
-                  across rows with <code>handleTabKeyDown</code>.
+                  across rows with <code>createAngularTabs</code>.
                 </p>
                 <fieldset class="react95-groupbox" disabled>
                   <legend>Disabled group</legend>
