@@ -628,8 +628,7 @@ function collectNumberInputElements(
     );
     if (ariaHidden) return ariaHidden;
     const first = button.firstElementChild;
-    return first instanceof HTMLSpanElement &&
-      (first.textContent ?? '').trim() === ''
+    return first instanceof HTMLSpanElement && first.textContent.trim() === ''
       ? first
       : null;
   };

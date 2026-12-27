@@ -97,7 +97,11 @@
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     const data = new FormData(form);
-    formSubmission = `boundedCount=${String(data.get('boundedCount'))}, fineStep=${String(data.get('fineStep'))}, readonlyCount=${String(data.get('readonlyCount'))}`;
+    const readField = (name: string) => {
+      const entry = data.get(name);
+      return typeof entry === 'string' ? entry : '';
+    };
+    formSubmission = `boundedCount=${readField('boundedCount')}, fineStep=${readField('fineStep')}, readonlyCount=${readField('readonlyCount')}`;
   }
 </script>
 

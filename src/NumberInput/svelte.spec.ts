@@ -5,13 +5,37 @@ import {
   svelteNumberInput
 } from './svelte';
 
-function requireEl<T extends HTMLElement = HTMLElement>(
-  parent: ParentNode,
-  selector: string
-): T {
-  const el = parent.querySelector<T>(selector);
+function requireEl(parent: ParentNode, selector: string): HTMLElement {
+  const el = parent.querySelector<HTMLElement>(selector);
   if (!el) {
     throw new Error(`Expected element matching ${selector}`);
+  }
+  return el;
+}
+
+function requireInput(parent: ParentNode, selector: string): HTMLInputElement {
+  const el = requireEl(parent, selector);
+  if (!(el instanceof HTMLInputElement)) {
+    throw new Error(`Expected input element matching ${selector}`);
+  }
+  return el;
+}
+
+function requireButton(
+  parent: ParentNode,
+  selector: string
+): HTMLButtonElement {
+  const el = requireEl(parent, selector);
+  if (!(el instanceof HTMLButtonElement)) {
+    throw new Error(`Expected button element matching ${selector}`);
+  }
+  return el;
+}
+
+function requireForm(parent: ParentNode, selector: string): HTMLFormElement {
+  const el = requireEl(parent, selector);
+  if (!(el instanceof HTMLFormElement)) {
+    throw new Error(`Expected form element matching ${selector}`);
   }
   return el;
 }
@@ -139,10 +163,10 @@ describe('NumberInput Svelte adapter', () => {
         <button id="outside" type="button">Outside</button>
       `;
 
-      const input = requireEl<HTMLInputElement>(document, '#num');
-      const inc = requireEl<HTMLButtonElement>(document, '#inc');
-      const dec = requireEl<HTMLButtonElement>(document, '#dec');
-      const outside = requireEl<HTMLButtonElement>(document, '#outside');
+      const input = requireInput(document, '#num');
+      const inc = requireButton(document, '#inc');
+      const dec = requireButton(document, '#dec');
+      const outside = requireButton(document, '#outside');
 
       const onChange = vi.fn();
       const onInput = vi.fn();
@@ -251,10 +275,10 @@ describe('NumberInput Svelte adapter', () => {
       return {
         root: requireEl(document, '#ni-root'),
         field: requireEl(document, '#ni-field'),
-        input: requireEl<HTMLInputElement>(document, '#ni-input'),
+        input: requireInput(document, '#ni-input'),
         buttons: requireEl(document, '#ni-buttons'),
-        inc: requireEl<HTMLButtonElement>(document, '#ni-inc'),
-        dec: requireEl<HTMLButtonElement>(document, '#ni-dec'),
+        inc: requireButton(document, '#ni-inc'),
+        dec: requireButton(document, '#ni-dec'),
         incIcon: requireEl(document, '#ni-inc-icon'),
         decIcon: requireEl(document, '#ni-dec-icon')
       };
@@ -298,7 +322,7 @@ describe('NumberInput Svelte adapter', () => {
       expect(els.inc.getAttribute('aria-label')).toBe('Increment');
       expect(els.dec.getAttribute('aria-label')).toBe('Decrement');
 
-      const form = requireEl<HTMLFormElement>(document, '#demo-form');
+      const form = requireForm(document, '#demo-form');
       const onSubmit = vi.fn((event: Event) => event.preventDefault());
       form.addEventListener('submit', onSubmit);
 
@@ -439,7 +463,7 @@ describe('NumberInput Svelte adapter', () => {
 
     it('keeps a cleared attached input empty across style toggles and ignores form.reset() microtasks after destroy', async () => {
       const els = mountMarkup();
-      const form = requireEl<HTMLFormElement>(document, '#demo-form');
+      const form = requireForm(document, '#demo-form');
       let currentValue: number | undefined = 4;
 
       const cleanup1 = attachSvelteNumberInput({
@@ -500,7 +524,7 @@ describe('NumberInput Svelte adapter', () => {
       // Simulate typing '-' where the browser reports value === '' and validity.badInput === true.
       Object.defineProperty(input, 'validity', {
         configurable: true,
-        value: { badInput: true } as ValidityState
+        value: { badInput: true }
       });
       const partialEvent = new Event('input', { bubbles: true });
       Object.defineProperty(partialEvent, 'currentTarget', { value: input });
@@ -511,7 +535,7 @@ describe('NumberInput Svelte adapter', () => {
       // Completing '-2' with badInput === false emits -2.
       Object.defineProperty(input, 'validity', {
         configurable: true,
-        value: { badInput: false } as ValidityState
+        value: { badInput: false }
       });
       input.value = '-2';
       const completeEvent = new Event('input', { bubbles: true });
@@ -543,11 +567,11 @@ describe('NumberInput Svelte adapter', () => {
         </form>
       `;
 
-      const form = requireEl<HTMLFormElement>(document, '#reset-form');
+      const form = requireForm(document, '#reset-form');
       const root = requireEl(document, '#reset-root');
-      const input = requireEl<HTMLInputElement>(document, '#reset-input');
-      const inc = requireEl<HTMLButtonElement>(document, '#reset-inc');
-      const outside = requireEl<HTMLButtonElement>(document, '#outside-btn');
+      const input = requireInput(document, '#reset-input');
+      const inc = requireButton(document, '#reset-inc');
+      const outside = requireButton(document, '#outside-btn');
       const onChange = vi.fn();
 
       const cleanup = attachSvelteNumberInput({ onChange })(root);
@@ -610,9 +634,9 @@ describe('NumberInput Svelte adapter', () => {
           </div>
         </form>
       `;
-      const form = requireEl<HTMLFormElement>(document, '#uncontrolled-form');
-      const input = requireEl<HTMLInputElement>(document, '#u-input');
-      const inc = requireEl<HTMLButtonElement>(document, '#u-inc');
+      const form = requireForm(document, '#uncontrolled-form');
+      const input = requireInput(document, '#u-input');
+      const inc = requireButton(document, '#u-inc');
 
       const clickInc = () => {
         const event = new MouseEvent('click', { bubbles: true });
@@ -659,10 +683,10 @@ describe('NumberInput Svelte adapter', () => {
         </form>
       `;
 
-      const form = requireEl<HTMLFormElement>(document, '#ctrl-attach-form');
+      const form = requireForm(document, '#ctrl-attach-form');
       const root = requireEl(document, '#ca-root');
-      const input = requireEl<HTMLInputElement>(document, '#ca-input');
-      const outside = requireEl<HTMLButtonElement>(document, '#ca-outside');
+      const input = requireInput(document, '#ca-input');
+      const outside = requireButton(document, '#ca-outside');
       const onChange = vi.fn();
 
       // Mount controlled at 4, then parent changes controlled value to undefined -> DOM must clear.
@@ -750,10 +774,10 @@ describe('NumberInput Svelte adapter', () => {
         </form>
       `;
 
-      const form = requireEl<HTMLFormElement>(document, '#ctrl-action-form');
+      const form = requireForm(document, '#ctrl-action-form');
       const actRoot = requireEl(document, '#act-root');
-      const actInput = requireEl<HTMLInputElement>(document, '#act-input');
-      const crInput = requireEl<HTMLInputElement>(document, '#cr-input');
+      const actInput = requireInput(document, '#act-input');
+      const crInput = requireInput(document, '#cr-input');
 
       const action = svelteNumberInput(actRoot, { value: 4 });
       action.update({ value: undefined });
@@ -804,9 +828,9 @@ describe('NumberInput Svelte adapter', () => {
         </form>
       `;
 
-      const form = requireEl<HTMLFormElement>(document, '#ctrl-lifecycle-form');
-      const input = requireEl<HTMLInputElement>(document, '#lc-input');
-      const outside = requireEl<HTMLButtonElement>(document, '#lc-outside');
+      const form = requireForm(document, '#ctrl-lifecycle-form');
+      const input = requireInput(document, '#lc-input');
+      const outside = requireButton(document, '#lc-outside');
       const onChange = vi.fn();
 
       // 1. Reset before first focus: initial model 4, defaultValue is empty.
