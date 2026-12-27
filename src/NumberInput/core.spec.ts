@@ -1237,6 +1237,7 @@ describe('NumberInput headless core', () => {
           <button data-number-input-action="increment">+</button>
           <button data-number-input-action="decrement">-</button>
         </div>
+        <input name="sku" value="ABC" />
         <div id="multi-second">
           <input name="qty" type="number" value="3" />
           <button data-number-input-action="increment">+</button>
@@ -1257,7 +1258,11 @@ describe('NumberInput headless core', () => {
         const fdEvent = new Event('formdata', { bubbles: true });
         Object.defineProperty(fdEvent, 'formData', { value: fd });
         multiForm.dispatchEvent(fdEvent);
-        expect(fd.getAll('qty')).toEqual(['5', '3']);
+        expect(Array.from(fd)).toEqual([
+          ['qty', '5'],
+          ['sku', 'ABC'],
+          ['qty', '3']
+        ]);
         firstCtrl.destroy();
         secondCtrl.destroy();
       } finally {

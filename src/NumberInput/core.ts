@@ -1,3 +1,4 @@
+import { reconcileNumberInputEntry } from './formData';
 import {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_BUTTON_CLASS_NAME,
@@ -564,52 +565,6 @@ function hasAccessibleName(button: HTMLButtonElement): boolean {
   return button.textContent.trim().length > 0;
 }
 
-function getFormDataEntryIndex(
-  form: HTMLFormElement,
-  target: HTMLInputElement
-): number {
-  const { name } = target;
-  if (!name) {
-    return -1;
-  }
-  let index = 0;
-  for (const el of Array.from(form.elements)) {
-    if (el === target) {
-      return index;
-    }
-    if (el.getAttribute('name') !== name || el.matches(':disabled')) {
-      continue;
-    }
-    if (el instanceof HTMLInputElement) {
-      const type = el.type.toLowerCase();
-      if (
-        type === 'button' ||
-        type === 'submit' ||
-        type === 'reset' ||
-        type === 'image'
-      ) {
-        continue;
-      }
-      if (type === 'checkbox' || type === 'radio') {
-        if (el.checked) {
-          index += 1;
-        }
-        continue;
-      }
-      if (type === 'file') {
-        index += Math.max(1, el.files?.length ?? 0);
-        continue;
-      }
-      index += 1;
-    } else if (el instanceof HTMLTextAreaElement) {
-      index += 1;
-    } else if (el instanceof HTMLSelectElement) {
-      index += el.selectedOptions.length;
-    }
-  }
-  return -1;
-}
-
 export function createNumberInputController(
   root: HTMLElement,
   options: NumberInputControllerOptions = {}
@@ -1039,22 +994,13 @@ export function createNumberInputController(
     if (!boundForm || event.target !== boundForm || !('formData' in event)) {
       return;
     }
-    if (
-      flushAcceptedResetOverride() &&
-      input.name &&
-      !input.disabled &&
-      !input.matches(':disabled')
-    ) {
-      const { formData } = event as FormDataEvent;
-      const entries = formData.getAll(input.name);
-      const entryIndex = getFormDataEntryIndex(boundForm, input);
-      if (entryIndex >= 0 && entryIndex < entries.length) {
-        entries[entryIndex] = input.value;
-        formData.delete(input.name);
-        for (const entry of entries) {
-          formData.append(input.name, entry);
-        }
-      }
+    const previousValue = input.value;
+    if (flushAcceptedResetOverride()) {
+      reconcileNumberInputEntry(
+        (event as FormDataEvent).formData,
+        input,
+        previousValue
+      );
     }
   };
 
