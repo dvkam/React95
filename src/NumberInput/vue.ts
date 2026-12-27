@@ -118,15 +118,15 @@ function resolveOptionalString(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-function invokeAttrListener<TEvent>(handler: unknown, event: TEvent): void {
+function invokeAttrListener(handler: unknown, event: Event): void {
   if (typeof handler === 'function') {
-    (handler as (e: TEvent) => void)(event);
+    (handler as (e: Event) => void)(event);
     return;
   }
   if (Array.isArray(handler)) {
     for (const item of handler) {
       if (typeof item === 'function') {
-        (item as (e: TEvent) => void)(event);
+        (item as (e: Event) => void)(event);
       }
     }
   }
@@ -479,7 +479,7 @@ export const NumberInput = defineComponent({
         if (!(target instanceof HTMLInputElement)) {
           return;
         }
-        if (target.value === '' && target.validity?.badInput) {
+        if (target.value === '' && target.validity.badInput) {
           return;
         }
         const parsed = parseNumberInputValue(target.value);
@@ -489,7 +489,7 @@ export const NumberInput = defineComponent({
         emit('update:modelValue', parsed);
         if (isControlled.value) {
           void nextTick(() => {
-            if (isUnmounted || !inputEl || inputEl.validity?.badInput) {
+            if (isUnmounted || !inputEl || inputEl.validity.badInput) {
               return;
             }
             const domParsed = parseNumberInputValue(inputEl.value);
@@ -574,7 +574,7 @@ export const NumberInput = defineComponent({
         activeInput !== null &&
         typeof document !== 'undefined' &&
         document.activeElement === activeInput &&
-        (activeInput.validity?.badInput ||
+        (activeInput.validity.badInput ||
           (activeInput.value !== '' &&
             currentValue.value !== undefined &&
             parseNumberInputValue(activeInput.value) === currentValue.value));

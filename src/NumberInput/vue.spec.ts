@@ -31,13 +31,37 @@ function mountVue(component: Component): {
   };
 }
 
-function requireEl<T extends HTMLElement = HTMLElement>(
+function requireEl(parent: ParentNode, selector: string): HTMLElement {
+  const el = parent.querySelector(selector);
+  if (!(el instanceof HTMLElement)) {
+    throw new Error(`Expected HTMLElement matching ${selector}`);
+  }
+  return el;
+}
+
+function requireInput(parent: ParentNode, selector: string): HTMLInputElement {
+  const el = parent.querySelector(selector);
+  if (!(el instanceof HTMLInputElement)) {
+    throw new Error(`Expected HTMLInputElement matching ${selector}`);
+  }
+  return el;
+}
+
+function requireButton(
   parent: ParentNode,
   selector: string
-): T {
-  const el = parent.querySelector<T>(selector);
-  if (!el) {
-    throw new Error(`Expected element matching ${selector}`);
+): HTMLButtonElement {
+  const el = parent.querySelector(selector);
+  if (!(el instanceof HTMLButtonElement)) {
+    throw new Error(`Expected HTMLButtonElement matching ${selector}`);
+  }
+  return el;
+}
+
+function requireForm(parent: ParentNode, selector: string): HTMLFormElement {
+  const el = parent.querySelector(selector);
+  if (!(el instanceof HTMLFormElement)) {
+    throw new Error(`Expected HTMLFormElement matching ${selector}`);
   }
   return el;
 }
@@ -66,15 +90,12 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       })
     );
 
-    const input = requireEl<HTMLInputElement>(
-      container,
-      'input[type="number"]'
-    );
-    const inc = requireEl<HTMLButtonElement>(
+    const input = requireInput(container, 'input[type="number"]');
+    const inc = requireButton(
       container,
       'button[data-number-input-action="increment"]'
     );
-    const dec = requireEl<HTMLButtonElement>(
+    const dec = requireButton(
       container,
       'button[data-number-input-action="decrement"]'
     );
@@ -132,15 +153,12 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       })
     );
 
-    const input = requireEl<HTMLInputElement>(
-      container,
-      'input[type="number"]'
-    );
-    const inc = requireEl<HTMLButtonElement>(
+    const input = requireInput(container, 'input[type="number"]');
+    const inc = requireButton(
       container,
       'button[data-number-input-action="increment"]'
     );
-    const dec = requireEl<HTMLButtonElement>(
+    const dec = requireButton(
       container,
       'button[data-number-input-action="decrement"]'
     );
@@ -182,11 +200,8 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       })
     );
 
-    const input = requireEl<HTMLInputElement>(
-      container,
-      'input[type="number"]'
-    );
-    const inc = requireEl<HTMLButtonElement>(
+    const input = requireInput(container, 'input[type="number"]');
+    const inc = requireButton(
       container,
       'button[data-number-input-action="increment"]'
     );
@@ -238,16 +253,13 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       })
     );
 
-    const form = requireEl<HTMLFormElement>(container, 'form');
-    const input = requireEl<HTMLInputElement>(
-      container,
-      'input[type="number"]'
-    );
-    const inc = requireEl<HTMLButtonElement>(
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input[type="number"]');
+    const inc = requireButton(
       container,
       'button[data-number-input-action="increment"]'
     );
-    const dec = requireEl<HTMLButtonElement>(
+    const dec = requireButton(
       container,
       'button[data-number-input-action="decrement"]'
     );
@@ -323,33 +335,27 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     expect(flatRoot).toHaveAttribute('data-variant', 'flat');
     expect(flatRoot.style.width).toBe('130px');
     expect(flatRoot).not.toHaveAttribute('aria-label');
-    const flatInput = requireEl<HTMLInputElement>(flatRoot, 'input');
+    const flatInput = requireInput(flatRoot, 'input');
     expect(flatInput).toHaveAttribute('id', 'flat-qty');
     expect(flatInput).toHaveAttribute('name', 'flatQty');
     expect(flatInput).toHaveAttribute('aria-label', 'Flat quantity');
     expect(flatInput).toHaveAttribute('aria-describedby', 'qty-help');
     expect(
-      requireEl<HTMLButtonElement>(
-        flatRoot,
-        '[data-number-input-action="increment"]'
-      )
+      requireButton(flatRoot, '[data-number-input-action="increment"]')
     ).toHaveAttribute('aria-label', 'Add one');
     expect(
-      requireEl<HTMLButtonElement>(
-        flatRoot,
-        '[data-number-input-action="decrement"]'
-      )
+      requireButton(flatRoot, '[data-number-input-action="decrement"]')
     ).toHaveAttribute('aria-label', 'Subtract one');
 
     expect(readOnlyRoot).toHaveAttribute('data-readonly', '');
-    const readOnlyInput = requireEl<HTMLInputElement>(readOnlyRoot, 'input');
+    const readOnlyInput = requireInput(readOnlyRoot, 'input');
     expect(readOnlyInput.readOnly).toBe(true);
     expect(readOnlyInput.disabled).toBe(false);
-    const readOnlyInc = requireEl<HTMLButtonElement>(
+    const readOnlyInc = requireButton(
       readOnlyRoot,
       '[data-number-input-action="increment"]'
     );
-    const readOnlyDec = requireEl<HTMLButtonElement>(
+    const readOnlyDec = requireButton(
       readOnlyRoot,
       '[data-number-input-action="decrement"]'
     );
@@ -361,13 +367,11 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     expect(onChange).not.toHaveBeenCalled();
 
     expect(disabledRoot).toHaveAttribute('data-disabled', '');
-    const disabledInput = requireEl<HTMLInputElement>(disabledRoot, 'input');
+    const disabledInput = requireInput(disabledRoot, 'input');
     expect(disabledInput.disabled).toBe(true);
     expect(
-      requireEl<HTMLButtonElement>(
-        disabledRoot,
-        '[data-number-input-action="increment"]'
-      ).disabled
+      requireButton(disabledRoot, '[data-number-input-action="increment"]')
+        .disabled
     ).toBe(true);
 
     unmount();
@@ -399,7 +403,7 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       expect(container.querySelector(`.${className}`)).toBeNull();
     }
 
-    const inc = requireEl<HTMLButtonElement>(
+    const inc = requireButton(
       root,
       'button[data-number-input-action="increment"]'
     );
@@ -465,9 +469,9 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       })
     );
 
-    const form = requireEl<HTMLFormElement>(container, 'form');
-    const input = requireEl<HTMLInputElement>(container, 'input');
-    const inc = requireEl<HTMLButtonElement>(
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const inc = requireButton(
       container,
       '[data-number-input-action="increment"]'
     );
@@ -512,16 +516,16 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       })
     );
 
-    const input = requireEl<HTMLInputElement>(container, 'input');
-    const inc = requireEl<HTMLButtonElement>(
+    const input = requireInput(container, 'input');
+    const inc = requireButton(
       container,
       '[data-number-input-action="increment"]'
     );
-    const dec = requireEl<HTMLButtonElement>(
+    const dec = requireButton(
       container,
       '[data-number-input-action="decrement"]'
     );
-    const outside = requireEl<HTMLButtonElement>(container, '#outside-target');
+    const outside = requireButton(container, '#outside-target');
 
     input.value = '3';
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -562,7 +566,7 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       })
     );
 
-    const input = requireEl<HTMLInputElement>(container, 'input');
+    const input = requireInput(container, 'input');
     input.focus();
 
     input.value = '-0';
@@ -594,8 +598,8 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       })
     );
 
-    const form = requireEl<HTMLFormElement>(container, 'form');
-    const input = requireEl<HTMLInputElement>(container, 'input');
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
     input.focus();
 
     input.value = '99';
@@ -632,7 +636,7 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       })
     );
 
-    const input = requireEl<HTMLInputElement>(container, 'input');
+    const input = requireInput(container, 'input');
 
     const upEvent = new KeyboardEvent('keydown', {
       key: 'ArrowUp',
@@ -680,13 +684,13 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
       })
     );
 
-    const form = requireEl<HTMLFormElement>(container, 'form');
-    const input = requireEl<HTMLInputElement>(container, 'input');
-    const inc = requireEl<HTMLButtonElement>(
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const inc = requireButton(
       container,
       '[data-number-input-action="increment"]'
     );
-    const outside = requireEl<HTMLButtonElement>(container, '#reset-outside');
+    const outside = requireButton(container, '#reset-outside');
 
     // Type into empty input, move focus to spin button, reset form, then leave -> no stale change
     input.value = '5';
