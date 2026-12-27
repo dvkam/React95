@@ -190,15 +190,20 @@ export function createSvelteTabs<
 
   const getListProps = (
     listOptions?: SvelteTabsListPropsOptions
-  ): SvelteTabsListProps => ({
-    ...getTabsListAttributes(state, {
-      styled: listOptions?.styled ?? styled,
-      className: listOptions?.className ?? className
-    }),
-    onkeydown: (event: KeyboardEvent) => {
-      handleKeyDown(event, listOptions?.onKeyDown);
-    }
-  });
+  ): SvelteTabsListProps => {
+    const resolvedClassName = listOptions?.className ?? className;
+    return {
+      ...getTabsListAttributes(state, {
+        styled: listOptions?.styled ?? styled,
+        ...(resolvedClassName !== undefined
+          ? { className: resolvedClassName }
+          : {})
+      }),
+      onkeydown: (event: KeyboardEvent) => {
+        handleKeyDown(event, listOptions?.onKeyDown);
+      }
+    };
+  };
 
   const getRowProps = (
     row: Pick<TabsRow<T, TItem>, 'index'>,
@@ -206,7 +211,9 @@ export function createSvelteTabs<
   ): TabRowAttributes =>
     getTabRowAttributes(row, {
       styled: rowOptions?.styled ?? styled,
-      className: rowOptions?.className
+      ...(rowOptions?.className !== undefined
+        ? { className: rowOptions.className }
+        : {})
     });
 
   const getTabProps = (
@@ -268,7 +275,9 @@ export function createSvelteTabs<
   ): TabPanelAttributes =>
     getTabPanelAttributes(tab, {
       styled: panelOptions?.styled ?? styled,
-      className: panelOptions?.className
+      ...(panelOptions?.className !== undefined
+        ? { className: panelOptions.className }
+        : {})
     });
 
   return {
@@ -434,14 +443,17 @@ function createManagedTabsController(
   node.addEventListener('click', onBeforeClick);
 
   const beforeInit = recordBefore();
+  const { onChange, ...restOptions } = options;
   const controller = createTabsController(node, {
-    ...options,
-    onChange: options.onChange
-      ? (value, tab, event) => {
-          flushPendingClick();
-          options.onChange?.(value, tab, event);
+    ...restOptions,
+    ...(onChange
+      ? {
+          onChange: (value, tab, event) => {
+            flushPendingClick();
+            onChange(value, tab, event);
+          }
         }
-      : undefined
+      : {})
   });
   trackAdded(beforeInit);
 

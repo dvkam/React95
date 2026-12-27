@@ -476,13 +476,13 @@ describe('Tabs Svelte adapter', () => {
       tabThree.type = 'button';
       tabThree.id = 'dt-three';
       tabThree.setAttribute('role', 'tab');
-      tabThree.dataset.tabValue = 'three';
+      tabThree.dataset['tabValue'] = 'three';
       tabThree.textContent = 'Three';
       list.appendChild(tabThree);
 
       const panelThree = document.createElement('div');
       panelThree.id = 'dp-three';
-      panelThree.dataset.tabPanel = 'three';
+      panelThree.dataset['tabPanel'] = 'three';
       panelThree.textContent = 'Panel 3';
       wrap.appendChild(panelThree);
 
@@ -596,13 +596,13 @@ describe('Tabs Svelte adapter', () => {
           tabE.type = 'button';
           tabE.id = `${prefix}-e`;
           tabE.setAttribute('role', 'tab');
-          tabE.dataset.tabValue = 'e';
+          tabE.dataset['tabValue'] = 'e';
           tabE.textContent = 'E';
           list.appendChild(tabE);
 
           const panelE = document.createElement('div');
           panelE.id = `${prefix}-pe`;
-          panelE.dataset.tabPanel = 'e';
+          panelE.dataset['tabPanel'] = 'e';
           panelE.textContent = 'Panel E';
           wrap.appendChild(panelE);
           return { tabE, panelE };
@@ -704,14 +704,14 @@ describe('Tabs Svelte adapter', () => {
           tabE.id = `${prefix}-e`;
           tabE.className = 'author-tab';
           tabE.setAttribute('role', 'tab');
-          tabE.dataset.tabValue = 'e';
+          tabE.dataset['tabValue'] = 'e';
           tabE.textContent = 'E';
           list.appendChild(tabE);
 
           const panelE = document.createElement('div');
           panelE.id = `${prefix}-pe`;
           panelE.className = 'author-panel';
-          panelE.dataset.tabPanel = 'e';
+          panelE.dataset['tabPanel'] = 'e';
           panelE.textContent = 'Panel E';
           wrap.appendChild(panelE);
 
@@ -720,14 +720,14 @@ describe('Tabs Svelte adapter', () => {
           tabF.id = `${prefix}-f`;
           tabF.className = 'author-tab react95-tab';
           tabF.setAttribute('role', 'tab');
-          tabF.dataset.tabValue = 'f';
+          tabF.dataset['tabValue'] = 'f';
           tabF.textContent = 'F';
           list.appendChild(tabF);
 
           const panelF = document.createElement('div');
           panelF.id = `${prefix}-pf`;
           panelF.className = 'author-panel react95-tab-body';
-          panelF.dataset.tabPanel = 'f';
+          panelF.dataset['tabPanel'] = 'f';
           panelF.textContent = 'Panel F';
           wrap.appendChild(panelF);
 
