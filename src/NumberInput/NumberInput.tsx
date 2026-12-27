@@ -158,10 +158,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           pendingBlurCommitRef.current = false;
           return;
         }
-        if (
-          related instanceof Node &&
-          buttonsRef.current?.contains(related)
-        ) {
+        if (related instanceof Node && buttonsRef.current?.contains(related)) {
           return;
         }
         pendingBlurCommitRef.current = false;
