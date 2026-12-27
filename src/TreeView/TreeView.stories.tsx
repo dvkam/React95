@@ -1,30 +1,11 @@
 import type { Meta } from '@storybook/react-vite';
 import { Button, GroupBox, type TreeLeaf, TreeView } from 'kit95';
 import { useCallback, useState } from 'react';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  background: ${({ theme }) => theme.material};
-  padding: 5rem;
-
-  #cutout {
-    background: ${({ theme }) => theme.canvas};
-    padding: 1rem;
-    width: 250px;
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-  }
-`;
-
-const Panel = styled.div`
-  padding: 2rem;
-`;
 
 export default {
   title: 'Controls/TreeView',
   component: TreeView,
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'material' }
 } as Meta<typeof TreeView>;
 
 const categories = [
@@ -116,11 +97,11 @@ export function Controlled() {
 
   return (
     <div style={{ maxWidth: '250px' }}>
-      <Panel>
+      <div className='tree-actions'>
         <Button onClick={handleExpandClick}>
           {expanded.length === 0 ? 'Expand all' : 'Collapse all'}
         </Button>
-      </Panel>
+      </div>
 
       <GroupBox label='Catalog'>
         <TreeView

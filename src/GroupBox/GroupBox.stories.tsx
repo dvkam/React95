@@ -1,35 +1,23 @@
 import type { Meta } from '@storybook/react-vite';
 import { Checkbox, GroupBox, ScrollView, Window, WindowContent } from 'kit95';
 import { useState } from 'react';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.desktopBackground};
-`;
 
 export default {
   title: 'Controls/GroupBox',
   component: GroupBox,
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'desktop' }
 } as Meta<typeof GroupBox>;
 
 export function Default() {
   return (
     <Window>
       <WindowContent>
-        <GroupBox label='Label here'>
-          Some content here
-          <span role='img' aria-label='😍'>
-            😍
-          </span>
+        <GroupBox label='Notifications'>
+          <Checkbox label='New messages' defaultChecked />
         </GroupBox>
         <br />
-        <GroupBox label='Disabled' disabled>
-          Some content here
-          <span role='img' aria-label='😍'>
-            😍
-          </span>
+        <GroupBox label='Notifications off' disabled>
+          <Checkbox label='New messages' defaultChecked />
         </GroupBox>
       </WindowContent>
     </Window>
@@ -44,27 +32,13 @@ export function Flat() {
   return (
     <Window style={{ maxWidth: '100%' }}>
       <WindowContent>
-        <ScrollView
-          style={{
-            padding: '1rem',
-            background: 'white',
-            width: '100%',
-            maxWidth: '300px',
-            boxSizing: 'border-box'
-          }}
-        >
-          <GroupBox variant='flat' label='Label here'>
-            Some content here
-            <span role='img' aria-label='😍'>
-              😍
-            </span>
+        <ScrollView className='example-cutout'>
+          <GroupBox variant='flat' label='Notifications'>
+            <Checkbox label='New messages' defaultChecked />
           </GroupBox>
           <br />
-          <GroupBox variant='flat' label='Disabled' disabled>
-            Some content here
-            <span role='img' aria-label='😍'>
-              😍
-            </span>
+          <GroupBox variant='flat' label='Notifications off' disabled>
+            <Checkbox label='New messages' defaultChecked />
           </GroupBox>
         </ScrollView>
       </WindowContent>
@@ -92,10 +66,7 @@ export function ToggleExample() {
             />
           }
         >
-          Some content here
-          <span role='img' aria-label='emoji in love'>
-            😍
-          </span>
+          <Checkbox label='New messages' defaultChecked />
         </GroupBox>
       </WindowContent>
     </Window>

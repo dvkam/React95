@@ -48,3 +48,43 @@
 #storybook-panel-root > div:first-child [role='tab']:hover {
   color: #fefefe;
 }
+
+.kit95-swatches {
+  display: grid;
+  padding: 1em;
+  gap: 1em;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+  grid-auto-rows: 40px;
+  background: var(--kit95-material);
+}
+
+.kit95-swatch {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--kit95-material-text);
+  background: var(--kit95-material);
+  border: 2px solid;
+  border-color: var(--kit95-border-lightest) var(--kit95-border-darkest)
+    var(--kit95-border-darkest) var(--kit95-border-lightest);
+  box-shadow:
+    inset 1px 1px 0 var(--kit95-border-light),
+    inset -1px -1px 0 var(--kit95-border-dark);
+}
+
+.kit95-swatch[aria-pressed='true'] {
+  border-color: var(--kit95-border-darkest) var(--kit95-border-lightest)
+    var(--kit95-border-lightest) var(--kit95-border-darkest);
+  box-shadow:
+    inset 1px 1px 0 var(--kit95-border-dark),
+    inset -1px -1px 0 var(--kit95-border-light);
+  font-weight: bold;
+}
+
+.kit95-swatch:focus-visible {
+  outline: 2px dotted currentColor;
+  outline-offset: -6px;
+}

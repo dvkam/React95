@@ -1,16 +1,10 @@
 import type { Meta } from '@storybook/react-vite';
 import { Anchor } from 'kit95';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.material};
-`;
 
 export default {
   title: 'Typography/Anchor',
   component: Anchor,
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'material' }
 } as Meta<typeof Anchor>;
 
 export function Default() {

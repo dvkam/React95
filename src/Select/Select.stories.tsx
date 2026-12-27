@@ -8,7 +8,6 @@ import {
   WindowContent
 } from 'kit95';
 import React from 'react';
-import styled from 'styled-components';
 
 import { PokemonOptions } from './Select.stories.data';
 import type { SelectOption } from './Select.types';
@@ -20,35 +19,6 @@ const nativeOptions = options.map(option => ({
   value: String(option.value)
 }));
 
-const Wrapper = styled.div`
-  background: ${({ theme }) => theme.material};
-  padding: 5rem;
-  fieldset,
-  fieldset {
-    margin-bottom: 2rem;
-  }
-  legend + * {
-    margin-bottom: 1rem;
-  }
-  #default-selects {
-    width: 200px;
-  }
-  #cutout {
-    width: 100%;
-    max-width: 250px;
-    box-sizing: border-box;
-  }
-  #cutout > div {
-    width: 100%;
-    padding: 1rem;
-    box-sizing: border-box;
-    background: ${({ theme }) => theme.canvas};
-    & > p {
-      margin-bottom: 2rem;
-    }
-  }
-`;
-
 const onChange = <T,>(
   selectedOption: SelectOption<T>,
   changeOptions: { fromEvent: React.SyntheticEvent | Event }
@@ -57,12 +27,12 @@ const onChange = <T,>(
 export default {
   title: 'Controls/Select',
   component: Select,
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'material', example: 'select' }
 } as Meta<typeof Select>;
 
 export function Default() {
   return (
-    <div id='default-selects'>
+    <div className='example-selects'>
       <GroupBox label='default'>
         <Select
           aria-label='Choice'
@@ -117,11 +87,8 @@ export function Flat() {
   return (
     <Window style={{ maxWidth: '100%' }}>
       <WindowContent>
-        <ScrollView id='cutout'>
-          <p>
-            When you want to use Select on a light background (like scrollable
-            content), just use the flat variant:
-          </p>
+        <ScrollView className='example-cutout'>
+          <p>Use the flat variant on light backgrounds.</p>
           <GroupBox label='flat' variant='flat'>
             <Select
               aria-label='Choice'

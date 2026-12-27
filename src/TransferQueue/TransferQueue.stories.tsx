@@ -1,8 +1,8 @@
-import type { Meta } from '@storybook/react-vite';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TransferQueue, type TransferItem } from 'kit95';
 import { useState } from 'react';
-import { useTheme } from 'styled-components';
 
+import { themeFor } from '../../.storybook/theme-picker/constants';
 import { TransferDesk } from '../../playground/src/components/TransferDesk';
 
 export default {
@@ -11,14 +11,13 @@ export default {
 } satisfies Meta<typeof TransferQueue>;
 
 // The playground owns the simulated transport. No bytes leave the browser.
-export function RetryFailedFile() {
-  const theme = useTheme();
-  return (
+export const RetryFailedFile: StoryObj<typeof TransferQueue> = {
+  render: (_, { globals }) => (
     <div style={{ maxWidth: 760, marginInline: 'auto' }}>
-      <TransferDesk theme={theme} />
+      <TransferDesk theme={themeFor(globals['theme'])} />
     </div>
-  );
-}
+  )
+};
 
 export function Empty() {
   return <TransferQueue items={[]} onAction={() => {}} />;

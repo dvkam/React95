@@ -10,30 +10,14 @@ import {
   WindowContent,
   WindowHeader
 } from 'kit95';
-import { useState } from 'react';
-import styled from 'styled-components';
 
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.material};
-  #default-buttons button {
-    margin-bottom: 1rem;
-    margin-right: 1rem;
-  }
-
-  #cutout {
-    background: ${({ theme }) => theme.canvas};
-    padding: 1rem;
-    width: 100%;
-    max-width: 300px;
-    box-sizing: border-box;
-  }
-`;
+import { useStoryMenu } from '../../.storybook/useStoryMenu';
 
 export default {
   title: 'Controls/Button',
   component: Button,
   parameters: {
+    exampleSurface: 'material',
     controls: {
       expanded: true
     }
@@ -141,8 +125,7 @@ export default {
     theme: {
       table: { disable: true }
     }
-  },
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  }
 } as Meta<typeof Button>;
 
 type Story = StoryObj<typeof Button>;
@@ -163,7 +146,7 @@ export const Default: Story = {
 
 export function States() {
   return (
-    <div id='default-buttons'>
+    <div className='example-buttons'>
       <Button>Default</Button>
       <br />
       <Button primary>Primary</Button>
@@ -198,7 +181,7 @@ States.parameters = {
 
 export function Raised() {
   return (
-    <div id='default-buttons'>
+    <div className='example-buttons'>
       <Button variant='raised'>Default</Button>
       <br />
       <Button variant='raised' primary>
@@ -247,10 +230,9 @@ export function Flat() {
   return (
     <Window style={{ maxWidth: '100%' }}>
       <WindowContent>
-        <ScrollView id='cutout'>
+        <ScrollView className='example-cutout'>
           <p style={{ lineHeight: 1.3 }}>
-            When you want to use Buttons on a light background (like scrollable
-            content), just use the flat variant:
+            Use the flat variant on light backgrounds.
           </p>
           <div
             style={{
@@ -285,18 +267,16 @@ Flat.parameters = {
   }
 };
 
-const imageSrc =
-  'https://image.freepik.com/foto-gratuito/la-frutta-fresca-del-kiwi-tagliata-a-meta-con-la-decorazione-completa-del-pezzo-e-bella-sulla-tavola-di-legno_47436-1.jpg';
 export function Thin() {
-  const [open, setOpen] = useState(false);
+  const { open, triggerProps, menuProps } = useStoryMenu();
 
   return (
     <Window style={{ maxWidth: '250px' }}>
       <WindowHeader>
-        <span role='img' aria-label='Kiwi'>
-          🥝
+        <span role='img' aria-label='Cat'>
+          🐈
         </span>
-        Kiwi.app
+        Cat.bmp
       </WindowHeader>
       <Toolbar noPadding>
         <Button variant='thin' disabled>
@@ -308,27 +288,24 @@ export function Thin() {
         <div
           style={{
             position: 'relative',
-            display: 'inline-block',
-            alignSelf: 'left'
+            display: 'inline-block'
           }}
         >
-          <Button
-            variant='thin'
-            onClick={() => setOpen(!open)}
-            size='sm'
-            active={open}
-          >
+          <Button variant='thin' {...triggerProps} size='sm'>
             Share
           </Button>
           {open && (
             <MenuList
+              aria-label='Share image'
               style={{
                 position: 'absolute',
+                width: 'max-content',
+                maxWidth: 'none',
                 right: '0',
                 top: '100%',
                 zIndex: '9999'
               }}
-              onClick={() => setOpen(false)}
+              {...menuProps}
             >
               <MenuListItem size='sm'>Copy link</MenuListItem>
               <Separator />
@@ -346,9 +323,9 @@ export function Thin() {
       <WindowContent style={{ padding: '0.25rem' }}>
         <ScrollView>
           <img
-            style={{ width: '100%', height: '1uto', display: 'block' }}
-            src={imageSrc}
-            alt='kiwi'
+            style={{ width: '100%', height: 'auto', display: 'block' }}
+            src='./avatar-cat.svg'
+            alt='Orange cat on a teal background'
           />
         </ScrollView>
       </WindowContent>

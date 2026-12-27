@@ -2,9 +2,19 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { StorybookConfig } from '@storybook/react-vite';
+import { runnerImport } from 'vite';
+
+import { themesToCss } from '../src/common/themes/css.ts';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(currentDir, '..');
+
+// Resolve the theme modules with Vite before Storybook builds either document.
+const themeStyles = runnerImport<typeof import('../src/common/themes')>(
+  resolve(rootDir, 'src/common/themes/index.ts'),
+  { configFile: false }
+).then(({ module }) => `<style>${themesToCss(module.default)}</style>`);
+const withThemes = async (head: string) => head + (await themeStyles);
 
 const storybookConfig: StorybookConfig = {
   stories: ['../docs/**/*.mdx', '../src/**/*.stories.tsx'],
@@ -13,6 +23,8 @@ const storybookConfig: StorybookConfig = {
     name: '@storybook/react-vite',
     options: {}
   },
+  previewHead: withThemes,
+  managerHead: withThemes,
   staticDirs: ['./public'],
   storySorts: [
     {

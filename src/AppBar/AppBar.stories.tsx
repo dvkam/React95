@@ -8,34 +8,24 @@ import {
   TextInput,
   Toolbar
 } from 'kit95';
-import { useState } from 'react';
-import styled from 'styled-components';
 
+import { useStoryMenu } from '../../.storybook/useStoryMenu';
 import logoIMG from '../assets/images/logo.png';
-
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.desktopBackground};
-`;
 
 export default {
   title: 'Environment/AppBar',
   component: AppBar,
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'desktop' }
 } as Meta<typeof AppBar>;
 
 export function Default() {
-  const [open, setOpen] = useState(false);
+  const { open, triggerProps, menuProps } = useStoryMenu();
 
   return (
     <AppBar>
       <Toolbar style={{ justifyContent: 'space-between' }}>
         <div style={{ position: 'relative', display: 'inline-block' }}>
-          <Button
-            onClick={() => setOpen(!open)}
-            active={open}
-            style={{ fontWeight: 'bold' }}
-          >
+          <Button {...triggerProps} style={{ fontWeight: 'bold' }}>
             <img
               src={logoIMG}
               alt=''
@@ -45,12 +35,15 @@ export function Default() {
           </Button>
           {open && (
             <MenuList
+              aria-label='Start'
               style={{
                 position: 'absolute',
+                width: 'max-content',
+                maxWidth: 'none',
                 left: '0',
                 top: '100%'
               }}
-              onClick={() => setOpen(false)}
+              {...menuProps}
             >
               <MenuListItem>
                 <span role='img' aria-label='👨‍💻'>
@@ -75,7 +68,7 @@ export function Default() {
           )}
         </div>
 
-        <TextInput placeholder='Search...' width={150} />
+        <TextInput aria-label='Search' placeholder='Search...' width={150} />
       </Toolbar>
     </AppBar>
   );

@@ -7,115 +7,78 @@ import {
   WindowContent,
   WindowHeader
 } from 'kit95';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.desktopBackground};
-  .window-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .close-icon {
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    margin-left: -1px;
-    margin-top: -1px;
-    transform: rotateZ(45deg);
-    position: relative;
-    &:before,
-    &:after {
-      content: '';
-      position: absolute;
-      background: ${({ theme }) => theme.materialText};
-    }
-    &:before {
-      height: 100%;
-      width: 3px;
-      left: 50%;
-      transform: translateX(-50%);
-    }
-    &:after {
-      height: 3px;
-      width: 100%;
-      left: 0px;
-      top: 50%;
-      transform: translateY(-50%);
-    }
-  }
-  .window {
-    width: 100%;
-    max-width: 400px;
-    min-height: 200px;
-  }
-  .window:nth-child(2) {
-    margin: 2rem;
-  }
-  @media (max-width: 600px) {
-    .window:nth-child(2) {
-      margin: 1.5rem 0 0;
-    }
-  }
-  .footer {
-    display: block;
-    margin: 0.25rem;
-    min-height: 31px;
-    line-height: 31px;
-    padding-left: 0.25rem;
-  }
-`;
+import { useState } from 'react';
 
 export default {
   title: 'Environment/Window',
   component: Window,
   subcomponents: { WindowHeader, WindowContent },
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'desktop', example: 'window' }
 } as Meta<typeof Window>;
 
 export function Default() {
+  const [mainOpen, setMainOpen] = useState(true);
+  const [secondOpen, setSecondOpen] = useState(true);
+  const [status, setStatus] = useState('Ready');
   return (
     <>
-      <Window resizable className='window'>
-        <WindowHeader className='window-title'>
-          <span>kit95.exe</span>
-          <Button>
-            <span className='close-icon' />
-          </Button>
-        </WindowHeader>
-        <Toolbar>
-          <Button variant='menu' size='sm'>
-            File
-          </Button>
-          <Button variant='menu' size='sm'>
-            Edit
-          </Button>
-          <Button variant='menu' size='sm' disabled>
-            Save
-          </Button>
-        </Toolbar>
-        <WindowContent>
-          <p>
-            When you set &quot;resizable&quot; prop, there will be drag handle
-            in the bottom right corner (but resizing itself must be handled by
-            you tho!)
-          </p>
-        </WindowContent>
-        <Frame variant='well' className='footer'>
-          Put some useful information here
-        </Frame>
-      </Window>
+      {mainOpen ? (
+        <Window resizable className='window resize-example'>
+          <WindowHeader className='window-title'>
+            <span>kit95.exe</span>
+            <Button
+              aria-label='Close kit95.exe'
+              onClick={() => setMainOpen(false)}
+            >
+              <span className='close-icon' />
+            </Button>
+          </WindowHeader>
+          <Toolbar>
+            <Button
+              variant='menu'
+              size='sm'
+              onClick={() => setStatus('File selected')}
+            >
+              File
+            </Button>
+            <Button
+              variant='menu'
+              size='sm'
+              onClick={() => setStatus('Edit selected')}
+            >
+              Edit
+            </Button>
+            <Button variant='menu' size='sm' disabled>
+              Save
+            </Button>
+          </Toolbar>
+          <WindowContent>
+            <p>Drag the lower right corner to resize this window.</p>
+          </WindowContent>
+          <Frame variant='well' className='footer'>
+            <output>{status}</output>
+          </Frame>
+        </Window>
+      ) : (
+        <Button onClick={() => setMainOpen(true)}>Open kit95.exe</Button>
+      )}
 
-      <Window className='window'>
-        <WindowHeader active={false} className='window-title'>
-          <span>not-active.exe</span>
-          <Button>
-            <span className='close-icon' />
-          </Button>
-        </WindowHeader>
-        <WindowContent>I am not active</WindowContent>
-      </Window>
+      {secondOpen ? (
+        <Window className='window'>
+          <WindowHeader active={false} className='window-title'>
+            <span>not-active.exe</span>
+            <Button
+              aria-label='Close not-active.exe'
+              onClick={() => setSecondOpen(false)}
+            >
+              <span className='close-icon' />
+            </Button>
+          </WindowHeader>
+          <WindowContent>I am not active</WindowContent>
+        </Window>
+      ) : (
+        <Button onClick={() => setSecondOpen(true)}>Open not-active.exe</Button>
+      )}
     </>
   );
 }
