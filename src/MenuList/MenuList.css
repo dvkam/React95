@@ -1,0 +1,94 @@
+.kit95-menu-list {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  width: auto;
+  padding: 4px;
+  list-style: none;
+  background: var(--kit95-material, #c6c6c6);
+  color: var(--kit95-material-text, #0a0a0a);
+  border: 2px solid var(--kit95-border-light, #dfdfdf);
+  border-right-color: var(--kit95-border-darkest, #0a0a0a);
+  border-bottom-color: var(--kit95-border-darkest, #0a0a0a);
+  --kit95-menu-inset:
+    inset 1px 1px 0 1px var(--kit95-border-lightest, #fefefe),
+    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+  box-shadow: var(--kit95-menu-inset);
+}
+
+.kit95-menu-list:where([data-full-width]) {
+  width: 100%;
+}
+
+.kit95-menu-list:where([data-inline]) {
+  display: inline-flex;
+  align-items: center;
+  overflow-x: auto;
+}
+
+.kit95-menu-list:where([data-shadow]) {
+  box-shadow:
+    4px 4px 10px 0 rgba(0, 0, 0, 0.35),
+    var(--kit95-menu-inset);
+}
+
+.kit95-menu-item {
+  --kit95-item-size: 44px;
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  position: relative;
+  height: var(--kit95-item-size);
+  width: auto;
+  padding: 0 8px;
+  font-size: 1rem;
+  white-space: nowrap;
+  justify-content: space-between;
+  text-align: center;
+  line-height: var(--kit95-item-size);
+  color: var(--kit95-material-text, #0a0a0a);
+  font-weight: normal;
+  cursor: default;
+}
+
+.kit95-menu-item:where([hidden]) {
+  display: none;
+}
+
+.kit95-menu-item:where([data-size='sm']) {
+  --kit95-item-size: 28px;
+}
+.kit95-menu-item:where([data-size='md']) {
+  --kit95-item-size: 36px;
+}
+.kit95-menu-item:where([data-primary]) {
+  font-weight: bold;
+}
+
+.kit95-menu-item:where([data-square]) {
+  width: var(--kit95-item-size);
+  justify-content: space-around;
+}
+
+.kit95-menu-item:where([aria-disabled='true']) {
+  pointer-events: none;
+  color: var(--kit95-material-text-disabled, #848584);
+  -webkit-text-fill-color: var(--kit95-material-text-disabled, #848584);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+}
+
+.kit95-menu-item:where(:focus-visible:not([aria-disabled='true'])) {
+  color: var(--kit95-material-text-invert, #fefefe);
+  background: var(--kit95-hover-background, #060084);
+  outline: 1px dotted currentColor;
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .kit95-menu-item:where(:hover:not([aria-disabled='true'])) {
+    color: var(--kit95-material-text-invert, #fefefe);
+    background: var(--kit95-hover-background, #060084);
+  }
+}
