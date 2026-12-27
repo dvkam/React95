@@ -892,5 +892,141 @@ describe('NumberInput headless core', () => {
         form.remove();
       }
     });
+
+    it('preserves document/form capture reset overrides, stepUp/input during dispatch, and early submit/FormData', async () => {
+      const form = document.createElement('form');
+      form.innerHTML = `
+        <div id="reset-capture-and-step">
+          <input name="qty" type="number" value="2" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+        <button id="outside" type="button">Outside</button>
+      `;
+      document.body.appendChild(form);
+      let docCaptureHandler: ((event: Event) => void) | undefined;
+      let formCaptureHandler: ((event: Event) => void) | undefined;
+      try {
+        const root = requireEl(form, '#reset-capture-and-step');
+        const input = requireInput(root, 'input');
+        const inc = requireButton(
+          root,
+          '[data-number-input-action="increment"]'
+        );
+        const outside = requireButton(form, '#outside');
+        const onChange = vi.fn();
+
+        // Register document and form capture listeners BEFORE creating the controller
+        let ctrlRef: ReturnType<typeof createNumberInputController> | undefined;
+        docCaptureHandler = (event: Event) => {
+          if (event.target !== form) return;
+          outside.focus();
+          ctrlRef?.setValue(5);
+        };
+        document.addEventListener('reset', docCaptureHandler, true);
+
+        const ctrl = createNumberInputController(root, { onChange });
+        ctrlRef = ctrl;
+
+        // 1. Document capture listener before controller must not emit early or lose 5
+        ctrl.setValue(9);
+        input.focus();
+        inc.focus();
+        form.reset();
+        expect(ctrl.getValue()).toBe(5);
+        expect(new FormData(form).get('qty')).toBe('5');
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('5');
+        expect(new FormData(form).get('qty')).toBe('5');
+        expect(onChange).not.toHaveBeenCalled();
+
+        document.removeEventListener('reset', docCaptureHandler, true);
+        docCaptureHandler = undefined;
+
+        // 2. Pre-controller form capture listener must also not emit early or lose 5
+        ctrl.destroy();
+        formCaptureHandler = () => {
+          outside.focus();
+          ctrlRef?.setValue(5);
+        };
+        form.addEventListener('reset', formCaptureHandler, true);
+        const ctrl2 = createNumberInputController(root, { onChange });
+        ctrlRef = ctrl2;
+
+        ctrl2.setValue(9);
+        input.focus();
+        inc.focus();
+        form.reset();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('5');
+        expect(new FormData(form).get('qty')).toBe('5');
+        expect(onChange).not.toHaveBeenCalled();
+
+        form.removeEventListener('reset', formCaptureHandler, true);
+        formCaptureHandler = undefined;
+
+        // 3. stepUp during reset dispatch preserves stepped value 6 across native reset
+        onChange.mockClear();
+        const stepDuringReset = () => {
+          ctrl2.setValue(5);
+          ctrl2.stepUp();
+        };
+        form.addEventListener('reset', stepDuringReset);
+        form.reset();
+        // Early FormData/submit read before timer must flush 6, not default 2
+        let submittedQty: FormDataEntryValue | null = null;
+        const onSubmit = (event: Event) => {
+          event.preventDefault();
+          submittedQty = new FormData(form).get('qty');
+        };
+        form.addEventListener('submit', onSubmit);
+        form.dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true })
+        );
+        expect(submittedQty).toBe('6');
+        expect(input.value).toBe('6');
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('6');
+        expect(new FormData(form).get('qty')).toBe('6');
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledWith(6, undefined);
+        form.removeEventListener('reset', stepDuringReset);
+        form.removeEventListener('submit', onSubmit);
+
+        // 4. Genuine input edit during reset dispatch preserves 7 across native reset
+        onChange.mockClear();
+        const editDuringReset = () => {
+          input.value = '7';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        form.addEventListener('reset', editDuringReset);
+        form.reset();
+        expect(ctrl2.getValue()).toBe(7);
+        expect(new FormData(form).get('qty')).toBe('7');
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('7');
+        expect(new FormData(form).get('qty')).toBe('7');
+        expect(onChange).not.toHaveBeenCalled();
+        form.removeEventListener('reset', editDuringReset);
+
+        ctrl2.destroy();
+      } finally {
+        if (docCaptureHandler) {
+          document.removeEventListener('reset', docCaptureHandler, true);
+        }
+        if (formCaptureHandler) {
+          form.removeEventListener('reset', formCaptureHandler, true);
+        }
+        form.remove();
+      }
+    });
   });
 });
