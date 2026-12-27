@@ -603,5 +603,64 @@ describe('NumberInput headless core', () => {
         root.remove();
       }
     });
+
+    it('clears pending blur commit and recomputes edited state on successful form.reset() only', async () => {
+      const form = document.createElement('form');
+      form.innerHTML = `
+        <div id="reset-empty">
+          <input name="qty" type="number" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+        <button id="outside" type="button">Outside</button>
+      `;
+      document.body.appendChild(form);
+      try {
+        const root = requireEl(form, '#reset-empty');
+        const input = requireInput(root, 'input');
+        const inc = requireButton(
+          root,
+          '[data-number-input-action="increment"]'
+        );
+        const outside = requireButton(form, '#outside');
+        const onChange = vi.fn();
+
+        const ctrl = createNumberInputController(root, { onChange });
+
+        // Type into initially empty input, tab to spin button, reset, then tab outside -> no stale NaN
+        input.value = '5';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+        form.reset();
+        await Promise.resolve();
+        expect(input.value).toBe('');
+        inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+        expect(onChange).not.toHaveBeenCalled();
+
+        // Subsequent blur on the restored empty input stays silent
+        input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+        expect(onChange).not.toHaveBeenCalled();
+
+        // Canceled reset preserves pending blur commit and edited value
+        const cancelReset = (event: Event) => {
+          event.preventDefault();
+        };
+        form.addEventListener('reset', cancelReset);
+        input.value = '7';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+        form.reset();
+        await Promise.resolve();
+        expect(input.value).toBe('7');
+        inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledWith(7, expect.any(FocusEvent));
+
+        form.removeEventListener('reset', cancelReset);
+        ctrl.destroy();
+      } finally {
+        form.remove();
+      }
+    });
   });
 });
