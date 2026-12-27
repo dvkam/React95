@@ -233,7 +233,7 @@ export function createAngularNumberInput(
     source: value,
     computation: () => null
   });
-  const styled = computed(() => Boolean(readInput(options.styled)));
+  const styled = computed(() => readInput(options.styled) ?? true);
 
   const state = computed<NumberInputState>(() =>
     createNumberInputState({

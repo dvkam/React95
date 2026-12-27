@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "description": "Windows 95 controls with static CSS and framework adapters",
   "keywords": [
+    "angular",
     "components",
-    "headless",
     "react",
-    "vaporwave",
+    "solid-js",
+    "svelte",
+    "vue",
     "windows95"
   ],
   "homepage": "https://github.com/dvkam/React95#readme",

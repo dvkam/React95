@@ -120,8 +120,8 @@ export function createTabs<
     isControlled ? readValue(options.value) : internalValue().current
   );
 
-  const isStyled: Accessor<boolean> = createMemo(() =>
-    Boolean(readValue(options.styled))
+  const isStyled: Accessor<boolean> = createMemo(
+    () => readValue(options.styled) ?? true
   );
 
   const state: Accessor<TabsState<T, TItem>> = createMemo(() =>

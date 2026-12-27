@@ -82,6 +82,14 @@ async function checkNumbers(page, name) {
 
 async function checkTabs(page) {
   const selected = page.getByRole('tab', { selected: true }).first();
+  assert.ok(
+    await selected.evaluate(
+      tab =>
+        tab.matches('.kit95-tabs .kit95-tab') &&
+        ['flex', 'inline-flex'].includes(getComputedStyle(tab).display)
+    ),
+    'Tabs classes or styles are missing'
+  );
   const before = await selected.textContent();
   await selected.press('ArrowRight');
   const focused = page.locator('[role="tab"][aria-selected="true"]:focus');
@@ -149,10 +157,21 @@ async function checkPeople(page) {
 export async function checkControls(page) {
   const button = name => page.getByRole('button', { name });
   const filters = page.locator('.kit95-filter-bar');
-  assert.equal(
-    await filters.evaluate(el => getComputedStyle(el).display),
-    'flex'
-  );
+  for (const selector of [
+    '.kit95-filter-bar',
+    '.kit95-version-compare',
+    '.kit95-token-field__well',
+    '.kit95-presence-group'
+  ]) {
+    const style = await page.locator(selector).evaluate(el => {
+      const css = getComputedStyle(el);
+      return {
+        display: css.display,
+        themed: Boolean(css.getPropertyValue('--kit95-material').trim())
+      };
+    });
+    assert.deepEqual(style, { display: 'flex', themed: true }, selector);
+  }
   await filters.getByText('2 of 3 files', { exact: true }).waitFor();
   await button(/Owner, Me, remove filter/i).press('Enter');
   await filters.getByText('3 files', { exact: true }).waitFor();

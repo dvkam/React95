@@ -103,6 +103,11 @@ const SHIPPED_SUBPATHS: readonly string[] = [
   './Monitor/Monitor.css',
   './dist/Monitor/Monitor.css',
   './number-input',
+  './number-input/angular',
+  './number-input/core',
+  './number-input/solid',
+  './number-input/svelte',
+  './number-input/vue',
   './number-input.css',
   './NumberInput/NumberInput.css',
   './dist/NumberInput/NumberInput.css',
@@ -148,6 +153,11 @@ const SHIPPED_SUBPATHS: readonly string[] = [
   './Table/Table.css',
   './dist/Table/Table.css',
   './tabs',
+  './tabs/angular',
+  './tabs/core',
+  './tabs/solid',
+  './tabs/svelte',
+  './tabs/vue',
   './tabs/keyboard',
   './tabs.css',
   './text-input',
@@ -217,6 +227,24 @@ describe('standalone-controls inventory', () => {
     expect(() => validateStandaloneControls()).not.toThrow();
     const slugs = STANDALONE_CONTROLS.map(control => control.slug);
     expect(slugs).toEqual([...slugs].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it('keeps behavior entries independent and ships every adapter with its controls', () => {
+    const adapters = ['angular', 'solid', 'svelte', 'vue'];
+    for (const control of STANDALONE_CONTROLS) {
+      const entries = control.extraEntries ?? [];
+      const paths = entries.map(entry => entry.exportPath);
+      // The package verifier imports and type-checks these without peers.
+      const unchecked = entries
+        .filter(entry => /\/(core|keyboard|dom)$/.test(entry.exportPath))
+        .filter(entry => !entry.frameworkNeutral)
+        .map(entry => entry.exportPath);
+      expect(unchecked).toEqual([]);
+      if (!paths.includes(`./${control.slug}/dom`)) continue;
+      for (const adapter of adapters) {
+        expect(paths).toContain(`./${control.slug}/${adapter}`);
+      }
+    }
   });
 
   it('preserves all previously shipped package export subpaths', () => {

@@ -24,6 +24,7 @@ describe('Tabs Svelte adapter', () => {
       ];
 
       const headless = createSvelteTabs({
+        styled: false,
         items,
         value: 'controls',
         rows: 2,
@@ -82,7 +83,6 @@ describe('Tabs Svelte adapter', () => {
         items,
         value: 'controls',
         rows: 2,
-        styled: true,
         className: 'custom-tabs'
       });
       expect(styled.listProps.class).toBe(
@@ -388,8 +388,7 @@ describe('Tabs Svelte adapter', () => {
       // Action path: styled -> unstyled -> destroy.
       const action = svelteTabs(list, {
         value: 'one',
-        rows: 2,
-        styled: true
+        rows: 2
       });
       expect(list.classList.contains(TABS_CLASS_NAMES.list)).toBe(true);
       expect(tabOne.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
@@ -418,8 +417,7 @@ describe('Tabs Svelte adapter', () => {
       // Attachment path: styled -> cleanup -> unstyled recreation.
       const cleanupStyled = attachSvelteTabs({
         value: 'one',
-        rows: 2,
-        styled: true
+        rows: 2
       })(list);
       expect(list.classList.contains(TABS_CLASS_NAMES.list)).toBe(true);
       expect(tabOne.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);

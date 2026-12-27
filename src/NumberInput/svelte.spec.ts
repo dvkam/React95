@@ -48,6 +48,7 @@ describe('NumberInput Svelte adapter', () => {
   describe('createSvelteNumberInput', () => {
     it('builds headless and styled attributes for root, field, input, buttons, and icons', () => {
       const headless = createSvelteNumberInput({
+        styled: false,
         value: 4,
         min: 0,
         max: 5,
@@ -91,7 +92,6 @@ describe('NumberInput Svelte adapter', () => {
 
       const styled = createSvelteNumberInput({
         value: 4,
-        styled: true,
         className: 'custom-root'
       });
       expect(styled.rootProps.class).toBe(
@@ -423,7 +423,6 @@ describe('NumberInput Svelte adapter', () => {
 
       const action = svelteNumberInput(els.root, {
         value: 4,
-        styled: true,
         onChange
       });
 
@@ -514,7 +513,6 @@ describe('NumberInput Svelte adapter', () => {
         min: 0,
         max: 1,
         step: 0.001,
-        styled: true,
         readOnly: false,
         onChange
       })(els.root);

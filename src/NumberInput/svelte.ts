@@ -396,7 +396,7 @@ export function createSvelteNumberInput(
   options: SvelteNumberInputOptions = {}
 ): SvelteNumberInput {
   const {
-    styled = false,
+    styled = true,
     className,
     onChange,
     onInput,
@@ -800,7 +800,7 @@ function createManagedNumberInputController(
     set.add(cls);
   };
 
-  if (options.styled) {
+  if (options.styled !== false) {
     addGeneratedClass(node, NUMBER_INPUT_CLASS_NAME);
     addGeneratedClass(elements.field, NUMBER_INPUT_FIELD_CLASS_NAME);
     addGeneratedClass(elements.input, NUMBER_INPUT_INPUT_CLASS_NAME);
@@ -1274,7 +1274,7 @@ export function svelteNumberInput(
         nextOptions.variant !== previous.variant ||
         nextOptions.incrementLabel !== previous.incrementLabel ||
         nextOptions.decrementLabel !== previous.decrementLabel ||
-        nextOptions.styled !== previous.styled;
+        (nextOptions.styled ?? true) !== (previous.styled ?? true);
 
       if (needsRecreate) {
         controller.destroy();

@@ -150,7 +150,7 @@ export function createAngularTabs<
   const value = computed<T | undefined>(() =>
     options.value ? options.value() : internalValue()
   );
-  const styled = computed(() => Boolean(readInput(options.styled)));
+  const styled = computed(() => readInput(options.styled) ?? true);
   const sharedPanelId = computed(() => readInput(options.panelId));
 
   const state = computed<TabsState<T, TItem>>(() =>
