@@ -1170,23 +1170,37 @@ assert.ok(
     join(solidOnlyDir, 'src/solid-ssr-check.mjs'),
     `import assert from 'node:assert/strict';
 import { createRoot } from 'solid-js';
+import {
+  createNumberInput,
+  NUMBER_INPUT_CLASS_NAMES
+} from 'kit95/number-input/solid';
 import { createTabs, TABS_CLASS_NAMES } from 'kit95/tabs/solid';
 
 assert.equal(TABS_CLASS_NAMES.list, 'kit95-tabs');
+assert.equal(NUMBER_INPUT_CLASS_NAMES.root, 'kit95-number-input');
 let dispose = () => {};
-const tabs = createRoot(cleanup => {
+const { tabs, numberInput } = createRoot(cleanup => {
   dispose = cleanup;
-  return createTabs({
-    items: [
-      { value: 'a', label: 'A' },
-      { value: 'b', label: 'B' },
-      { value: 'c', label: 'C' },
-      { value: 'd', label: 'D' }
-    ],
-    defaultValue: 'a',
-    rows: 2,
-    styled: true
-  });
+  return {
+    tabs: createTabs({
+      items: [
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+        { value: 'c', label: 'C' },
+        { value: 'd', label: 'D' }
+      ],
+      defaultValue: 'a',
+      rows: 2,
+      styled: true
+    }),
+    numberInput: createNumberInput({
+      defaultValue: 4,
+      min: 0,
+      max: 5,
+      step: 2,
+      styled: true
+    })
+  };
 });
 assert.equal(tabs.value(), 'a');
 assert.equal(tabs.isMultiRow(), true);
@@ -1195,6 +1209,9 @@ assert.deepEqual(
   [1, 0]
 );
 assert.equal(tabs.getListProps().class, 'kit95-tabs');
+assert.equal(numberInput.value(), 4);
+assert.equal(numberInput.getRootProps().class, 'kit95-number-input');
+assert.equal(numberInput.getIncrementButtonProps()['aria-label'], 'Increment');
 dispose();
 `
   );
@@ -1206,23 +1223,41 @@ dispose();
     join(solidOnlyDir, 'src/solid-check.mjs'),
     `import assert from 'node:assert/strict';
 import { createRoot, flush } from 'solid-js';
+import {
+  createNumberInput,
+  NUMBER_INPUT_CLASS_NAMES
+} from 'kit95/number-input/solid';
 import { createTabs, TABS_CLASS_NAMES } from 'kit95/tabs/solid';
 
 assert.equal(TABS_CLASS_NAMES.list, 'kit95-tabs');
+assert.equal(NUMBER_INPUT_CLASS_NAMES.root, 'kit95-number-input');
 let dispose = () => {};
-const tabs = createRoot(cleanup => {
+const { tabs, offGrid, precision } = createRoot(cleanup => {
   dispose = cleanup;
-  return createTabs({
-    items: [
-      { value: 'a', label: 'A' },
-      { value: 'b', label: 'B' },
-      { value: 'c', label: 'C' },
-      { value: 'd', label: 'D' }
-    ],
-    defaultValue: 'a',
-    rows: 2,
-    styled: true
-  });
+  return {
+    tabs: createTabs({
+      items: [
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+        { value: 'c', label: 'C' },
+        { value: 'd', label: 'D' }
+      ],
+      defaultValue: 'a',
+      rows: 2,
+      styled: true
+    }),
+    offGrid: createNumberInput({
+      defaultValue: 4,
+      min: 0,
+      max: 5,
+      step: 2,
+      styled: true
+    }),
+    precision: createNumberInput({
+      defaultValue: 0,
+      step: 0.001
+    })
+  };
 });
 try {
   assert.equal(tabs.value(), 'a');
@@ -1239,6 +1274,24 @@ try {
     tabs.orderedRows().map(row => row.index),
     [0, 1]
   );
+
+  assert.equal(offGrid.getRootProps().class, 'kit95-number-input');
+  assert.equal(offGrid.stepUp(), 4);
+  flush();
+  assert.equal(offGrid.value(), 4);
+  assert.equal(offGrid.stepDown(), 2);
+  flush();
+  assert.equal(offGrid.value(), 2);
+
+  assert.equal(precision.getRootProps().class, undefined);
+  assert.equal(precision.stepUp(), 0.001);
+  flush();
+  assert.equal(precision.stepUp(), 0.002);
+  flush();
+  assert.equal(precision.value(), 0.002);
+  assert.equal(precision.stepDown(), 0.001);
+  flush();
+  assert.equal(precision.value(), 0.001);
 } finally {
   dispose();
 }

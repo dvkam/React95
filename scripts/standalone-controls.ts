@@ -317,6 +317,17 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         ]
       },
       {
+        exportPath: './number-input/solid',
+        source: 'NumberInput/solid.ts',
+        namedExports: [
+          'createNumberInput',
+          'formatNumberInputValue',
+          'parseNumberInputValue',
+          'stepNumberInputElement',
+          'stepNumberValue'
+        ]
+      },
+      {
         exportPath: './number-input/svelte',
         source: 'NumberInput/svelte.ts',
         frameworkNeutral: true,
