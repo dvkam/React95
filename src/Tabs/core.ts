@@ -37,11 +37,11 @@ export type TabKeyEvent = Pick<
 
 export type TabDescriptor<T = unknown> = {
   readonly value: T;
-  readonly disabled?: boolean;
-  readonly ariaDisabled?: boolean | 'true' | 'false';
-  readonly hidden?: boolean;
-  readonly id?: string;
-  readonly panelId?: string;
+  readonly disabled?: boolean | undefined;
+  readonly ariaDisabled?: boolean | 'true' | 'false' | undefined;
+  readonly hidden?: boolean | undefined;
+  readonly id?: string | undefined;
+  readonly panelId?: string | undefined;
 };
 
 export type ResolvedTab<
@@ -58,8 +58,8 @@ export type ResolvedTab<
   readonly hidden: boolean;
   readonly enabled: boolean;
   readonly tabIndex: 0 | -1;
-  readonly id?: string;
-  readonly panelId?: string;
+  readonly id?: string | undefined;
+  readonly panelId?: string | undefined;
 };
 
 export type TabsRow<
@@ -76,10 +76,10 @@ export type TabsStateOptions<
   TItem extends TabDescriptor<T> = TabDescriptor<T>
 > = {
   readonly items: readonly TItem[];
-  readonly value?: T;
-  readonly rows?: number;
-  readonly orientation?: TabsOrientation;
-  readonly idPrefix?: string;
+  readonly value?: T | undefined;
+  readonly rows?: number | undefined;
+  readonly orientation?: TabsOrientation | undefined;
+  readonly idPrefix?: string | undefined;
 };
 
 export type TabsState<
@@ -98,8 +98,8 @@ export type TabsState<
 };
 
 export type TabsClassOptions = {
-  readonly styled?: boolean;
-  readonly className?: string;
+  readonly styled?: boolean | undefined;
+  readonly className?: string | undefined;
 };
 
 export type TabsListAttributes = {
@@ -117,8 +117,8 @@ export type TabRowAttributes = {
 export type TabAttributeOptions = TabsClassOptions & {
   readonly nativeButton?: boolean;
   readonly nonButtonIntrinsic?: boolean;
-  readonly href?: string;
-  readonly type?: string;
+  readonly href?: string | undefined;
+  readonly type?: string | undefined;
 };
 
 export type TabAttributes = {
@@ -355,23 +355,17 @@ export function getTabsListAttributes(
   state: Pick<TabsState<unknown>, 'isMultiRow' | 'orientation'>,
   options?: TabsClassOptions
 ): TabsListAttributes {
+  const className = joinClassNames(
+    options?.styled ? TABS_CLASS_NAME : undefined,
+    options?.className
+  );
   return {
     role: 'tablist',
     ...(state.orientation === 'vertical'
       ? { 'aria-orientation': 'vertical' as const }
       : {}),
     ...(state.isMultiRow ? { 'data-multi-row': 'true' as const } : {}),
-    ...(joinClassNames(
-      options?.styled ? TABS_CLASS_NAME : undefined,
-      options?.className
-    )
-      ? {
-          class: joinClassNames(
-            options?.styled ? TABS_CLASS_NAME : undefined,
-            options?.className
-          )
-        }
-      : {})
+    ...(className ? { class: className } : {})
   };
 }
 
@@ -458,7 +452,7 @@ export function getTabPanelAttributes(
 }
 
 function getRowSortIndex(row: HTMLElement, fallbackIndex: number): number {
-  const raw = row.dataset.rowIndex;
+  const raw = row.dataset['rowIndex'];
   if (raw === undefined || raw === '') {
     return fallbackIndex;
   }
@@ -526,7 +520,7 @@ function resolveFocusTarget(
     ).find(
       tab =>
         tab.closest('[role="tablist"]') === list &&
-        tab.dataset.tabValue === tabValue
+        tab.dataset['tabValue'] === tabValue
     );
     if (byValue) {
       return byValue;
@@ -551,7 +545,7 @@ export function preserveTabFocus(
 
   const doc = list.ownerDocument;
   const tabId = target.id || null;
-  const tabValue = target.dataset.tabValue ?? null;
+  const tabValue = target.dataset['tabValue'] ?? null;
   let cleaned = false;
   let observer: MutationObserver | undefined;
   let rafId: number | undefined;
@@ -686,7 +680,7 @@ export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
         list,
         next,
         next.id || null,
-        next.dataset.tabValue ?? null
+        next.dataset['tabValue'] ?? null
       );
       candidate?.focus();
     }
@@ -757,7 +751,7 @@ function collectDomTabDescriptors(
       element,
       managedAriaDisabled
     );
-    const value = element.dataset.tabValue ?? (element.id || String(index));
+    const value = element.dataset['tabValue'] ?? (element.id || String(index));
     return {
       element,
       value,
@@ -823,7 +817,7 @@ function resolvePanelsMap(
   }
 
   for (const panel of panelElements) {
-    const panelValue = panel.dataset.tabPanel;
+    const panelValue = panel.dataset['tabPanel'];
     if (
       panelValue === undefined ||
       !tabValues.has(panelValue) ||
@@ -851,7 +845,7 @@ export function createTabsController(
   const savedHrefs = new Map<HTMLElement, string>();
   const rowsOption =
     options.rows ??
-    (tablist.dataset.rows ? Number(tablist.dataset.rows) : undefined);
+    (tablist.dataset['rows'] ? Number(tablist.dataset['rows']) : undefined);
   const orientation: TabsOrientation =
     options.orientation ??
     (tablist.getAttribute('aria-orientation') === 'vertical'
@@ -934,7 +928,7 @@ export function createTabsController(
         if (!rowEl) {
           rowEl = doc.createElement('div');
         }
-        rowEl.dataset.rowIndex = String(row.index);
+        rowEl.dataset['rowIndex'] = String(row.index);
         if (styled) {
           rowEl.classList.add(TAB_ROW_CLASS_NAME);
         }

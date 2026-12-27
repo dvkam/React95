@@ -492,7 +492,7 @@ describe('Tabs headless core', () => {
       const getRowValues = (rowIndex: number) =>
         Array.from(
           requireEl(list, `[data-row-index="${rowIndex}"]`).children
-        ).map(el => (el as HTMLElement).dataset.tabValue);
+        ).map(el => (el as HTMLElement).dataset['tabValue']);
 
       expect(getRowValues(0)).toEqual(['a', 'b']);
       expect(getRowValues(1)).toEqual(['c', 'e']);
@@ -763,7 +763,7 @@ describe('Tabs headless core', () => {
 
       const adoptedTab = document.createElement('button');
       adoptedTab.setAttribute('role', 'tab');
-      adoptedTab.dataset.tabValue = 'adopted';
+      adoptedTab.dataset['tabValue'] = 'adopted';
       adoptedTab.setAttribute('aria-controls', 'p1-ext');
       adoptedTab.textContent = 'Adopted';
       list2.appendChild(adoptedTab);

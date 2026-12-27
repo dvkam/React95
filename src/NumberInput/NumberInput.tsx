@@ -43,7 +43,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       min,
       name,
       onChange,
-      readOnly,
+      readOnly = false,
       step = 1,
       style,
       value,

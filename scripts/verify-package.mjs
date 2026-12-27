@@ -1730,6 +1730,9 @@ export function App() {
           moduleResolution: mode,
           jsx: 'react-jsx',
           strict: true,
+          exactOptionalPropertyTypes: true,
+          noPropertyAccessFromIndexSignature: true,
+          noUncheckedIndexedAccess: true,
           noEmit: true,
           skipLibCheck: true
         },
