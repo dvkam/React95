@@ -24,7 +24,28 @@ pnpm add ./kit95-0.1.0.tgz
 
 If you used an earlier build of this fork, replace the local `react95` dependency and change the package name in imports, including CSS and asset URLs. For example, use `kit95/tabs/core` instead of `react95/tabs/core`. Rename `.react95-*` classes, `--react95-*` custom properties and `data-react95-theme` attributes to `.kit95-*`, `--kit95-*` and `data-kit95-theme`.
 
-The Tabs core and CSS need no framework. The root React entry requires `pnpm add react@19 react-dom@19 styled-components@5.3.11`.
+### React with static CSS
+
+Install `react` and `react-dom` and load a theme once in your app. Put its name on a common ancestor of the controls.
+
+```tsx
+import { Button } from 'kit95/react';
+
+import 'kit95/themes/original.css';
+import 'kit95/button.css';
+
+export function Save() {
+  return (
+    <div data-kit95-theme='original'>
+      <Button type='submit'>Save</Button>
+    </div>
+  );
+}
+```
+
+You can also import the same Button from `kit95/button/react` or `kit95/button`. Each of the 30 control families has its own stylesheet. For an app that uses most of them, replace the individual control stylesheets with one import of `kit95/controls.css`. Themes and the optional reset stay separate.
+
+The older root import from `kit95` still needs `styled-components@5.3.11` in this build. To migrate, use `kit95/react`, replace `ThemeProvider` with the theme attribute above and import the styles you use.
 
 ### Framework-neutral CSS themes
 

@@ -91,13 +91,19 @@ function buildStandaloneRuntimeChecksSource(controls) {
 }
 
 function buildStandaloneConsumerScript(controls) {
-  const imports = [];
+  const imports = ["import * as react from 'kit95/react';"];
   const checks = [];
 
   for (const control of controls) {
     const suffix = toIdentifierSuffix(control.slug);
     const ns = `standalone_${suffix}`;
     imports.push(`import * as ${ns} from 'kit95/${control.slug}';`);
+
+    imports.push(`import * as ${ns}_react from 'kit95/${control.slug}/react';`);
+    checks.push(`assert.equal(${ns}_react, ${ns});`);
+    for (const name of control.components) {
+      checks.push(`assert.equal(react.${name}, ${ns}.${name});`);
+    }
 
     for (const [constName, expectedValue] of Object.entries(
       control.classNames ?? {}
@@ -296,6 +302,20 @@ function buildStandaloneTypeChecksSource(controls) {
 }
 
 validateStandaloneControls();
+
+const controlsCss = readFileSync(join(distDir, 'controls.css'), 'utf8');
+assert.ok(
+  !controlsCss.includes('@import'),
+  'The full stylesheet must not trigger more requests'
+);
+for (const control of STANDALONE_CONTROLS) {
+  for (const marker of control.cssMarkers) {
+    assert.ok(
+      controlsCss.includes(marker),
+      'Missing ' + marker + ' in kit95/controls.css'
+    );
+  }
+}
 
 const rootPackageJson = JSON.parse(
   readFileSync(join(rootDir, 'package.json'), 'utf8')

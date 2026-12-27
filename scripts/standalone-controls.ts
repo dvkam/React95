@@ -1014,11 +1014,10 @@ export function getControlPackageExports(
   control: StandaloneControl
 ): Record<string, PackageExportTarget> {
   const mainDist = toDistModulePaths(control.source);
+  const react = { types: mainDist.dts, import: mainDist.js };
   const exportsMap: Record<string, PackageExportTarget> = {
-    [`./${control.slug}`]: {
-      types: mainDist.dts,
-      import: mainDist.js
-    }
+    [`./${control.slug}`]: react,
+    [`./${control.slug}/react`]: react
   };
   for (const extra of control.extraEntries ?? []) {
     const extraDist = toDistModulePaths(extra.source);
@@ -1051,6 +1050,11 @@ export function buildPackageExports(
       types: './dist/index.d.ts',
       import: './dist/index.js'
     },
+    './react': {
+      types: './dist/react.d.ts',
+      import: './dist/react.js'
+    },
+    './controls.css': './dist/controls.css',
     './reset.css': './dist/reset.css',
     './dist/reset.css': './dist/reset.css',
     './common.css': './dist/common.css',

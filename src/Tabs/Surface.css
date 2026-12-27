@@ -1,0 +1,14 @@
+.kit95-tab,
+.kit95-tab-body {
+  box-sizing: border-box;
+  position: relative;
+  background: var(--kit95-material);
+  color: var(--kit95-material-text);
+  font-size: 1rem;
+  border: 2px solid var(--kit95-border-darkest);
+  border-left-color: var(--kit95-border-lightest);
+  border-top-color: var(--kit95-border-lightest);
+  box-shadow:
+    inset 1px 1px 0 1px var(--kit95-border-light),
+    inset -1px -1px 0 1px var(--kit95-border-dark);
+}
