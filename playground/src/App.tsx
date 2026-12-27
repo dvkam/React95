@@ -21,6 +21,7 @@ import {
 import { ThemeProvider } from 'styled-components';
 
 import { CommandPalette } from './components/CommandPalette';
+import { focusMainFallback } from './components/focus';
 import {
   EdgeDrawer,
   ModalDialog,
@@ -113,6 +114,7 @@ export function App() {
   const [clock, setClock] = useState(() => formatClock(new Date()));
   const nextAlertId = useRef(1);
   const mainRef = useRef<HTMLElement | null>(null);
+  const focusWorkbench = useRef(false);
 
   const statusText = typeof status === 'string' ? status : status.text;
   const announcedByQueue =
@@ -144,6 +146,10 @@ export function App() {
       typeof (mainEl as { scrollTo?: unknown }).scrollTo === 'function'
     ) {
       mainEl.scrollTo({ top: 0, left: 0 });
+    }
+    if (focusWorkbench.current) {
+      focusWorkbench.current = false;
+      focusMainFallback();
     }
   }, [activeView]);
 
@@ -581,6 +587,7 @@ export function App() {
               {activeView === 'catalog' && (
                 <CatalogView
                   onOpenWorkbench={id => {
+                    focusWorkbench.current = true;
                     setActiveComponent(id);
                     setActiveView('workbench');
                   }}

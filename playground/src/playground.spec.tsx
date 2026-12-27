@@ -381,6 +381,64 @@ describe('Kit95 Playground regressions', () => {
     expect(document.activeElement).not.toBe(document.body);
   });
 
+  describe('Component catalog', () => {
+    function openCatalog() {
+      render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: 'Catalog' }));
+      return screen.getByRole('table', { name: 'Component catalog' });
+    }
+
+    it('uses native sort buttons and exposes only the active sort direction', () => {
+      const table = openCatalog();
+      const catalog = within(table);
+      const component = catalog.getByRole('columnheader', {
+        name: 'Component'
+      });
+      const sort = within(component).getByRole('button', { name: 'Component' });
+      const firstCell = () => table.querySelector('tbody tr td');
+      expect(sort.tagName).toBe('BUTTON');
+      expect(component).toHaveAttribute('aria-sort', 'ascending');
+      expect(firstCell()).toHaveTextContent('AppBar');
+      sort.focus();
+      fireEvent.click(sort);
+      expect(sort).toHaveFocus();
+      expect(component).toHaveAttribute('aria-sort', 'descending');
+      expect(firstCell()).toHaveTextContent('Window');
+
+      for (const name of ['Group', 'Keyboard']) {
+        const header = catalog.getByRole('columnheader', { name });
+        fireEvent.click(within(header).getByRole('button', { name }));
+        expect(header).toHaveAttribute('aria-sort', 'ascending');
+        expect(table.querySelectorAll('[aria-sort]')).toHaveLength(1);
+      }
+      expect(catalog.queryByRole('button', { name: 'Key props' })).toBeNull();
+    });
+
+    it('returns focus from the inspector and moves it to the selected workbench', async () => {
+      const catalog = within(openCatalog());
+      const inspect = catalog.getByRole('button', { name: 'Inspect AppBar' });
+      fireEvent.click(inspect);
+      await act(flushRaf);
+      expect(
+        screen.getByRole('button', { name: 'Close drawer' })
+      ).toHaveFocus();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await act(flushRaf);
+      expect(inspect).toHaveFocus();
+
+      fireEvent.click(
+        catalog.getByRole('button', { name: 'Open TextInput in workbench' })
+      );
+      expect(
+        screen.getByRole('heading', { name: 'Component workbench' })
+      ).toHaveFocus();
+      expect(screen.getByRole('radio', { name: 'TextInput' })).toHaveAttribute(
+        'aria-checked',
+        'true'
+      );
+    });
+  });
+
   it('syncs Empty ProgressBar value/snippet, disables inapplicable stress modes, and persists workbench choices across nav until reset', () => {
     render(<App />);
 
