@@ -1,0 +1,136 @@
+@import '../Button/Button.css';
+
+.kit95-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 8px;
+  background: var(--kit95-material, #c6c6c6);
+  color: var(--kit95-material-text, #0a0a0a);
+  border-bottom: 1px solid var(--kit95-border-dark, #848584);
+}
+
+.kit95-filter-bar > ul,
+.kit95-filter-bar__fields,
+.kit95-filter-bar__actions,
+.kit95-filter-bar__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kit95-filter-bar > ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.kit95-filter-bar > ul:empty {
+  display: none;
+}
+
+.kit95-filter-bar > strong:focus {
+  outline: 2px dotted currentColor;
+  outline-offset: 2px;
+}
+
+.kit95-filter-bar > ul > li {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.kit95-filter-bar .kit95-button {
+  font: inherit;
+  height: auto;
+  min-height: 28px;
+  max-width: 100%;
+  padding: 5px 10px;
+  gap: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+
+.kit95-filter-bar .kit95-button:active:not(:disabled) {
+  padding-block: 6px 4px;
+}
+
+.kit95-filter-bar .kit95-button > span {
+  font-weight: bold;
+}
+
+.kit95-filter-bar__add {
+  display: contents;
+}
+
+.kit95-filter-bar__panel {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 8px;
+  border: 2px solid var(--kit95-border-dark, #848584);
+  border-bottom-color: var(--kit95-border-lightest, white);
+  border-right-color: var(--kit95-border-lightest, white);
+}
+
+.kit95-filter-bar__actions {
+  margin-block-start: 8px;
+}
+
+.kit95-filter-bar__fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 9em;
+}
+
+.kit95-filter-bar__fields select {
+  min-height: 28px;
+  min-width: 0;
+  font: inherit;
+  border-radius: 0;
+  color: var(--kit95-canvas-text, #0a0a0a);
+  background: var(--kit95-canvas, white);
+  border: 2px inset var(--kit95-border-light, #dfdfdf);
+}
+.kit95-filter-bar__fields select:focus-visible {
+  outline: 2px dotted currentColor;
+  outline-offset: -4px;
+}
+
+.kit95-filter-bar__meta {
+  flex-basis: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.kit95-filter-bar__meta > div {
+  margin-inline-start: auto;
+}
+.kit95-filter-bar__meta bdi:last-child {
+  font-weight: bold;
+}
+
+.kit95-filter-bar > [role='status'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+@media (pointer: coarse) {
+  .kit95-filter-bar .kit95-button,
+  .kit95-filter-bar__fields select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .kit95-filter-bar :focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

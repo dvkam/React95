@@ -1053,6 +1053,13 @@ body {
   border-inline-start: 4px solid var(--kit95-border-darkest);
 }
 
+.pg-vc-description {
+  display: block;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 /* Document text comparison */
 .pg-sc-doc-compare {
   display: flex;

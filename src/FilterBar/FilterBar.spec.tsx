@@ -1,0 +1,135 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+
+import { mountFilterBar, type FilterBarOptions } from './dom';
+import { FilterBar } from './FilterBar';
+
+const choices = (values: string[]) =>
+  values.map(value => ({ value, label: value }));
+
+function setup() {
+  const config = {
+    fields: choices(['Name', 'Type']),
+    operators: choices(['is']),
+    getValueOptions: (field: string) =>
+      choices(field === 'Name' ? ['Jo', 'Sam'] : ['PDF', 'PNG']),
+    onApply: vi.fn()
+  };
+  return {
+    filters: ['A', 'B', 'C'].map(id => ({ id, label: id })),
+    onRemove: vi.fn(),
+    onClear: vi.fn(),
+    resultCount: 2,
+    totalCount: 5,
+    addFilterConfig: config
+  } satisfies FilterBarOptions;
+}
+
+function mount(mode: string, initial: FilterBarOptions) {
+  if (mode === 'dom') {
+    const { container } = render(
+      <form>
+        <span>Host</span>
+      </form>
+    );
+    return mountFilterBar(container.firstElementChild as HTMLElement, initial);
+  }
+  const view = (options: FilterBarOptions) => (
+    <form>
+      <FilterBar {...options} addTriggerSlot={undefined} />
+    </form>
+  );
+  const { rerender, unmount } = render(view(initial));
+  return {
+    update: (options: FilterBarOptions) => rerender(view(options)),
+    destroy: unmount
+  };
+}
+
+describe.each(['react', 'dom'])('FilterBar %s', mode => {
+  it('updates the count and callbacks without losing the open draft or submitting a host form', () => {
+    const initial = setup();
+    const bar = mount(mode, initial);
+    const add = screen.getByRole('button', { name: 'Add filter…' });
+    fireEvent.click(add);
+    expect(document.querySelectorAll('form')).toHaveLength(1);
+    const field = screen.getByLabelText('Field');
+    expect(field).toHaveFocus();
+    fireEvent.change(field, { target: { value: 'Type' } });
+    fireEvent.change(screen.getByLabelText('Value'), {
+      target: { value: 'PNG' }
+    });
+    const next = setup();
+    bar.update({ ...next, busy: true, liveAnnouncement: 'Discard' });
+    expect(screen.getByRole('status').textContent).toBe('');
+    bar.update({ ...next, resultCount: 0 });
+    expect(screen.getByRole('status')).toHaveTextContent('0 of 5 files shown.');
+    expect(field).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(initial.addFilterConfig.onApply).not.toHaveBeenCalled();
+    expect(next.addFilterConfig.onApply).toHaveBeenCalledExactlyOnceWith({
+      field: 'Type',
+      operator: 'is',
+      value: 'PNG'
+    });
+    expect(add).toHaveFocus();
+    fireEvent.click(add);
+    expect(screen.getByLabelText('Value')).toHaveValue('Jo');
+    fireEvent.keyDown(screen.getByLabelText('Operator'), { key: 'Escape' });
+    expect(add).toHaveFocus();
+    expect(add).toHaveAttribute('aria-expanded', 'false');
+    bar.destroy();
+  });
+
+  it('restores focus in list order and rejects incomplete drafts', () => {
+    const data = setup();
+    const bar = mount(mode, data);
+    const chip = (name: string) =>
+      screen.getByRole('button', { name: name + ', remove filter' });
+    for (const [id, target] of [
+      ['B', 'C'],
+      ['C', 'A'],
+      ['A', '']
+    ] as const) {
+      chip(id).focus();
+      fireEvent.click(chip(id));
+      expect(data.onRemove).toHaveBeenLastCalledWith(id);
+      data.filters = data.filters.filter(item => item.id !== id);
+      bar.update(data);
+      expect(
+        target
+          ? chip(target)
+          : screen.getByRole('button', { name: 'Add filter…' })
+      ).toHaveFocus();
+    }
+    bar.update({
+      ...data,
+      addFilterConfig: { ...data.addFilterConfig, getValueOptions: () => [] }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(data.addFilterConfig.onApply).not.toHaveBeenCalled();
+    bar.destroy();
+  });
+});
+
+it('renders meaningful server HTML without interpreting labels as markup', () => {
+  const html = renderToString(
+    <FilterBar {...setup()} filters={[{ id: 'html', label: '<img>' }]} />
+  );
+  expect(html).toContain('&lt;img&gt;');
+  expect(html).toContain('2 of 5 files');
+});
+
+it('leaves the host intact and releases event handlers after destroy', () => {
+  const data = setup();
+  const bar = mount('dom', data);
+  const clear = screen.getByRole('button', { name: 'Clear all' });
+  bar.destroy();
+  bar.update(data);
+  fireEvent.click(clear);
+  expect(data.onClear).not.toHaveBeenCalled();
+  expect(screen.getByText('Host')).toBeInTheDocument();
+  expect(screen.queryByRole('button')).toBeNull();
+});

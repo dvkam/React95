@@ -1,0 +1,209 @@
+@import '../Button/Button.css';
+@import '../Frame/Frame.css';
+@import '../Slider/Slider.css';
+
+.kit95-version-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  background: var(--kit95-material, #c6c6c6);
+  color: var(--kit95-material-text, #0a0a0a);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.kit95-version-compare__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.kit95-version-compare .kit95-button {
+  font: inherit;
+  height: auto;
+  min-height: 28px;
+  min-width: 28px;
+  max-width: 100%;
+  padding: 5px 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.kit95-version-compare .kit95-button:is(:active, [data-active]) {
+  padding-block: 6px 4px;
+}
+
+.kit95-version-compare .kit95-button[aria-disabled='true'] {
+  color: var(--kit95-material-text-disabled, #848584);
+  cursor: default;
+}
+
+.kit95-version-compare__preview {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  gap: 6px;
+}
+
+.kit95-version-compare .kit95-frame {
+  font: inherit;
+  padding: 4px;
+}
+
+.kit95-version-compare > .kit95-frame {
+  padding: 6px 8px;
+}
+
+.kit95-version-compare__stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.kit95-version-compare__stage[data-draggable] {
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.kit95-version-compare__stage figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.kit95-version-compare__stage img {
+  display: block;
+  object-fit: contain;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.kit95-version-compare__stage:not([data-fitted]) img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.kit95-version-compare__stage:not([data-fitted]) [data-side='before'] img {
+  z-index: 1;
+  background: var(--kit95-canvas, white);
+  clip-path: inset(0 calc(100% - var(--kit95-reveal)) 0 0);
+}
+
+.kit95-version-compare__stage:not([data-fitted]):dir(rtl)
+  [data-side='before']
+  img {
+  clip-path: inset(0 0 0 calc(100% - var(--kit95-reveal)));
+}
+
+.kit95-version-compare__divider {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  inset-inline-start: var(--kit95-reveal);
+  margin-inline-start: -2px;
+  width: 2px;
+  border-inline: 1px solid white;
+  background: black;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+
+.kit95-version-compare__divider span {
+  padding: 4px;
+  background: var(--kit95-material, #c6c6c6);
+  color: var(--kit95-material-text, #0a0a0a);
+  border: 2px outset var(--kit95-border-light, #dfdfdf);
+  line-height: 1;
+  font-weight: bold;
+}
+
+.kit95-version-compare .kit95-slider {
+  display: block;
+  width: auto;
+  margin: 0 6px;
+  min-height: 36px;
+}
+
+.kit95-version-compare .kit95-slider::before {
+  inset: 0 -10px;
+  width: auto;
+  height: auto;
+}
+
+.kit95-version-compare .kit95-slider-input {
+  inset-inline: -9px;
+  width: calc(100% + 18px);
+  cursor: ew-resize;
+}
+
+.kit95-version-compare__stage[data-fitted] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+  gap: 8px;
+  padding: 4px;
+}
+
+.kit95-version-compare__stage[data-fitted] figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.kit95-version-compare__stage[data-fitted] img {
+  max-height: 200px;
+  margin: auto;
+}
+
+.kit95-version-compare__stage figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: 4px;
+}
+
+@media (pointer: coarse) {
+  .kit95-version-compare .kit95-button,
+  .kit95-version-compare .kit95-slider {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .kit95-version-compare .kit95-slider-thumb {
+    top: 6px;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit95-version-compare .kit95-button[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .kit95-version-compare__divider {
+    background: CanvasText;
+    border-color: Canvas;
+    forced-color-adjust: none;
+  }
+  .kit95-version-compare__divider span {
+    forced-color-adjust: auto;
+  }
+  .kit95-version-compare .kit95-button:focus-visible {
+    outline: 2px solid ButtonText;
+  }
+  .kit95-version-compare .kit95-slider-thumb {
+    background: Highlight;
+    border-color: ButtonText;
+  }
+}
+
+.kit95-version-compare [hidden] {
+  display: none;
+}
