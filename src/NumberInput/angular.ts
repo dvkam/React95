@@ -476,8 +476,11 @@ export function createAngularNumberInput(
   };
 
   const flushPendingReset = (input?: HTMLInputElement | null): boolean => {
-    if (pendingResetEvent?.eventPhase !== 0) {
+    if (!pendingResetEvent) {
       return false;
+    }
+    if (pendingResetEvent.eventPhase !== 0) {
+      return !pendingResetEvent.defaultPrevented;
     }
     const resetEvent = pendingResetEvent;
     const resetInput = input ?? pendingResetInput;

@@ -767,4 +767,62 @@ describe('NumberInput Angular adapter', () => {
       form.remove();
     }
   });
+
+  it('suppresses nested blur commit during active reset dispatch when a later reset listener focuses outside', async () => {
+    const backing = signal<number | undefined>(2);
+    const onChange = vi.fn((next: number) => {
+      if (Number.isFinite(next)) {
+        backing.set(next);
+      }
+    });
+    const adapter = createAngularNumberInput({
+      value: backing.asReadonly(),
+      name: 'roNested',
+      onChange
+    });
+
+    const form = document.createElement('form');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.name = 'roNested';
+    input.setAttribute('value', adapter.defaultValue);
+    input.value = adapter.inputValue();
+    const outside = document.createElement('button');
+    outside.type = 'button';
+
+    form.append(input);
+    document.body.append(form, outside);
+
+    input.addEventListener('input', event => adapter.onInput(event));
+    input.addEventListener('blur', event => adapter.onBlur(event));
+    form.addEventListener('reset', event => {
+      adapter.onReset(event, input);
+    });
+    form.addEventListener('reset', () => {
+      outside.focus();
+    });
+
+    try {
+      input.focus();
+      input.value = '7';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(backing()).toBe(2);
+      expect(adapter.inputValue()).toBe('7');
+
+      form.reset();
+      expect(onChange).not.toHaveBeenCalled();
+      expect(backing()).toBe(2);
+
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(onChange).not.toHaveBeenCalled();
+      expect(backing()).toBe(2);
+      expect(adapter.value()).toBe(2);
+      expect(adapter.inputValue()).toBe('2');
+      expect(input.value).toBe('2');
+      expect(new FormData(form).get('roNested')).toBe('2');
+    } finally {
+      form.remove();
+      outside.remove();
+    }
+  });
 });
