@@ -34,6 +34,8 @@ describe('Tabs headless core', () => {
 
       const state = createTabsState({ items, value: 'a', rows: 2 });
 
+      expect(state.tabs[0]).not.toHaveProperty('id');
+      expect(state.tabs[0]).not.toHaveProperty('panelId');
       expect(state.isMultiRow).toBe(true);
       expect(state.rowCount).toBe(2);
       expect(state.logicalRows.map(row => row.index)).toEqual([0, 1]);

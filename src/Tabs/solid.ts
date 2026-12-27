@@ -1,8 +1,8 @@
 import { createMemo, createSignal, type Accessor } from 'solid-js';
 
+import { createAdapterState } from './adapterState';
 import {
   TABS_CLASS_NAMES,
-  createTabsState,
   getTabAttributes,
   getTabPanelAttributes,
   getTabRowAttributes,
@@ -125,7 +125,7 @@ export function createTabs<
   );
 
   const state: Accessor<TabsState<T, TItem>> = createMemo(() =>
-    createTabsState({
+    createAdapterState<T, TItem>({
       items: readValue(options.items),
       value: value(),
       rows: readValue(options.rows),
@@ -160,10 +160,7 @@ export function createTabs<
   ): SolidTabsListProps => {
     const styled = propsOptions?.styled ?? isStyled();
     return {
-      ...getTabsListAttributes(state(), {
-        styled,
-        className: propsOptions?.className
-      }),
+      ...getTabsListAttributes(state(), { ...propsOptions, styled }),
       onKeyDown: (event: KeyboardEvent) => {
         propsOptions?.onKeyDown?.(event);
         handleTabKeyDown(event);
@@ -176,10 +173,7 @@ export function createTabs<
     propsOptions?: TabsClassOptions
   ): TabRowAttributes => {
     const styled = propsOptions?.styled ?? isStyled();
-    return getTabRowAttributes(row, {
-      styled,
-      className: propsOptions?.className
-    });
+    return getTabRowAttributes(row, { ...propsOptions, styled });
   };
 
   const getTabProps = (
@@ -237,10 +231,7 @@ export function createTabs<
     propsOptions?: TabsClassOptions
   ): TabPanelAttributes => {
     const styled = propsOptions?.styled ?? isStyled();
-    return getTabPanelAttributes(tab, {
-      styled,
-      className: propsOptions?.className
-    });
+    return getTabPanelAttributes(tab, { ...propsOptions, styled });
   };
 
   return {

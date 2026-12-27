@@ -37,11 +37,11 @@ export type TabKeyEvent = Pick<
 
 export type TabDescriptor<T = unknown> = {
   readonly value: T;
-  readonly disabled?: boolean | undefined;
-  readonly ariaDisabled?: boolean | 'true' | 'false' | undefined;
-  readonly hidden?: boolean | undefined;
-  readonly id?: string | undefined;
-  readonly panelId?: string | undefined;
+  readonly disabled?: boolean;
+  readonly ariaDisabled?: boolean | 'true' | 'false';
+  readonly hidden?: boolean;
+  readonly id?: string;
+  readonly panelId?: string;
 };
 
 export type ResolvedTab<
@@ -58,8 +58,8 @@ export type ResolvedTab<
   readonly hidden: boolean;
   readonly enabled: boolean;
   readonly tabIndex: 0 | -1;
-  readonly id?: string | undefined;
-  readonly panelId?: string | undefined;
+  readonly id?: string;
+  readonly panelId?: string;
 };
 
 export type TabsRow<
@@ -76,10 +76,10 @@ export type TabsStateOptions<
   TItem extends TabDescriptor<T> = TabDescriptor<T>
 > = {
   readonly items: readonly TItem[];
-  readonly value?: T | undefined;
-  readonly rows?: number | undefined;
-  readonly orientation?: TabsOrientation | undefined;
-  readonly idPrefix?: string | undefined;
+  readonly value?: T;
+  readonly rows?: number;
+  readonly orientation?: TabsOrientation;
+  readonly idPrefix?: string;
 };
 
 export type TabsState<
@@ -98,8 +98,8 @@ export type TabsState<
 };
 
 export type TabsClassOptions = {
-  readonly styled?: boolean | undefined;
-  readonly className?: string | undefined;
+  readonly styled?: boolean;
+  readonly className?: string;
 };
 
 export type TabsListAttributes = {
@@ -117,8 +117,8 @@ export type TabRowAttributes = {
 export type TabAttributeOptions = TabsClassOptions & {
   readonly nativeButton?: boolean;
   readonly nonButtonIntrinsic?: boolean;
-  readonly href?: string | undefined;
-  readonly type?: string | undefined;
+  readonly href?: string;
+  readonly type?: string;
 };
 
 export type TabAttributes = {
@@ -243,8 +243,8 @@ export function createTabsState<
       disabled,
       hidden,
       enabled,
-      id,
-      panelId
+      ...(id !== undefined && { id }),
+      ...(panelId !== undefined && { panelId })
     };
   });
 
@@ -752,14 +752,15 @@ function collectDomTabDescriptors(
       managedAriaDisabled
     );
     const value = element.dataset['tabValue'] ?? (element.id || String(index));
+    const panelId = element.getAttribute('aria-controls');
     return {
       element,
       value,
       disabled,
-      ariaDisabled,
+      ...(ariaDisabled !== undefined && { ariaDisabled }),
       hidden: Boolean(element.hidden),
-      id: element.id || undefined,
-      panelId: element.getAttribute('aria-controls') ?? undefined
+      ...(element.id && { id: element.id }),
+      ...(panelId !== null && { panelId })
     };
   });
 }
@@ -863,12 +864,14 @@ export function createTabsController(
     )?.value ??
     initialDescriptors.find(descriptor => isTabEnabled(descriptor))?.value;
 
-  let currentState: TabsState<string, DomTabDescriptor> = createTabsState({
-    items: initialDescriptors,
-    value: currentValue,
-    rows: rowsOption,
-    orientation
-  });
+  const resolveState = (items: DomTabDescriptor[]) =>
+    createTabsState<string, DomTabDescriptor>({
+      items,
+      ...(currentValue !== undefined && { value: currentValue }),
+      ...(rowsOption !== undefined && { rows: rowsOption }),
+      orientation
+    });
+  let currentState = resolveState(initialDescriptors);
 
   const shouldStyle = () =>
     options.styled === true || tablist.classList.contains(TABS_CLASS_NAME);
@@ -884,12 +887,7 @@ export function createTabsController(
       )?.value;
     }
 
-    currentState = createTabsState({
-      items: descriptors,
-      value: currentValue,
-      rows: rowsOption,
-      orientation
-    });
+    currentState = resolveState(descriptors);
 
     const styled = shouldStyle();
     tablist.setAttribute('role', 'tablist');
@@ -980,10 +978,8 @@ export function createTabsController(
       const attrs = getTabAttributes(tab, {
         nativeButton: isNativeButton,
         nonButtonIntrinsic: !isNativeButton,
-        type: isNativeButton
-          ? (el.getAttribute('type') ?? 'button')
-          : undefined,
-        styled: options.styled
+        ...(isNativeButton && { type: el.getAttribute('type') ?? 'button' }),
+        styled: options.styled ?? false
       });
 
       el.setAttribute('role', attrs.role);

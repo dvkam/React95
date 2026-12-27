@@ -42,13 +42,20 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
         .filter((child): child is React.ReactElement<TabProps> =>
           React.isValidElement<TabProps>(child)
         )
-        .map(element => ({
-          element,
-          value: element.props.value,
-          disabled: element.props.disabled,
-          ariaDisabled: element.props['aria-disabled'],
-          hidden: element.props.hidden
-        }));
+        .map(element => {
+          const {
+            disabled,
+            hidden,
+            'aria-disabled': ariaDisabled
+          } = element.props;
+          return {
+            element,
+            value: element.props.value,
+            disabled: disabled ?? false,
+            ...(ariaDisabled !== undefined && { ariaDisabled }),
+            hidden: hidden ?? false
+          };
+        });
 
       return createTabsState({ items, value, rows });
     }, [children, rows, value]);

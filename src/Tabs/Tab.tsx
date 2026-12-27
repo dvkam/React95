@@ -35,22 +35,26 @@ const Tab = forwardRef<HTMLButtonElement, TabProps>(
     const isNativeButton = Component === 'button';
     const isNonButtonIntrinsic =
       typeof Component === 'string' && !isNativeButton;
-    const isDisabled = isTabDisabled({ disabled, ariaDisabled });
+    const item = {
+      ...(disabled !== undefined && { disabled }),
+      ...(ariaDisabled !== undefined && { ariaDisabled })
+    };
+    const isDisabled = isTabDisabled(item);
     const attrs = getTabAttributes(
       {
         selected,
         disabled: isDisabled,
         hidden: Boolean(otherProps.hidden),
         tabIndex: otherProps.tabIndex === 0 ? 0 : -1,
-        item: { disabled, ariaDisabled }
+        item
       },
       {
         nativeButton: isNativeButton,
         nonButtonIntrinsic: isNonButtonIntrinsic,
-        href,
-        type,
+        ...(href !== undefined && { href }),
+        ...(type !== undefined && { type }),
         styled: true,
-        className
+        ...(className !== undefined && { className })
       }
     );
 
