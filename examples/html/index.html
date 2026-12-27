@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>store.exe</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./controls.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <main>
+      <div class="kit95-window">
+        <h1 class="kit95-window-header">store.exe</h1>
+        <div class="kit95-window-content">
+          <div class="kit95-tabs" inert role="tablist" aria-label="Departments">
+            <div class="kit95-tab-row">
+              <button
+                type="button"
+                class="kit95-tab"
+                id="shoes"
+                role="tab"
+                aria-controls="order"
+                aria-selected="true"
+              >
+                Shoes
+              </button>
+              <button
+                type="button"
+                class="kit95-tab"
+                id="accessories"
+                role="tab"
+                aria-controls="extras"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                Accessories
+              </button>
+              <button
+                type="button"
+                class="kit95-tab"
+                id="clothing"
+                role="tab"
+                aria-controls="clothes"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                Clothing
+              </button>
+            </div>
+          </div>
+          <div
+            class="kit95-tab-body"
+            id="order"
+            role="tabpanel"
+            aria-labelledby="shoes"
+          >
+            <form>
+              <fieldset class="kit95-groupbox">
+                <legend>Order</legend>
+                <label for="amount">Amount</label>
+                <div class="kit95-number-input">
+                  <div class="kit95-number-input__field">
+                    <input
+                      type="number"
+                      id="amount"
+                      name="amount"
+                      min="0"
+                      value="0"
+                      class="kit95-number-input__input"
+                    />
+                  </div>
+                  <div class="kit95-number-input__buttons" inert>
+                    <button
+                      id="up"
+                      type="button"
+                      class="kit95-number-input__button"
+                      aria-label="Increment"
+                    >
+                      <span
+                        class="kit95-number-input__icon kit95-number-input__icon--up"
+                        aria-hidden="true"
+                      ></span>
+                    </button>
+                    <button
+                      id="down"
+                      type="button"
+                      class="kit95-number-input__button"
+                      aria-label="Decrement"
+                    >
+                      <span
+                        class="kit95-number-input__icon kit95-number-input__icon--down"
+                        aria-hidden="true"
+                      ></span>
+                    </button>
+                  </div>
+                </div>
+                <label class="kit95-checkbox">
+                  <input
+                    type="checkbox"
+                    class="kit95-checkbox__input"
+                    name="shipping"
+                    value="fast"
+                    checked
+                  />
+                  <span class="kit95-checkbox__box"></span>
+                  <span class="kit95-checkbox__label">Fast shipping</span>
+                </label>
+              </fieldset>
+            </form>
+          </div>
+          <div
+            class="kit95-tab-body"
+            id="extras"
+            role="tabpanel"
+            aria-labelledby="accessories"
+            tabindex="0"
+            hidden
+          >
+            Belts and bags
+          </div>
+          <div
+            class="kit95-tab-body"
+            id="clothes"
+            role="tabpanel"
+            aria-labelledby="clothing"
+            tabindex="0"
+            hidden
+          >
+            Shirts and jackets
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
