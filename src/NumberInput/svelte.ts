@@ -766,6 +766,13 @@ type ReattachSpinnerExit = {
 const reattachSpinnerExits = new WeakMap<HTMLElement, ReattachSpinnerExit>();
 const reattachInFlightResets = new WeakMap<HTMLElement, Event>();
 
+function getActiveElement(node: HTMLElement): Element | null {
+  const root = node.getRootNode();
+  return root instanceof ShadowRoot
+    ? root.activeElement
+    : node.ownerDocument.activeElement;
+}
+
 function createManagedNumberInputController(
   node: HTMLElement,
   options: SvelteNumberInputActionOptions,
@@ -817,7 +824,7 @@ function createManagedNumberInputController(
   reattachSpinnerExits.delete(node);
   let inheritedSpinnerExit = Boolean(
     inheritedEntry &&
-    document.activeElement === inheritedEntry.activeSpinner &&
+    getActiveElement(node) === inheritedEntry.activeSpinner &&
     isSpinButtonTarget(inheritedEntry.activeSpinner)
   );
   let hasPendingSpinnerExit = inheritedSpinnerExit;
@@ -1119,7 +1126,7 @@ function createManagedNumberInputController(
         hasPendingSpinnerExit = false;
         inheritedSpinnerExit = false;
       }
-      const activeEl = document.activeElement;
+      const activeEl = getActiveElement(node);
       const preserveSpinnerExit =
         hasPendingSpinnerExit &&
         node.isConnected &&

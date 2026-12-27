@@ -1352,6 +1352,37 @@ describe('NumberInput Svelte adapter', () => {
       action.destroy();
     });
 
+    it('keeps the active spinner across reattachment inside a shadow root', async () => {
+      for (const reset of ['none', 'canceled', 'accepted']) {
+        const { root, input, inc } = mountMarkup();
+        const form = requireForm(document, '#demo-form');
+        const host = document.createElement('div');
+        document.body.append(host);
+        const shadow = host.attachShadow({ mode: 'open' });
+        const outside = document.createElement('button');
+        shadow.append(form, outside);
+
+        const changes: number[] = [];
+        const onChange = (next: number) => changes.push(next);
+        const detach = attachSvelteNumberInput({ value: 9, onChange })(root);
+        input.focus();
+        inc.focus();
+        expect(document.activeElement).toBe(host);
+        expect(shadow.activeElement).toBe(inc);
+        if (reset === 'canceled') {
+          form.addEventListener('reset', event => event.preventDefault());
+        }
+        if (reset !== 'none') form.reset();
+        detach();
+        const cleanup = attachSvelteNumberInput({ value: 5, onChange })(root);
+        outside.focus();
+        await afterBlur();
+        expect(changes).toEqual(reset === 'accepted' ? [] : [5]);
+        expect(new FormData(form).get('count')).toBe('5');
+        cleanup();
+      }
+    });
+
     it('preserves pending spinner exit across reactive attachSvelteNumberInput parent updates without changing real disposal semantics', async () => {
       document.body.innerHTML = `
         <form id="attach-spinner-update-form">
