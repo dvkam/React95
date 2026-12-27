@@ -1,10 +1,9 @@
-import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import React from 'react';
 import { ThemeProvider } from 'styled-components';
+
 import { getContrastRatio, getThemeByKey, THEME_ENTRIES } from '../themes';
 import { FileDropField } from './FileDropField';
-import { TransferDesk } from './TransferDesk';
-import { TransferQueue } from './TransferQueue';
 import {
   applyTransferEvent,
   createInitialTransferItems,
@@ -12,6 +11,8 @@ import {
   retryTransferItem,
   type TransferItem
 } from './transferCore';
+import { TransferDesk } from './TransferDesk';
+import { TransferQueue } from './TransferQueue';
 
 function makeFile(name: string, size: number, type: string): File {
   const file = new File(['data'], name, { type });
