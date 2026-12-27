@@ -49,9 +49,48 @@
 .td-viewport-frame[data-text-zoom='200'],
 .td-viewport-frame[data-text-zoom='200'] .td-window,
 .td-viewport-frame[data-text-zoom='200'] .td-window button,
-.td-viewport-frame[data-text-zoom='200'] .td-window input {
+.td-viewport-frame[data-text-zoom='200'] .td-window input,
+.td-viewport-frame[data-text-zoom='200'] .td-closed-banner,
+.td-viewport-frame[data-text-zoom='200'] .td-closed-banner button {
   font-size: 2rem;
   line-height: 1.35;
+}
+
+.td-viewport-frame[data-text-zoom='200'] .td-window button,
+.td-viewport-frame[data-text-zoom='200'] .td-closed-banner button {
+  height: auto;
+  min-height: 2.25em;
+  padding-block: 4px;
+  white-space: normal;
+}
+
+.td-viewport-frame[data-text-zoom='200'] .td-close-x {
+  min-width: 1.8em;
+}
+
+.td-viewport-frame[data-text-zoom='200'] .td-browse-face {
+  height: auto;
+  min-height: 2.25em;
+  white-space: normal;
+  max-width: 100%;
+}
+
+.td-viewport-frame[data-text-zoom='200'] .td-queue-header {
+  display: none;
+}
+
+.td-viewport-frame[data-text-zoom='200'] .td-queue-row {
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding: 8px;
+}
+
+.td-viewport-frame[data-text-zoom='200'] .td-row-actions-cell {
+  justify-content: flex-start;
+}
+
+.td-viewport-frame[data-text-zoom='200'] .td-row-error {
+  grid-column: 1 / -1;
 }
 
 .td-window {
@@ -574,7 +613,28 @@
   border-bottom-color: var(--td-border-darkest);
 }
 
-/* Narrow layout: below 30rem stack labels, meters and actions in source order */
+/* Stack queue rows whenever 4 columns + Retry/Remove actions cannot fit comfortably */
+@container transfer-desk (max-width: 40rem) {
+  .td-queue-header {
+    display: none;
+  }
+
+  .td-queue-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .td-row-actions-cell {
+    justify-content: flex-start;
+  }
+
+  .td-row-error {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Narrow layout: below 30rem compact chrome and keep a single close action */
 @container transfer-desk (max-width: 30rem) {
   .td-window-body {
     padding: 8px;
@@ -597,24 +657,6 @@
 
   .td-picker-trigger {
     align-self: flex-start;
-  }
-
-  .td-queue-header {
-    display: none;
-  }
-
-  .td-queue-row {
-    grid-template-columns: 1fr;
-    gap: 6px;
-    padding: 8px;
-  }
-
-  .td-row-actions-cell {
-    justify-content: flex-start;
-  }
-
-  .td-row-error {
-    grid-column: 1 / -1;
   }
 
   .td-footer-close {

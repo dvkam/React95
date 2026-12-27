@@ -463,6 +463,14 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '200% text' }));
     expect(frame).toHaveAttribute('data-text-zoom', '200');
+    const allStyles = Array.from(document.querySelectorAll('style'))
+      .map(el => el.textContent ?? '')
+      .join('\n');
+    expect(allStyles).toContain(
+      ".td-viewport-frame[data-text-zoom='200'] .td-window button"
+    );
+    expect(allStyles).toContain('height: auto;');
+    expect(allStyles).toContain('@container transfer-desk (max-width: 40rem)');
 
     fireEvent.click(screen.getByRole('button', { name: 'Tokyo Dark' }));
     expect(onSelectTheme).toHaveBeenCalledWith('tokyoDark');
