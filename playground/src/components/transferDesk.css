@@ -46,8 +46,12 @@
   max-width: 760px;
 }
 
-.td-viewport-frame[data-text-zoom='200'] {
-  font-size: 200%;
+.td-viewport-frame[data-text-zoom='200'],
+.td-viewport-frame[data-text-zoom='200'] .td-window,
+.td-viewport-frame[data-text-zoom='200'] .td-window button,
+.td-viewport-frame[data-text-zoom='200'] .td-window input {
+  font-size: 2rem;
+  line-height: 1.35;
 }
 
 .td-window {
