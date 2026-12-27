@@ -537,9 +537,15 @@ function resolveButton(
   if (iconButton instanceof HTMLButtonElement) {
     return iconButton;
   }
+  if (root.querySelector('button[data-number-input-action]')) {
+    return null;
+  }
   const buttons = Array.from(
     root.querySelectorAll<HTMLButtonElement>('button')
-  );
+  ).filter(button => {
+    const typeAttr = button.getAttribute('type')?.toLowerCase();
+    return typeAttr !== 'submit' && typeAttr !== 'reset';
+  });
   if (buttons.length >= 2) {
     return (direction === 'up' ? buttons[0] : buttons[1]) ?? null;
   }
