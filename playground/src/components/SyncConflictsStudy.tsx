@@ -163,7 +163,6 @@ export function SyncConflictsStudy({
       }
 
       if (
-        maybePromise &&
         typeof (maybePromise as Promise<ConflictFile[]>).then === 'function'
       ) {
         setQueryBusy(true);
@@ -277,23 +276,19 @@ export function SyncConflictsStudy({
       }
       return;
     }
-    if (pending.kind === 'fileBtn') {
-      const originBtn = pending.fileId
-        ? fileBtnRefs.current.get(pending.fileId)
-        : null;
-      if (originBtn) {
-        pendingFocusRef.current = null;
-        originBtn.focus();
-        return;
-      }
-      const fallbackId = effectiveVisibleFiles[0]?.id;
-      const fallbackBtn = fallbackId
-        ? fileBtnRefs.current.get(fallbackId)
-        : null;
-      if (fallbackBtn) {
-        pendingFocusRef.current = null;
-        fallbackBtn.focus();
-      }
+    const originBtn = pending.fileId
+      ? fileBtnRefs.current.get(pending.fileId)
+      : null;
+    if (originBtn) {
+      pendingFocusRef.current = null;
+      originBtn.focus();
+      return;
+    }
+    const fallbackId = effectiveVisibleFiles[0]?.id;
+    const fallbackBtn = fallbackId ? fileBtnRefs.current.get(fallbackId) : null;
+    if (fallbackBtn) {
+      pendingFocusRef.current = null;
+      fallbackBtn.focus();
     }
   }, [mode, narrowStep, selectedFileId, commitBanner, effectiveVisibleFiles]);
 
@@ -441,7 +436,7 @@ export function SyncConflictsStudy({
 
   const handleSimulateFailure = () => {
     const posterFile = files.find(f => f.id === 'poster');
-    if (!posterFile || posterFile.state !== 'needs_decision') {
+    if (posterFile?.state !== 'needs_decision') {
       const msg =
         'Reset example first to simulate a stale shared revision on poster.png.';
       setCommitBanner({ tone: 'warning', text: msg });
@@ -496,7 +491,11 @@ export function SyncConflictsStudy({
         { value: 'is_not', label: 'is not' }
       ],
       getValueOptions: (field: string) =>
-        FILTER_VALUE_OPTIONS[field as FilterField] ?? [],
+        (
+          FILTER_VALUE_OPTIONS as Partial<
+            Record<string, (typeof FILTER_VALUE_OPTIONS)[FilterField]>
+          >
+        )[field] ?? [],
       onApply: handleAddFilter
     }),
     [handleAddFilter]
@@ -536,7 +535,7 @@ export function SyncConflictsStudy({
           type='button'
           size='sm'
           onClick={() => {
-            if (!selectedFile || selectedFile.kind !== 'image') return;
+            if (selectedFile?.kind !== 'image') return;
             setPreviewFailedByFile(prev => ({
               ...prev,
               [selectedFile.id]: !prev[selectedFile.id]

@@ -393,25 +393,33 @@ describe('<Slider />', () => {
       try {
         fireEvent.mouseDown(document);
         fireEvent.focus(thumb);
-        expect(slider).not.toHaveStyleRule('outline', expect.any(String), {
-          modifier: ':before'
-        });
-
-        fireEvent.blur(thumb);
-        fireEvent.keyDown(document, { key: 'Tab' });
-        fireEvent.focus(thumb);
-        expect(slider).toHaveStyleRule(
+        expect(slider).not.toHaveStyleRule(
           'outline',
-          expect.stringContaining('dotted'),
+          expect.any(String) as string,
           {
             modifier: ':before'
           }
         );
 
         fireEvent.blur(thumb);
-        expect(slider).not.toHaveStyleRule('outline', expect.any(String), {
-          modifier: ':before'
-        });
+        fireEvent.keyDown(document, { key: 'Tab' });
+        fireEvent.focus(thumb);
+        expect(slider).toHaveStyleRule(
+          'outline',
+          expect.stringContaining('dotted') as string,
+          {
+            modifier: ':before'
+          }
+        );
+
+        fireEvent.blur(thumb);
+        expect(slider).not.toHaveStyleRule(
+          'outline',
+          expect.any(String) as string,
+          {
+            modifier: ':before'
+          }
+        );
 
         expect(() => unmount()).not.toThrow();
       } finally {

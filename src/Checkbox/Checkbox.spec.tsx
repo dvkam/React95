@@ -64,7 +64,9 @@ describe('<Checkbox />', () => {
 
   describe('prop: onChange', () => {
     it('should call onChange when uncontrolled', () => {
-      const handleChange = vi.fn(event => event.target.checked);
+      const handleChange = vi.fn(
+        (event: React.ChangeEvent<HTMLInputElement>) => event.target.checked
+      );
       const { getByRole } = renderWithTheme(
         <Checkbox onChange={handleChange} />
       );
@@ -77,7 +79,9 @@ describe('<Checkbox />', () => {
 
     it('should call onChange when controlled', () => {
       const checked = true;
-      const handleChange = vi.fn(event => event.target.checked);
+      const handleChange = vi.fn(
+        (event: React.ChangeEvent<HTMLInputElement>) => event.target.checked
+      );
 
       const { getByRole } = renderWithTheme(
         <Checkbox onChange={handleChange} checked={checked} />
@@ -370,7 +374,9 @@ describe('<Checkbox />', () => {
     });
 
     it('toggles when clicking the label text', () => {
-      const onChange = vi.fn(event => event.target.checked);
+      const onChange = vi.fn(
+        (event: React.ChangeEvent<HTMLInputElement>) => event.target.checked
+      );
       const { getByText, getByRole } = render(
         <Checkbox label='Toggle me' onChange={onChange} />
       );

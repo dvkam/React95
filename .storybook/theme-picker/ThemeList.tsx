@@ -45,7 +45,7 @@ const Wrapper = styled.div<{ theme: Theme }>`
   gap: 1em;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   grid-template-rows: repeat(auto-fill, 40px);
-  background-color: ${({ theme }) => theme.material};
+  background-color: ${({ theme }: { theme: Theme }) => theme.material};
 `;
 
 export function ThemeList({ active }: ThemesProps) {

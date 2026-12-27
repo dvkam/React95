@@ -59,7 +59,7 @@ function trackFinger(
   if (touchId !== undefined && 'changedTouches' in event) {
     for (let i = 0; i < event.changedTouches.length; i += 1) {
       const touch = event.changedTouches[i];
-      if (touch && touch.identifier === touchId) {
+      if (touch?.identifier === touchId) {
         return {
           x: touch.clientX,
           y: touch.clientY
@@ -81,7 +81,7 @@ function trackFinger(
 }
 
 function ownerDocument(node?: Element) {
-  return (node && node.ownerDocument) || document;
+  return node?.ownerDocument ?? document;
 }
 
 function findClosest(values: number[], currentValue: number) {
@@ -313,7 +313,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       isFocusVisible,
       onBlurVisible,
       ref: focusVisibleRef
-    } = useIsFocusVisible<HTMLDivElement>();
+    } = useIsFocusVisible();
     const [focusVisible, setFocusVisible] = useState(false);
     const sliderRef = useRef<HTMLDivElement | undefined>(undefined);
     const thumbRef = useRef<HTMLSpanElement | null>(null);
@@ -340,7 +340,8 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
     const marks = useMemo(
       () =>
         marksProp === true && Number.isFinite(step)
-          ? [...Array(Math.round((max - min) / (step as number)) + 1)].map(
+          ? Array.from(
+              { length: Math.round((max - min) / (step as number)) + 1 },
               (_, index) => ({
                 label: undefined,
                 value: min + (step as number) * index
@@ -570,28 +571,27 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
           disabled={disabled}
           name={name}
           type='hidden'
-          value={valueDerived ?? 0}
+          value={valueDerived}
         />
-        {marks &&
-          marks.map(m => (
-            <Tick
-              $disabled={disabled}
-              data-testid='tick'
-              key={(m.value / (max - min)) * 100}
-              orientation={orientation}
-              style={{
-                [vertical ? 'bottom' : 'left']: `${
-                  ((m.value - min) / (max - min)) * 100
-                }%`
-              }}
-            >
-              {m.label && (
-                <Mark aria-hidden data-testid='mark' orientation={orientation}>
-                  {m.label}
-                </Mark>
-              )}
-            </Tick>
-          ))}
+        {marks.map(m => (
+          <Tick
+            $disabled={disabled}
+            data-testid='tick'
+            key={(m.value / (max - min)) * 100}
+            orientation={orientation}
+            style={{
+              [vertical ? 'bottom' : 'left']: `${
+                ((m.value - min) / (max - min)) * 100
+              }%`
+            }}
+          >
+            {m.label && (
+              <Mark aria-hidden data-testid='mark' orientation={orientation}>
+                {m.label}
+              </Mark>
+            )}
+          </Tick>
+        ))}
         <Groove orientation={orientation} variant={variant} />
         <Thumb
           $disabled={disabled}

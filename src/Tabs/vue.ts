@@ -107,7 +107,7 @@ export type UseTabsReturn<
   readonly onKeyDown: (event: KeyboardEvent) => HTMLElement | undefined;
 };
 
-type VueTabVNodeDescriptor = TabDescriptor<unknown> & {
+type VueTabVNodeDescriptor = TabDescriptor & {
   readonly vnode: VNode;
 };
 
@@ -127,15 +127,15 @@ function normalizeAriaDisabled(
   return undefined;
 }
 
-function invokeAttrListener<TEvent>(handler: unknown, event: TEvent): void {
+function invokeAttrListener(handler: unknown, event: unknown): void {
   if (typeof handler === 'function') {
-    (handler as (e: TEvent) => void)(event);
+    (handler as (e: unknown) => void)(event);
     return;
   }
   if (Array.isArray(handler)) {
     for (const item of handler) {
       if (typeof item === 'function') {
-        (item as (e: TEvent) => void)(event);
+        (item as (e: unknown) => void)(event);
       }
     }
   }
@@ -336,7 +336,7 @@ export const Tabs = defineComponent({
     return () => {
       const childVNodes = flattenSlotVNodes(slots['default']?.());
       const items: VueTabVNodeDescriptor[] = childVNodes.map(vnode => {
-        const vnodeProps = vnode.props ?? {};
+        const vnodeProps: Record<string, unknown> = vnode.props ?? {};
         const panelIdRaw =
           vnodeProps['panelId'] ??
           vnodeProps['panel-id'] ??
@@ -563,12 +563,14 @@ export const Tab = defineComponent({
                 : event.target instanceof HTMLElement
                   ? event.target.closest<HTMLElement>('[role="tab"]')
                   : null;
-            if (tabEl && tabEl.ownerDocument.activeElement === tabEl) {
-              const list = tabEl.closest<HTMLElement>(
-                '[role="tablist"][data-multi-row="true"]'
-              );
-              if (list) {
-                preserveTabFocus(list, tabEl, event);
+            if (tabEl) {
+              if (tabEl.ownerDocument.activeElement === tabEl) {
+                const list = tabEl.closest<HTMLElement>(
+                  '[role="tablist"][data-multi-row="true"]'
+                );
+                if (list) {
+                  preserveTabFocus(list, tabEl, event);
+                }
               }
             }
             emit('select', props.value, event);

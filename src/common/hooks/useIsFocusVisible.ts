@@ -136,8 +136,8 @@ function handleBlurVisible() {
   }, 100);
 }
 
-export function useIsFocusVisible<T extends Element = HTMLElement>() {
-  const ref = useCallback((node: T | null) => {
+export function useIsFocusVisible() {
+  const ref = useCallback((node: Element | null) => {
     if (node != null) {
       prepare(node.ownerDocument);
     }

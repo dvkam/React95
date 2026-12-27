@@ -44,7 +44,7 @@ describe('<MenuListItem />', () => {
       const { getByRole } = renderWithTheme(
         <MenuListItem disabled onClick={clickHandler} />
       );
-      const menuListItem = getByRole('menuitem') as HTMLElement;
+      const menuListItem = getByRole('menuitem');
       menuListItem.click();
       expect(clickHandler).not.toBeCalled();
       expect(menuListItem).toHaveAttribute('aria-disabled', 'true');
@@ -66,7 +66,7 @@ describe('<MenuListItem />', () => {
       const { getByRole } = renderWithTheme(
         <MenuListItem onClick={clickHandler} />
       );
-      const menuListItem = getByRole('menuitem') as HTMLElement;
+      const menuListItem = getByRole('menuitem');
       menuListItem.click();
       expect(clickHandler).toHaveBeenCalledTimes(1);
     });

@@ -230,17 +230,16 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
     const list = requireEl(container, '[role="tablist"]');
     const originalInsertBefore = list.insertBefore.bind(list);
     // Simulate Chromium dropping focus to document.body when Vue moves a keyed row.
-    const spy = vi.spyOn(list, 'insertBefore').mockImplementation(((
-      node: Node,
-      child: Node | null
-    ) => {
-      const active = document.activeElement;
-      const result = originalInsertBefore(node, child);
-      if (active instanceof HTMLElement && node.contains(active)) {
-        active.blur();
-      }
-      return result;
-    }) as typeof list.insertBefore);
+    const spy = vi
+      .spyOn(list, 'insertBefore')
+      .mockImplementation((node: Node, child: Node | null) => {
+        const active = document.activeElement;
+        const result = originalInsertBefore(node, child);
+        if (active instanceof HTMLElement && node.contains(active)) {
+          active.blur();
+        }
+        return result;
+      });
 
     const tabA = requireEl(container, '#reorder-tab-0');
     const tabC = requireEl(container, '#reorder-tab-2');
@@ -302,17 +301,16 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
 
     const threeList = requireEl(threeRowMount.container, '[role="tablist"]');
     const originalThreeInsertBefore = threeList.insertBefore.bind(threeList);
-    const threeSpy = vi.spyOn(threeList, 'insertBefore').mockImplementation(((
-      node: Node,
-      child: Node | null
-    ) => {
-      const active = document.activeElement;
-      const result = originalThreeInsertBefore(node, child);
-      if (active instanceof HTMLElement && node.contains(active)) {
-        active.blur();
-      }
-      return result;
-    }) as typeof threeList.insertBefore);
+    const threeSpy = vi
+      .spyOn(threeList, 'insertBefore')
+      .mockImplementation((node: Node, child: Node | null) => {
+        const active = document.activeElement;
+        const result = originalThreeInsertBefore(node, child);
+        if (active instanceof HTMLElement && node.contains(active)) {
+          active.blur();
+        }
+        return result;
+      });
 
     const rowTabA = requireEl(threeRowMount.container, '#three-row-tab-0');
     const rowTabB = requireEl(threeRowMount.container, '#three-row-tab-1');
