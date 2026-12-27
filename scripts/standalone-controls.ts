@@ -91,6 +91,27 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'avatar',
+    source: 'Avatar/Avatar.tsx',
+    css: { kind: 'static', source: 'Avatar/Avatar.css' },
+    components: ['Avatar'],
+    distinctFromRoot: ['Avatar'],
+    classNames: { AVATAR_CLASS_NAME: 'kit95-avatar' },
+    propTypes: ['AvatarProps'],
+    cssMarkers: ['.kit95-avatar'],
+    smokeCheck: {
+      component: 'Avatar',
+      props: { size: 40, square: true },
+      children: 'MK',
+      expectedHtml: [
+        'class="kit95-avatar"',
+        'data-square=""',
+        '--kit95-avatar-size:40px',
+        'MK'
+      ]
+    }
+  },
+  {
     slug: 'button',
     source: 'Button/Button.tsx',
     css: { kind: 'static', source: 'Button/Button.css' },
@@ -153,6 +174,27 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'type="color"',
         'value="#135790"',
         'kit95-separator'
+      ]
+    }
+  },
+  {
+    slug: 'counter',
+    source: 'Counter/Counter.tsx',
+    css: { kind: 'static', source: 'Counter/Counter.css' },
+    components: ['Counter'],
+    distinctFromRoot: ['Counter'],
+    classNames: { COUNTER_CLASS_NAME: 'kit95-counter' },
+    propTypes: ['CounterProps'],
+    cssMarkers: ['.kit95-counter'],
+    smokeCheck: {
+      component: 'Counter',
+      props: { value: 42, size: 'sm' },
+      expectedHtml: [
+        'class="kit95-counter"',
+        'data-size="sm"',
+        'data-digit="0"',
+        'data-digit="4"',
+        'data-digit="2"'
       ]
     }
   },
@@ -223,6 +265,36 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'hourglass',
+    source: 'Hourglass/Hourglass.tsx',
+    css: { kind: 'static', source: 'Hourglass/Hourglass.css' },
+    components: ['Hourglass'],
+    distinctFromRoot: ['Hourglass'],
+    classNames: { HOURGLASS_CLASS_NAME: 'kit95-hourglass' },
+    propTypes: ['HourglassProps'],
+    cssMarkers: ['.kit95-hourglass'],
+    smokeCheck: {
+      component: 'Hourglass',
+      props: { size: '2rem' },
+      expectedHtml: ['class="kit95-hourglass"', '--kit95-hourglass-size:2rem']
+    }
+  },
+  {
+    slug: 'monitor',
+    source: 'Monitor/Monitor.tsx',
+    css: { kind: 'static', source: 'Monitor/Monitor.css' },
+    components: ['Monitor'],
+    distinctFromRoot: ['Monitor'],
+    classNames: { MONITOR_CLASS_NAME: 'kit95-monitor' },
+    propTypes: ['MonitorProps'],
+    cssMarkers: ['.kit95-monitor'],
+    smokeCheck: {
+      component: 'Monitor',
+      children: 'Ready',
+      expectedHtml: ['class="kit95-monitor"', 'kit95-monitor-screen', 'Ready']
+    }
+  },
+  {
     slug: 'number-input',
     source: 'NumberInput/NumberInput.tsx',
     css: { kind: 'static', source: 'NumberInput/NumberInput.css' },
@@ -238,6 +310,25 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'kit95-number-input',
         'aria-label="Increment"',
         'aria-label="Decrement"'
+      ]
+    }
+  },
+  {
+    slug: 'progress-bar',
+    source: 'ProgressBar/ProgressBar.tsx',
+    css: { kind: 'static', source: 'ProgressBar/ProgressBar.css' },
+    components: ['ProgressBar'],
+    distinctFromRoot: ['ProgressBar'],
+    classNames: { PROGRESS_BAR_CLASS_NAME: 'kit95-progress-bar' },
+    propTypes: ['ProgressBarProps'],
+    cssMarkers: ['.kit95-progress-bar', '.kit95-progress-bar__track'],
+    smokeCheck: {
+      component: 'ProgressBar',
+      props: { value: 45, variant: 'tile', 'aria-label': 'Copying files' },
+      expectedHtml: [
+        'kit95-progress-bar',
+        'role="progressbar"',
+        'aria-valuenow="45"'
       ]
     }
   },
@@ -342,6 +433,83 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'data-orientation="vertical"',
         '--kit95-separator-size:2rem'
       ]
+    }
+  },
+  {
+    slug: 'slider',
+    source: 'Slider/Slider.tsx',
+    css: { kind: 'static', source: 'Slider/Slider.css' },
+    extraEntries: [
+      {
+        exportPath: './slider/core',
+        source: 'Slider/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['createSliderController', 'createSliderScale']
+      }
+    ],
+    components: ['Slider'],
+    distinctFromRoot: ['Slider'],
+    classNames: { SLIDER_CLASS_NAME: 'kit95-slider' },
+    propTypes: ['SliderProps', 'SliderOnChangeHandler'],
+    cssMarkers: ['.kit95-slider', '.kit95-slider-thumb'],
+    smokeCheck: {
+      component: 'Slider',
+      props: { defaultValue: 25, size: 120, name: 'volume' },
+      expectedHtml: [
+        'class="kit95-slider"',
+        '--kit95-slider-size:120px',
+        'type="range"',
+        'aria-valuenow="25"',
+        'name="volume"'
+      ]
+    }
+  },
+  {
+    slug: 'table',
+    source: 'Table/Table.tsx',
+    css: { kind: 'static', source: 'Table/Table.css' },
+    components: [
+      'Table',
+      'TableBody',
+      'TableHead',
+      'TableRow',
+      'TableDataCell',
+      'TableHeadCell'
+    ],
+    distinctFromRoot: [
+      'Table',
+      'TableBody',
+      'TableHead',
+      'TableRow',
+      'TableDataCell',
+      'TableHeadCell'
+    ],
+    extraEntries: [
+      {
+        exportPath: './table/core',
+        source: 'Table/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['nextTableSort', 'getTableSortAttributes']
+      }
+    ],
+    classNames: { TABLE_CLASS_NAME: 'kit95-table' },
+    propTypes: [
+      'TableProps',
+      'TableBodyProps',
+      'TableHeadProps',
+      'TableRowProps',
+      'TableDataCellProps',
+      'TableHeadCellProps'
+    ],
+    cssMarkers: [
+      '.kit95-table-frame',
+      '.kit95-table-row',
+      '.kit95-table-heading'
+    ],
+    smokeCheck: {
+      component: 'Table',
+      props: { 'aria-label': 'Documents' },
+      expectedHtml: ['kit95-table-frame', '<table', 'aria-label="Documents"']
     }
   },
   {

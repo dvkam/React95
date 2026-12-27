@@ -1,38 +1,34 @@
 import { forwardRef } from 'react';
 
-import styled from '../common/styled';
-import { getSize } from '../common/utils';
+import {
+  mergeClassName,
+  sizeStyle,
+  type LayoutComponent
+} from '../common/layout';
 import type { CommonStyledProps } from '../types';
-import base64hourglass from './base64hourglass';
+
+export const HOURGLASS_CLASS_NAME = 'kit95-hourglass';
 
 type HourglassProps = {
   size?: string | number;
 } & React.HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
 
-const StyledContainer = styled.div<Required<Pick<HourglassProps, 'size'>>>`
-  display: inline-block;
-  height: ${({ size }) => getSize(size)};
-  width: ${({ size }) => getSize(size)};
-`;
-
-const StyledHourglass = styled.span`
-  display: block;
-  background: ${base64hourglass};
-  background-size: cover;
-  width: 100%;
-  height: 100%;
-`;
-
-const Hourglass = forwardRef<HTMLSpanElement, HourglassProps>(
-  ({ size = 30, ...otherProps }, ref) => {
+const Hourglass = forwardRef<HTMLDivElement, HourglassProps>(
+  ({ as = 'div', className, size, style, ...props }, ref) => {
+    const Component = as as React.ElementType;
     return (
-      <StyledContainer size={size} ref={ref} {...otherProps}>
-        <StyledHourglass />
-      </StyledContainer>
+      <Component
+        {...props}
+        className={mergeClassName(HOURGLASS_CLASS_NAME, className)}
+        style={sizeStyle('--kit95-hourglass-size', size, style)}
+        ref={ref}
+      >
+        <span />
+      </Component>
     );
   }
-);
+) as LayoutComponent<HTMLDivElement, HourglassProps>;
 
 Hourglass.displayName = 'Hourglass';
 

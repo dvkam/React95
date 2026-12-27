@@ -365,6 +365,192 @@ function FileBar() {
 - `Frame` defaults to `window`. Use `variant` or `data-variant` to select `button`, `field` or `status`. Add `shadow` or `data-shadow="true"` for a drop shadow.
 - `size` sets the width of a horizontal separator or the height of a vertical separator or handle. It accepts a CSS length or a number of pixels and defaults to `100%`.
 
+### Avatar, Counter, Hourglass and Monitor
+
+Each control has a standalone stylesheet. React 19 apps can import the matching components without `styled-components`.
+
+```jsx
+import 'kit95/themes/original.css';
+import 'kit95/avatar.css';
+import 'kit95/counter.css';
+import 'kit95/hourglass.css';
+import 'kit95/monitor.css';
+import { Avatar } from 'kit95/avatar';
+import { Counter } from 'kit95/counter';
+import { Hourglass } from 'kit95/hourglass';
+import { Monitor } from 'kit95/monitor';
+
+function Status() {
+  return (
+    <Monitor backgroundStyles={{ background: '#008080' }}>
+      <Avatar size={32}>MK</Avatar>
+      <Counter value={95} minLength={3} />
+      <Hourglass role='img' aria-label='Saving' />
+    </Monitor>
+  );
+}
+```
+
+Plain HTML uses the same stylesheets. For an image avatar, add `data-image` and replace the initials with an `img` and its alternative text.
+
+```html
+<div class="kit95-avatar">MK</div>
+<div class="kit95-counter" data-size="md">
+  <span data-digit="5">
+    <span>5</span>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </span>
+</div>
+<div class="kit95-hourglass" role="img" aria-label="Saving"><span></span></div>
+<div class="kit95-monitor">
+  <div class="kit95-monitor-inner">
+    <div class="kit95-monitor-body">
+      <div class="kit95-monitor-screen">Ready</div>
+    </div>
+    <div class="kit95-monitor-stand"></div>
+  </div>
+</div>
+```
+
+Repeat the `data-digit` span for each digit. Its text gives screen readers the number. CSS lights the seven segments or shows the text in forced colors. Counters keep the digits in order in right-to-left layouts. For a minus sign or decimal point, omit the seven `i` elements. The hourglass shows its first frame when the user requests reduced motion.
+
+### Progress bars
+
+Import `kit95/progress-bar.css` to draw a progress bar without JavaScript. Keep the visual percentage and `aria-valuenow` in sync. The tile variant rounds to the nearest 17px block as the container changes width.
+
+```html
+<div
+  class="kit95-progress-bar"
+  role="progressbar"
+  aria-label="Copying files"
+  aria-valuenow="45"
+  data-variant="tile"
+  style="--kit95-progress-value: 45%"
+>
+  <span class="kit95-progress-bar__track" aria-hidden="true">
+    <span class="kit95-progress-bar__value"></span>
+  </span>
+</div>
+```
+
+For a continuous bar, omit `data-variant`. Put `45%` inside the value span and set its `data-label="45%"` to keep the number readable on both sides of the fill.
+
+React sets these values for you. This import needs React and the stylesheet.
+
+```jsx
+import { ProgressBar } from 'kit95/progress-bar';
+
+import 'kit95/progress-bar.css';
+
+export function CopyStatus({ percent }) {
+  return <ProgressBar aria-label='Copying files' value={percent} />;
+}
+```
+
+Values outside 0 to 100 stop at the nearest endpoint. Omit `value` when the total is unknown. The bar stays empty and omits `aria-valuenow`. The `hideValue` prop hides the text and keeps the percentage available to assistive technology. The root import and the `Progress` alias still use your React theme.
+
+### Sortable tables
+
+Load `kit95/table.css` to style a native table. Keep the table in a `.kit95-table-frame` so wide columns can scroll without moving the whole page. Use a button inside a sortable heading. Enter and Space activate the button without custom key handlers.
+
+```html
+<div class="kit95-table-frame">
+  <table class="kit95-table" aria-label="Files">
+    <thead class="kit95-table-head">
+      <tr class="kit95-table-row">
+        <th class="kit95-table-heading" scope="col" aria-sort="ascending">
+          <button type="button" class="kit95-table-sort">
+            Name <span aria-hidden="true">▲</span>
+          </button>
+        </th>
+      </tr>
+    </thead>
+    <tbody class="kit95-table-body">
+      <tr class="kit95-table-row">
+        <td class="kit95-table-cell">Readme.txt</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+The example shows the current order. To change it, keep the active column and direction in your application. Call `nextTableSort(column, current)` from `kit95/table/core` when a user activates a sort button. It starts a new column in ascending order and reverses the current column. Reorder your rows with the returned direction and update the headers with `getTableSortAttributes(direction)`. Omit `aria-sort` on inactive headings.
+
+React apps can import all six parts from `kit95/table` and load the same CSS. With a text label, pass `onSort` to render a native button. Pass `sort` only for the active column. Omit `onSort` when you supply your own controls.
+
+```tsx
+import { TableHeadCell } from 'kit95/table';
+import { nextTableSort, type TableSort } from 'kit95/table/core';
+
+import 'kit95/table.css';
+
+export function NameHeading({
+  sort,
+  onChange
+}: {
+  sort: TableSort<'name' | 'size'>;
+  onChange: (sort: TableSort<'name' | 'size'>) => void;
+}) {
+  return (
+    <TableHeadCell
+      scope='col'
+      sort={sort.column === 'name' ? sort.direction : null}
+      onSort={() => onChange(nextTableSort('name', sort))}
+    >
+      Name
+    </TableHeadCell>
+  );
+}
+```
+
+The [Table story](./src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers.
+
+### Slider
+
+Give each slider an accessible name with `aria-label` or `aria-labelledby`. The native range input handles focus, form submission and reset. The ref still points to the wrapper.
+
+```jsx
+import 'kit95/themes/original.css';
+import 'kit95/slider.css';
+import { Slider } from 'kit95/slider';
+
+function Volume() {
+  return (
+    <Slider aria-label='Volume' name='volume' defaultValue={25} step={5} />
+  );
+}
+```
+
+Use `value` and `onChange` to control the slider. `onChangeCommitted` runs on release or after a keyboard step. Horizontal sliders follow the reading direction. Vertical sliders increase toward the top.
+
+Use `step={null}` with `marks={[{ value: 0 }, { value: 25 }, { value: 100 }]}` to limit the choices to those values. For a regular scale, `marks` draws a tick at each step. If that would create more than 10,000 ticks, the slider skips automatic ticks. Pass a shorter list of marks to show selected intervals.
+
+For plain HTML, load the same stylesheets and attach the controller to the wrapper.
+
+```html
+<div class="kit95-slider" style="--kit95-slider-position: 25%">
+  <input
+    class="kit95-slider-input"
+    aria-label="Volume"
+    name="volume"
+    type="range"
+    min="0"
+    max="100"
+    step="5"
+    value="25"
+  />
+  <span class="kit95-slider-groove"></span>
+  <span class="kit95-slider-thumb"></span>
+</div>
+```
+
+```js
+import { createSliderController } from 'kit95/slider/core';
+
+const slider = createSliderController(document.querySelector('.kit95-slider'));
+// Call slider.destroy() when you remove the control.
+```
+
 ### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀

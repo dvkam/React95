@@ -1,39 +1,27 @@
-import { forwardRef } from 'react';
+import { forwardRef, type ElementType } from 'react';
 
-import styled from '../common/styled';
-import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
+import { mergeClassName, type LayoutComponent } from '../common/layout';
 import type { CommonStyledProps } from '../types';
 
-type TableProps = {
-  children?: React.ReactNode;
-} & React.TableHTMLAttributes<HTMLTableElement> &
+export const TABLE_CLASS_NAME = 'kit95-table';
+
+type TableProps = React.TableHTMLAttributes<HTMLTableElement> &
   CommonStyledProps;
 
-const StyledTable = styled.table`
-  display: table;
-  width: 100%;
-  border-collapse: collapse;
-  border-spacing: 0;
-  font-size: 1rem;
-`;
-
-const Wrapper = styled(StyledScrollView)`
-  &:before {
-    box-shadow: none;
-  }
-`;
-
 const Table = forwardRef<HTMLTableElement, TableProps>(
-  ({ children, ...otherProps }, ref) => {
+  ({ as = 'table', className, ...props }, ref) => {
+    const Component = as as ElementType;
     return (
-      <Wrapper>
-        <StyledTable ref={ref} {...otherProps}>
-          {children}
-        </StyledTable>
-      </Wrapper>
+      <div className='kit95-table-frame'>
+        <Component
+          {...props}
+          className={mergeClassName(TABLE_CLASS_NAME, className)}
+          ref={ref}
+        />
+      </div>
     );
   }
-);
+) as LayoutComponent<HTMLTableElement, TableProps>;
 
 Table.displayName = 'Table';
 

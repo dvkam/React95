@@ -1,4 +1,4 @@
-import { Monitor, type MonitorProps } from '../Monitor/Monitor';
+import { Monitor, type MonitorProps } from '../Monitor/MonitorCompat';
 
 /** @deprecated Use `MonitorProps` */
 export type DesktopProps = MonitorProps;

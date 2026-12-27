@@ -1,10 +1,15 @@
 // Pretty much straight out copied from https://github.com/mui-org/material-ui 😂
 import { fireEvent } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
 
+import { injectStyle } from '../../test/injectStyle';
 import { renderWithTheme, theme, Touch } from '../../test/utils';
 import { Slider } from './Slider';
+
+import css from './Slider.css?raw';
+
+beforeAll(() => injectStyle(css));
 
 function createTouches(
   touches: { identifier: number; clientX?: number; clientY?: number }[]
@@ -208,7 +213,9 @@ describe('<Slider />', () => {
       fireEvent.keyDown(document.activeElement as HTMLElement, moveLeftEvent);
       expect(thumb).toHaveAttribute('aria-valuenow', '4');
 
-      expect(thumb.style.left).toBe('20%');
+      expect(
+        thumb.parentElement?.style.getPropertyValue('--kit95-slider-position')
+      ).toBe('20%');
     });
 
     it('should reach right edge value', () => {
@@ -379,53 +386,45 @@ describe('<Slider />', () => {
     });
   });
 
-  describe('focus', () => {
-    it('applies focus-visible outline on keyboard focus and clears it on blur', () => {
-      const { container, getByRole, unmount } = renderWithTheme(
-        <Slider defaultValue={50} />
+  it('uses the native range for focus and accessible naming', () => {
+    const { getByRole } = renderWithTheme(
+      <Slider defaultValue={50} aria-label='Volume' aria-valuetext='Half' />
+    );
+    const input = getByRole('slider', { name: 'Volume' });
+    expect(input).toHaveAttribute('type', 'range');
+    expect(input).toHaveAttribute('aria-valuetext', 'Half');
+    input.focus();
+    expect(input).toHaveFocus();
+    expect(input.parentElement?.matches(':focus-within')).toBe(true);
+    input.blur();
+    expect(input.parentElement?.matches(':focus-within')).toBe(false);
+  });
+
+  it('keeps an active drag when a controlled parent supplies a fresh ref callback', () => {
+    const commit = vi.fn();
+    function Volume() {
+      const [value, setValue] = useState(0);
+      return (
+        <Slider
+          value={value}
+          onChange={setValue}
+          onChangeCommitted={commit}
+          ref={() => {}}
+        />
       );
-      const slider = container.firstElementChild as HTMLElement;
-      const thumb = getByRole('slider');
-      const matchesSpy = vi.spyOn(thumb, 'matches').mockImplementation(() => {
-        throw new SyntaxError(':focus-visible unsupported');
-      });
-
-      try {
-        fireEvent.mouseDown(document);
-        fireEvent.focus(thumb);
-        expect(slider).not.toHaveStyleRule(
-          'outline',
-          expect.any(String) as string,
-          {
-            modifier: ':before'
-          }
-        );
-
-        fireEvent.blur(thumb);
-        fireEvent.keyDown(document, { key: 'Tab' });
-        fireEvent.focus(thumb);
-        expect(slider).toHaveStyleRule(
-          'outline',
-          expect.stringContaining('dotted') as string,
-          {
-            modifier: ':before'
-          }
-        );
-
-        fireEvent.blur(thumb);
-        expect(slider).not.toHaveStyleRule(
-          'outline',
-          expect.any(String) as string,
-          {
-            modifier: ':before'
-          }
-        );
-
-        expect(() => unmount()).not.toThrow();
-      } finally {
-        matchesSpy.mockRestore();
-      }
-    });
+    }
+    const { getByRole } = renderWithTheme(<Volume />);
+    const input = getByRole('slider');
+    const root = input.parentElement;
+    if (!root) throw new Error('Missing slider wrapper');
+    vi.spyOn(root, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 100, 20)
+    );
+    fireEvent.mouseDown(root, { clientX: 20 });
+    fireEvent.mouseMove(document, { clientX: 30 });
+    fireEvent.mouseUp(document, { clientX: 30 });
+    expect(input).toHaveAttribute('aria-valuenow', '30');
+    expect(commit).toHaveBeenCalledWith(30);
   });
 
   describe('React 19 ref cleanup', () => {
