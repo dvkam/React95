@@ -46,6 +46,10 @@ import 'kit95/reset.css';
 
 In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 
+### Plain HTML example
+
+The [HTML store](./examples/html/README.md) uses native form controls, Kit95 styles and `kit95/tabs/core`. Its browser benchmark compares total HTTP bytes for the same store with HTML, React root imports and standalone React imports.
+
 ### Vue example and standalone styles
 
 Vue 3 apps can import the Tabs adapter and standalone styles without installing `react`, `react-dom`, or `styled-components`:

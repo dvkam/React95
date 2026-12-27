@@ -1,0 +1,63 @@
+@import 'kit95/reset.css';
+
+@font-face {
+  font-family: 'MS Sans Serif';
+  src: url('kit95/fonts/ms_sans_serif.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MS Sans Serif';
+  src: url('kit95/fonts/ms_sans_serif_bold.woff2') format('woff2');
+  font-weight: bold;
+  font-display: swap;
+}
+
+body {
+  background: var(--kit95-desktop-background, teal);
+  font-family: 'MS Sans Serif', sans-serif;
+  padding: clamp(6px, 4vw, 5rem);
+}
+
+main {
+  max-width: 350px;
+  margin-inline: auto;
+}
+
+main .kit95-window,
+main .kit95-number-input {
+  width: 100%;
+}
+
+main .kit95-tab-body {
+  min-height: 300px;
+}
+
+main fieldset,
+main .kit95-number-input__field {
+  min-width: 0;
+}
+
+label[for='amount'] {
+  display: block;
+  padding-block: 0.5em;
+}
+
+#amount:focus-visible {
+  outline: 2px dotted currentColor;
+  outline-offset: -3px;
+}
+
+@media (max-width: 380px) {
+  body {
+    padding-inline: 6px;
+  }
+
+  main .kit95-window-content {
+    padding-inline: 8px;
+  }
+}
+
+main [inert] {
+  visibility: hidden;
+}

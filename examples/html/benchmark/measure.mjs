@@ -1,0 +1,216 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+import { chromium } from 'playwright-core';
+import { version as vite } from 'vite';
+
+import { buildStores } from './build.mjs';
+import { serve } from './http.mjs';
+
+const output = resolve(import.meta.dirname, '../dist/benchmark');
+const viewport = { width: 1280, height: 720 };
+const trials = 5;
+
+function readOrder(page) {
+  return page.locator('form').evaluate(form => [...new FormData(form)]);
+}
+
+// Outside the timed runs, edit the HTML before the module can execute.
+async function checkEarlyEdit(browser, files) {
+  const server = await serve(files);
+  const page = await browser.newPage({ viewport });
+  const script = Promise.withResolvers();
+  try {
+    page.setDefaultTimeout(5000);
+    await page.route('**/*.js', async route => {
+      await script.promise;
+      await route.continue();
+    });
+    await page.goto(server.url, { waitUntil: 'commit' });
+    await page.getByRole('spinbutton', { name: 'Amount' }).fill('7');
+    await page.getByText('Fast shipping').click();
+    assert.deepEqual(await readOrder(page), [['amount', '7']]);
+    assert.ok(await page.locator('.kit95-tabs').evaluate(list => list.inert));
+    script.resolve();
+    await page.waitForLoadState('load');
+    await page.getByRole('button', { name: 'Increment' }).click();
+    assert.deepEqual(await readOrder(page), [['amount', '8']]);
+  } finally {
+    script.resolve();
+    await page.close();
+    server.close();
+  }
+}
+
+async function interact(page, name, trial) {
+  async function capture(state) {
+    const png = await page.screenshot({ caret: 'hide' });
+    const path = join(output, name + '-' + state + '.png');
+    if (trial === 0) writeFileSync(path, png);
+    const reference = readFileSync(join(output, 'root-' + state + '.png'));
+    if (!png.equals(reference)) {
+      writeFileSync(path, png);
+      assert.fail('Screenshot differs from root: ' + path);
+    }
+  }
+
+  async function checkTab(label, text) {
+    const selected = page.getByRole('tab', { name: label, selected: true });
+    const panel = page.getByRole('tabpanel', { name: label });
+    await selected.waitFor();
+    assert.ok(await selected.evaluate(tab => tab === document.activeElement));
+    assert.equal(await page.getByRole('tabpanel').count(), 1);
+    assert.equal(
+      await selected.getAttribute('aria-controls'),
+      await panel.getAttribute('id')
+    );
+    assert.equal((await panel.innerText()).replace(/\s+/g, ' '), text);
+  }
+
+  const amount = page.getByRole('spinbutton', { name: 'Amount' });
+  const shipping = page.getByRole('checkbox', { name: 'Fast shipping' });
+  assert.deepEqual(await readOrder(page), [
+    ['amount', '0'],
+    ['shipping', 'fast']
+  ]);
+  assert.equal(await shipping.isChecked(), true);
+  await capture('initial');
+
+  await page.getByText('Fast shipping').click();
+  assert.equal(await shipping.isChecked(), false);
+  await page.getByRole('button', { name: 'Decrement' }).click();
+  assert.equal(await amount.inputValue(), '0');
+  await amount.fill('3');
+  await page.getByRole('button', { name: 'Increment' }).click();
+  assert.equal(await amount.inputValue(), '4');
+  await page.getByRole('button', { name: 'Decrement' }).click();
+  assert.equal(await amount.inputValue(), '3');
+
+  await page.getByRole('tab', { name: 'Accessories' }).click();
+  await checkTab('Accessories', 'Belts and bags');
+  await capture('accessories');
+  await page.getByRole('tab', { name: 'Clothing' }).click();
+  await checkTab('Clothing', 'Shirts and jackets');
+  await capture('clothing');
+  await page.getByRole('tab', { name: 'Shoes' }).click();
+  await checkTab('Shoes', 'Order Amount Fast shipping');
+  await capture('shoes');
+  await page.keyboard.press('ArrowLeft');
+  await checkTab('Clothing', 'Shirts and jackets');
+  await page.keyboard.press('Home');
+  await checkTab('Shoes', 'Order Amount Fast shipping');
+  assert.deepEqual(await readOrder(page), [['amount', '3']]);
+  assert.equal(await shipping.isChecked(), false);
+  await page.setViewportSize({ width: 320, height: 600 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  );
+  await capture('narrow');
+}
+
+async function measure(browser, name, files, trial) {
+  const server = await serve(files);
+  try {
+    const page = await browser.newPage({ viewport, serviceWorkers: 'block' });
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    const urls = [];
+    page.on('request', request => urls.push(request.url()));
+    page.on('requestfailed', request => errors.push(request.url()));
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(server.url);
+    await page.waitForFunction(
+      () => performance.getEntriesByName('store-ready').length
+    );
+    const readyMs = await page.evaluate(
+      () => performance.getEntriesByName('store-ready')[0].startTime
+    );
+    await page.waitForLoadState('networkidle');
+    assert.equal(
+      await page.evaluate(
+        () =>
+          [...document.fonts].filter(font => font.status === 'loaded').length
+      ),
+      2
+    );
+    const initial = server.snapshot();
+    await interact(page, name, trial);
+    await delay(500);
+    await page.close();
+    const cumulative = server.snapshot();
+
+    // Account for every browser request and every emitted asset, even a lazy chunk.
+    assert.deepEqual(errors, []);
+    assert.deepEqual(
+      new Set(urls),
+      new Set([...files.keys()].map(path => server.url + path))
+    );
+    assert.ok(server.requests.every(request => request.method === 'GET'));
+    assert.equal(urls.length, server.requests.length);
+    assert.equal(urls.length, files.size);
+    assert.ok(cumulative.sent > 0);
+    assert.ok(
+      cumulative.received > server.requests.reduce((sum, r) => sum + r.gzip, 0)
+    );
+    return { readyMs, initial, cumulative, requests: server.requests };
+  } finally {
+    server.close();
+  }
+}
+
+function median(values) {
+  return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
+}
+
+mkdirSync(output, { recursive: true });
+const stores = await buildStores();
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH
+});
+try {
+  await checkEarlyEdit(browser, stores.html);
+  const runs = { root: [], standalone: [], html: [] };
+  for (let trial = 0; trial < trials; trial++) {
+    for (const [name, files] of Object.entries(stores)) {
+      runs[name].push(await measure(browser, name, files, trial));
+    }
+  }
+  const report = {
+    chromium: browser.version(),
+    node: process.version,
+    vite,
+    viewport,
+    runs
+  };
+  writeFileSync(
+    join(output, 'report.json'),
+    JSON.stringify(report, null, 2) + '\n'
+  );
+
+  const totals = {};
+  for (const [name, samples] of Object.entries(runs)) {
+    const initial = median(samples.map(run => run.initial.total));
+    const total = median(samples.map(run => run.cumulative.total));
+    totals[name] = total;
+    const ready = median(samples.map(run => run.readyMs));
+    const requests = median(samples.map(run => run.cumulative.requests));
+    const saved = (100 * (1 - total / totals.root)).toFixed(1);
+    process.stdout.write(
+      `${name}  ${requests} requests  ${initial} B initial  ${total} B cumulative  ${saved}% saved vs root  ${ready.toFixed(1)} ms ready\n`
+    );
+  }
+  assert.ok(
+    totals.html * 2 <= totals.root,
+    'HTML missed the 50% target against root'
+  );
+  assert.ok(
+    totals.html <= Math.floor(105291 / 2),
+    'HTML exceeded the historical half-budget'
+  );
+} finally {
+  await browser.close();
+}
