@@ -551,6 +551,133 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     ).toBeInTheDocument();
   });
 
+  it('Sync conflicts async refresh: seeds post-commit revisions immediately on delayed/rejected refresh and keeps resolved rows non-editable', async () => {
+    const pending: Array<{
+      reqId: number;
+      resolve: (files: ConflictFile[]) => void;
+      reject: (err: Error) => void;
+      result: ConflictFile[];
+    }> = [];
+
+    const queryResolver: SyncConflictsQueryResolver = (
+      files,
+      filters,
+      reqId
+    ) => {
+      const result = applyFilters(files, filters);
+      return new Promise<ConflictFile[]>((resolve, reject) => {
+        pending.push({ reqId, resolve, reject, result });
+      });
+    };
+
+    renderStudy({ queryResolver });
+
+    // Draft a choice on poster.png (v7)
+    fireEvent.click(screen.getByRole('radio', { name: /Keep my copy/i }));
+
+    // Add restrictive filter Type = Document and let that query resolve
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    fireEvent.change(screen.getByLabelText('Field'), {
+      target: { value: 'type' }
+    });
+    fireEvent.change(screen.getByLabelText('Value'), {
+      target: { value: 'document' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    const filterReq = pending.shift();
+    expect(filterReq).toBeDefined();
+    await act(async () => {
+      filterReq?.resolve(filterReq.result);
+    });
+    expect(
+      screen.getByRole('heading', { name: 'budget.xlsx' })
+    ).toBeInTheDocument();
+
+    // Draft budget.xlsx too so we also verify resolved rows cannot be edited again
+    fireEvent.click(
+      screen.getByRole('radio', { name: /Keep both as budget \(2\)\.xlsx/i })
+    );
+
+    // Simulate stale revision on poster.png and apply both decisions
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate failure' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review choices…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 2 decisions' }));
+
+    // BEFORE the async post-commit refresh settles:
+    // poster.png v8 is immediately visible and focused (not budget.xlsx, not v7)
+    const posterHeading = screen.getByRole('heading', { name: 'poster.png' });
+    expect(posterHeading).toBeInTheDocument();
+    expect(document.activeElement).toBe(posterHeading);
+    expect(
+      screen.getByText('Shared copy changed since you opened it')
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/14:29 CET/).length).toBeGreaterThanOrEqual(2);
+    // No stale v7 choice is checked against v8
+    for (const radio of screen.getAllByRole('radio')) {
+      expect(radio).not.toBeChecked();
+    }
+
+    // Reject the post-commit refresh: poster.png v8 must stay visible (not revert to budget.xlsx)
+    const postStaleCommitReq = pending.shift();
+    expect(postStaleCommitReq).toBeDefined();
+    await act(async () => {
+      postStaleCommitReq?.reject(new Error('refresh failed'));
+    });
+    expect(
+      screen.getByRole('heading', { name: 'poster.png' })
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/14:29 CET/).length).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getByRole('button', { name: 'Retry filter' })
+    ).toBeInTheDocument();
+
+    // Clear filters so resolved budget.xlsx is listed; resolve the filter query
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    const clearReq = pending.shift();
+    expect(clearReq).toBeDefined();
+    await act(async () => {
+      clearReq?.resolve(clearReq.result);
+    });
+
+    // Select resolved budget.xlsx: it must NOT have editable radios
+    const listNav = screen.getByRole('navigation', {
+      name: 'Conflicting files'
+    });
+    fireEvent.click(
+      within(listNav).getByRole('button', { name: /budget\.xlsx/i })
+    );
+    expect(
+      screen.getByRole('heading', { name: 'budget.xlsx' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/save my copy as budget \(2\)\.xlsx/i)
+    ).toBeVisible();
+
+    // Now resolve poster.png cleanly with a delayed & rejected refresh:
+    // poster.png must immediately become non-editable even while refresh is pending and after rejection
+    fireEvent.click(
+      within(listNav).getByRole('button', { name: /poster\.png/i })
+    );
+    fireEvent.click(screen.getByRole('radio', { name: /Keep shared copy/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review choices…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1 decision' }));
+
+    // Immediately after Apply (refresh still pending): poster.png is resolved and non-editable
+    expect(
+      screen.getByRole('heading', { name: 'poster.png' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+
+    const postCleanCommitReq = pending.shift();
+    expect(postCleanCommitReq).toBeDefined();
+    await act(async () => {
+      postCleanCommitReq?.reject(new Error('post-clean refresh failed'));
+    });
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
   it('Sync conflicts narrow mode: two-step navigation focuses detail heading, Back returns focus, and resizing preserves drafts', async () => {
     renderStudy({ initialNarrow: true });
 

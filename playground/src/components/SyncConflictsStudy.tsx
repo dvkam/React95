@@ -90,6 +90,14 @@ export function SyncConflictsStudy({
   const reviewBtnRef = useRef<HTMLButtonElement | null>(null);
   const commitBannerRef = useRef<HTMLDivElement | null>(null);
   const fileBtnRefs = useRef<Map<string, HTMLButtonElement | null>>(new Map());
+  const pendingFocusRef = useRef<
+    | { kind: 'reviewBtn' }
+    | { kind: 'reviewHeading' }
+    | { kind: 'detailHeading' }
+    | { kind: 'commitBanner' }
+    | { kind: 'fileBtn'; fileId: string | null }
+    | null
+  >(null);
   const requestSeqRef = useRef(0);
   const mountedRef = useRef(true);
   const lastOpenedFileIdRef = useRef<string | null>('poster');
@@ -191,12 +199,19 @@ export function SyncConflictsStudy({
     [queryResolver]
   );
 
+  const latestById = useMemo(() => new Map(files.map(f => [f.id, f])), [files]);
+
+  const effectiveVisibleFiles = useMemo(
+    () => visibleFiles.map(vf => latestById.get(vf.id) ?? vf),
+    [visibleFiles, latestById]
+  );
+
   const selectedFile = useMemo(
     () =>
-      visibleFiles.find(f => f.id === selectedFileId) ??
-      visibleFiles[0] ??
+      effectiveVisibleFiles.find(f => f.id === selectedFileId) ??
+      effectiveVisibleFiles[0] ??
       null,
-    [visibleFiles, selectedFileId]
+    [effectiveVisibleFiles, selectedFileId]
   );
 
   const pendingFiles = useMemo(
@@ -209,7 +224,14 @@ export function SyncConflictsStudy({
       pendingFiles
         .map(file => {
           const draft = drafts[file.id];
-          return draft ? { file, draft } : null;
+          if (
+            !draft ||
+            draft.localRevisionId !== file.local.revisionId ||
+            draft.sharedRevisionId !== file.shared.revisionId
+          ) {
+            return null;
+          }
+          return { file, draft };
         })
         .filter(
           (entry): entry is { file: ConflictFile; draft: DraftDecision } =>
@@ -217,6 +239,62 @@ export function SyncConflictsStudy({
         ),
     [pendingFiles, drafts]
   );
+
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+
+    if (pending.kind === 'reviewBtn') {
+      const btn = reviewBtnRef.current;
+      if (btn) {
+        pendingFocusRef.current = null;
+        btn.focus();
+      }
+      return;
+    }
+    if (pending.kind === 'reviewHeading') {
+      const heading = reviewHeadingRef.current;
+      if (heading) {
+        pendingFocusRef.current = null;
+        heading.focus();
+      }
+      return;
+    }
+    if (pending.kind === 'detailHeading') {
+      const heading = detailHeadingRef.current;
+      if (heading) {
+        pendingFocusRef.current = null;
+        heading.focus();
+      }
+      return;
+    }
+    if (pending.kind === 'commitBanner') {
+      const banner = commitBannerRef.current;
+      if (banner) {
+        pendingFocusRef.current = null;
+        banner.focus();
+      }
+      return;
+    }
+    if (pending.kind === 'fileBtn') {
+      const originBtn = pending.fileId
+        ? fileBtnRefs.current.get(pending.fileId)
+        : null;
+      if (originBtn) {
+        pendingFocusRef.current = null;
+        originBtn.focus();
+        return;
+      }
+      const fallbackId = effectiveVisibleFiles[0]?.id;
+      const fallbackBtn = fallbackId
+        ? fileBtnRefs.current.get(fallbackId)
+        : null;
+      if (fallbackBtn) {
+        pendingFocusRef.current = null;
+        fallbackBtn.focus();
+      }
+    }
+  }, [mode, narrowStep, selectedFileId, commitBanner, effectiveVisibleFiles]);
 
   const handleRemoveFilter = (id: string) => {
     const nextFilters = filters.filter(f => f.id !== id);
@@ -250,57 +328,44 @@ export function SyncConflictsStudy({
     setSelectedFileId(fileId);
     lastOpenedFileIdRef.current = fileId;
     if (isNarrow) {
+      pendingFocusRef.current = { kind: 'detailHeading' };
       setNarrowStep('detail');
-      window.requestAnimationFrame(() => {
-        detailHeadingRef.current?.focus();
-      });
     }
   };
 
   const handleBackToConflicts = () => {
+    pendingFocusRef.current = {
+      kind: 'fileBtn',
+      fileId: lastOpenedFileIdRef.current
+    };
     setNarrowStep('list');
-    window.requestAnimationFrame(() => {
-      const originId = lastOpenedFileIdRef.current;
-      const originBtn = originId ? fileBtnRefs.current.get(originId) : null;
-      if (originBtn) {
-        originBtn.focus();
-        return;
-      }
-      const fallbackId = visibleFiles[0]?.id;
-      const fallbackBtn = fallbackId
-        ? fileBtnRefs.current.get(fallbackId)
-        : null;
-      fallbackBtn?.focus();
-    });
   };
 
   const handleChoiceChange = (
     file: ConflictFile,
     choice: ConflictResolutionChoice
   ) => {
+    const latestFile = latestById.get(file.id) ?? file;
+    if (latestFile.state !== 'needs_decision') return;
     setDrafts(prev => ({
       ...prev,
-      [file.id]: {
-        fileId: file.id,
-        localRevisionId: file.local.revisionId,
-        sharedRevisionId: file.shared.revisionId,
+      [latestFile.id]: {
+        fileId: latestFile.id,
+        localRevisionId: latestFile.local.revisionId,
+        sharedRevisionId: latestFile.shared.revisionId,
         choice
       }
     }));
   };
 
   const handleOpenReview = () => {
+    pendingFocusRef.current = { kind: 'reviewHeading' };
     setMode('review');
-    window.requestAnimationFrame(() => {
-      reviewHeadingRef.current?.focus();
-    });
   };
 
   const handleCancelReview = () => {
+    pendingFocusRef.current = { kind: 'reviewBtn' };
     setMode('edit');
-    window.requestAnimationFrame(() => {
-      reviewBtnRef.current?.focus();
-    });
   };
 
   const handleCommitDecisions = () => {
@@ -320,9 +385,13 @@ export function SyncConflictsStudy({
       const effectiveFilters = allStaleVisible
         ? filters
         : createDefaultFilters();
+      const seededVisible = allStaleVisible
+        ? nextVisibleWithCurrentFilters
+        : applyFilters(result.nextFiles, effectiveFilters);
       if (!allStaleVisible) {
         setFilters(effectiveFilters);
       }
+      setVisibleFiles(seededVisible);
       runFilterQuery(result.nextFiles, effectiveFilters, false);
 
       setServerOverrides(prev => {
@@ -342,6 +411,7 @@ export function SyncConflictsStudy({
           ? `${result.committedIds.length} ${result.committedIds.length === 1 ? 'decision' : 'decisions'} applied. `
           : '';
       const bannerText = `${committedNote}${staleNames}: Shared copy changed since you opened it. Review the new revision and retry.`;
+      pendingFocusRef.current = { kind: 'detailHeading' };
       setCommitBanner({ tone: 'warning', text: bannerText });
       setLiveAnnouncement(bannerText);
       onStatus?.(bannerText);
@@ -350,16 +420,15 @@ export function SyncConflictsStudy({
       if (isNarrow) {
         setNarrowStep('detail');
       }
-      window.requestAnimationFrame(() => {
-        detailHeadingRef.current?.focus();
-      });
       return;
     }
 
+    setVisibleFiles(applyFilters(result.nextFiles, filters));
     runFilterQuery(result.nextFiles, filters, false);
 
     const count = result.committedIds.length;
     const bannerText = `Applied ${count} ${count === 1 ? 'decision' : 'decisions'}.`;
+    pendingFocusRef.current = { kind: 'commitBanner' };
     setCommitBanner({ tone: 'success', text: bannerText });
     setLiveAnnouncement(bannerText);
     onStatus?.(bannerText);
@@ -367,9 +436,6 @@ export function SyncConflictsStudy({
     if (isNarrow) {
       setNarrowStep('list');
     }
-    window.requestAnimationFrame(() => {
-      commitBannerRef.current?.focus();
-    });
   };
 
   const handleSimulateFailure = () => {
@@ -435,7 +501,14 @@ export function SyncConflictsStudy({
     [handleAddFilter]
   );
 
-  const selectedDraft = selectedFile ? drafts[selectedFile.id] : undefined;
+  const rawSelectedDraft = selectedFile ? drafts[selectedFile.id] : undefined;
+  const selectedDraft =
+    selectedFile &&
+    rawSelectedDraft &&
+    rawSelectedDraft.localRevisionId === selectedFile.local.revisionId &&
+    rawSelectedDraft.sharedRevisionId === selectedFile.shared.revisionId
+      ? rawSelectedDraft
+      : undefined;
   const selectedReveal = selectedFile
     ? (revealByFile[selectedFile.id] ?? 50)
     : 50;
@@ -540,7 +613,7 @@ export function SyncConflictsStudy({
                 filters={filters}
                 onRemove={handleRemoveFilter}
                 onClear={handleClearFilters}
-                resultCount={visibleFiles.length}
+                resultCount={effectiveVisibleFiles.length}
                 totalCount={files.length}
                 busy={queryBusy}
                 liveAnnouncement={liveAnnouncement}
@@ -608,7 +681,7 @@ export function SyncConflictsStudy({
                     </Button>
                   </div>
                 </section>
-              ) : visibleFiles.length === 0 ? (
+              ) : effectiveVisibleFiles.length === 0 ? (
                 <Frame variant='field' className='pg-sc-empty'>
                   <p style={{ margin: '0 0 8px 0', fontWeight: 700 }}>
                     No files match the current filters.
@@ -640,7 +713,7 @@ export function SyncConflictsStudy({
                     <div className='pg-sc-pane-title'>Files</div>
                     <Frame variant='field' className='pg-sc-file-well'>
                       <ul className='pg-sc-file-list'>
-                        {visibleFiles.map(file => {
+                        {effectiveVisibleFiles.map(file => {
                           const isCurrent = selectedFile?.id === file.id;
                           const hasDraft = Boolean(drafts[file.id]);
                           const marker = isCurrent
