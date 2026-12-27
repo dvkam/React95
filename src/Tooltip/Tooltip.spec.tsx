@@ -8,8 +8,8 @@ const getProps = (
   className: props.className,
   disableFocusListener: props.disableFocusListener,
   disableMouseListener: props.disableMouseListener,
-  enterDelay: props.enterDelay !== undefined ? props.enterDelay : 0,
-  leaveDelay: props.leaveDelay !== undefined ? props.leaveDelay : 0,
+  enterDelay: props.enterDelay ?? 0,
+  leaveDelay: props.leaveDelay ?? 0,
   onBlur: vi.fn(),
   onClose: vi.fn(),
   onFocus: vi.fn(),
@@ -81,7 +81,7 @@ describe('<Tooltip />', () => {
       vi.useRealTimers();
     });
 
-    it('should respect enterDelay', async () => {
+    it('should respect enterDelay', () => {
       const { getByTestId } = render(
         renderTooltip(
           getProps({
@@ -97,7 +97,7 @@ describe('<Tooltip />', () => {
       expect(window.setTimeout).toHaveBeenCalledWith(expect.any(Function), 5);
     });
 
-    it('should respect leaveDelay', async () => {
+    it('should respect leaveDelay', () => {
       const { getByTestId } = render(
         renderTooltip(
           getProps({

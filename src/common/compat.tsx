@@ -87,10 +87,7 @@ export function createScopedCompat<TElement, TProps extends object>({
     UnstyledBoundary as unknown as ComponentType<Record<string, unknown>>
   )`
     ${({ theme }) => {
-      const declarations = themeToCssVarDeclarations(
-        theme as Partial<Theme>,
-        themeKeys
-      );
+      const declarations = themeToCssVarDeclarations(theme, themeKeys);
       return declarations
         ? css`
             ${declarations}

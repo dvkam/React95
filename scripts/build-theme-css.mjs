@@ -27,7 +27,7 @@ await Promise.all([
     'utf8'
   ),
   writeFile(path.join(rootDir, 'dist', 'tabs.css'), tabsStyles.all, 'utf8'),
-  ...themeEntries.map(([name, theme]) =>
+  ...themeEntries.map(async ([name, theme]) =>
     writeFile(
       path.join(themesDistDir, `${name}.css`),
       themeToCss(theme),

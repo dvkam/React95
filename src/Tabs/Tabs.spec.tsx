@@ -238,7 +238,7 @@ describe('<Tabs />', () => {
       const rowElements = getAllByTestId('tab-row');
       const selectedTab = container.querySelector('[aria-selected=true]');
 
-      expect(rowElements?.pop()?.contains(selectedTab)).toBe(true);
+      expect(rowElements.pop()?.contains(selectedTab)).toBe(true);
     });
   });
 

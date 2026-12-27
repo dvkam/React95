@@ -352,7 +352,7 @@ export function resolveNextTab<
 }
 
 export function getTabsListAttributes(
-  state: Pick<TabsState<unknown>, 'isMultiRow' | 'orientation'>,
+  state: Pick<TabsState, 'isMultiRow' | 'orientation'>,
   options?: TabsClassOptions
 ): TabsListAttributes {
   return {
@@ -376,7 +376,7 @@ export function getTabsListAttributes(
 }
 
 export function getTabRowAttributes(
-  row: Pick<TabsRow<unknown>, 'index'>,
+  row: Pick<TabsRow, 'index'>,
   options?: TabsClassOptions
 ): TabRowAttributes {
   const className = joinClassNames(
@@ -391,10 +391,10 @@ export function getTabRowAttributes(
 
 export function getTabAttributes(
   tab: Pick<
-    ResolvedTab<unknown>,
+    ResolvedTab,
     'selected' | 'disabled' | 'hidden' | 'tabIndex' | 'id' | 'panelId'
   > & {
-    readonly item?: Partial<TabDescriptor<unknown>>;
+    readonly item?: Partial<TabDescriptor>;
   },
   options?: TabAttributeOptions
 ): TabAttributes {
@@ -441,7 +441,7 @@ export function getTabAttributes(
 }
 
 export function getTabPanelAttributes(
-  tab: Pick<ResolvedTab<unknown>, 'selected' | 'id' | 'panelId'>,
+  tab: Pick<ResolvedTab, 'selected' | 'id' | 'panelId'>,
   options?: TabsClassOptions
 ): TabPanelAttributes {
   const className = joinClassNames(
@@ -591,7 +591,7 @@ export function preserveTabFocus(
       const candidate = resolveFocusTarget(list, target, tabId, tabValue);
       if (candidate) {
         candidate.focus();
-        candidate.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        scrollTabIntoView(candidate);
       }
     }
   };
@@ -612,7 +612,9 @@ export function preserveTabFocus(
     restoreIfDropped();
     if (!cleaned && list.isConnected) {
       const current = resolveFocusTarget(list, target, tabId, tabValue);
-      current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      if (current) {
+        scrollTabIntoView(current);
+      }
     }
   });
 
@@ -770,6 +772,21 @@ function collectDomTabDescriptors(
   });
 }
 
+function scrollTabIntoView(element: Element) {
+  if (
+    typeof (element as { scrollIntoView?: unknown }).scrollIntoView ===
+    'function'
+  ) {
+    element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
+function isHtmlElementArray(
+  value: TabsControllerOptions['panels']
+): value is readonly HTMLElement[] {
+  return Array.isArray(value);
+}
+
 function resolvePanelsMap(
   list: HTMLElement,
   tabs: readonly DomTabDescriptor[],
@@ -792,7 +809,7 @@ function resolvePanelsMap(
   let panelElements: HTMLElement[];
   const claimedByOtherLists = new Set<string>();
 
-  if (Array.isArray(panelsOption)) {
+  if (isHtmlElementArray(panelsOption)) {
     panelElements = [...panelsOption];
   } else if (
     panelsOption instanceof HTMLElement ||
@@ -930,10 +947,7 @@ export function createTabsController(
 
       const nextRowNodes: HTMLElement[] = [];
       for (const row of currentState.orderedRows) {
-        let rowEl = rowByIndex.get(row.index);
-        if (!rowEl) {
-          rowEl = doc.createElement('div');
-        }
+        const rowEl = rowByIndex.get(row.index) ?? doc.createElement('div');
         rowEl.dataset.rowIndex = String(row.index);
         if (styled) {
           rowEl.classList.add(TAB_ROW_CLASS_NAME);
@@ -1084,7 +1098,7 @@ export function createTabsController(
     event?: Event
   ): boolean => {
     const targetTab = currentState.tabs.find(tab => tab.value === value);
-    if (!targetTab || !targetTab.enabled) {
+    if (!targetTab?.enabled) {
       return false;
     }
     const changed = currentValue !== value;
@@ -1119,7 +1133,7 @@ export function createTabsController(
     const tabEl = findOwnedTab(event.target);
     if (!tabEl) return;
     const match = currentState.tabs.find(tab => tab.item.element === tabEl);
-    if (match && match.disabled) {
+    if (match?.disabled) {
       event.preventDefault();
     }
   };

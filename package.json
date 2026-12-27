@@ -172,7 +172,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typescript": "tsc --noEmit",
-    "lint": "oxlint",
+    "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",

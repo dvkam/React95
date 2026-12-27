@@ -226,7 +226,7 @@ export function createAngularTabs<
 
   const select = (nextValue: T, event?: Event): boolean => {
     const target = state().tabs.find(tab => tab.value === nextValue);
-    if (!target || !target.enabled) {
+    if (!target?.enabled) {
       return false;
     }
 

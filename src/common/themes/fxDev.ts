@@ -38,4 +38,4 @@ export default {
   materialTextInvert: 'rgb(255, 255, 255)',
   progress: 'rgb(7, 77, 117)',
   tooltip: 'rgb(243, 242, 219)'
-} as Theme;
+} satisfies Theme;

@@ -11,7 +11,7 @@ import {
   type SwitchLabelProps
 } from '../common/SwitchBase';
 import switchBaseCss from '../common/SwitchBase.css?raw';
-import type { CommonStyledProps, Theme } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type TreeLeaf<T> = {
   disabled?: boolean;
@@ -217,7 +217,7 @@ const TitleWithIcon = styled(UnstyledTitleLabelBoundary)<{
   $disabled: boolean;
 }>`
   ${({ theme }) => {
-    const declarations = getSwitchBaseThemeVars(theme as Partial<Theme>);
+    const declarations = getSwitchBaseThemeVars(theme);
     return declarations
       ? css`
           ${declarations}
@@ -405,7 +405,7 @@ function TreeInner<T>(
     (event: React.MouseEvent<HTMLElement>, item: TreeLeaf<T>) => {
       event.preventDefault();
       select(event, item.id);
-      if (item.items && item.items.length) {
+      if (item.items?.length) {
         toggleMenu(event, item.id);
       }
     },

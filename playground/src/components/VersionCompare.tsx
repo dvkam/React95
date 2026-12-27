@@ -78,7 +78,7 @@ export function VersionCompare({
     const target = e.currentTarget;
     const pointerId = e.pointerId;
     try {
-      target.setPointerCapture?.(pointerId);
+      target.setPointerCapture(pointerId);
     } catch {
       // Synthetic test events may have no active pointer capture
     }
@@ -103,8 +103,8 @@ export function VersionCompare({
       window.removeEventListener('pointercancel', onEnd);
       target.removeEventListener('lostpointercapture', onLostCapture);
       try {
-        if (target.hasPointerCapture?.(pointerId)) {
-          target.releasePointerCapture?.(pointerId);
+        if (target.hasPointerCapture(pointerId)) {
+          target.releasePointerCapture(pointerId);
         }
       } catch {
         // Ignore release errors on detached elements

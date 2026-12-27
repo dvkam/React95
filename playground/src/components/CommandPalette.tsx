@@ -456,7 +456,12 @@ export function CommandPaletteDialog({
     const option = optionRefs.current[safeActiveIndex];
     if (!option) return;
     if (!embedded) {
-      option.scrollIntoView?.({ block: 'nearest' });
+      if (
+        typeof (option as { scrollIntoView?: unknown }).scrollIntoView ===
+        'function'
+      ) {
+        option.scrollIntoView({ block: 'nearest' });
+      }
       return;
     }
     if (document.activeElement !== inputRef.current) return;
@@ -857,7 +862,7 @@ export function CommandPaletteDialog({
                               className='pg-cmdk-hint'
                               style={{ opacity: isSelected ? 0.95 : 0.75 }}
                             >
-                              {item.hint || item.group}
+                              {item.hint ? item.hint : item.group}
                             </span>
                           )}
                         </span>

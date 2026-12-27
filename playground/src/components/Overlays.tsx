@@ -256,7 +256,7 @@ export function ModalDialog({
 
   useEffect(() => {
     const el = dialogRef.current;
-    if (!modal || modal.kind !== 'modal' || !el) return;
+    if (modal?.kind !== 'modal' || !el) return;
     const handleBackdropClick = (e: MouseEvent) => {
       if (e.target === el) onClose();
     };
@@ -343,7 +343,7 @@ export function EdgeDrawer({
 
   const focusKey = drawer.open
     ? `${drawer.mode}:${
-        drawer.mode === 'inspector' ? drawer.focusComponent || '' : ''
+        drawer.mode === 'inspector' ? (drawer.focusComponent ?? '') : ''
       }`
     : 'closed';
 
@@ -607,7 +607,7 @@ export function TrayAlertStack({
           onPointerDown={e => {
             if ((e.target as HTMLElement).closest('button')) return;
             try {
-              e.currentTarget.setPointerCapture?.(e.pointerId);
+              e.currentTarget.setPointerCapture(e.pointerId);
             } catch {
               // Ignore synthetic pointer capture errors
             }
@@ -630,8 +630,8 @@ export function TrayAlertStack({
             }
             dragStart.current = null;
             try {
-              if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-                e.currentTarget.releasePointerCapture?.(e.pointerId);
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId);
               }
             } catch {
               // Ignore release errors

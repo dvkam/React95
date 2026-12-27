@@ -78,7 +78,7 @@ async function compileSnippetToComponent<T = React.ComponentType>(
   ) as T;
 }
 
-function flushRaf() {
+async function flushRaf() {
   return new Promise<void>(resolve => {
     window.requestAnimationFrame(() => resolve());
   });
@@ -411,9 +411,9 @@ describe('React95 Playground regressions', () => {
       'aria-pressed',
       'true'
     );
-    const themeSelect = screen.getByRole('combobox', {
+    const themeSelect = screen.getByRole<HTMLSelectElement>('combobox', {
       name: 'Select theme'
-    }) as HTMLSelectElement;
+    });
     expect(themeSelect.selectedOptions[0]?.textContent).toBe('Violet Dark');
     expect(screen.getByText('Theme: Violet Dark')).toBeInTheDocument();
 
@@ -607,10 +607,10 @@ describe('React95 Playground regressions', () => {
     expect(screen.getByText('Opened WIN.INI.')).toBeInTheDocument();
   });
 
-  it('synchronizes Select JSX snippet with selection, props, and all stress modes', async () => {
-    const writeText = vi.fn<(text: string) => Promise<void>>(() =>
-      Promise.resolve()
-    );
+  it('synchronizes Select JSX snippet with selection, props, and all stress modes', () => {
+    const writeText = vi
+      .fn<(text: string) => Promise<void>>()
+      .mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText }
@@ -1015,9 +1015,9 @@ describe('React95 Playground regressions', () => {
         <TextInputSingleExample />
       </ThemeProvider>
     );
-    const singleInput = screen.getByRole('textbox', {
+    const singleInput = screen.getByRole<HTMLInputElement>('textbox', {
       name: TEXT_INPUT_ARIA_LABEL
-    }) as HTMLInputElement;
+    });
     expect(singleInput.value).toBe('hello');
     fireEvent.change(singleInput, { target: { value: 'updated' } });
     expect(singleInput.value).toBe('updated');
@@ -1038,9 +1038,9 @@ describe('React95 Playground regressions', () => {
         <TextInputMultiExample />
       </ThemeProvider>
     );
-    const multiInput = screen.getByRole('textbox', {
+    const multiInput = screen.getByRole<HTMLTextAreaElement>('textbox', {
       name: TEXT_INPUT_MULTILINE_ARIA_LABEL
-    }) as HTMLTextAreaElement;
+    });
     expect(multiInput.value).toBe('line 1');
     unmountMultiInput();
 
@@ -1130,7 +1130,7 @@ describe('React95 Playground regressions', () => {
   });
   it('matches the Docs copied command palette example to the documented keyboard and ARIA contract', async () => {
     let copiedSnippet = '';
-    const writeText = vi.fn<(text: string) => Promise<void>>(text => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async text => {
       copiedSnippet = text;
       return Promise.resolve();
     });
@@ -1378,9 +1378,12 @@ describe('React95 Playground regressions', () => {
       await flushRaf();
     });
     const modalDialog = screen.getByRole('dialog');
-    const modalInput = within(modalDialog).getByRole('combobox', {
-      name: 'Filter commands'
-    }) as HTMLInputElement;
+    const modalInput = within(modalDialog).getByRole<HTMLInputElement>(
+      'combobox',
+      {
+        name: 'Filter commands'
+      }
+    );
     expect(modalInput.placeholder).toBe(
       'Filter views, components, or themes...'
     );
@@ -1389,9 +1392,9 @@ describe('React95 Playground regressions', () => {
 
     // Embedded command palette in Examples view
     fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
-    const embeddedInput = screen.getByRole('combobox', {
+    const embeddedInput = screen.getByRole<HTMLInputElement>('combobox', {
       name: 'Filter workspace commands'
-    }) as HTMLInputElement;
+    });
     expect(embeddedInput.placeholder).toBe(
       'Filter files, utilities, or dfrg...'
     );

@@ -24,7 +24,10 @@ const Wrapper = styled.div`
 const narrowQuery = '(max-width: 600px)';
 
 function subscribeNarrow(callback: () => void) {
-  if (typeof window === 'undefined' || !window.matchMedia) {
+  if (
+    typeof window === 'undefined' ||
+    typeof (window as { matchMedia?: unknown }).matchMedia !== 'function'
+  ) {
     return () => undefined;
   }
   const mediaQuery = window.matchMedia(narrowQuery);
@@ -33,7 +36,10 @@ function subscribeNarrow(callback: () => void) {
 }
 
 function getIsNarrow() {
-  if (typeof window === 'undefined' || !window.matchMedia) {
+  if (
+    typeof window === 'undefined' ||
+    typeof (window as { matchMedia?: unknown }).matchMedia !== 'function'
+  ) {
     return false;
   }
   return window.matchMedia(narrowQuery).matches;

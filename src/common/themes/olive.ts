@@ -33,4 +33,4 @@ export default {
   materialTextInvert: '#000000',
   progress: '#F3DE2C',
   tooltip: '#fefbcc'
-} as Theme;
+} satisfies Theme;

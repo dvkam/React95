@@ -486,7 +486,7 @@ export function WorkbenchView({
                     menuMaxHeight={SELECT_MENU_MAX_HEIGHT}
                     width={SELECT_WIDTH}
                     onChange={opt => {
-                      setSelectValue(String(opt.value));
+                      setSelectValue(opt.value);
                       onStatus(`Selected option: ${opt.label || opt.value}.`);
                     }}
                   />

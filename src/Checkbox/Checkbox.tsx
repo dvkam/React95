@@ -58,28 +58,28 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     ref
   ) => {
     const isControlled = checked !== undefined;
-    const [uncontrolledChecked, setUncontrolledChecked] = useState(() =>
-      Boolean(defaultChecked)
+    const [uncontrolledChecked, setUncontrolledChecked] = useState(
+      () => defaultChecked
     );
-    const isChecked = isControlled ? Boolean(checked) : uncontrolledChecked;
+    const isChecked = isControlled ? checked : uncontrolledChecked;
 
     const inputRef = useRef<HTMLInputElement>(null);
     const mergedRef = useForkRef(inputRef, ref);
 
     const latestRef = useRef({
-      indeterminate: Boolean(indeterminate),
+      indeterminate,
       isChecked,
       isControlled
     });
 
     useEffect(() => {
       latestRef.current = {
-        indeterminate: Boolean(indeterminate),
+        indeterminate,
         isChecked,
         isControlled
       };
       if (inputRef.current) {
-        inputRef.current.indeterminate = Boolean(indeterminate);
+        inputRef.current.indeterminate = indeterminate;
       }
     }, [indeterminate, isChecked, isControlled]);
 
@@ -166,7 +166,7 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       ? `${CHECKBOX_CLASS_NAME} ${className}`
       : CHECKBOX_CLASS_NAME;
 
-    const hasLabel = label !== '' && label !== undefined && label !== null;
+    const hasLabel = label !== '';
 
     let icon = null;
     if (indeterminate) {

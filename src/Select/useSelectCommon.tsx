@@ -30,13 +30,13 @@ export const useSelectCommon = <T,>({
   );
 
   const [value, setValue] = useControlledOrUncontrolled({
-    defaultValue: defaultValue ?? options?.[0]?.value,
+    defaultValue: defaultValue ?? options[0]?.value,
     onChange,
     readOnly,
     value: valueProp
   });
 
-  const isEnabled = !(disabled || readOnly);
+  const isEnabled = !disabled && !readOnly;
 
   const wrapperProps: React.HTMLAttributes<HTMLDivElement> = useMemo(
     () => ({

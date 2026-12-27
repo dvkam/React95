@@ -65,7 +65,9 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       (node: HTMLInputElement | null) => {
         inputRef.current = node;
         if (typeof ref === 'function') {
-          const cleanup: unknown = ref(node);
+          const callbackRef: (instance: HTMLInputElement | null) => unknown =
+            ref;
+          const cleanup = callbackRef(node);
           if (typeof cleanup === 'function') {
             return () => {
               inputRef.current = null;

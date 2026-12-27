@@ -215,9 +215,7 @@ describe('Tabs headless core', () => {
       }
       const clicked: string[] = [];
       for (const tab of tabs) {
-        tab.addEventListener('click', () =>
-          clicked.push(tab.textContent ?? '')
-        );
+        tab.addEventListener('click', () => clicked.push(tab.textContent));
       }
       list.addEventListener('keydown', handleTabKeyDown);
 

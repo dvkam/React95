@@ -86,7 +86,7 @@ export function Default() {
         />
         <div style={{ paddingLeft: '1.5rem' }}>
           <Checkbox
-            checked={!!cheese}
+            checked={cheese}
             onChange={toggleIngredient}
             value='cheese'
             label='🧀 Extra cheese'
@@ -94,7 +94,7 @@ export function Default() {
           />
           <br />
           <Checkbox
-            checked={!!bacon}
+            checked={bacon}
             onChange={toggleIngredient}
             value='bacon'
             label='🥓 Bacon'
@@ -102,7 +102,7 @@ export function Default() {
           />
           <br />
           <Checkbox
-            checked={!!broccoli}
+            checked={broccoli}
             onChange={toggleIngredient}
             value='broccoli'
             label='🥦 Broccoli'
@@ -189,7 +189,7 @@ export function Flat() {
           <div style={{ paddingLeft: '1.5rem' }}>
             <Checkbox
               variant='flat'
-              checked={!!cheese}
+              checked={cheese}
               onChange={toggleIngredient}
               value='cheese'
               label='🧀 Extra cheese'
@@ -198,7 +198,7 @@ export function Flat() {
             <br />
             <Checkbox
               variant='flat'
-              checked={!!bacon}
+              checked={bacon}
               onChange={toggleIngredient}
               value='bacon'
               label='🥓 Bacon'
@@ -207,7 +207,7 @@ export function Flat() {
             <br />
             <Checkbox
               variant='flat'
-              checked={!!broccoli}
+              checked={broccoli}
               onChange={toggleIngredient}
               value='broccoli'
               label='🥦 Broccoli'

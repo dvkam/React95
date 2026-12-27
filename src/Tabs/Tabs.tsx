@@ -19,7 +19,7 @@ type TabsProps = {
 } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'value'> &
   CommonStyledProps;
 
-type ReactTabDescriptor = TabDescriptor<TabProps['value']> & {
+type ReactTabDescriptor = TabDescriptor & {
   readonly element: React.ReactElement<TabProps>;
 };
 
@@ -38,19 +38,20 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
     ref
   ) => {
     const tabsState = useMemo(() => {
+      const selectedValue: unknown = value;
       const items: ReactTabDescriptor[] = React.Children.toArray(children)
         .filter((child): child is React.ReactElement<TabProps> =>
           React.isValidElement<TabProps>(child)
         )
         .map(element => ({
           element,
-          value: element.props.value,
+          value: element.props.value as unknown,
           disabled: element.props.disabled,
           ariaDisabled: element.props['aria-disabled'],
           hidden: element.props.hidden
         }));
 
-      return createTabsState({ items, value, rows });
+      return createTabsState({ items, value: selectedValue, rows });
     }, [children, rows, value]);
 
     return (

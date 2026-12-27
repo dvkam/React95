@@ -3,7 +3,7 @@ import { renderWithTheme } from '../../test/utils';
 import { ColorInput } from './ColorInput';
 
 function rgb2hex(str: string) {
-  const rgb = str.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+  const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(str);
   function hex(x: string) {
     return `0${parseInt(x, 10).toString(16)}`.slice(-2);
   }

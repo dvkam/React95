@@ -14,7 +14,7 @@ import {
 } from '../common/SwitchBase';
 import switchBaseCss from '../common/SwitchBase.css?raw';
 import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
-import type { CommonStyledProps, Theme } from '../types';
+import type { CommonStyledProps } from '../types';
 
 type RadioVariant = 'default' | 'flat';
 
@@ -119,7 +119,7 @@ const UnstyledRadioLabelBoundary = forwardRef<HTMLElement, SwitchLabelProps>(
 
 const RadioLabel = styled(UnstyledRadioLabelBoundary)`
   ${({ theme }) => {
-    const declarations = getSwitchBaseThemeVars(theme as Partial<Theme>);
+    const declarations = getSwitchBaseThemeVars(theme);
     return declarations
       ? css`
           ${declarations}
