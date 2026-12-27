@@ -33,3 +33,7 @@ cd examples/solid
 pnpm run typecheck
 pnpm run build
 ```
+
+## Reading a controlled form
+
+The adapter reads the current signal when the browser submits the form after a reset. For a separate signal change followed by a synchronous submission, call `flush()` from `solid-js` before `form.requestSubmit()` so the input reflects the new value.

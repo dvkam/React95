@@ -37,6 +37,7 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
+import { observeNumberInputResetReads } from './resetRead';
 
 export type MaybeAccessor<T> = T | Accessor<T>;
 
@@ -204,11 +205,14 @@ export function createNumberInput(
   let disposed = false;
   let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingResetEvent: Event | null = null;
+  let stopObserving: (() => void) | undefined;
   let pendingDeferredBlurEvent: FocusEvent | null = null;
   let hasValueOrEdited =
     options.defaultValue !== undefined || rawValue() !== undefined;
 
   const cancelPendingReset = () => {
+    stopObserving?.();
+    stopObserving = undefined;
     if (pendingResetTimer !== null) {
       clearTimeout(pendingResetTimer);
       pendingResetTimer = null;
@@ -280,6 +284,16 @@ export function createNumberInput(
     }
     cancelPendingReset();
     pendingResetEvent = event;
+    if (inputEl && isControlled) {
+      const previous = value();
+      stopObserving = observeNumberInputResetReads(inputEl, () => {
+        if (event.eventPhase !== Event.NONE) return undefined;
+        flush();
+        const current = value();
+        if (event.defaultPrevented && current === previous) return undefined;
+        return formatNumberInputValue(current);
+      });
+    }
     pendingResetTimer = setTimeout(() => {
       flushPendingReset(true);
     }, 0);

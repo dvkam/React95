@@ -1580,4 +1580,54 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       dispose();
     }
   });
+
+  it.each([false, true])(
+    'reads the new signal before the reset timer, canceled = %s',
+    async canceled => {
+      const form = document.createElement('form');
+      const onChange = vi.fn();
+      const { result, dispose } = mountInRoot(() => {
+        const [value, setValue] = createSignal(9);
+        return {
+          adapter: createNumberInput({ name: 'qty', value, onChange }),
+          setValue
+        };
+      });
+      try {
+        const { input } = mountNumberInputDom(result.adapter, form);
+        input.defaultValue = '2';
+        form.addEventListener('reset', event => {
+          result.setValue(5);
+          if (canceled) event.preventDefault();
+        });
+        form.reset();
+        const data = new FormData(form);
+        form.dispatchEvent(
+          Object.assign(new Event('formdata'), { formData: data })
+        );
+        expect(data.get('qty')).toBe('5');
+        expect(input.value).toBe('5');
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(onChange).not.toHaveBeenCalled();
+        input.value = '7';
+        form.dispatchEvent(new Event('submit'));
+        expect(input.value).toBe('7');
+      } finally {
+        dispose();
+      }
+    }
+  );
+
+  it('stops restoring the field when the Solid owner is disposed', () => {
+    const form = document.createElement('form');
+    const { result, dispose } = mountInRoot(() =>
+      createNumberInput({ name: 'qty', value: () => 9 })
+    );
+    const { input } = mountNumberInputDom(result, form);
+    input.defaultValue = '2';
+    form.reset();
+    dispose();
+    form.dispatchEvent(new Event('submit'));
+    expect(input.value).toBe('2');
+  });
 });
