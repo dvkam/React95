@@ -165,13 +165,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const handleStep = useCallback(
       (direction: NumberInputStepDirection) => {
         const input = inputRef.current;
-        if (flushPendingResetRef.current()) {
-          if (input && !isControlled) {
-            input.value = formatNumberInputValue(defaultValue);
-          }
-        } else {
-          cancelPendingResetRef.current();
-        }
+        if (!flushPendingResetRef.current()) cancelPendingResetRef.current();
         pendingExit.current = undefined;
         pendingBlurCommitRef.current = false;
         if (!input) {
@@ -188,7 +182,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         setValueState(nextValue);
         onChange?.(nextValue);
       },
-      [defaultValue, isControlled, onChange, setValueState]
+      [onChange, setValueState]
     );
 
     // Blur is a discrete event. It can run ahead of an update the parent
@@ -337,15 +331,12 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         if (isControlled) {
           controlledEdit.current = false;
           setDraftFor(undefined);
-          const input = inputRef.current;
-          if (input) {
-            input.value = formatNumberInputValue(
-              latestControlledValueRef.current
-            );
-          }
         } else {
           setValueState(defaultValue);
         }
+        element.value = formatNumberInputValue(
+          isControlled ? latestControlledValueRef.current : defaultValue
+        );
         return true;
       };
 
@@ -366,8 +357,9 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       });
 
       const handleReset = (event: Event) => {
+        // A canceled second reset must leave the first reset's value intact.
+        flushPendingReset();
         pendingExit.current = undefined;
-        cancelPendingReset();
         pendingResetEvent = event;
         pendingResetTimer = setTimeout(flushPendingReset, 0);
       };

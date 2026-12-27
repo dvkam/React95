@@ -893,6 +893,37 @@ describe('NumberInput headless core', () => {
       }
     });
 
+    it.each([true, false])(
+      'settles a reset override before a second reset, canceled=%s',
+      async canceled => {
+        const form = document.createElement('form');
+        form.innerHTML =
+          '<div><input name="qty" type="number" value="2" /></div>';
+        document.body.append(form);
+        const ctrl = createNumberInputController(requireEl(form, 'div'));
+        try {
+          ctrl.setValue(9);
+          form.addEventListener('reset', () => ctrl.setValue(5), {
+            once: true
+          });
+          form.reset();
+          if (canceled)
+            form.addEventListener('reset', event => event.preventDefault(), {
+              once: true
+            });
+          form.reset();
+          const expected = canceled ? 5 : 2;
+          expect(new FormData(form).get('qty')).toBe(String(expected));
+          expect(ctrl.getValue()).toBe(expected);
+          await new Promise(resolve => setTimeout(resolve, 0));
+          expect(ctrl.getValue()).toBe(expected);
+        } finally {
+          ctrl.destroy();
+          form.remove();
+        }
+      }
+    );
+
     it('preserves document/form capture reset overrides, stepUp/input during dispatch, and early submit/FormData', async () => {
       const form = document.createElement('form');
       form.innerHTML = `

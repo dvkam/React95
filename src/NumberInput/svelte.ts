@@ -223,7 +223,7 @@ const RESET_ATTACHMENT_KEY = Symbol('@attach');
 type InputResetState = {
   readonly cancel: () => void;
   readonly flushOnBlur: (deferredCommit?: () => void) => boolean;
-  readonly resolveBeforeStep: () => void;
+  readonly resolveBeforeStepOrReset: () => void;
 };
 
 const inputResetStates = new WeakMap<HTMLInputElement, InputResetState>();
@@ -252,7 +252,7 @@ function resolvePendingInputReset(inputEl: HTMLInputElement | null): void {
     return;
   }
   pendingBlurs.delete(inputEl);
-  inputResetStates.get(inputEl)?.resolveBeforeStep();
+  inputResetStates.get(inputEl)?.resolveBeforeStepOrReset();
 }
 
 function createInputResetAttachment(
@@ -299,7 +299,7 @@ function createInputResetAttachment(
       }
       return true;
     };
-    const resolveBeforeStep = () => {
+    const resolveBeforeStepOrReset = () => {
       if (pendingTimer === undefined) {
         return;
       }
@@ -325,7 +325,7 @@ function createInputResetAttachment(
     );
     const handler = (event: Event) => {
       pendingBlurs.delete(node);
-      cancel();
+      resolveBeforeStepOrReset();
       pendingEvent = event;
       pendingTimer = setTimeout(() => {
         const deferredBlur = pendingDeferredBlur;
@@ -347,7 +347,7 @@ function createInputResetAttachment(
     const stateEntry: InputResetState = {
       cancel,
       flushOnBlur,
-      resolveBeforeStep
+      resolveBeforeStepOrReset
     };
     inputResetStates.set(targetInput, stateEntry);
     form?.addEventListener('reset', handler, true);
@@ -998,7 +998,7 @@ function createManagedNumberInputController(
   };
   const onControlledFormReset = (event: Event) => {
     if (input) pendingBlurs.delete(input);
-    cancelPendingReset();
+    flushCompletedControlledReset();
     pendingResetEvent = event;
     pendingResetTimer = setTimeout(() => {
       const deferredSpinnerBlur = pendingDeferredSpinnerBlur;
