@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   resolve: {
+    conditions: ['browser'],
     alias: {
       react95: path.resolve(import.meta.dirname, 'src/index.ts')
     }
