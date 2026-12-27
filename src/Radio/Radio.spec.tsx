@@ -6,7 +6,7 @@ import { renderWithTheme } from '../../test/utils';
 import themes from '../common/themes';
 import { cssVarTheme } from '../common/themes/css';
 import { MenuList, MenuListItem } from '../MenuList/MenuList';
-import { Radio } from './Radio';
+import { Radio } from './RadioCompat';
 
 describe('<Radio />', () => {
   describe('label', () => {

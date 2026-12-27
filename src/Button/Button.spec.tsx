@@ -8,7 +8,7 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
 import { renderWithTheme, theme } from '../../test/utils';
-import { ColorInput } from '../ColorInput/ColorInput';
+import { ColorInput } from '../ColorInput/ColorInputCompat';
 import styled from '../common/styled';
 import { blockSizes } from '../common/system';
 import themes from '../common/themes';

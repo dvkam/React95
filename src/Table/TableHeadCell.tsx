@@ -1,94 +1,63 @@
-import { forwardRef } from 'react';
-import { css } from 'styled-components';
+import { forwardRef, type ElementType } from 'react';
 
-import { createBorderStyles, createDisabledTextStyles } from '../common';
-import styled from '../common/styled';
+import { mergeClassName, type LayoutComponent } from '../common/layout';
 import { noOp } from '../common/utils';
 import type { CommonStyledProps } from '../types';
+import { getTableSortAttributes, type TableSortDirection } from './core';
 
 type TableHeadCellProps = {
-  children?: React.ReactNode;
   disabled?: boolean;
-  sort?: 'asc' | 'desc' | null;
-} & React.TdHTMLAttributes<HTMLTableCellElement> &
+  sort?: TableSortDirection | null;
+  /** Render a native sort button for a plain text heading. */
+  onSort?: () => void;
+} & React.ThHTMLAttributes<HTMLTableCellElement> &
   CommonStyledProps;
-
-const StyledHeadCell = styled.th<{ $disabled: boolean }>`
-  position: relative;
-  padding: 0 8px;
-  display: table-cell;
-  vertical-align: inherit;
-  background: ${({ theme }) => theme.material};
-  cursor: default;
-  user-select: none;
-  &:before {
-    box-sizing: border-box;
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    ${createBorderStyles()}
-
-    border-left: none;
-    border-top: none;
-  }
-  ${({ $disabled }) =>
-    !$disabled &&
-    css`
-      &:active {
-        &:before {
-          ${createBorderStyles({ invert: true, style: 'window' })}
-          border-left: none;
-          border-top: none;
-          padding-top: 2px;
-        }
-
-        & > div {
-          position: relative;
-          top: 2px;
-        }
-      }
-    `}
-
-  color: ${({ theme }) => theme.materialText};
-  ${({ $disabled }) => $disabled && createDisabledTextStyles()}
-  &:hover {
-    color: ${({ theme }) => theme.materialText};
-    ${({ $disabled }) => $disabled && createDisabledTextStyles()}
-  }
-`;
 
 const TableHeadCell = forwardRef<HTMLTableCellElement, TableHeadCellProps>(
   function TableHeadCell(
     {
+      as = 'th',
+      className,
       disabled = false,
       children,
       onClick,
       onTouchStart = noOp,
+      onSort,
       sort,
-      ...otherProps
+      ...props
     },
     ref
   ) {
-    const ariaSort =
-      sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : undefined;
+    const Component = as as ElementType;
     return (
-      <StyledHeadCell
-        $disabled={disabled}
+      <Component
         aria-disabled={disabled}
-        aria-sort={ariaSort}
+        {...getTableSortAttributes(sort)}
         onClick={disabled ? undefined : onClick}
         onTouchStart={disabled ? undefined : onTouchStart}
         ref={ref}
-        {...otherProps}
+        {...props}
+        className={mergeClassName('kit95-table-heading', className)}
       >
-        <div>{children}</div>
-      </StyledHeadCell>
+        {onSort ? (
+          <button
+            type='button'
+            className='kit95-table-sort'
+            disabled={disabled}
+            onClick={onSort}
+          >
+            {children}
+            <span aria-hidden='true'>
+              {sort === 'asc' ? '▲' : sort === 'desc' ? '▼' : '↕'}
+            </span>
+          </button>
+        ) : (
+          <div>{children}</div>
+        )}
+      </Component>
     );
   }
-);
+) as LayoutComponent<HTMLTableCellElement, TableHeadCellProps>;
 
 TableHeadCell.displayName = 'TableHeadCell';
 

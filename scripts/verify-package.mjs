@@ -533,6 +533,27 @@ assert.deepEqual(originalDistJs, themes.original);
 
 ${standaloneRuntime.assertions}
 
+const tableSheet = new ServerStyleSheet();
+try {
+  const h = React.createElement;
+  const html = renderToStaticMarkup(tableSheet.collectStyles(
+    h(ThemeProvider, { theme: original },
+      h(kit95.Table, null,
+        h(kit95.TableHead, null, h(kit95.TableRow, null,
+          h(kit95.TableHeadCell, { sort: 'asc', onSort() {} }, 'Name'))),
+        h(kit95.TableBody, null, h(kit95.TableRow, null,
+          h(kit95.TableDataCell, null, 'Notes')))))
+  ));
+  assert.ok(html.includes('aria-sort="ascending"') && html.includes('type="button"'), html);
+  const css = tableSheet.getStyleTags();
+  for (const rule of ['border-collapse:collapse', 'display:table-header-group', 'display:table-row-group',
+    'display:table-row;', 'padding:0 8px', 'outline-offset:-6px']) {
+    assert.ok(css.includes(rule), 'Missing packed table style ' + rule);
+  }
+} finally {
+  tableSheet.seal();
+}
+
 const numberInputSheet = new ServerStyleSheet();
 try {
   const CustomNumberInput = styled(kit95.NumberInput)\`
@@ -913,9 +934,12 @@ try {
     'dist/Anchor/Anchor.css.js',
     'dist/Button/Button.css.js',
     'dist/Checkbox/Checkbox.css.js',
+    'dist/ColorInput/ColorInput.css.js',
     'dist/GroupBox/GroupBox.css.js',
     'dist/NumberInput/NumberInput.css.js',
+    'dist/Radio/Radio.css.js',
     'dist/ScrollView/ScrollView.css.js',
+    'dist/TextInput/TextInput.css.js',
     'dist/Window/Window.css.js',
     'dist/common/SwitchBase.css.js'
   ]) {
@@ -928,9 +952,12 @@ try {
   for (const compatModule of [
     'dist/Anchor/AnchorCompat.js',
     'dist/Checkbox/CheckboxCompat.js',
+    'dist/ColorInput/ColorInputCompat.js',
     'dist/GroupBox/GroupBox.js',
     'dist/NumberInput/NumberInputCompat.js',
+    'dist/Radio/RadioCompat.js',
     'dist/ScrollView/ScrollViewCompat.js',
+    'dist/TextInput/TextInputCompat.js',
     'dist/Window/WindowCompat.js'
   ]) {
     const content = readFileSync(join(pkgDir, compatModule), 'utf8');
@@ -1590,6 +1617,31 @@ export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) 
 const tabs = <Standalone_tabs_Tabs value={1}><Standalone_tabs_Tab value={1}>Settings</Standalone_tabs_Tab></Standalone_tabs_Tabs>;
 const panel = <Standalone_tabs_TabBody>Settings</Standalone_tabs_TabBody>;
 void [tabs, panel];
+export const inputExamples = <>
+  <Standalone_text_input_TextInput
+    type="search"
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => event.currentTarget.select()}
+  />
+  <Standalone_text_input_TextInput
+    multiline
+    rows={3}
+    ref={React.createRef<HTMLTextAreaElement>()}
+    onChange={event => { const rows: number = event.currentTarget.rows; void rows; }}
+  />
+  <Standalone_radio_Radio
+    label={0}
+    value={false}
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => { const checked: boolean = event.currentTarget.checked; void checked; }}
+  />
+  <Standalone_color_input_ColorInput
+    defaultValue="#008080"
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => { const color: string = event.currentTarget.value; void color; }}
+  />
+</>;
+
 const color: Color = original.material;
 const t1: Theme = themes.original;
 const t2: DistTheme = originalDist;

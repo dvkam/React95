@@ -79,6 +79,15 @@ describe('<Counter />', () => {
     });
   });
 
+  it('shows signs and decimal points, and pads after the sign', () => {
+    const { container } = render(<Counter value={-1.5} minLength={5} />);
+    expect(container.textContent).toBe('-01.5');
+    for (const mark of ['-', '.']) {
+      const symbol = container.querySelector(`[data-digit="${mark}"] > span`);
+      expect(symbol).toHaveStyle({ display: 'grid', clipPath: 'none' });
+    }
+  });
+
   it('lights the correct segments for every digit', () => {
     const { container } = render(<Counter value={123456789} minLength={10} />);
     const patterns = Array.from(

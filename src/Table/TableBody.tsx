@@ -1,31 +1,12 @@
-import { forwardRef } from 'react';
-
-import { insetShadow } from '../common';
-import styled from '../common/styled';
 import type { CommonStyledProps } from '../types';
+import { tablePart } from './part';
 
-type TableBodyProps = {
-  children?: React.ReactNode;
-} & React.HTMLAttributes<HTMLTableSectionElement> &
+type TableBodyProps = React.HTMLAttributes<HTMLTableSectionElement> &
   CommonStyledProps;
 
-const StyledTableBody = styled.tbody`
-  background: ${({ theme }) => theme.canvas};
-  display: table-row-group;
-  box-shadow: ${insetShadow};
-  overflow-y: auto;
-`;
-
-const TableBody = forwardRef<HTMLTableSectionElement, TableBodyProps>(
-  function TableBody({ children, ...otherProps }, ref) {
-    return (
-      <StyledTableBody ref={ref} {...otherProps}>
-        {children}
-      </StyledTableBody>
-    );
-  }
-);
-
-TableBody.displayName = 'TableBody';
+const TableBody = /* @__PURE__ */ tablePart<
+  HTMLTableSectionElement,
+  TableBodyProps
+>('tbody', 'kit95-table-body', 'TableBody');
 
 export { TableBody, type TableBodyProps };

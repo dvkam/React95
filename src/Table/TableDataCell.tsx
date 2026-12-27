@@ -1,27 +1,12 @@
-import { forwardRef } from 'react';
-
-import styled from '../common/styled';
 import type { CommonStyledProps } from '../types';
+import { tablePart } from './part';
 
-type TableDataCellProps = {
-  children?: React.ReactNode;
-} & React.HTMLAttributes<HTMLTableCellElement> &
+type TableDataCellProps = React.TdHTMLAttributes<HTMLTableCellElement> &
   CommonStyledProps;
 
-const StyledTd = styled.td`
-  padding: 0 8px;
-`;
-
-const TableDataCell = forwardRef<HTMLTableCellElement, TableDataCellProps>(
-  function TableDataCell({ children, ...otherProps }, ref) {
-    return (
-      <StyledTd ref={ref} {...otherProps}>
-        {children}
-      </StyledTd>
-    );
-  }
-);
-
-TableDataCell.displayName = 'TableDataCell';
+const TableDataCell = /* @__PURE__ */ tablePart<
+  HTMLTableCellElement,
+  TableDataCellProps
+>('td', 'kit95-table-cell', 'TableDataCell');
 
 export { TableDataCell, type TableDataCellProps };
