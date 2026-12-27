@@ -429,7 +429,7 @@ export const NumberInput = defineComponent({
 
     const detachFormListener = () => {
       if (boundForm) {
-        boundForm.removeEventListener('reset', onFormReset);
+        boundForm.removeEventListener('reset', onFormReset, true);
         boundForm = null;
       }
     };
@@ -442,7 +442,7 @@ export const NumberInput = defineComponent({
       detachFormListener();
       if (nextForm) {
         boundForm = nextForm;
-        boundForm.addEventListener('reset', onFormReset);
+        boundForm.addEventListener('reset', onFormReset, true);
       }
     };
 

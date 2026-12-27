@@ -1380,4 +1380,81 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     expect(Number.isNaN(clearChanges[0])).toBe(true);
     unmountClear();
   });
+
+  it('prevents early change callbacks when a post-mount form capture reset listener moves focus from input or spinner', async () => {
+    const changes: number[] = [];
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              defaultValue: 2,
+              onChange: (v: number) => {
+                changes.push(v);
+              },
+              'aria-label': 'Quantity'
+            }),
+            h('button', { type: 'button', id: 'cap-outside' }, 'Outside')
+          ]);
+        }
+      })
+    );
+
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const inc = requireButton(
+      container,
+      '[data-number-input-action="increment"]'
+    );
+    const outside = requireButton(container, '#cap-outside');
+
+    const cancelLater = (event: Event) => {
+      event.preventDefault();
+    };
+
+    for (const origin of ['input', 'spinner'] as const) {
+      for (const cancel of [false, true]) {
+        changes.length = 0;
+        input.focus();
+        input.value = '8';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await nextTick();
+        if (origin === 'spinner') {
+          input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+          inc.focus();
+        }
+
+        let emittedDuringDispatch = false;
+        const captureMoveFocus = () => {
+          const active = origin === 'input' ? input : inc;
+          active.dispatchEvent(
+            new FocusEvent('blur', { relatedTarget: outside })
+          );
+          emittedDuringDispatch = changes.length > 0;
+        };
+
+        // Registered AFTER mount in capture phase
+        form.addEventListener('reset', captureMoveFocus, true);
+        if (cancel) {
+          form.addEventListener('reset', cancelLater);
+        }
+
+        form.reset();
+        expect(emittedDuringDispatch).toBe(false);
+        expect(changes).toEqual([]);
+        await flushMacrotask();
+
+        expect(input.value).toBe(cancel ? '8' : '2');
+        expect(changes).toEqual(cancel ? [8] : []);
+
+        form.removeEventListener('reset', captureMoveFocus, true);
+        if (cancel) {
+          form.removeEventListener('reset', cancelLater);
+        }
+      }
+    }
+
+    unmount();
+  });
 });
