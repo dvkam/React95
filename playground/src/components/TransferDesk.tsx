@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 
 import type { Theme, ThemeKey } from '../themes';
+import type { PlaygroundStatus } from '../types';
 import { FileDropField } from './FileDropField';
 import {
   applyTransferEvent,
@@ -40,7 +41,7 @@ export type TransferDeskProps = {
   theme: Theme;
   themeKey?: ThemeKey;
   onSelectTheme?: (key: ThemeKey) => void;
-  onStatus?: (msg: string) => void;
+  onStatus?: React.Dispatch<React.SetStateAction<PlaygroundStatus>>;
   stepDelayMs?: number;
 };
 
@@ -153,13 +154,20 @@ export function TransferDesk({
       if (!result.applied) return;
       itemsRef.current = result.items;
       setItems(result.items);
-      if (event.type === 'complete') {
-        queueOutcomeAnnouncement(itemName, 'uploaded');
-      } else if (event.type === 'failed') {
-        queueOutcomeAnnouncement(itemName, 'failed');
+      if (event.type === 'complete' || event.type === 'failed') {
+        const outcome = event.type === 'complete' ? 'uploaded' : 'failed';
+        queueOutcomeAnnouncement(itemName, outcome);
+        onStatus?.(current =>
+          typeof current !== 'string' &&
+          current.kind === 'retry' &&
+          current.id === event.id &&
+          current.attemptId === event.attemptId
+            ? { kind: 'outcome', text: `${itemName} ${outcome}.` }
+            : current
+        );
       }
     },
-    [queueOutcomeAnnouncement]
+    [onStatus, queueOutcomeAnnouncement]
   );
 
   const runSimulatedTransport = useCallback(
@@ -336,7 +344,12 @@ export function TransferDesk({
         runSimulatedTransport(res.retried, retryMode, {
           injectStaleFailureForAttempt: previousAttemptId
         });
-        onStatus?.(`Retrying ${current.name}.`);
+        onStatus?.({
+          kind: 'retry',
+          text: `Retrying ${current.name}.`,
+          id,
+          attemptId: res.retried.attemptId
+        });
         return;
       }
 

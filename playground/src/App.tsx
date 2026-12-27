@@ -30,6 +30,7 @@ import type {
   AlertKind,
   DrawerState,
   ModalConfig,
+  PlaygroundStatus,
   StressMode,
   TrayAlert,
   ViewId,
@@ -75,7 +76,7 @@ export function App() {
   const [workbenchResetKey, setWorkbenchResetKey] = useState(0);
   const [sidebarFilter, setSidebarFilter] = useState('');
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [statusText, setStatusText] = useState(
+  const [status, setStatusText] = useState<PlaygroundStatus>(
     'Ready. Press Ctrl+K to open Run / Command.'
   );
   const [startOpen, setStartOpen] = useState(false);
@@ -88,6 +89,10 @@ export function App() {
   const [clock, setClock] = useState(() => formatClock(new Date()));
   const nextAlertId = useRef(1);
   const mainRef = useRef<HTMLElement | null>(null);
+
+  const statusText = typeof status === 'string' ? status : status.text;
+  const announcedByQueue =
+    typeof status !== 'string' && status.kind === 'outcome';
 
   const activeTheme = useMemo(() => getThemeByKey(themeKey), [themeKey]);
   const activeThemeLabel = useMemo(
@@ -555,13 +560,16 @@ export function App() {
             </main>
           </div>
 
-          <div className='pg-statusbar' role='status' aria-live='polite'>
+          <div className='pg-statusbar'>
             <Frame
               variant='status'
               className='pg-status-grow'
               style={{ padding: '2px 8px' }}
             >
-              {statusText}
+              <span role='status' aria-live='polite'>
+                {announcedByQueue ? null : statusText}
+              </span>
+              {announcedByQueue ? statusText : null}
             </Frame>
             <Frame
               variant='status'
