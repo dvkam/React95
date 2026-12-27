@@ -735,12 +735,16 @@ export function getTransferThemeTokens(theme: Theme): TransferThemeTokens {
     3
   );
 
-  const progressFill = theme.progress;
-  const progressRatio = getContrastRatio(progressFill, wellBg);
-  const progressBorder =
-    progressRatio >= 3
-      ? progressFill
-      : pickContrastingInk(wellBg, [wellFg, '#ffffff', '#000000'], 3);
+  const progressFill = pickContrastingInk(
+    wellBg,
+    [theme.progress, theme.focusSecondary, wellFg, '#ffffff', '#000000'],
+    3
+  );
+  const progressBorder = pickContrastingInk(
+    wellBg,
+    [progressFill, wellFg, '#ffffff', '#000000'],
+    3
+  );
 
   const errorFg = pickContrastingInk(
     wellBg,

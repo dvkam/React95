@@ -437,7 +437,11 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
         `${entry.key} well focus outline`
       ).toBeGreaterThanOrEqual(3);
       expect(
-        getContrastRatio(tokens.progressBorder, tokens.wellBg),
+        getContrastRatio(tokens.progressFill, tokens.progressTrackBg),
+        `${entry.key} progress fill`
+      ).toBeGreaterThanOrEqual(3);
+      expect(
+        getContrastRatio(tokens.progressBorder, tokens.progressTrackBg),
         `${entry.key} progress extent boundary`
       ).toBeGreaterThanOrEqual(3);
       expect(
