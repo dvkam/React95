@@ -543,4 +543,39 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
 
     unmount();
   });
+
+  it('preserves negative zero draft while typing negative fractions in controlled mode', async () => {
+    const model = ref(0);
+
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h(NumberInput, {
+            modelValue: model.value,
+            step: 0.001,
+            'onUpdate:modelValue': (v: number) => {
+              model.value = v;
+            },
+            'aria-label': 'Precision'
+          });
+        }
+      })
+    );
+
+    const input = requireEl<HTMLInputElement>(container, 'input');
+    input.focus();
+
+    input.value = '-0';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    expect(input.value).toBe('-0');
+
+    input.value = '-0.001';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    expect(input.value).toBe('-0.001');
+    expect(model.value).toBe(-0.001);
+
+    unmount();
+  });
 });

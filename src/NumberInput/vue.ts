@@ -474,6 +474,9 @@ export const NumberInput = defineComponent({
         if (!(target instanceof HTMLInputElement)) {
           return;
         }
+        if (target.value === '' && target.validity?.badInput) {
+          return;
+        }
         const parsed = parseNumberInputValue(target.value);
         if (!isControlled.value) {
           internalValue.value = parsed;
@@ -496,6 +499,12 @@ export const NumberInput = defineComponent({
           return;
         }
         pendingBlurCommit = false;
+        if (inputEl && currentValue.value !== undefined) {
+          const formatted = formatNumberInputValue(currentValue.value);
+          if (inputEl.value !== formatted) {
+            inputEl.value = formatted;
+          }
+        }
         if (currentValue.value !== undefined) {
           emit('change', currentValue.value, event);
         }
@@ -521,6 +530,20 @@ export const NumberInput = defineComponent({
         }
       };
 
+      const isFocusedInput =
+        inputEl !== null &&
+        typeof document !== 'undefined' &&
+        document.activeElement === inputEl;
+      const shouldPreserveFocusedDraft =
+        isFocusedInput &&
+        (inputEl.validity?.badInput ||
+          (inputEl.value !== '' &&
+            currentValue.value !== undefined &&
+            parseNumberInputValue(inputEl.value) === currentValue.value));
+      const renderedInputValue = shouldPreserveFocusedDraft
+        ? inputEl.value
+        : inputAttrs.value;
+
       return h(
         props.as,
         {
@@ -540,6 +563,7 @@ export const NumberInput = defineComponent({
             [
               h('input', {
                 ...inputAttrs,
+                value: renderedInputValue,
                 ref: setInputElement,
                 onFocus: handleFocus,
                 onInput: handleInput,
