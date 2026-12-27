@@ -194,6 +194,27 @@ describe('Tabs headless core', () => {
   });
 
   describe('handleTabKeyDown DOM resilience', () => {
+    it('reads vertical orientation from markup without ARIA property reflection', () => {
+      const list = document.createElement('div');
+      list.setAttribute('role', 'tablist');
+      list.setAttribute('aria-orientation', 'vertical');
+      Object.defineProperty(list, 'ariaOrientation', { value: undefined });
+      list.innerHTML = `
+        <button role="tab">One</button>
+        <button role="tab">Two</button>
+      `;
+      document.body.appendChild(list);
+      try {
+        list.addEventListener('keydown', handleTabKeyDown);
+        requireEl(list, 'button').dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+        );
+        expect(list.lastElementChild).toHaveFocus();
+      } finally {
+        list.remove();
+      }
+    });
+
     it('restores focus by value after replacement but stops after a new pointer action', async () => {
       const list = document.createElement('div');
       list.setAttribute('role', 'tablist');

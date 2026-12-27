@@ -464,7 +464,7 @@ function watchTabFocus(
       (id && tabs.find(tab => tab.id === id)) ||
       (tabValue !== undefined &&
         tabs.find(tab => tab.dataset.tabValue === tabValue)) ||
-      tabs.find(tab => tab.ariaSelected === 'true')
+      tabs.find(tab => tab.matches('[aria-selected="true"]'))
     );
   }
 
@@ -555,7 +555,7 @@ export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
     const column = rows[row]?.indexOf(target) ?? 0;
     next = adjacent?.[column] ?? adjacent?.at(-1);
   } else {
-    if (vertical && list.ariaOrientation !== 'vertical') {
+    if (vertical && !list.matches('[aria-orientation="vertical"]')) {
       return undefined;
     }
     const rtl = !vertical && getComputedStyle(list).direction === 'rtl';
