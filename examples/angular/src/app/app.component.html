@@ -278,6 +278,13 @@
                               (click)="
                                 evenCount.onIncrementClick($event, evenInput)
                               "
+                              (blur)="
+                                evenCount.onButtonBlur(
+                                  $event,
+                                  evenInput,
+                                  evenButtons
+                                )
+                              "
                             >
                               <span
                                 [class]="
@@ -297,6 +304,13 @@
                               [class]="evenDec.class ?? null"
                               (click)="
                                 evenCount.onDecrementClick($event, evenInput)
+                              "
+                              (blur)="
+                                evenCount.onButtonBlur(
+                                  $event,
+                                  evenInput,
+                                  evenButtons
+                                )
                               "
                             >
                               <span
@@ -372,6 +386,13 @@
                                   precInput
                                 )
                               "
+                              (blur)="
+                                precisionInput.onButtonBlur(
+                                  $event,
+                                  precInput,
+                                  precButtons
+                                )
+                              "
                             >
                               <span
                                 [class]="
@@ -393,6 +414,13 @@
                                 precisionInput.onDecrementClick(
                                   $event,
                                   precInput
+                                )
+                              "
+                              (blur)="
+                                precisionInput.onButtonBlur(
+                                  $event,
+                                  precInput,
+                                  precButtons
                                 )
                               "
                             >
@@ -458,6 +486,13 @@
                               (click)="
                                 readOnlyInput.onIncrementClick($event, roInput)
                               "
+                              (blur)="
+                                readOnlyInput.onButtonBlur(
+                                  $event,
+                                  roInput,
+                                  roButtons
+                                )
+                              "
                             >
                               <span
                                 [class]="
@@ -477,6 +512,13 @@
                               [class]="roDec.class ?? null"
                               (click)="
                                 readOnlyInput.onDecrementClick($event, roInput)
+                              "
+                              (blur)="
+                                readOnlyInput.onButtonBlur(
+                                  $event,
+                                  roInput,
+                                  roButtons
+                                )
                               "
                             >
                               <span
@@ -609,6 +651,13 @@
                             (click)="
                               pointerSpeed.onIncrementClick($event, speedInput)
                             "
+                            (blur)="
+                              pointerSpeed.onButtonBlur(
+                                $event,
+                                speedInput,
+                                speedButtons
+                              )
+                            "
                           >
                             <span
                               [class]="numberInputStyled() ? iconUpClass : null"
@@ -626,6 +675,13 @@
                             [class]="speedDec.class ?? null"
                             (click)="
                               pointerSpeed.onDecrementClick($event, speedInput)
+                            "
+                            (blur)="
+                              pointerSpeed.onButtonBlur(
+                                $event,
+                                speedInput,
+                                speedButtons
+                              )
                             "
                           >
                             <span

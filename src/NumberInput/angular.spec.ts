@@ -231,6 +231,60 @@ describe('NumberInput Angular adapter', () => {
     } as unknown as FocusEvent);
     expect(onReadOnlyChange).toHaveBeenLastCalledWith(99, expect.any(Object));
     expect(input.value).toBe('4');
+
+    // Type 3 -> Tab through both spin buttons without stepping -> Tab outside flushes onChange(3) once.
+    const buttons = document.createElement('div');
+    const inc = document.createElement('button');
+    const dec = document.createElement('button');
+    inc.setAttribute('data-number-input-action', 'increment');
+    dec.setAttribute('data-number-input-action', 'decrement');
+    buttons.append(inc, dec);
+    const outside = document.createElement('button');
+
+    onReadOnlyChange.mockClear();
+    input.value = '3';
+    readOnlyAdapter.onInput({ target: input } as unknown as Event);
+    readOnlyAdapter.onBlur(
+      { target: input, relatedTarget: inc } as unknown as FocusEvent,
+      buttons
+    );
+    expect(onReadOnlyChange).not.toHaveBeenCalled();
+
+    readOnlyAdapter.onButtonBlur(
+      { target: inc, relatedTarget: dec } as unknown as FocusEvent,
+      input,
+      buttons
+    );
+    expect(onReadOnlyChange).not.toHaveBeenCalled();
+
+    readOnlyAdapter.onButtonBlur(
+      { target: dec, relatedTarget: outside } as unknown as FocusEvent,
+      input,
+      buttons
+    );
+    expect(onReadOnlyChange).toHaveBeenCalledTimes(1);
+    expect(onReadOnlyChange).toHaveBeenCalledWith(3, expect.any(Object));
+    expect(input.value).toBe('4');
+
+    // Returning focus from a spin button back to the input cancels the pending commit.
+    onReadOnlyChange.mockClear();
+    input.value = '3';
+    readOnlyAdapter.onInput({ target: input } as unknown as Event);
+    readOnlyAdapter.onBlur(
+      { target: input, relatedTarget: inc } as unknown as FocusEvent,
+      buttons
+    );
+    readOnlyAdapter.onButtonBlur(
+      { target: inc, relatedTarget: input } as unknown as FocusEvent,
+      input,
+      buttons
+    );
+    readOnlyAdapter.onButtonBlur(
+      { target: inc, relatedTarget: outside } as unknown as FocusEvent,
+      input,
+      buttons
+    );
+    expect(onReadOnlyChange).not.toHaveBeenCalled();
   });
 
   it('preserves native form submission, FormData, reset, and skips duplicate blur on spin button focus', () => {

@@ -104,6 +104,11 @@ export type AngularNumberInputAdapter = {
     event: FocusEvent,
     buttonsContainer?: HTMLElement | null
   ) => void;
+  readonly onButtonBlur: (
+    event: FocusEvent,
+    input?: HTMLInputElement | null,
+    buttonsContainer?: HTMLElement | null
+  ) => void;
   readonly onIncrementClick: (
     event?: Event,
     input?: HTMLInputElement | null
@@ -139,6 +144,8 @@ export function createAngularNumberInput(
   const defaultValue = formatNumberInputValue(initialValue);
   const isControlled = options.value !== undefined;
   let hasValueOrEdited = initialValue !== undefined;
+  let pendingBlurCommit = false;
+  let pendingBlurInput: HTMLInputElement | null = null;
   const internalValue = signal<number | undefined>(initialValue);
   const draftInputValue = signal<string | null>(null);
   const value = computed<number | undefined>(() =>
@@ -240,6 +247,8 @@ export function createAngularNumberInput(
 
   const setValue = (nextValue: number | undefined): void => {
     hasValueOrEdited = nextValue !== undefined && !Number.isNaN(nextValue);
+    pendingBlurCommit = false;
+    pendingBlurInput = null;
     draftInputValue.set(null);
     writeValue(nextValue);
   };
@@ -281,6 +290,8 @@ export function createAngularNumberInput(
       return undefined;
     }
 
+    pendingBlurCommit = false;
+    pendingBlurInput = null;
     draftInputValue.set(null);
     writeValue(nextValue);
     options.onChange?.(nextValue, event);
@@ -310,6 +321,8 @@ export function createAngularNumberInput(
       return;
     }
     hasValueOrEdited = true;
+    pendingBlurCommit = false;
+    pendingBlurInput = null;
     draftInputValue.set(target.value);
     const parsed = parseNumberInputValue(target.value);
     writeValue(Number.isNaN(parsed) ? undefined : parsed);
@@ -337,37 +350,46 @@ export function createAngularNumberInput(
     }
   };
 
-  const onBlur = (
-    event: FocusEvent,
+  const isSpinButtonTarget = (
+    related: EventTarget | null,
+    sourceTarget: EventTarget | null,
     buttonsContainer?: HTMLElement | null
-  ): void => {
-    const related = event.relatedTarget;
-    if (related instanceof Node) {
-      if (buttonsContainer?.contains(related)) {
-        return;
-      }
-      if (!buttonsContainer && related instanceof Element) {
-        const actionButton = related.closest('[data-number-input-action]');
-        if (actionButton) {
-          const target = event.target;
-          const root =
-            target instanceof Element ? target.closest('[data-variant]') : null;
-          if (!root || root.contains(actionButton)) {
-            return;
-          }
+  ): boolean => {
+    if (!(related instanceof Node)) {
+      return false;
+    }
+    if (buttonsContainer?.contains(related)) {
+      return true;
+    }
+    if (!buttonsContainer && related instanceof Element) {
+      const actionButton = related.closest('[data-number-input-action]');
+      if (actionButton) {
+        const root =
+          sourceTarget instanceof Element
+            ? sourceTarget.closest('[data-variant]')
+            : null;
+        if (!root || root.contains(actionButton)) {
+          return true;
         }
       }
     }
+    return false;
+  };
 
+  const commitBlur = (
+    event: FocusEvent,
+    input: HTMLInputElement | null
+  ): void => {
+    pendingBlurCommit = false;
+    pendingBlurInput = null;
     draftInputValue.set(null);
 
-    const target = event.target;
-    if (target instanceof HTMLInputElement) {
-      const parsed = parseNumberInputValue(target.value);
+    if (input) {
+      const parsed = parseNumberInputValue(input.value);
       if (!Number.isNaN(parsed) || hasValueOrEdited) {
         options.onChange?.(parsed, event);
       }
-      target.value = inputValue();
+      input.value = inputValue();
       return;
     }
 
@@ -375,6 +397,42 @@ export function createAngularNumberInput(
     if (currentValue !== undefined && Number.isFinite(currentValue)) {
       options.onChange?.(currentValue, event);
     }
+  };
+
+  const onBlur = (
+    event: FocusEvent,
+    buttonsContainer?: HTMLElement | null
+  ): void => {
+    const target = event.target;
+    const input = target instanceof HTMLInputElement ? target : null;
+    if (isSpinButtonTarget(event.relatedTarget, target, buttonsContainer)) {
+      pendingBlurCommit = true;
+      pendingBlurInput = input;
+      return;
+    }
+
+    commitBlur(event, input);
+  };
+
+  const onButtonBlur = (
+    event: FocusEvent,
+    input?: HTMLInputElement | null,
+    buttonsContainer?: HTMLElement | null
+  ): void => {
+    if (!pendingBlurCommit) {
+      return;
+    }
+    const resolvedInput = input ?? pendingBlurInput;
+    const related = event.relatedTarget;
+    if (related && resolvedInput && related === resolvedInput) {
+      pendingBlurCommit = false;
+      pendingBlurInput = null;
+      return;
+    }
+    if (isSpinButtonTarget(related, event.target, buttonsContainer)) {
+      return;
+    }
+    commitBlur(event, resolvedInput);
   };
 
   const onIncrementClick = (
@@ -414,6 +472,7 @@ export function createAngularNumberInput(
     onInput,
     onKeyDown,
     onBlur,
+    onButtonBlur,
     onIncrementClick,
     onDecrementClick,
     onReset
