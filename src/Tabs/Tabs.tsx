@@ -1,14 +1,13 @@
 import React, { forwardRef, useMemo } from 'react';
 
-import { noOp } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 import {
   TABS_CLASS_NAME,
   TAB_ROW_CLASS_NAME,
-  createTabsState,
   handleTabKeyDown,
   type TabDescriptor
 } from './core';
+import { mapTabRows } from './layout';
 import type { TabProps } from './Tab';
 
 type TabsProps = {
@@ -19,7 +18,7 @@ type TabsProps = {
 } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'value'> &
   CommonStyledProps;
 
-type ReactTabDescriptor = TabDescriptor & {
+type ReactTabDescriptor = TabDescriptor<TabProps['value']> & {
   readonly element: React.ReactElement<TabProps>;
 };
 
@@ -27,7 +26,7 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
   (
     {
       value,
-      onChange = noOp,
+      onChange,
       onKeyDown,
       children,
       rows = 1,
@@ -37,22 +36,34 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
     },
     ref
   ) => {
-    const tabsState = useMemo(() => {
-      const selectedValue: unknown = value;
+    const tabRows = useMemo(() => {
       const items: ReactTabDescriptor[] = React.Children.toArray(children)
-        .filter((child): child is React.ReactElement<TabProps> =>
-          React.isValidElement<TabProps>(child)
-        )
+        .filter(React.isValidElement<TabProps>)
         .map(element => ({
           element,
-          value: element.props.value as unknown,
+          value: element.props.value,
           disabled: element.props.disabled,
           ariaDisabled: element.props['aria-disabled'],
           hidden: element.props.hidden
         }));
 
-      return createTabsState({ items, value: selectedValue, rows });
-    }, [children, rows, value]);
+      return mapTabRows(
+        items,
+        value,
+        rows,
+        ({ element }, selected, tabIndex) => {
+          const { onClick } = element.props;
+          return React.cloneElement(element, {
+            selected,
+            tabIndex,
+            onClick(tabValue, event) {
+              onClick?.(tabValue, event);
+              onChange?.(tabValue, event);
+            }
+          });
+        }
+      ).orderedRows;
+    }, [children, rows, value, onChange]);
 
     return (
       <Component
@@ -60,7 +71,7 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
           className ? `${TABS_CLASS_NAME} ${className}` : TABS_CLASS_NAME
         }
         {...otherProps}
-        data-multi-row={tabsState.isMultiRow || undefined}
+        data-multi-row={tabRows.length > 1 || undefined}
         onKeyDown={(event: React.KeyboardEvent<HTMLButtonElement>) => {
           onKeyDown?.(event);
           handleTabKeyDown(event);
@@ -68,27 +79,14 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
         role='tablist'
         ref={ref}
       >
-        {tabsState.orderedRows.map(row => (
+        {tabRows.map(row => (
           <div
             key={row.index}
             data-row-index={row.index}
             className={TAB_ROW_CLASS_NAME}
             data-testid='tab-row'
           >
-            {row.tabs.map(tab => {
-              const tabElement = tab.item.element;
-              const tabOnClick = tabElement.props.onClick;
-              return React.cloneElement(tabElement, {
-                selected: tab.selected,
-                tabIndex: tab.tabIndex,
-                onClick: tabOnClick
-                  ? (tabValue, event) => {
-                      tabOnClick(tabValue, event);
-                      onChange(tabValue, event);
-                    }
-                  : onChange
-              });
-            })}
+            {row.tabs}
           </div>
         ))}
       </Component>
