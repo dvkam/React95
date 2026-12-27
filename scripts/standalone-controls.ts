@@ -244,6 +244,11 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
           'handleTabKeyDown',
           'svelteTabs'
         ]
+      },
+      {
+        exportPath: './tabs/vue',
+        source: 'Tabs/vue.ts',
+        namedExports: ['Tab', 'TabBody', 'Tabs', 'useTabs']
       }
     ],
     components: ['Tab', 'TabBody', 'Tabs'],
