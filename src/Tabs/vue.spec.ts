@@ -397,7 +397,9 @@ describe('Vue Tabs adapter (react95/tabs/vue)', () => {
                                 ? 'div'
                                 : 'button',
                             href: item.href,
-                            disabled: item.disabled,
+                            ...(item.disabled
+                              ? { disabled: item.disabled }
+                              : {}),
                             ...(item.href
                               ? {
                                   onClick: (event: MouseEvent) =>

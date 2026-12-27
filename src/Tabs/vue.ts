@@ -213,15 +213,19 @@ export function useTabs<
   T = unknown,
   TItem extends TabDescriptor<T> = TabDescriptor<T>
 >(options: UseTabsOptions<T, TItem>): UseTabsReturn<T, TItem> {
-  const state = computed(() =>
-    createTabsState<T, TItem>({
+  const state = computed(() => {
+    const value = toValue(options.value);
+    const rows = toValue(options.rows);
+    const orientation = toValue(options.orientation);
+    const idPrefix = toValue(options.idPrefix);
+    return createTabsState<T, TItem>({
       items: toValue(options.items),
-      value: toValue(options.value),
-      rows: toValue(options.rows),
-      orientation: toValue(options.orientation),
-      idPrefix: toValue(options.idPrefix)
-    })
-  );
+      ...(value !== undefined ? { value } : {}),
+      ...(rows !== undefined ? { rows } : {}),
+      ...(orientation !== undefined ? { orientation } : {}),
+      ...(idPrefix !== undefined ? { idPrefix } : {})
+    });
+  });
 
   const styled = computed(() => toValue(options.styled) ?? true);
 
@@ -235,7 +239,9 @@ export function useTabs<
     getRowAttrs: (row, rowOptions) =>
       getTabRowAttributes(row, {
         styled: rowOptions?.styled ?? styled.value,
-        className: rowOptions?.className
+        ...(rowOptions?.className !== undefined
+          ? { className: rowOptions.className }
+          : {})
       }),
     getTabAttrs: (tab, tabOptions) =>
       getTabAttributes(tab, {
@@ -245,7 +251,9 @@ export function useTabs<
     getPanelAttrs: (tab, panelOptions) =>
       getTabPanelAttributes(tab, {
         styled: panelOptions?.styled ?? styled.value,
-        className: panelOptions?.className
+        ...(panelOptions?.className !== undefined
+          ? { className: panelOptions.className }
+          : {})
       }),
     onKeyDown: (event: KeyboardEvent) => handleTabKeyDown(event)
   };
@@ -287,24 +295,27 @@ export const Tabs = defineComponent({
   },
   setup(props, { attrs, emit, slots }) {
     return () => {
-      const childVNodes = flattenSlotVNodes(slots.default?.());
+      const childVNodes = flattenSlotVNodes(slots['default']?.());
       const items: VueTabVNodeDescriptor[] = childVNodes.map(vnode => {
         const vnodeProps = vnode.props ?? {};
         const panelIdRaw =
-          vnodeProps.panelId ??
+          vnodeProps['panelId'] ??
           vnodeProps['panel-id'] ??
           vnodeProps['aria-controls'] ??
-          vnodeProps.ariaControls;
+          vnodeProps['ariaControls'];
+        const ariaDisabled = normalizeAriaDisabled(
+          vnodeProps['ariaDisabled'] ?? vnodeProps['aria-disabled']
+        );
+        const id = resolveOptionalString(vnodeProps['id']);
+        const panelId = resolveOptionalString(panelIdRaw);
         return {
           vnode,
-          value: vnodeProps.value,
-          disabled: isVNodeBooleanPropTrue(vnodeProps.disabled),
-          ariaDisabled: normalizeAriaDisabled(
-            vnodeProps.ariaDisabled ?? vnodeProps['aria-disabled']
-          ),
-          hidden: isVNodeBooleanPropTrue(vnodeProps.hidden),
-          id: resolveOptionalString(vnodeProps.id),
-          panelId: resolveOptionalString(panelIdRaw)
+          value: vnodeProps['value'],
+          disabled: isVNodeBooleanPropTrue(vnodeProps['disabled']),
+          ...(ariaDisabled !== undefined ? { ariaDisabled } : {}),
+          hidden: isVNodeBooleanPropTrue(vnodeProps['hidden']),
+          ...(id !== undefined ? { id } : {}),
+          ...(panelId !== undefined ? { panelId } : {})
         };
       });
 
@@ -313,10 +324,10 @@ export const Tabs = defineComponent({
 
       const tabsState = createTabsState<unknown, VueTabVNodeDescriptor>({
         items,
-        value: activeValue,
+        ...(activeValue !== undefined ? { value: activeValue } : {}),
         rows: props.rows,
         orientation: props.orientation,
-        idPrefix: props.idPrefix
+        ...(props.idPrefix !== undefined ? { idPrefix: props.idPrefix } : {})
       });
 
       const listAttrs = getTabsListAttributes(tabsState, {
@@ -353,7 +364,7 @@ export const Tabs = defineComponent({
                 tabindex: tab.tabIndex,
                 ...(tab.id !== undefined ? { id: tab.id } : {}),
                 ...(tab.panelId !== undefined ? { panelId: tab.panelId } : {}),
-                ...(vnodeProps.styled === undefined
+                ...(vnodeProps['styled'] === undefined
                   ? { styled: props.styled }
                   : {}),
                 onSelect: (tabValue: unknown, event: MouseEvent) => {
@@ -442,7 +453,9 @@ export const Tab = defineComponent({
       const isNonButtonIntrinsic = !isNativeButton;
       const isDisabled = isTabDisabled({
         disabled: props.disabled,
-        ariaDisabled: resolvedAriaDisabled
+        ...(resolvedAriaDisabled !== undefined
+          ? { ariaDisabled: resolvedAriaDisabled }
+          : {})
       });
       const resolvedTabIndex: 0 | -1 =
         props.tabindex === 0 || (props.tabindex === undefined && props.selected)
@@ -455,18 +468,22 @@ export const Tab = defineComponent({
           disabled: isDisabled,
           hidden: props.hidden,
           tabIndex: resolvedTabIndex,
-          id: props.id,
-          panelId: resolvedPanelId,
+          ...(props.id !== undefined ? { id: props.id } : {}),
+          ...(resolvedPanelId !== undefined
+            ? { panelId: resolvedPanelId }
+            : {}),
           item: {
             disabled: props.disabled,
-            ariaDisabled: resolvedAriaDisabled
+            ...(resolvedAriaDisabled !== undefined
+              ? { ariaDisabled: resolvedAriaDisabled }
+              : {})
           }
         },
         {
           nativeButton: isNativeButton,
           nonButtonIntrinsic: isNonButtonIntrinsic,
-          href: props.href,
-          type: props.type,
+          ...(props.href !== undefined ? { href: props.href } : {}),
+          ...(props.type !== undefined ? { type: props.type } : {}),
           styled: props.styled
         }
       );
@@ -516,7 +533,7 @@ export const Tab = defineComponent({
             emit('select', props.value, event);
           }
         },
-        slots.default?.()
+        slots['default']?.()
       );
     };
   }
@@ -552,8 +569,8 @@ export const TabBody = defineComponent({
         const panelAttrs = getTabPanelAttributes(
           {
             selected: props.selected ?? true,
-            id: props.tabId,
-            panelId: props.id
+            ...(props.tabId !== undefined ? { id: props.tabId } : {}),
+            ...(props.id !== undefined ? { panelId: props.id } : {})
           },
           { styled: props.styled }
         );
@@ -564,7 +581,7 @@ export const TabBody = defineComponent({
             ...panelAttrs,
             class: [panelAttrs.class, attrClass]
           },
-          slots.default?.()
+          slots['default']?.()
         );
       }
 
@@ -575,7 +592,7 @@ export const TabBody = defineComponent({
           ...(props.id !== undefined ? { id: props.id } : {}),
           class: [props.styled ? TAB_BODY_CLASS_NAME : undefined, attrClass]
         },
-        slots.default?.()
+        slots['default']?.()
       );
     };
   }
