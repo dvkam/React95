@@ -385,11 +385,12 @@ export function createAngularNumberInput(
     draftInputValue.set(null);
 
     if (input) {
-      const parsed = parseNumberInputValue(input.value);
+      const inputEl = input;
+      const parsed = parseNumberInputValue(inputEl.value);
       if (!Number.isNaN(parsed) || hasValueOrEdited) {
         options.onChange?.(parsed, event);
       }
-      input.value = inputValue();
+      inputEl.value = inputValue();
       return;
     }
 
