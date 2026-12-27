@@ -1524,12 +1524,12 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
     try {
       // Bind refs BEFORE inserting into live document (matches Solid JSX template() mount)
       const ctrlProps = result.controlled.getInputProps();
-      ctrlInput.value = ctrlProps.value ?? '';
+      ctrlInput.value = ctrlProps.value;
       ctrlProps.ref(ctrlInput);
       ctrlInput.addEventListener('blur', event => ctrlProps.onBlur(event));
 
       const unctrlProps = result.uncontrolled.getInputProps();
-      unctrlInput.value = unctrlProps.value ?? '';
+      unctrlInput.value = unctrlProps.value;
       unctrlProps.ref(unctrlInput);
       unctrlInput.addEventListener('blur', event => unctrlProps.onBlur(event));
 
