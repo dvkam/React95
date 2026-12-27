@@ -293,7 +293,7 @@ export function buildComponentJsxSnippet(state: WorkbenchSnippetState): string {
       }
       props.push(`value={${state.value}}`);
       if (state.hideValue) props.push('hideValue');
-      return `import { ProgressBar } from 'kit95';\n\nexport function Example() {\n  return <ProgressBar ${props.join(' ')} />;\n}`;
+      return `import { ProgressBar } from 'kit95';\n\nexport function Example() {\n  return <ProgressBar aria-label="Copying files" ${props.join(' ')} />;\n}`;
     }
     case 'tabs': {
       const panels = getTabPanels(state.stress);
