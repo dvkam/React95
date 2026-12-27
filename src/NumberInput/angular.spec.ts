@@ -1379,4 +1379,68 @@ describe('NumberInput Angular adapter', () => {
       }
     }
   });
+
+  it.each([false, true])(
+    'submits the new signal on the first read after reset, canceled = %s',
+    async canceled => {
+      const form = document.createElement('form');
+      const onChange = vi.fn();
+      const host = document.createElement('div');
+      host.attachShadow({ mode: 'open' }).append(form);
+      document.body.append(host);
+      try {
+        const quantity = signal<number | undefined>(9);
+        const adapter = createAngularNumberInput({
+          name: 'qty',
+          value: quantity,
+          defaultValue: 2,
+          onChange
+        });
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.name = 'qty';
+        input.defaultValue = adapter.defaultValue;
+        input.value = adapter.inputValue();
+        form.append(input);
+        form.addEventListener('reset', event => adapter.onReset(event));
+        form.addEventListener('reset', event => {
+          quantity.set(5);
+          if (canceled) event.preventDefault();
+        });
+
+        // The input has never received focus. The adapter only knows its name.
+        form.reset();
+        const data = new FormData(form);
+        form.dispatchEvent(
+          Object.assign(new Event('formdata'), { formData: data })
+        );
+        expect(data.get('qty')).toBe('5');
+        expect(input.value).toBe('5');
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(onChange).not.toHaveBeenCalled();
+        input.value = '7';
+        form.dispatchEvent(new Event('submit'));
+        expect(input.value).toBe('7');
+      } finally {
+        host.remove();
+      }
+    }
+  );
+
+  it('restores an unfocused controlled field after the shadow root clears the reset target', async () => {
+    const shadow = document.createElement('div').attachShadow({ mode: 'open' });
+    const form = document.createElement('form');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.name = 'qty';
+    input.defaultValue = '2';
+    input.value = '9';
+    form.append(input);
+    shadow.append(form);
+    const adapter = createAngularNumberInput({ name: 'qty', value: signal(9) });
+    form.addEventListener('reset', event => adapter.onReset(event));
+    form.reset();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(input.value).toBe('9');
+  });
 });

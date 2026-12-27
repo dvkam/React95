@@ -31,6 +31,7 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
+import { observeNumberInputResetReads } from './resetRead';
 
 export type AngularNumberInputInput<T> = T | Signal<T>;
 
@@ -204,6 +205,7 @@ export function createAngularNumberInput(
     trackResetForForm(input.form);
   };
   let pendingResetEvent: Event | null = null;
+  let stopObserving: (() => void) | undefined;
   let pendingResetInput: HTMLInputElement | null = null;
   let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingResetBlur: {
@@ -212,6 +214,8 @@ export function createAngularNumberInput(
   } | null = null;
 
   const cancelPendingReset = (): void => {
+    stopObserving?.();
+    stopObserving = undefined;
     if (pendingResetTimer !== null) {
       clearTimeout(pendingResetTimer);
       pendingResetTimer = null;
@@ -575,7 +579,17 @@ export function createAngularNumberInput(
       return;
     }
     pendingResetEvent = event;
-    pendingResetInput = input ?? null;
+    // A shadow root can clear event.target after dispatch, before the timer.
+    pendingResetInput = resolveResetInput(event, input);
+    if (pendingResetInput && isControlled) {
+      const previous = value();
+      stopObserving = observeNumberInputResetReads(pendingResetInput, () => {
+        if (event.eventPhase !== Event.NONE) return undefined;
+        const current = value();
+        if (event.defaultPrevented && current === previous) return undefined;
+        return formatNumberInputValue(current);
+      });
+    }
     pendingResetTimer = setTimeout(() => {
       if (pendingResetEvent !== event) {
         return;

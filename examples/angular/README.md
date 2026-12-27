@@ -41,3 +41,7 @@ Pack `kit95` from the repository root and install the tarball into an isolated c
 ```sh
 pnpm pack
 ```
+
+## Resetting a controlled field
+
+Bind the form's reset event to `quantity.onReset($event, input)`, where `input` is the template reference for that number field. Pass the reference when multiple fields share a name. The adapter can also find an untouched field by its unique ID or name. If a parent changes the signal during reset, the first `FormData` read after dispatch uses that value.
