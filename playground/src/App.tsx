@@ -118,11 +118,11 @@ export function App() {
   }, [activeView]);
 
   useEffect(() => {
-    document.documentElement.dataset.reducedMotion = reducedMotion
+    document.documentElement.dataset['reducedMotion'] = reducedMotion
       ? 'true'
       : 'false';
     return () => {
-      delete document.documentElement.dataset.reducedMotion;
+      delete document.documentElement.dataset['reducedMotion'];
     };
   }, [reducedMotion]);
 

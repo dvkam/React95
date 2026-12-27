@@ -214,6 +214,9 @@ export function createTabsState<
       const index = tabs.length;
       const disabled = isTabDisabled(item);
       const hidden = Boolean(item.hidden);
+      const id = item.id ?? (idPrefix ? `${idPrefix}-tab-${index}` : undefined);
+      const panelId =
+        item.panelId ?? (idPrefix ? `${idPrefix}-panel-${index}` : undefined);
       const tab = {
         item,
         value: item.value,
@@ -225,9 +228,8 @@ export function createTabsState<
         disabled,
         hidden,
         enabled: !disabled && !hidden,
-        id: item.id ?? (idPrefix ? `${idPrefix}-tab-${index}` : undefined),
-        panelId:
-          item.panelId ?? (idPrefix ? `${idPrefix}-panel-${index}` : undefined)
+        ...(id !== undefined && { id }),
+        ...(panelId !== undefined && { panelId })
       };
       tabs.push(tab);
       return tab;
@@ -303,23 +305,17 @@ export function getTabsListAttributes(
   state: Pick<TabsState, 'isMultiRow' | 'orientation'>,
   options?: TabsClassOptions
 ): TabsListAttributes {
+  const className = joinClassNames(
+    options?.styled ? TABS_CLASS_NAME : undefined,
+    options?.className
+  );
   return {
     role: 'tablist',
     ...(state.orientation === 'vertical'
       ? { 'aria-orientation': 'vertical' as const }
       : {}),
     ...(state.isMultiRow ? { 'data-multi-row': 'true' as const } : {}),
-    ...(joinClassNames(
-      options?.styled ? TABS_CLASS_NAME : undefined,
-      options?.className
-    )
-      ? {
-          class: joinClassNames(
-            options?.styled ? TABS_CLASS_NAME : undefined,
-            options?.className
-          )
-        }
-      : {})
+    ...(className ? { class: className } : {})
   };
 }
 
@@ -399,7 +395,7 @@ export function getTabPanelAttributes(
 }
 
 function getRowSortIndex(row: HTMLElement, fallbackIndex: number): number {
-  const index = Number(row.dataset.rowIndex || fallbackIndex);
+  const index = Number(row.dataset['rowIndex'] || fallbackIndex);
   return Number.isFinite(index) ? index : fallbackIndex;
 }
 
@@ -476,7 +472,7 @@ function watchTabFocus(
     return (
       (id && tabs.find(tab => tab.id === id)) ||
       (tabValue !== undefined &&
-        tabs.find(tab => tab.dataset.tabValue === tabValue)) ||
+        tabs.find(tab => tab.dataset['tabValue'] === tabValue)) ||
       tabs.find(tab => tab.matches('[aria-selected="true"]'))
     );
   }
@@ -628,15 +624,16 @@ function collectDomTabDescriptors(
       element,
       managedAriaDisabled
     );
-    const value = element.dataset.tabValue ?? (element.id || String(index));
+    const value = element.dataset['tabValue'] ?? (element.id || String(index));
+    const panelId = element.getAttribute('aria-controls');
     return {
       element,
       value,
       disabled,
-      ariaDisabled,
+      ...(ariaDisabled !== undefined && { ariaDisabled }),
       hidden: Boolean(element.hidden),
-      id: element.id || undefined,
-      panelId: element.getAttribute('aria-controls') ?? undefined
+      ...(element.id && { id: element.id }),
+      ...(panelId !== null && { panelId })
     };
   });
 }
@@ -694,7 +691,7 @@ function resolvePanelsMap(
   }
 
   for (const panel of panelElements) {
-    const panelValue = panel.dataset.tabPanel;
+    const panelValue = panel.dataset['tabPanel'];
     if (
       panelValue === undefined ||
       !tabValues.has(panelValue) ||
@@ -722,7 +719,7 @@ export function createTabsController(
   const savedHrefs = new Map<HTMLElement, string>();
   const rowsOption =
     options.rows ??
-    (tablist.dataset.rows ? Number(tablist.dataset.rows) : undefined);
+    (tablist.dataset['rows'] ? Number(tablist.dataset['rows']) : undefined);
   const orientation: TabsOrientation =
     options.orientation ??
     (tablist.getAttribute('aria-orientation') === 'vertical'
@@ -740,12 +737,14 @@ export function createTabsController(
     )?.value ??
     initialDescriptors.find(descriptor => isTabEnabled(descriptor))?.value;
 
-  let currentState: TabsState<string, DomTabDescriptor> = createTabsState({
-    items: initialDescriptors,
-    value: currentValue,
-    rows: rowsOption,
-    orientation
-  });
+  const resolveState = (items: DomTabDescriptor[]) =>
+    createTabsState<string, DomTabDescriptor>({
+      items,
+      ...(currentValue !== undefined && { value: currentValue }),
+      ...(rowsOption !== undefined && { rows: rowsOption }),
+      orientation
+    });
+  let currentState = resolveState(initialDescriptors);
 
   const shouldStyle = () =>
     options.styled === true || tablist.classList.contains(TABS_CLASS_NAME);
@@ -761,12 +760,7 @@ export function createTabsController(
       )?.value;
     }
 
-    currentState = createTabsState({
-      items: descriptors,
-      value: currentValue,
-      rows: rowsOption,
-      orientation
-    });
+    currentState = resolveState(descriptors);
 
     const styled = shouldStyle();
     tablist.setAttribute('role', 'tablist');
@@ -803,7 +797,7 @@ export function createTabsController(
       for (const row of currentState.orderedRows) {
         let rowEl = rowByIndex.get(row.index);
         rowEl ??= doc.createElement('div');
-        rowEl.dataset.rowIndex = String(row.index);
+        rowEl.dataset['rowIndex'] = String(row.index);
         if (styled) {
           rowEl.classList.add(TAB_ROW_CLASS_NAME);
         }
@@ -855,10 +849,8 @@ export function createTabsController(
       const attrs = getTabAttributes(tab, {
         nativeButton: isNativeButton,
         nonButtonIntrinsic: !isNativeButton,
-        type: isNativeButton
-          ? (el.getAttribute('type') ?? 'button')
-          : undefined,
-        styled: options.styled
+        ...(isNativeButton && { type: el.getAttribute('type') ?? 'button' }),
+        styled: options.styled ?? false
       });
 
       el.setAttribute('role', attrs.role);

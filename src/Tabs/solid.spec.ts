@@ -263,6 +263,7 @@ describe('Tabs Solid adapter (react95/tabs/solid)', () => {
       });
 
       expect(props.href).toBeUndefined();
+      expect(props).not.toHaveProperty('type');
       expect(props.disabled).toBeUndefined();
       expect(props['aria-disabled']).toBe('true');
       expect(props['data-disabled']).toBe('');
@@ -319,7 +320,7 @@ describe('Tabs Solid adapter (react95/tabs/solid)', () => {
           btn.id = tabProps.id;
         }
         if (tabProps['data-tab-value']) {
-          btn.dataset.tabValue = tabProps['data-tab-value'];
+          btn.dataset['tabValue'] = tabProps['data-tab-value'];
         }
         btn.setAttribute('aria-selected', tabProps['aria-selected']);
         btn.tabIndex = tabProps.tabindex;

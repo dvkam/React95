@@ -413,10 +413,10 @@ export function commitDraftDecisions(
 
     committedIds.push(file.id);
     delete nextDrafts[file.id];
+    const { staleNotice: _staleNotice, ...resolvedFile } = file;
     return {
-      ...file,
+      ...resolvedFile,
       state: 'resolved' as const,
-      staleNotice: undefined,
       resolvedOutcome: describeDraftOutcome(file, draft.choice)
     };
   });

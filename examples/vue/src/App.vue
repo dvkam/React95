@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import { Tab, TabBody, Tabs } from 'react95/tabs/vue';
 import { useExampleState } from './useExampleState';
 
 const {
   themeNames,
+  tabs,
   tokenSwatches,
   selectedTheme,
   selectedTab,
-  orderedRows,
   clickCount,
   toggleActive,
   soundEffects,
@@ -16,9 +17,7 @@ const {
   flatChecked,
   incrementClickCount,
   toggleRaisedButton,
-  toggleAllOptions,
-  selectTab,
-  handleTabKeyDown
+  toggleAllOptions
 } = useExampleState();
 </script>
 
@@ -38,40 +37,25 @@ const {
       </header>
 
       <section class="content">
-        <div
-          class="react95-tabs"
-          role="tablist"
+        <Tabs
+          v-model="selectedTab"
+          :rows="2"
           aria-label="React95 standalone style examples"
-          data-multi-row="true"
-          @keydown="handleTabKeyDown"
         >
-          <div
-            v-for="row in orderedRows"
-            :key="row.rowIndex"
-            class="react95-tab-row"
-            :data-row-index="row.rowIndex"
+          <Tab
+            v-for="tab in tabs"
+            :id="`tab-${tab.id}`"
+            :key="tab.id"
+            :value="tab.id"
+            :disabled="tab.disabled"
+            aria-controls="example-tabpanel"
           >
-            <button
-              v-for="tab in row.items"
-              :id="`tab-${tab.id}`"
-              :key="tab.id"
-              type="button"
-              class="react95-tab"
-              role="tab"
-              :aria-selected="selectedTab === tab.id ? 'true' : 'false'"
-              aria-controls="example-tabpanel"
-              :tabindex="selectedTab === tab.id ? 0 : -1"
-              :disabled="tab.disabled"
-              @click="selectTab(tab.id)"
-            >
-              {{ tab.label }}
-            </button>
-          </div>
-        </div>
+            {{ tab.label }}
+          </Tab>
+        </Tabs>
 
-        <div
+        <TabBody
           id="example-tabpanel"
-          class="react95-tab-body"
           role="tabpanel"
           :aria-labelledby="`tab-${selectedTab}`"
           tabindex="0"
@@ -281,7 +265,7 @@ const {
               </div>
             </div>
           </div>
-        </div>
+        </TabBody>
       </section>
     </main>
   </div>

@@ -6,9 +6,9 @@ import {
   type WritableSignal
 } from '@angular/core';
 
+import { createAdapterState } from './adapterState';
 import {
   TABS_CLASS_NAMES,
-  createTabsState,
   getTabAttributes as getCoreTabAttributes,
   getTabPanelAttributes as getCoreTabPanelAttributes,
   getTabRowAttributes as getCoreTabRowAttributes,
@@ -155,7 +155,7 @@ export function createAngularTabs<
 
   const state = computed<TabsState<T, TItem>>(() =>
     applySharedPanelId(
-      createTabsState({
+      createAdapterState<T, TItem>({
         items: readInput(options.items),
         value: value(),
         rows: readInput(options.rows),
@@ -176,8 +176,8 @@ export function createAngularTabs<
   const mergeClassOptions = (
     override?: TabsClassOptions
   ): TabsClassOptions => ({
-    styled: override?.styled ?? styled(),
-    className: override?.className
+    ...override,
+    styled: override?.styled ?? styled()
   });
 
   const listAttrs = computed(() =>
@@ -214,11 +214,12 @@ export function createAngularTabs<
     panelOptions?: TabsClassOptions
   ): TabPanelAttributes => {
     const selected = selectedTab();
+    const panelId = selected?.panelId ?? sharedPanelId();
     return getCoreTabPanelAttributes(
       {
         selected: Boolean(selected),
-        id: selected?.id,
-        panelId: selected?.panelId ?? sharedPanelId()
+        ...(selected?.id !== undefined && { id: selected.id }),
+        ...(panelId !== undefined && { panelId })
       },
       mergeClassOptions(panelOptions)
     );

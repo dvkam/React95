@@ -4,7 +4,7 @@ import { KEYBOARD_KEY_CODES } from '../common/constants';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { clamp } from '../common/utils';
 
-import type { SelectOption, SelectInnerProps } from './Select.types';
+import type { ForwardedSelectProps, SelectOption } from './Select.types';
 
 const TYPING_RESET_DELAY = 1000;
 
@@ -23,8 +23,19 @@ export const useSelectState = <T>({
   selectRef,
   setValue,
   wrapperRef
-}: Omit<SelectInnerProps<T>, 'options' | 'value'> & {
+}: ForwardedSelectProps<
+  T,
+  | 'onBlur'
+  | 'onChange'
+  | 'onClose'
+  | 'onFocus'
+  | 'onKeyDown'
+  | 'onMouseDown'
+  | 'onOpen'
+  | 'open'
+> & {
   options: SelectOption<T>[];
+  readOnly?: boolean;
   selectRef: React.MutableRefObject<HTMLDivElement | null>;
   setValue: (newValue: React.SetStateAction<T | undefined>) => void;
   value: T | undefined;
