@@ -70,6 +70,8 @@ function Artwork() {
           <h2>Print settings</h2>
           <div ref={settings} />
           <form class='copies' method='dialog'>
+            {/* Solid uses the native for attribute. The packed test checks the label. */}
+            {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control */}
             <label for='copies'>Copies</label>
             <div ref={quantity} />
             <button type='reset' class='kit95-button'>

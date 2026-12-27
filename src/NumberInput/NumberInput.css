@@ -275,4 +275,15 @@
   .kit95-number-input__button:disabled {
     border-color: GrayText;
   }
+
+  /* Keep the transparent sides of the arrow in high contrast mode. */
+  .kit95-number-input__button .kit95-number-input__icon {
+    forced-color-adjust: none;
+    border-block-color: ButtonText;
+    filter: none;
+  }
+
+  .kit95-number-input__button:disabled .kit95-number-input__icon {
+    border-block-color: GrayText;
+  }
 }

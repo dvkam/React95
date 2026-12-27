@@ -337,6 +337,39 @@ export async function checkControls(page) {
   await slider.and(page.locator('[aria-valuetext^="0%"]')).waitFor();
 }
 
+async function checkPrintLayout(page) {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.evaluate(() => {
+    document.documentElement.dir = 'rtl';
+  });
+  const paper = page.getByRole('tab', { name: 'Paper', selected: true });
+  await paper.press('ArrowRight');
+  await page
+    .getByRole('tab', { name: 'General', selected: true })
+    .and(page.locator(':focus'))
+    .waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    ),
+    'Print settings overflow at 320px'
+  );
+  await page.emulateMedia({ forcedColors: 'active' });
+  const copies = page.getByRole('spinbutton', { name: 'Copies' });
+  await copies.press('ArrowUp');
+  await checkValue(copies, '4');
+  assert.equal(
+    await copies.evaluate(field => getComputedStyle(field).outlineStyle),
+    'solid'
+  );
+  // Forced colors can turn the transparent sides of CSS triangles into blocks.
+  const icon = page.locator('.kit95-number-input__icon--up');
+  assert.equal(
+    await icon.evaluate(el => getComputedStyle(el).borderLeftColor),
+    'rgba(0, 0, 0, 0)'
+  );
+}
+
 async function checkBrowser(browser, dist, check) {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
@@ -406,7 +439,10 @@ export async function verifyExamples(archive, directory) {
       await checkBrowser(
         browser,
         join(dist, 'controls', output),
-        checkControls
+        async page => {
+          await checkControls(page);
+          await checkPrintLayout(page);
+        }
       );
     }
   } finally {
