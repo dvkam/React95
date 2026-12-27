@@ -731,4 +731,94 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       dispose();
     }
   });
+
+  it('re-syncs controlled initial 4 and empty uncontrolled edited to 5 when native reset runs after reset-listener microtasks (real Reset click timing)', async () => {
+    const form = document.createElement('form');
+    document.body.appendChild(form);
+    const emptyOnChange = vi.fn();
+    const controlledOnChange = vi.fn();
+
+    const { result, dispose } = mountInRoot(() => {
+      const [even, setEven] = createSignal<number | undefined>(4);
+      const controlled = createNumberInput({
+        value: even,
+        min: 0,
+        max: 5,
+        step: 2,
+        name: 'evenCount',
+        ariaLabel: 'Even count',
+        onChange: next => {
+          controlledOnChange(next);
+          setEven(Number.isNaN(next) ? undefined : next);
+        }
+      });
+      const emptyUncontrolled = createNumberInput({
+        name: 'emptyField',
+        ariaLabel: 'Empty field',
+        onChange: emptyOnChange
+      });
+      return { controlled, emptyUncontrolled, even };
+    });
+
+    try {
+      const controlledDom = mountNumberInputDom(result.controlled, form);
+      const emptyDom = mountNumberInputDom(result.emptyUncontrolled, form);
+
+      // Edit initially empty uncontrolled field to 5
+      emptyDom.input.value = '5';
+      emptyDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(result.emptyUncontrolled.value()).toBe(5);
+      expect(emptyDom.input.value).toBe('5');
+      emptyOnChange.mockClear();
+      controlledOnChange.mockClear();
+
+      // Simulate Chrome real <button type="reset"> click timing:
+      // 1) reset event dispatches
+      // 2) reset-listener microtasks run BEFORE native control reset
+      // 3) native reset restores each input's value to its defaultValue ('')
+      form.dispatchEvent(new Event('reset', { cancelable: true }));
+      await Promise.resolve();
+      controlledDom.input.value = controlledDom.input.defaultValue;
+      emptyDom.input.value = emptyDom.input.defaultValue;
+
+      // Wait for post-native-reset macrotask sync
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+
+      expect(result.even()).toBe(4);
+      expect(controlledDom.input.value).toBe('4');
+      expect(new FormData(form).get('evenCount')).toBe('4');
+
+      expect(result.emptyUncontrolled.value()).toBeUndefined();
+      expect(emptyDom.input.value).toBe('');
+      expect(new FormData(form).get('emptyField')).toBe('');
+
+      // Subsequent blur on the reset empty field must NOT emit stale onChange(5)
+      emptyDom.input.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: document.body })
+      );
+      expect(emptyOnChange).not.toHaveBeenCalled();
+
+      // Subsequent blur on controlled field emits 4 (never empty)
+      controlledDom.input.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: document.body })
+      );
+      expect(controlledOnChange).toHaveBeenCalledTimes(1);
+      expect(controlledOnChange).toHaveBeenCalledWith(4);
+
+      // Teardown cancels pending reset timer cleanly
+      emptyDom.input.value = '9';
+      emptyDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(result.emptyUncontrolled.value()).toBe(9);
+      form.dispatchEvent(new Event('reset', { cancelable: true }));
+      dispose();
+      emptyDom.input.value = '';
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+      expect(result.emptyUncontrolled.value()).toBe(9);
+    } finally {
+      form.remove();
+      dispose();
+    }
+  });
 });

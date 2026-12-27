@@ -199,37 +199,65 @@ export function createNumberInput(
   let decrementButtonEl: HTMLButtonElement | null = null;
   let boundForm: HTMLFormElement | null = null;
   let disposed = false;
+  let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingResetSync: (() => void) | null = null;
   let hasValueOrEdited =
     options.defaultValue !== undefined || rawValue() !== undefined;
 
+  const cancelPendingReset = () => {
+    if (pendingResetTimer !== null) {
+      clearTimeout(pendingResetTimer);
+      pendingResetTimer = null;
+    }
+    pendingResetSync = null;
+  };
+
+  const syncAfterReset = (event: Event) => {
+    if (disposed || event.defaultPrevented || !inputEl) {
+      return;
+    }
+    if (isControlled) {
+      const controlledValue = state().value;
+      hasValueOrEdited = controlledValue !== undefined;
+      const controlledText = formatNumberInputValue(controlledValue);
+      if (inputEl.value !== controlledText) {
+        inputEl.value = controlledText;
+      }
+      return;
+    }
+    if (options.defaultValue !== undefined) {
+      hasValueOrEdited = true;
+      const expectedText = formatNumberInputValue(options.defaultValue);
+      if (inputEl.value !== expectedText) {
+        inputEl.value = expectedText;
+      }
+      setInternalValue({ current: options.defaultValue });
+      return;
+    }
+    const parsed = parseNumberInputValue(inputEl.value);
+    const next = Number.isNaN(parsed) ? undefined : parsed;
+    hasValueOrEdited = next !== undefined;
+    setInternalValue({ current: next });
+  };
+
   const onFormReset = (event: Event) => {
+    cancelPendingReset();
+    const run = () => {
+      syncAfterReset(event);
+    };
+    pendingResetSync = run;
     queueMicrotask(() => {
-      if (disposed || event.defaultPrevented || !inputEl) {
-        return;
+      if (pendingResetSync === run) {
+        run();
       }
-      if (isControlled) {
-        const controlledValue = state().value;
-        hasValueOrEdited = controlledValue !== undefined;
-        const controlledText = formatNumberInputValue(controlledValue);
-        if (inputEl.value !== controlledText) {
-          inputEl.value = controlledText;
-        }
-        return;
-      }
-      if (options.defaultValue !== undefined) {
-        hasValueOrEdited = true;
-        const expectedText = formatNumberInputValue(options.defaultValue);
-        if (inputEl.value !== expectedText) {
-          inputEl.value = expectedText;
-        }
-        setInternalValue({ current: options.defaultValue });
-        return;
-      }
-      const parsed = parseNumberInputValue(inputEl.value);
-      const next = Number.isNaN(parsed) ? undefined : parsed;
-      hasValueOrEdited = next !== undefined;
-      setInternalValue({ current: next });
     });
+    pendingResetTimer = setTimeout(() => {
+      if (pendingResetSync === run) {
+        pendingResetTimer = null;
+        pendingResetSync = null;
+        run();
+      }
+    }, 0);
   };
 
   const detachFormReset = () => {
@@ -277,6 +305,7 @@ export function createNumberInput(
   if (getOwner()) {
     onCleanup(() => {
       disposed = true;
+      cancelPendingReset();
       detachFormReset();
       inputEl = null;
       buttonsEl = null;
@@ -286,6 +315,7 @@ export function createNumberInput(
   }
 
   const setValue = (nextValue: number | undefined, event?: Event): void => {
+    cancelPendingReset();
     const normalized =
       nextValue !== undefined && Number.isFinite(nextValue)
         ? Object.is(nextValue, -0)
@@ -326,6 +356,7 @@ export function createNumberInput(
       return undefined;
     }
 
+    cancelPendingReset();
     hasValueOrEdited = true;
     if (!isControlled) {
       setInternalValue({ current: nextValue });
@@ -381,6 +412,7 @@ export function createNumberInput(
         if (target.value === '' && target.validity.badInput) {
           return;
         }
+        cancelPendingReset();
         hasValueOrEdited = true;
         const parsed = parseNumberInputValue(target.value);
         const nextValue = Number.isNaN(parsed) ? undefined : parsed;
@@ -408,6 +440,11 @@ export function createNumberInput(
         }
       },
       onBlur: (event: FocusEvent) => {
+        if (pendingResetSync) {
+          const flushReset = pendingResetSync;
+          cancelPendingReset();
+          flushReset();
+        }
         propsOptions?.onBlur?.(event);
         const related = event.relatedTarget;
         if (
