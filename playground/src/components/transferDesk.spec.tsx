@@ -341,6 +341,36 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     expect(screen.getByText('3 of 3 uploaded')).toBeInTheDocument();
   });
 
+  it('completes two additions in one batch and a retry under StrictMode with one announcement each', () => {
+    vi.useFakeTimers();
+    const theme = getThemeByKey('original');
+    render(
+      <React.StrictMode>
+        <ThemeProvider theme={theme}>
+          <TransferDesk theme={theme} themeKey='original' stepDelayMs={100} />
+        </ThemeProvider>
+      </React.StrictMode>
+    );
+
+    // Retry map.png under StrictMode
+    fireEvent.click(screen.getByRole('button', { name: 'Retry map.png' }));
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.getByText('3 of 3 uploaded')).toBeInTheDocument();
+    const statusRegion = screen.getByRole('status');
+    expect(statusRegion.textContent).toBe('map.png uploaded. 3 of 3 uploaded.');
+
+    // Add two valid files in one batch under StrictMode
+    fireEvent.click(screen.getByRole('button', { name: 'Add mixed batch' }));
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.getByText('5 of 5 uploaded')).toBeInTheDocument();
+    expect(screen.getByText('All files uploaded')).toBeInTheDocument();
+    expect(statusRegion.textContent).toBe('2 files uploaded. 5 of 5 uploaded.');
+  });
+
   it('guarantees WCAG contrast targets across all 59 themes including original, tokyoDark, and highContrast', () => {
     for (const entry of THEME_ENTRIES) {
       const tokens = getTransferThemeTokens(entry.theme);

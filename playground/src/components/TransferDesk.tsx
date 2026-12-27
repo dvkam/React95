@@ -147,16 +147,15 @@ export function TransferDesk({
 
   const dispatchEvent = useCallback(
     (event: TransferAttemptEvent, itemName: string) => {
-      setItems(prev => {
-        const result = applyTransferEvent(prev, event);
-        if (!result.applied) return prev;
-        if (event.type === 'complete') {
-          queueOutcomeAnnouncement(itemName, 'uploaded');
-        } else if (event.type === 'failed') {
-          queueOutcomeAnnouncement(itemName, 'failed');
-        }
-        return result.items;
-      });
+      const result = applyTransferEvent(itemsRef.current, event);
+      if (!result.applied) return;
+      itemsRef.current = result.items;
+      setItems(result.items);
+      if (event.type === 'complete') {
+        queueOutcomeAnnouncement(itemName, 'uploaded');
+      } else if (event.type === 'failed') {
+        queueOutcomeAnnouncement(itemName, 'failed');
+      }
     },
     [queueOutcomeAnnouncement]
   );
@@ -287,22 +286,23 @@ export function TransferDesk({
       }
 
       if (result.accepted.length > 0) {
-        let startedItems: TransferItem[] = [];
-        setItems(prev => {
-          const enqueued = enqueueTransferFiles(prev, result.accepted, () => {
+        const enqueued = enqueueTransferFiles(
+          itemsRef.current,
+          result.accepted,
+          () => {
             nextIdRef.current += 1;
             return `tx-added-${nextIdRef.current}`;
-          });
-          let working = enqueued.items;
-          const started: TransferItem[] = [];
-          for (const added of enqueued.added) {
-            const res = startTransferAttempt(working, added.id);
-            working = res.items;
-            if (res.started) started.push(res.started);
           }
-          startedItems = started;
-          return working;
-        });
+        );
+        let working = enqueued.items;
+        const startedItems: TransferItem[] = [];
+        for (const added of enqueued.added) {
+          const res = startTransferAttempt(working, added.id);
+          working = res.items;
+          if (res.started) startedItems.push(res.started);
+        }
+        itemsRef.current = working;
+        setItems(working);
 
         for (const started of startedItems) {
           runSimulatedTransport(started, failureMode);
@@ -324,27 +324,25 @@ export function TransferDesk({
         if (!current || current.phase !== 'failed') return;
         const previousAttemptId = current.attemptId;
 
-        let retriedItem: TransferItem | null = null;
-        setItems(prev => {
-          const res = retryTransferItem(prev, id);
-          retriedItem = res.retried;
-          return res.items;
-        });
+        const res = retryTransferItem(itemsRef.current, id);
+        if (!res.retried) return;
+        itemsRef.current = res.items;
+        setItems(res.items);
 
-        if (retriedItem) {
-          const retryMode: FailureMode =
-            failureMode === 'offline' ? 'none' : failureMode;
-          runSimulatedTransport(retriedItem, retryMode, {
-            injectStaleFailureForAttempt: previousAttemptId
-          });
-          onStatus?.(`Retrying ${current.name}.`);
-        }
+        const retryMode: FailureMode =
+          failureMode === 'offline' ? 'none' : failureMode;
+        runSimulatedTransport(res.retried, retryMode, {
+          injectStaleFailureForAttempt: previousAttemptId
+        });
+        onStatus?.(`Retrying ${current.name}.`);
         return;
       }
 
       if (action === 'cancel') {
-        setItems(prev => cancelTransferItem(prev, id));
         const current = itemsRef.current.find(item => item.id === id);
+        const next = cancelTransferItem(itemsRef.current, id);
+        itemsRef.current = next;
+        setItems(next);
         if (current) {
           announce(`${current.name} cancelled.`);
           onStatus?.(`Cancelled ${current.name}.`);
@@ -354,7 +352,9 @@ export function TransferDesk({
 
       if (action === 'remove') {
         const current = itemsRef.current.find(item => item.id === id);
-        setItems(prev => removeTransferItem(prev, id));
+        const next = removeTransferItem(itemsRef.current, id);
+        itemsRef.current = next;
+        setItems(next);
         if (selectedId === id) {
           setSelectedId(null);
         }
@@ -419,27 +419,26 @@ export function TransferDesk({
       5_200_000,
       'image/png'
     );
-    let started: TransferItem | null = null;
-    setItems(prev => {
-      const enqueued = enqueueTransferFiles(prev, [file], () => {
-        nextIdRef.current += 1;
-        return `tx-fail-${nextIdRef.current}`;
-      });
-      const added = enqueued.added[0];
-      if (!added) return enqueued.items;
-      const res = startTransferAttempt(enqueued.items, added.id);
-      started = res.started;
-      return res.items;
+    const enqueued = enqueueTransferFiles(itemsRef.current, [file], () => {
+      nextIdRef.current += 1;
+      return `tx-fail-${nextIdRef.current}`;
     });
-    if (started) {
-      runSimulatedTransport(started, 'offline');
+    const added = enqueued.added[0];
+    if (!added) return;
+    const res = startTransferAttempt(enqueued.items, added.id);
+    itemsRef.current = res.items;
+    setItems(res.items);
+    if (res.started) {
+      runSimulatedTransport(res.started, 'offline');
       onStatus?.('Queued synthetic upload that will fail at 38%.');
     }
   };
 
   const handleReset = () => {
     clearAllTimers();
-    setItems(createInitialTransferItems());
+    const initial = createInitialTransferItems();
+    itemsRef.current = initial;
+    setItems(initial);
     setRejections([]);
     setSelectedId('tx-map');
     setFolderIndex(0);
