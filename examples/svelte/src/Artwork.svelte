@@ -1,5 +1,6 @@
 <script lang="ts">
   import { attachFilterBar } from 'kit95/filter-bar/svelte';
+  import { attachNumberInput } from 'kit95/number-input/svelte/attachment';
   import { attachPresenceGroup } from 'kit95/presence-group/svelte';
   import { attachTabs } from 'kit95/tabs/svelte/attachment';
   import { attachTokenField } from 'kit95/token-field/svelte';
@@ -7,7 +8,7 @@
 
   import { fileFilters, fileNames, revisions } from '../../shared/artwork';
   import { type Person, roster, search } from '../../shared/people';
-  import { printSettings } from '../../shared/print';
+  import { copies, printSettings } from '../../shared/print';
 
   let tab = $state('general');
   const settings = $derived(
@@ -67,5 +68,10 @@
     <div {@attach attachTokenField(() => tokens)}></div>
     <h2>Print settings</h2>
     <div {@attach attachTabs(() => settings)}></div>
+    <form class="copies" method="dialog">
+      <label for="copies">Copies</label>
+      <div {@attach attachNumberInput(() => copies)}></div>
+      <button type="reset" class="kit95-button">Reset</button>
+    </form>
   </section>
 {/if}

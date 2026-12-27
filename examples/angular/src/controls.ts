@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { connectFilterBar } from 'kit95/filter-bar/angular';
+import { connectNumberInput } from 'kit95/number-input/angular';
 import { connectPresenceGroup } from 'kit95/presence-group/angular';
 import { connectTabs } from 'kit95/tabs/angular';
 import { connectTokenField } from 'kit95/token-field/angular';
@@ -14,7 +15,7 @@ import { connectVersionCompare } from 'kit95/version-compare/angular';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
 import { type Person, roster, search } from '../../shared/people';
-import { printSettings } from '../../shared/print';
+import { copies, printSettings } from '../../shared/print';
 
 @Component({
   selector: 'app-root',
@@ -38,6 +39,11 @@ import { printSettings } from '../../shared/print';
         <div #tokens></div>
         <h2>Print settings</h2>
         <div #settings></div>
+        <form class="copies" method="dialog">
+          <label for="copies">Copies</label>
+          <div #quantity></div>
+          <button type="reset" class="kit95-button">Reset</button>
+        </form>
       </section>
     }
   `
@@ -59,7 +65,10 @@ class Artwork {
   readonly tab = signal('general');
   readonly settings = viewChild<ElementRef<HTMLElement>>('settings');
 
+  readonly quantity = viewChild<ElementRef<HTMLElement>>('quantity');
+
   constructor() {
+    connectNumberInput(this.quantity, () => copies);
     connectTabs(this.settings, () =>
       printSettings(this.tab(), next => this.tab.set(next))
     );

@@ -1,5 +1,6 @@
 import { render } from '@solidjs/web';
 import { createFilterBar } from 'kit95/filter-bar/solid';
+import { createNumberInputRef } from 'kit95/number-input/solid';
 import { createPresenceGroup } from 'kit95/presence-group/solid';
 import { createTabsRef } from 'kit95/tabs/solid';
 import { createTokenField } from 'kit95/token-field/solid';
@@ -12,12 +13,13 @@ import 'kit95/filter-bar.css';
 import 'kit95/version-compare.css';
 import 'kit95/presence-group.css';
 import 'kit95/token-field.css';
+import 'kit95/number-input.css';
 import 'kit95/tabs.css';
 import '../../shared/artwork.css';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
 import { type Person, roster, search } from '../../shared/people';
-import { printSettings } from '../../shared/print';
+import { copies, printSettings } from '../../shared/print';
 
 function Artwork() {
   const [visible, setVisible] = createSignal(true);
@@ -28,6 +30,7 @@ function Artwork() {
   const [query, setQuery] = createSignal('');
 
   const [tab, setTab] = createSignal('general');
+  const quantity = createNumberInputRef(() => copies);
   const settings = createTabsRef(() => printSettings(tab(), setTab));
   const filters = createFilterBar(() => fileFilters(owner(), setOwner));
   const preview = createVersionCompare(() => ({
@@ -66,6 +69,13 @@ function Artwork() {
           <div ref={tokens} />
           <h2>Print settings</h2>
           <div ref={settings} />
+          <form class='copies' method='dialog'>
+            <label for='copies'>Copies</label>
+            <div ref={quantity} />
+            <button type='reset' class='kit95-button'>
+              Reset
+            </button>
+          </form>
         </section>
       </Show>
     </>

@@ -281,6 +281,10 @@
       "types": "./dist/NumberInput/core.d.ts",
       "import": "./dist/NumberInput/core.js"
     },
+    "./number-input/dom": {
+      "types": "./dist/NumberInput/dom.d.ts",
+      "import": "./dist/NumberInput/dom.js"
+    },
     "./number-input/solid": {
       "types": "./dist/NumberInput/solid.d.ts",
       "import": "./dist/NumberInput/solid.js"
@@ -288,6 +292,10 @@
     "./number-input/svelte": {
       "types": "./dist/NumberInput/svelte.d.ts",
       "import": "./dist/NumberInput/svelte.js"
+    },
+    "./number-input/svelte/attachment": {
+      "types": "./dist/NumberInput/styledSvelte.d.ts",
+      "import": "./dist/NumberInput/styledSvelte.js"
     },
     "./number-input/vue": {
       "types": "./dist/NumberInput/vue.d.ts",

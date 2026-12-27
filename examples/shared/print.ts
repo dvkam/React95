@@ -10,3 +10,14 @@ export function printSettings(
 ) {
   return { ariaLabel: 'Print settings', items: printTabs, value, onChange };
 }
+
+export const copies = {
+  id: 'copies',
+  name: 'copies',
+  defaultValue: 2,
+  min: 0,
+  max: 5,
+  step: 2,
+  width: 120,
+  required: true
+};

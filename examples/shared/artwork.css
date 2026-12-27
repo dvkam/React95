@@ -39,3 +39,11 @@ h2 {
 .kit95-presence-group {
   margin-bottom: 12px;
 }
+
+.copies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}

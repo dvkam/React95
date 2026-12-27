@@ -1,4 +1,5 @@
 import { FilterBar } from 'kit95/filter-bar/react';
+import { NumberInput } from 'kit95/number-input/react';
 import { PresenceGroup } from 'kit95/presence-group/react';
 import { Tab, TabBody, Tabs } from 'kit95/tabs/react';
 import { TokenField } from 'kit95/token-field/react';
@@ -12,12 +13,13 @@ import 'kit95/filter-bar.css';
 import 'kit95/version-compare.css';
 import 'kit95/presence-group.css';
 import 'kit95/token-field.css';
+import 'kit95/number-input.css';
 import 'kit95/tabs.css';
 import '../../shared/artwork.css';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
 import { type Person, roster, search } from '../../shared/people';
-import { printTabs } from '../../shared/print';
+import { copies, printTabs } from '../../shared/print';
 
 function Artwork() {
   const [tab, setTab] = useState('general');
@@ -85,6 +87,13 @@ function Artwork() {
               {item.panel}
             </TabBody>
           ))}
+          <form className='copies' method='dialog'>
+            <label htmlFor='copies'>Copies</label>
+            <NumberInput {...copies} />
+            <button type='reset' className='kit95-button'>
+              Reset
+            </button>
+          </form>
         </section>
       )}
     </>
