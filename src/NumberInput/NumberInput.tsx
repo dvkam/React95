@@ -199,8 +199,8 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         ) {
           return;
         }
-        flushPendingResetRef.current();
-        if (!pendingBlurCommitRef.current) {
+        if (flushPendingResetRef.current()) {
+          pendingBlurCommitRef.current = false;
           return;
         }
         pendingBlurCommitRef.current = false;
