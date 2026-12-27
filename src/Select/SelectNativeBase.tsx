@@ -1,4 +1,4 @@
-import { forwardRef, useLayoutEffect, useRef } from 'react';
+import { forwardRef, useLayoutEffect, useMemo, useRef } from 'react';
 
 import useForkRef from '../common/hooks/useForkRef';
 import type { SelectNativeProps } from './Select.types';
@@ -28,28 +28,53 @@ export function createSelectNative(
       ref
     ) => {
       const options = useSelectOptions(optionsProp);
+      // Keep native option nodes across inserts and moves. Equal values
+      // get a stable ordinal within that value instead of a list index.
+      const optionNodes = useMemo(() => {
+        const occurrences = new Map<string, number>();
+        return options.map(option => {
+          const count = occurrences.get(option.value) ?? 0;
+          occurrences.set(option.value, count + 1);
+          return (
+            <option key={`${count}-${option.value}`} value={option.value}>
+              {option.label ?? option.value}
+            </option>
+          );
+        });
+      }, [options]);
+
       const selectRef = useRef<HTMLSelectElement>(null);
       const mergedRef = useForkRef(selectRef, ref);
-      const lockedValue = useRef('');
+      const lockedIndex = useRef(-1);
       useLayoutEffect(() => {
         const select = selectRef.current;
         if (!select) return;
-        lockedValue.current = select.value;
+        const index = select.selectedIndex;
+        lockedIndex.current = index;
 
-        // A controlled select must keep its committed value on form reset.
-        if (value !== undefined) {
-          for (const option of select.options) {
-            option.defaultSelected = option.selected;
+        // React only sets defaultSelected on mount. Keep the form reset
+        // target up to date without changing the current selection.
+        const resetIndex =
+          value === undefined
+            ? options.findIndex(option => option.value === defaultValue)
+            : index;
+        let position = 0;
+        for (const option of select.options) {
+          const isDefault = position === resetIndex;
+          position += 1;
+          if (option.defaultSelected !== isDefault) {
+            option.defaultSelected = isDefault;
           }
         }
-      }, [options, readOnly, value]);
+        if (select.selectedIndex !== index) select.selectedIndex = index;
+      }, [defaultValue, options, readOnly, value]);
 
       const handleChange: React.ChangeEventHandler<
         HTMLSelectElement
       > = event => {
         const select = event.currentTarget;
         if (disabled || readOnly) {
-          if (readOnly) select.value = lockedValue.current;
+          if (readOnly) select.selectedIndex = lockedIndex.current;
           return;
         }
         const option = options[select.selectedIndex];
@@ -75,11 +100,7 @@ export function createSelectNative(
               ref={mergedRef}
               value={value}
             >
-              {options.map((option, index) => (
-                <option key={`${option.value}-${index}`} value={option.value}>
-                  {option.label ?? option.value}
-                </option>
-              ))}
+              {optionNodes}
             </Field>
             <DropdownButton variant={variant} disabled={disabled} />
           </div>
