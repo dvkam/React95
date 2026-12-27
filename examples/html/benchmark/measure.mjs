@@ -9,10 +9,12 @@ import { version as vite } from 'vite';
 import { buildStores } from './build.mjs';
 import { serve } from './http.mjs';
 
+const includeFrameworks = process.argv.includes('--frameworks');
 const encoding = process.argv.includes('--brotli') ? 'br' : 'gzip';
 const output = resolve(
   import.meta.dirname,
   '../dist/benchmark',
+  includeFrameworks ? 'frameworks' : '',
   encoding === 'br' ? 'brotli' : ''
 );
 const viewport = { width: 1280, height: 720 };
@@ -76,6 +78,7 @@ async function interact(page, name, trial) {
     assert.equal((await panel.innerText()).replace(/\s+/g, ' '), text);
   }
 
+  const order = await page.locator('form').elementHandle();
   const amount = page.getByRole('spinbutton', { name: 'Amount' });
   const shipping = page.getByRole('checkbox', { name: 'Fast shipping' });
   assert.deepEqual(await readOrder(page), [
@@ -103,6 +106,10 @@ async function interact(page, name, trial) {
   await capture('clothing');
   await page.getByRole('tab', { name: 'Shoes' }).click();
   await checkTab('Shoes', 'Order Amount Fast shipping');
+  assert.ok(
+    await order.evaluate(form => form.isConnected),
+    'Changing tabs replaced the order form'
+  );
   await capture('shoes');
   await page.keyboard.press('ArrowLeft');
   await checkTab('Clothing', 'Shirts and jackets');
@@ -117,6 +124,15 @@ async function interact(page, name, trial) {
     )
   );
   await capture('narrow');
+  await amount.press('ArrowUp');
+  assert.equal(await amount.inputValue(), '4');
+  await amount.press('ArrowDown');
+  await amount.press('Enter');
+  await shipping.press('Space');
+  assert.deepEqual(await readOrder(page), [
+    ['amount', '3'],
+    ['shipping', 'fast']
+  ]);
 }
 
 async function measure(browser, name, files, trial) {
@@ -175,7 +191,7 @@ function median(values) {
 }
 
 mkdirSync(output, { recursive: true });
-const stores = await buildStores();
+const stores = await buildStores(includeFrameworks);
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH
 });
@@ -202,15 +218,20 @@ try {
   );
 
   const totals = {};
+  const html = median(runs.html.map(run => run.cumulative.total));
   for (const [name, samples] of Object.entries(runs)) {
     const initial = median(samples.map(run => run.initial.total));
     const total = median(samples.map(run => run.cumulative.total));
     totals[name] = total;
     const ready = median(samples.map(run => run.readyMs));
     const requests = median(samples.map(run => run.cumulative.requests));
-    const saved = (100 * (1 - total / totals.root)).toFixed(1);
+    const change = (100 * (total / totals.root - 1)).toFixed(1);
+    const comparison =
+      name === 'html' || name === 'server'
+        ? ''
+        : `  HTML saves ${(100 * (1 - html / total)).toFixed(1)}%`;
     process.stdout.write(
-      `${name}  ${requests} requests  ${initial} B initial  ${total} B cumulative  ${saved}% saved vs root  ${ready.toFixed(1)} ms ready\n`
+      `${name}  ${requests} requests  ${initial} B initial  ${total} B cumulative  ${change}% vs root  ${ready.toFixed(1)} ms ready${comparison}\n`
     );
   }
   for (const name of ['server', 'html']) {

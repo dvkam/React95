@@ -34,19 +34,21 @@ async function buildServer(root) {
   return import(pathToFileURL(join(root, 'ssr/server.mjs')));
 }
 
-async function bundle(root, archive, name) {
+async function bundle(root, archive, name, prepare) {
   const modules = join(root, 'node_modules');
   extractTarGz(archive, join(modules, 'kit95'), { strip: 1 });
-  for (const file of ['store.css', 'controls.css']) {
+  for (const file of ['store.css', 'controls.css', 'order.js']) {
     copyFileSync(join(example, file), join(root, file));
   }
+  const template = name === 'html' ? example : benchmark;
+  copyFileSync(join(template, 'index.html'), join(root, 'index.html'));
   let server;
+  let options;
   if (name === 'html') {
-    for (const file of ['index.html', 'main.js']) {
-      copyFileSync(join(example, file), join(root, file));
-    }
+    copyFileSync(join(example, 'main.js'), join(root, 'main.js'));
+  } else if (prepare) {
+    options = prepare(root, name);
   } else {
-    copyFileSync(join(benchmark, 'index.html'), join(root, 'index.html'));
     const controls = name === 'root' ? 'root.jsx' : 'standalone.jsx';
     copyFileSync(join(benchmark, controls), join(root, 'controls.jsx'));
     copyFileSync(join(benchmark, 'store.jsx'), join(root, 'store.jsx'));
@@ -63,6 +65,7 @@ async function bundle(root, archive, name) {
   }
 
   const { output } = await build({
+    ...options,
     root,
     configFile: false,
     logLevel: 'error',
@@ -85,7 +88,7 @@ async function bundle(root, archive, name) {
   return files;
 }
 
-export async function buildStores() {
+export async function buildStores(includeFrameworks = false) {
   const work = mkdtempSync(join(tmpdir(), 'kit95-store-'));
   try {
     runPackageManager('pnpm', ['pack', '--pack-destination', work], {
@@ -97,21 +100,28 @@ export async function buildStores() {
     for (const name of ['root', 'standalone', 'server', 'html']) {
       stores[name] = await bundle(join(work, name), join(work, archive), name);
     }
-    for (const [url, data] of stores.html) {
-      if (url !== '/') {
-        assert.ok(
-          stores.server.get(url)?.equals(data),
-          'Different enhancement or asset: ' + url
+    if (includeFrameworks) {
+      const { frameworks, prepare } = await import('./frameworks/build.mjs');
+      for (const name of frameworks) {
+        stores[name] = await bundle(
+          join(work, name),
+          join(work, archive),
+          name,
+          prepare
         );
       }
-      if (url.endsWith('.woff2')) {
-        assert.ok(stores.root.get(url)?.equals(data), 'Different font: ' + url);
-      }
-      if (url.endsWith('.css') || url.endsWith('.woff2')) {
-        assert.ok(
-          stores.standalone.get(url)?.equals(data),
-          'Different asset: ' + url
-        );
+    }
+    for (const [name, files] of Object.entries(stores)) {
+      for (const [url, data] of stores.html) {
+        const shared =
+          url.endsWith('.woff2') ||
+          (name !== 'root' && url.endsWith('.css')) ||
+          (name === 'server' && url.endsWith('.js'));
+        if (shared)
+          assert.ok(
+            files.get(url)?.equals(data),
+            name + ' has different asset: ' + url
+          );
       }
     }
     return stores;

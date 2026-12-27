@@ -5,8 +5,9 @@
     "types": ["vite/client"],
     "paths": {
       "kit95": ["../../../src/index.ts"],
+      "kit95/tabs/solid": ["../../../src/Tabs/solid.ts"],
       "kit95/themes/*": ["../../../src/common/themes/*"]
     }
   },
-  "include": ["*.jsx", "../../../types/*.d.ts"]
+  "include": ["*.jsx", "frameworks/Store.jsx", "../../../types/*.d.ts"]
 }
