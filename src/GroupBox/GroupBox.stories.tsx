@@ -1,6 +1,6 @@
 import type { Meta } from '@storybook/react-vite';
 import { useState } from 'react';
-import { Checkbox, GroupBox, ScrollView, Window, WindowContent } from 'react95';
+import { Checkbox, GroupBox, ScrollView, Window, WindowContent } from 'kit95';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`

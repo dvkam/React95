@@ -4,28 +4,34 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # Installation
 
-This fork at `dvkam/React95` version `0.1.0` is not published to npm. The commands below install the published upstream [react95](https://www.npmjs.com/package/react95) package from npm.
+Kit95 is not published to npm. The [react95](https://www.npmjs.com/package/react95) package on npm belongs to the upstream project.
 
-## Upstream npm package
-
-React component consumers must install `react`, `react-dom`, and `styled-components` explicitly because those peer dependencies are optional so CSS-only consumers do not install them. To install the upstream package with its React peer dependencies, run:
+Build the tarball in the [dvkam/React95](https://github.com/dvkam/React95) checkout with Node 26:
 
 ```sh
-# pnpm
-pnpm add react95 react react-dom styled-components
-
-# npm
-npm install react95 react react-dom styled-components
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm pack
 ```
+
+Copy the tarball into your app and run:
+
+```sh
+pnpm add ./kit95-0.1.0.tgz
+```
+
+If you used an earlier build of this fork, replace the local `react95` dependency and change the package name in imports, including CSS and asset URLs. For example, use `kit95/tabs/core` instead of `react95/tabs/core`. Keep your `.react95-*` classes, `--react95-*` variables and `data-react95-theme` attributes.
+
+The Tabs core and CSS need no framework. The root React entry requires `pnpm add react@19 react-dom@19 styled-components@5.3.11`.
 
 ## Framework-neutral CSS themes
 
-Non-React apps (Vue, Angular, or plain HTML) can install `react95` without `react`, `react-dom`, or `styled-components` and import static theme CSS directly:
+Non-React apps (Vue, Angular, or plain HTML) can install `kit95` without `react`, `react-dom`, or `styled-components` and import static theme CSS directly:
 
 ```js
-import 'react95/themes/original.css';
+import 'kit95/themes/original.css';
 // Or load all 59 themes and switch via data-react95-theme="<name>":
-import 'react95/themes/all.css';
+import 'kit95/themes/all.css';
 ```
 
 Each stylesheet exposes all 30 `--react95-*` custom properties (such as `var(--react95-material)` and `var(--react95-material-text)`).
@@ -33,7 +39,7 @@ Each stylesheet exposes all 30 `--react95-*` custom properties (such as `var(--r
 To apply the same global CSS reset without React or `styled-components`, import the opt-in reset stylesheet before your component styles:
 
 ```js
-import 'react95/reset.css';
+import 'kit95/reset.css';
 ```
 
 In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
@@ -43,33 +49,33 @@ In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 Vue 3 and other non-React apps can import the opt-in reset, standalone component stylesheets, and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
 
 ```js
-import 'react95/reset.css'; // optional
-import 'react95/themes/all.css';
-import 'react95/anchor.css';
-import 'react95/button.css';
-import 'react95/checkbox.css';
-import 'react95/groupbox.css';
-import 'react95/tabs.css';
-import { handleTabKeyDown } from 'react95/tabs/keyboard';
+import 'kit95/reset.css'; // optional
+import 'kit95/themes/all.css';
+import 'kit95/anchor.css';
+import 'kit95/button.css';
+import 'kit95/checkbox.css';
+import 'kit95/groupbox.css';
+import 'kit95/tabs.css';
+import { handleTabKeyDown } from 'kit95/tabs/keyboard';
 ```
 
-Set `data-react95-theme="<name>"` on an ancestor element to switch themes at runtime, or import a single file such as `react95/themes/original.css` when your app only uses one theme. The repository includes a working Vue 3.5 and Vite 8 consumer app under `examples/vue`.
+Set `data-react95-theme="<name>"` on an ancestor element to switch themes at runtime, or import a single file such as `kit95/themes/original.css` when your app only uses one theme. The repository includes a working Vue 3.5 and Vite 8 consumer app under `examples/vue`.
 
 ## Angular standalone CSS example
 
 Angular 22 apps can import the opt-in reset, themes, standalone component stylesheets, fonts, and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
 
 ```css
-@import 'react95/reset.css'; /* optional */
-@import 'react95/themes/all.css';
-@import 'react95/anchor.css';
-@import 'react95/button.css';
-@import 'react95/checkbox.css';
-@import 'react95/groupbox.css';
-@import 'react95/tabs.css';
+@import 'kit95/reset.css'; /* optional */
+@import 'kit95/themes/all.css';
+@import 'kit95/anchor.css';
+@import 'kit95/button.css';
+@import 'kit95/checkbox.css';
+@import 'kit95/groupbox.css';
+@import 'kit95/tabs.css';
 ```
 
-Bind `[attr.data-react95-theme]="theme()"` on a container element to switch themes at runtime, and call `handleTabKeyDown` from `react95/tabs/keyboard` on `(keydown)` for multi-row tabs. The repository includes a working Angular 22 zoneless standalone app under `examples/angular`.
+Bind `[attr.data-react95-theme]="theme()"` on a container element to switch themes at runtime. The Angular 22 app in `examples/angular` uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
 
 ## Usage
 
@@ -77,15 +83,15 @@ Apply style reset, wrap your app content with ThemeProvider with theme of your
 choice... and you are ready to go! 🚀
 
 ```jsx
-import { MenuList, MenuListItem, Separator, styleReset } from 'react95';
+import { MenuList, MenuListItem, Separator, styleReset } from 'kit95';
 import { createGlobalStyle, ThemeProvider } from 'styled-components';
 
 /* Pick a theme of your choice */
-import original from 'react95/dist/themes/original';
+import original from 'kit95/dist/themes/original';
 
 /* Original Windows95 font (optional) */
-import ms_sans_serif from 'react95/dist/fonts/ms_sans_serif.woff2';
-import ms_sans_serif_bold from 'react95/dist/fonts/ms_sans_serif_bold.woff2';
+import ms_sans_serif from 'kit95/dist/fonts/ms_sans_serif.woff2';
+import ms_sans_serif_bold from 'kit95/dist/fonts/ms_sans_serif_bold.woff2';
 
 const GlobalStyles = createGlobalStyle`
   ${styleReset}

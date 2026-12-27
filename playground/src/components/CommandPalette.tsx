@@ -14,7 +14,7 @@ import {
   Window,
   WindowContent,
   WindowHeader
-} from 'react95';
+} from 'kit95';
 import {
   getReadableSelectedColors,
   type Theme,
@@ -957,7 +957,7 @@ const PLAYGROUND_PAGES: CommandPage[] = [
     id: 'components',
     title: 'Catalog (18)',
     pathSegment: 'Components',
-    placeholder: 'Filter 18 React95 components...'
+    placeholder: 'Filter 18 Kit95 components...'
   },
   {
     id: 'workbench',

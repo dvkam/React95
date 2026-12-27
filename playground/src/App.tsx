@@ -10,7 +10,7 @@ import {
   TreeView,
   Window,
   WindowHeader
-} from 'react95';
+} from 'kit95';
 import { CommandPalette } from './components/CommandPalette';
 import {
   EdgeDrawer,
@@ -51,7 +51,7 @@ const ALERT_MESSAGES: Record<AlertKind, { title: string; body: string }> = {
   },
   success: {
     title: 'Build complete',
-    body: 'Playground components rendered with active React95 theme.'
+    body: 'Playground components rendered with active Kit95 theme.'
   },
   warning: {
     title: 'Contrast check',
@@ -297,7 +297,7 @@ export function App() {
         <Window
           className='pg-app-window'
           role='application'
-          aria-label='React95 component playground'
+          aria-label='Kit95 component playground'
         >
           <WindowHeader className='pg-window-header'>
             <div className='pg-window-title'>
@@ -322,7 +322,7 @@ export function App() {
                 <rect x='8' y='8' width='5' height='2' fill='#848584' />
                 <rect x='8' y='11' width='5' height='1' fill='#000' />
               </svg>
-              <span>React95 Playground</span>
+              <span>Kit95 Playground</span>
             </div>
             <div className='pg-window-actions'>
               <Button
@@ -400,7 +400,7 @@ export function App() {
               variant='status'
               style={{ padding: '2px 8px', fontSize: 12 }}
             >
-              react95 live
+              kit95 live
             </Frame>
           </div>
 
@@ -611,7 +611,7 @@ export function App() {
               Start
             </Button>
             <Button size='sm' active className='pg-taskbar-active'>
-              React95 Playground
+              Kit95 Playground
             </Button>
             <Button
               size='sm'

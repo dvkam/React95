@@ -1,7 +1,7 @@
 import type { Meta } from '@storybook/react-vite';
 import styled from 'styled-components';
 
-import { MenuList, MenuListItem, Separator } from 'react95';
+import { MenuList, MenuListItem, Separator } from 'kit95';
 
 const Wrapper = styled.div`
   padding: 5rem;

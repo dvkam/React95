@@ -1,7 +1,7 @@
 import type { Meta } from '@storybook/react-vite';
 import styled from 'styled-components';
 
-import { ColorInput, ScrollView } from 'react95';
+import { ColorInput, ScrollView } from 'kit95';
 
 const Wrapper = styled.div`
   background: ${({ theme }) => theme.material};

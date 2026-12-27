@@ -4,7 +4,7 @@ import {
   computed,
   signal
 } from '@angular/core';
-import { createAngularTabs } from 'react95/tabs/angular';
+import { createAngularTabs } from 'kit95/tabs/angular';
 
 type TabId = 'display' | 'mouse' | 'sound' | 'printer';
 

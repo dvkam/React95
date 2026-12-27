@@ -5,7 +5,7 @@
     "analytics": false
   },
   "projects": {
-    "react95-angular-example": {
+    "kit95-angular-example": {
       "projectType": "application",
       "root": "",
       "sourceRoot": "src",
@@ -36,10 +36,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "react95-angular-example:build:production"
+              "buildTarget": "kit95-angular-example:build:production"
             },
             "development": {
-              "buildTarget": "react95-angular-example:build:development"
+              "buildTarget": "kit95-angular-example:build:development"
             }
           },
           "defaultConfiguration": "development"

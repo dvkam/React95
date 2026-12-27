@@ -229,10 +229,10 @@ export function buildComponentJsxSnippet(state: WorkbenchSnippetState): string {
         const initialClicks = state.clicks ?? 0;
         props.push('onClick={() => setClicks(c => c + 1)}');
         const propStr = props.length ? ` ${props.join(' ')}` : '';
-        return `import { useState } from 'react';\nimport { Button } from 'react95';\n\nexport function Example() {\n  const [clicks, setClicks] = useState(${initialClicks});\n  return (\n    <Button${propStr}>\n      Apply changes ({clicks} clicks)\n    </Button>\n  );\n}`;
+        return `import { useState } from 'react';\nimport { Button } from 'kit95';\n\nexport function Example() {\n  const [clicks, setClicks] = useState(${initialClicks});\n  return (\n    <Button${propStr}>\n      Apply changes ({clicks} clicks)\n    </Button>\n  );\n}`;
       }
       const propStr = props.length ? ` ${props.join(' ')}` : '';
-      return `import { Button } from 'react95';\n\nexport function Example() {\n  return (\n    <Button${propStr}>\n      ${formatJsxText(state.label)}\n    </Button>\n  );\n}`;
+      return `import { Button } from 'kit95';\n\nexport function Example() {\n  return (\n    <Button${propStr}>\n      ${formatJsxText(state.label)}\n    </Button>\n  );\n}`;
     }
     case 'textInput': {
       const ariaLabel = state.multiline
@@ -255,7 +255,7 @@ export function buildComponentJsxSnippet(state: WorkbenchSnippetState): string {
           ? 'onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setValue(e.target.value)}'
           : 'onChange={(e: ChangeEvent<HTMLInputElement>) => setValue(e.target.value)}'
       );
-      return `import { type ChangeEvent, useState } from 'react';\nimport { TextInput } from 'react95';\n\nexport function Example() {\n  const [value, setValue] = useState(${JSON.stringify(state.value)});\n  return (\n    <TextInput\n      ${props.join('\n      ')}\n    />\n  );\n}`;
+      return `import { type ChangeEvent, useState } from 'react';\nimport { TextInput } from 'kit95';\n\nexport function Example() {\n  const [value, setValue] = useState(${JSON.stringify(state.value)});\n  return (\n    <TextInput\n      ${props.join('\n      ')}\n    />\n  );\n}`;
     }
     case 'select': {
       const width = state.width ?? SELECT_WIDTH;
@@ -284,7 +284,7 @@ export function buildComponentJsxSnippet(state: WorkbenchSnippetState): string {
         optionsDecl = formatOptionItems(state.options);
       }
 
-      return `import { useState } from 'react';\nimport { Select } from 'react95';\n\n${optionsDecl}\n\nexport function Example() {\n  const [value, setValue] = useState<string>(${JSON.stringify(state.value)});\n  return (\n    <Select\n      ${props.join('\n      ')}\n    />\n  );\n}`;
+      return `import { useState } from 'react';\nimport { Select } from 'kit95';\n\n${optionsDecl}\n\nexport function Example() {\n  const [value, setValue] = useState<string>(${JSON.stringify(state.value)});\n  return (\n    <Select\n      ${props.join('\n      ')}\n    />\n  );\n}`;
     }
     case 'progressBar': {
       const props: string[] = [];
@@ -293,12 +293,12 @@ export function buildComponentJsxSnippet(state: WorkbenchSnippetState): string {
       }
       props.push(`value={${state.value}}`);
       if (state.hideValue) props.push('hideValue');
-      return `import { ProgressBar } from 'react95';\n\nexport function Example() {\n  return <ProgressBar ${props.join(' ')} />;\n}`;
+      return `import { ProgressBar } from 'kit95';\n\nexport function Example() {\n  return <ProgressBar ${props.join(' ')} />;\n}`;
     }
     case 'tabs': {
       const panels = getTabPanels(state.stress);
       const rowProp = state.rows === 2 ? '\n        rows={2}' : '';
-      return `import { useState } from 'react';\nimport { Tabs, Tab, TabBody } from 'react95';\n\n${formatTabPanels(panels)}\n\nexport function Example() {\n  const [activeTab, setActiveTab] = useState<number>(${state.activeTab});\n  return (\n    <div>\n      <Tabs\n        value={activeTab}\n        onChange={(value: number) => setActiveTab(value)}${rowProp}\n      >\n        {tabPanels.map((panel, index) => (\n          <Tab key={panel.label} value={index} title={panel.label}>\n            {panel.label}\n          </Tab>\n        ))}\n      </Tabs>\n      <TabBody>{tabPanels[activeTab]?.body}</TabBody>\n    </div>\n  );\n}`;
+      return `import { useState } from 'react';\nimport { Tabs, Tab, TabBody } from 'kit95';\n\n${formatTabPanels(panels)}\n\nexport function Example() {\n  const [activeTab, setActiveTab] = useState<number>(${state.activeTab});\n  return (\n    <div>\n      <Tabs\n        value={activeTab}\n        onChange={(value: number) => setActiveTab(value)}${rowProp}\n      >\n        {tabPanels.map((panel, index) => (\n          <Tab key={panel.label} value={index} title={panel.label}>\n            {panel.label}\n          </Tab>\n        ))}\n      </Tabs>\n      <TabBody>{tabPanels[activeTab]?.body}</TabBody>\n    </div>\n  );\n}`;
     }
     case 'choice': {
       const common: string[] = [];
@@ -308,7 +308,7 @@ export function buildComponentJsxSnippet(state: WorkbenchSnippetState): string {
       if (state.disabled) common.push('disabled');
       const commonStr = common.length ? ` ${common.join(' ')}` : '';
       const indetStr = state.indeterminate ? ' indeterminate' : '';
-      return `import { type ChangeEvent, useState } from 'react';\nimport { Checkbox, Radio } from 'react95';\n\nexport function Example() {\n  const [checked, setChecked] = useState(${state.checked});\n  const [mode, setMode] = useState(${JSON.stringify(state.radioValue)});\n  return (\n    <div>\n      <Checkbox${commonStr}${indetStr}\n        checked={checked}\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setChecked(e.target.checked)}\n        label=${formatJsxAttrValue(state.checkboxLabel)}\n      />\n      <Radio${commonStr}\n        checked={mode === 'standard'}\n        value="standard"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Standard"\n        name="mode"\n      />\n      <Radio${commonStr}\n        checked={mode === 'compact'}\n        value="compact"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Compact"\n        name="mode"\n      />\n    </div>\n  );\n}`;
+      return `import { type ChangeEvent, useState } from 'react';\nimport { Checkbox, Radio } from 'kit95';\n\nexport function Example() {\n  const [checked, setChecked] = useState(${state.checked});\n  const [mode, setMode] = useState(${JSON.stringify(state.radioValue)});\n  return (\n    <div>\n      <Checkbox${commonStr}${indetStr}\n        checked={checked}\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setChecked(e.target.checked)}\n        label=${formatJsxAttrValue(state.checkboxLabel)}\n      />\n      <Radio${commonStr}\n        checked={mode === 'standard'}\n        value="standard"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Standard"\n        name="mode"\n      />\n      <Radio${commonStr}\n        checked={mode === 'compact'}\n        value="compact"\n        onChange={(e: ChangeEvent<HTMLInputElement>) => setMode(e.target.value)}\n        label="Compact"\n        name="mode"\n      />\n    </div>\n  );\n}`;
     }
   }
 }
@@ -329,8 +329,8 @@ export function buildAppSetupSnippet(
   const imports = COMP_IMPORT_MAP[activeComponent];
   return `import type { ReactNode } from 'react';
 import { createGlobalStyle, ThemeProvider } from 'styled-components';
-import { styleReset } from 'react95';
-import ${themeKey} from 'react95/dist/themes/${themeKey}';
+import { styleReset } from 'kit95';
+import ${themeKey} from 'kit95/dist/themes/${themeKey}';
 
 const GlobalStyles = createGlobalStyle\`
   \${styleReset}
@@ -357,7 +357,7 @@ import {
   Window,
   WindowContent,
   WindowHeader
-} from 'react95';
+} from 'kit95';
 
 type CommandItem = {
   id: string;

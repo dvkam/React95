@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { handleTabKeyDown } from 'react95/tabs/keyboard';
+import { handleTabKeyDown } from 'kit95/tabs/keyboard';
 
 export type TabId = 'controls' | 'variants' | 'themes' | 'printer';
 

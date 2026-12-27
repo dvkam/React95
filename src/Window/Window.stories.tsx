@@ -6,7 +6,7 @@ import {
   Window,
   WindowContent,
   WindowHeader
-} from 'react95';
+} from 'kit95';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`
@@ -79,7 +79,7 @@ export function Default() {
     <>
       <Window resizable className='window'>
         <WindowHeader className='window-title'>
-          <span>react95.exe</span>
+          <span>kit95.exe</span>
           <Button>
             <span className='close-icon' />
           </Button>

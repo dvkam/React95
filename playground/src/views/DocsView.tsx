@@ -9,7 +9,7 @@ import {
   TableHead,
   TableHeadCell,
   TableRow
-} from 'react95';
+} from 'kit95';
 import type { ThemeKey } from '../themes';
 import { COMMAND_PALETTE_SNIPPET } from '../snippets';
 
@@ -45,13 +45,9 @@ export function DocsView({ themeKey }: { themeKey: ThemeKey }) {
 pnpm install
 pnpm run build
 pnpm pack
-# Then install the packed tarball in your consumer app:
-pnpm add ./react95-0.1.0.tgz react react-dom styled-components@5.3.11
+# Copy the tarball to your app, then run these commands there:
+pnpm add ./kit95-0.1.0.tgz react react-dom styled-components@5.3.11
 pnpm add -D @types/styled-components
-
-# Upstream npm release (different package version from this fork):
-# pnpm add react95 react react-dom styled-components@5.3.11
-# pnpm add -D @types/styled-components
 
 # Run this playground from the repository root:
 pnpm run playground`;
@@ -64,10 +60,10 @@ declare module '*.woff2' {
 }`;
 
   const setupSnippet = `import { createGlobalStyle, ThemeProvider } from 'styled-components';
-import { Button, Window, WindowHeader, WindowContent, styleReset } from 'react95';
-import ${themeKey} from 'react95/dist/themes/${themeKey}';
-import ms_sans_serif from 'react95/dist/fonts/ms_sans_serif.woff2';
-import ms_sans_serif_bold from 'react95/dist/fonts/ms_sans_serif_bold.woff2';
+import { Button, Window, WindowHeader, WindowContent, styleReset } from 'kit95';
+import ${themeKey} from 'kit95/dist/themes/${themeKey}';
+import ms_sans_serif from 'kit95/dist/fonts/ms_sans_serif.woff2';
+import ms_sans_serif_bold from 'kit95/dist/fonts/ms_sans_serif_bold.woff2';
 
 const GlobalStyles = createGlobalStyle\`
   \${styleReset}
@@ -93,7 +89,7 @@ export function App() {
     <ThemeProvider theme={${themeKey}}>
       <GlobalStyles />
       <Window>
-        <WindowHeader>Hello React95</WindowHeader>
+        <WindowHeader>Hello Kit95</WindowHeader>
         <WindowContent>
           <Button primary>Continue</Button>
         </WindowContent>
@@ -116,7 +112,7 @@ export function App() {
         </div>
       </div>
 
-      <GroupBox label='Install from fork tarball vs upstream npm'>
+      <GroupBox label='Install Kit95 for React'>
         <div
           style={{
             display: 'flex',

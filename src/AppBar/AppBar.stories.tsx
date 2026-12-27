@@ -8,7 +8,7 @@ import {
   Separator,
   TextInput,
   Toolbar
-} from 'react95';
+} from 'kit95';
 import styled from 'styled-components';
 import logoIMG from '../assets/images/logo.png';
 
@@ -37,7 +37,7 @@ export function Default() {
           >
             <img
               src={logoIMG}
-              alt='react95 logo'
+              alt=''
               style={{ height: '20px', marginRight: 4 }}
             />
             Start

@@ -11,7 +11,7 @@ import {
   Window,
   WindowContent,
   WindowHeader
-} from 'react95';
+} from 'kit95';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`
