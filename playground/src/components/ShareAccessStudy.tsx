@@ -361,7 +361,10 @@ export function ShareAccessStudy({
         isModal ? 'pg-share-window pg-share-window-modal' : 'pg-share-window'
       }
       onKeyDown={(e: React.KeyboardEvent) => {
-        if (isModal && e.key === 'Escape') {
+        if (e.nativeEvent.isComposing || e.keyCode === 229) {
+          return;
+        }
+        if (isModal && !overlayActive && e.key === 'Escape') {
           e.preventDefault();
           setModalOpen(false);
         }

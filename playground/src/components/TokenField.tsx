@@ -177,6 +177,9 @@ export function TokenField({
       isComposingRef.current ||
       e.keyCode === 229
     ) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+      }
       return;
     }
 

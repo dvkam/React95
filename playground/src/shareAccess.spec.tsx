@@ -111,6 +111,30 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('does not close the Share access modal on Escape during IME composition', async () => {
+    renderWithTheme(<ShareAccessStudy />);
+
+    const opener = screen.getByRole('button', { name: 'Open as modal dialog' });
+    opener.focus();
+    fireEvent.click(opener);
+    await act(async () => {
+      await flushRaf();
+    });
+
+    const dialog = screen.getByRole('dialog', { name: 'Share access' });
+    const input = within(dialog).getByRole('combobox', {
+      name: 'Find a person'
+    });
+
+    fireEvent.compositionStart(input);
+    fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
+    fireEvent.compositionEnd(input);
+
+    expect(
+      screen.getByRole('dialog', { name: 'Share access' })
+    ).toBeInTheDocument();
+  });
+
   it('closes popup on first Escape preserving draft, and closes modal on second Escape', async () => {
     renderWithTheme(<ShareAccessStudy />);
 
