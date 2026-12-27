@@ -863,4 +863,98 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       dispose();
     }
   });
+
+  it('does not commit stale values when form.reset() is followed synchronously by blur', () => {
+    const form = document.createElement('form');
+    const outside = document.createElement('button');
+    outside.type = 'button';
+    document.body.append(form, outside);
+
+    const emptyOnChange = vi.fn();
+    const defaultOnChange = vi.fn();
+    const controlledOnChange = vi.fn();
+
+    const { result, dispose } = mountInRoot(() => {
+      const [ctrl, setCtrl] = createSignal<number | undefined>(2);
+      const empty = createNumberInput({
+        name: 'emptyField',
+        ariaLabel: 'Empty field',
+        onChange: emptyOnChange
+      });
+      const withDefault = createNumberInput({
+        defaultValue: 2,
+        name: 'defaultField',
+        ariaLabel: 'Default field',
+        onChange: defaultOnChange
+      });
+      const controlled = createNumberInput({
+        value: ctrl,
+        name: 'ctrlField',
+        ariaLabel: 'Controlled field',
+        onChange: next => {
+          controlledOnChange(next);
+          setCtrl(Number.isNaN(next) ? undefined : next);
+        }
+      });
+      return { empty, withDefault, controlled, ctrl, setCtrl };
+    });
+
+    try {
+      const emptyDom = mountNumberInputDom(result.empty, form);
+      const defaultDom = mountNumberInputDom(result.withDefault, form);
+      const ctrlDom = mountNumberInputDom(result.controlled, form);
+
+      form.addEventListener('reset', () => {
+        result.setCtrl(4);
+      });
+
+      // 1. Uncontrolled empty typed 5 -> synchronous form.reset(); outside.focus()
+      emptyDom.input.focus();
+      emptyDom.input.value = '5';
+      emptyDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      emptyOnChange.mockClear();
+
+      form.reset();
+      outside.focus();
+
+      expect(emptyOnChange).not.toHaveBeenCalled();
+      expect(result.empty.value()).toBeUndefined();
+      expect(emptyDom.input.value).toBe('');
+      expect(new FormData(form).get('emptyField')).toBe('');
+
+      // 2. Uncontrolled defaultValue 2 edited to 7 -> synchronous form.reset(); outside.focus()
+      defaultDom.input.focus();
+      defaultDom.input.value = '7';
+      defaultDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      defaultOnChange.mockClear();
+
+      form.reset();
+      outside.focus();
+
+      expect(defaultOnChange).not.toHaveBeenCalled();
+      expect(result.withDefault.value()).toBe(2);
+      expect(defaultDom.input.value).toBe('2');
+      expect(new FormData(form).get('defaultField')).toBe('2');
+
+      // 3. Controlled value 2 with onReset setting signal to 4 -> synchronous form.reset(); outside.focus()
+      result.setCtrl(2);
+      flush();
+      ctrlDom.syncDom();
+      ctrlDom.input.focus();
+      controlledOnChange.mockClear();
+
+      form.reset();
+      outside.focus();
+
+      expect(controlledOnChange).not.toHaveBeenCalled();
+      expect(result.ctrl()).toBe(4);
+      expect(result.controlled.value()).toBe(4);
+      expect(ctrlDom.input.value).toBe('4');
+      expect(new FormData(form).get('ctrlField')).toBe('4');
+    } finally {
+      form.remove();
+      outside.remove();
+      dispose();
+    }
+  });
 });

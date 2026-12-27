@@ -1,6 +1,7 @@
 import {
   createMemo,
   createSignal,
+  flush,
   getOwner,
   onCleanup,
   type Accessor
@@ -200,7 +201,7 @@ export function createNumberInput(
   let boundForm: HTMLFormElement | null = null;
   let disposed = false;
   let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
-  let pendingResetSync: (() => void) | null = null;
+  let pendingResetEvent: Event | null = null;
   let hasValueOrEdited =
     options.defaultValue !== undefined || rawValue() !== undefined;
 
@@ -209,21 +210,24 @@ export function createNumberInput(
       clearTimeout(pendingResetTimer);
       pendingResetTimer = null;
     }
-    pendingResetSync = null;
+    pendingResetEvent = null;
   };
 
-  const syncAfterReset = (event: Event) => {
-    if (disposed || event.defaultPrevented || !inputEl) {
-      return;
+  const flushPendingReset = (): boolean => {
+    const resetEvent = pendingResetEvent;
+    cancelPendingReset();
+    if (disposed || !resetEvent || resetEvent.defaultPrevented || !inputEl) {
+      return false;
     }
     if (isControlled) {
+      flush();
       const controlledValue = state().value;
       hasValueOrEdited = controlledValue !== undefined;
       const controlledText = formatNumberInputValue(controlledValue);
       if (inputEl.value !== controlledText) {
         inputEl.value = controlledText;
       }
-      return;
+      return true;
     }
     if (options.defaultValue !== undefined) {
       hasValueOrEdited = true;
@@ -232,26 +236,22 @@ export function createNumberInput(
         inputEl.value = expectedText;
       }
       setInternalValue({ current: options.defaultValue });
-      return;
+      flush();
+      return true;
     }
     const parsed = parseNumberInputValue(inputEl.value);
     const next = Number.isNaN(parsed) ? undefined : parsed;
     hasValueOrEdited = next !== undefined;
     setInternalValue({ current: next });
+    flush();
+    return true;
   };
 
   const onFormReset = (event: Event) => {
     cancelPendingReset();
-    const run = () => {
-      syncAfterReset(event);
-    };
-    pendingResetSync = run;
+    pendingResetEvent = event;
     pendingResetTimer = setTimeout(() => {
-      if (pendingResetSync === run) {
-        pendingResetTimer = null;
-        pendingResetSync = null;
-        run();
-      }
+      flushPendingReset();
     }, 0);
   };
 
@@ -435,12 +435,11 @@ export function createNumberInput(
         }
       },
       onBlur: (event: FocusEvent) => {
-        if (pendingResetSync) {
-          const flushReset = pendingResetSync;
-          cancelPendingReset();
-          flushReset();
-        }
+        const flushedReset = flushPendingReset();
         propsOptions?.onBlur?.(event);
+        if (flushedReset) {
+          return;
+        }
         const related = event.relatedTarget;
         if (
           related instanceof Node &&
@@ -452,6 +451,7 @@ export function createNumberInput(
         ) {
           return;
         }
+        flush();
         const currentValue = value();
         if (currentValue !== undefined) {
           options.onChange?.(currentValue, event);
