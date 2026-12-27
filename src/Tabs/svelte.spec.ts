@@ -447,5 +447,67 @@ describe('Tabs Svelte adapter', () => {
       ).toBe(true);
       cleanupUnstyled();
     });
+
+    it('syncs appended and newly enabled tabs before applying controlled value without echoing onChange', () => {
+      document.body.innerHTML = `
+        <div id="dynamic-wrap">
+          <div id="dynamic-list">
+            <button type="button" id="dt-one" role="tab" data-tab-value="one">One</button>
+            <button type="button" id="dt-two" role="tab" data-tab-value="two" disabled>Two</button>
+          </div>
+          <div id="dp-one" data-tab-panel="one">Panel 1</div>
+          <div id="dp-two" data-tab-panel="two">Panel 2</div>
+        </div>
+      `;
+
+      const wrap = requireEl(document, '#dynamic-wrap');
+      const list = requireEl(document, '#dynamic-list');
+      const tabTwo = requireEl(document, '#dt-two') as HTMLButtonElement;
+      const onChange = vi.fn();
+
+      const action = svelteTabs(list, {
+        value: 'one',
+        styled: true,
+        onChange
+      });
+
+      // Append a new tab and panel, then select it in the same update.
+      const tabThree = document.createElement('button');
+      tabThree.type = 'button';
+      tabThree.id = 'dt-three';
+      tabThree.setAttribute('role', 'tab');
+      tabThree.dataset.tabValue = 'three';
+      tabThree.textContent = 'Three';
+      list.appendChild(tabThree);
+
+      const panelThree = document.createElement('div');
+      panelThree.id = 'dp-three';
+      panelThree.dataset.tabPanel = 'three';
+      panelThree.textContent = 'Panel 3';
+      wrap.appendChild(panelThree);
+
+      action.update({ value: 'three', styled: true, onChange });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(tabThree.getAttribute('aria-selected')).toBe('true');
+      expect(tabThree.tabIndex).toBe(0);
+      expect(tabThree.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+      expect(panelThree.hidden).toBe(false);
+      expect(requireEl(document, '#dp-one').hidden).toBe(true);
+
+      // Enable a previously disabled tab and select it in the same update.
+      tabTwo.disabled = false;
+      action.update({ value: 'two', styled: true, onChange });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(tabTwo.getAttribute('aria-selected')).toBe('true');
+      expect(tabTwo.tabIndex).toBe(0);
+      expect(tabTwo.hasAttribute('data-disabled')).toBe(false);
+      expect(requireEl(document, '#dp-two').hidden).toBe(false);
+      expect(panelThree.hidden).toBe(true);
+
+      // Destroy cleans up generated classes on dynamically appended elements too.
+      action.destroy();
+      expect(tabThree.classList.contains(TABS_CLASS_NAMES.tab)).toBe(false);
+      expect(panelThree.classList.contains(TABS_CLASS_NAMES.panel)).toBe(false);
+    });
   });
 });

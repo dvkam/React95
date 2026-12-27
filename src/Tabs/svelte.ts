@@ -342,15 +342,20 @@ function createManagedTabsController(
   }
 
   const generatedClasses = new Map<HTMLElement, Set<string>>();
+  const generatedDataDisabled = new Set<HTMLElement>();
 
-  const recordBefore = (): Map<HTMLElement, Set<string>> => {
-    const snapshot = new Map<HTMLElement, Set<string>>();
+  const recordBefore = (): {
+    readonly classes: Map<HTMLElement, Set<string>>;
+    readonly dataDisabled: Set<HTMLElement>;
+  } => {
+    const classes = new Map<HTMLElement, Set<string>>();
+    const dataDisabled = new Set<HTMLElement>();
     const check = (el: HTMLElement, cls: string) => {
       if (el.classList.contains(cls)) {
-        let set = snapshot.get(el);
+        let set = classes.get(el);
         if (!set) {
           set = new Set();
-          snapshot.set(el, set);
+          classes.set(el, set);
         }
         set.add(cls);
       }
@@ -359,14 +364,22 @@ function createManagedTabsController(
     check(node, TABS_CLASS_NAME);
     const { rows, tabs, panels } = collectOwnedElements(node, options.panels);
     for (const row of rows) check(row, TAB_ROW_CLASS_NAME);
-    for (const tab of tabs) check(tab, TAB_CLASS_NAME);
+    for (const tab of tabs) {
+      check(tab, TAB_CLASS_NAME);
+      if (tab.hasAttribute('data-disabled')) {
+        dataDisabled.add(tab);
+      }
+    }
     for (const panel of panels) check(panel, TAB_BODY_CLASS_NAME);
-    return snapshot;
+    return { classes, dataDisabled };
   };
 
-  const trackAdded = (before: Map<HTMLElement, Set<string>>) => {
+  const trackAdded = (before: {
+    readonly classes: Map<HTMLElement, Set<string>>;
+    readonly dataDisabled: Set<HTMLElement>;
+  }) => {
     const track = (el: HTMLElement, cls: string) => {
-      if (!el.classList.contains(cls) || before.get(el)?.has(cls)) {
+      if (!el.classList.contains(cls) || before.classes.get(el)?.has(cls)) {
         return;
       }
       let set = generatedClasses.get(el);
@@ -380,8 +393,25 @@ function createManagedTabsController(
     track(node, TABS_CLASS_NAME);
     const { rows, tabs, panels } = collectOwnedElements(node, options.panels);
     for (const row of rows) track(row, TAB_ROW_CLASS_NAME);
-    for (const tab of tabs) track(tab, TAB_CLASS_NAME);
+    for (const tab of tabs) {
+      track(tab, TAB_CLASS_NAME);
+      if (tab.hasAttribute('data-disabled') && !before.dataDisabled.has(tab)) {
+        generatedDataDisabled.add(tab);
+      }
+    }
     for (const panel of panels) track(panel, TAB_BODY_CLASS_NAME);
+  };
+
+  const clearStaleGeneratedDataDisabled = () => {
+    for (const tab of Array.from(generatedDataDisabled)) {
+      if (
+        !tab.hasAttribute('disabled') &&
+        tab.getAttribute('aria-disabled') !== 'true'
+      ) {
+        tab.removeAttribute('data-disabled');
+        generatedDataDisabled.delete(tab);
+      }
+    }
   };
 
   const beforeInit = recordBefore();
@@ -398,6 +428,7 @@ function createManagedTabsController(
       return result;
     },
     sync: () => {
+      clearStaleGeneratedDataDisabled();
       const before = recordBefore();
       controller.sync();
       trackAdded(before);
@@ -410,6 +441,10 @@ function createManagedTabsController(
         }
       }
       generatedClasses.clear();
+      for (const tab of generatedDataDisabled) {
+        tab.removeAttribute('data-disabled');
+      }
+      generatedDataDisabled.clear();
     }
   };
 }
@@ -464,6 +499,8 @@ export function svelteTabs(
         return;
       }
 
+      controller.sync();
+
       if (
         nextOptions.value !== undefined &&
         nextOptions.value !== controller.getValue()
@@ -474,10 +511,7 @@ export function svelteTabs(
         } finally {
           suppressOnChange = false;
         }
-        return;
       }
-
-      controller.sync();
     },
     destroy() {
       controller.destroy();
