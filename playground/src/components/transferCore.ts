@@ -419,12 +419,18 @@ export function enqueueTransferFiles(
     size: file.size,
     phase: 'queued',
     sent: 0,
-    total: file.size > 0 ? file.size : undefined
+    ...(file.size > 0 && { total: file.size })
   }));
   return {
     items: [...items, ...added],
     added
   };
+}
+
+function withoutError(item: TransferItem): TransferItem {
+  if (!('error' in item)) return item;
+  const { error: _error, ...rest } = item;
+  return rest;
 }
 
 export function startTransferAttempt(
@@ -441,11 +447,10 @@ export function startTransferAttempt(
     const nextAttemptId =
       item.phase === 'failed' ? item.attemptId + 1 : item.attemptId;
     const updated: TransferItem = {
-      ...item,
+      ...withoutError(item),
       attemptId: nextAttemptId,
       phase: unknownTotal || !item.total ? 'sending-unknown' : 'sending',
-      sent: 0,
-      error: undefined
+      sent: 0
     };
     started = updated;
     return updated;
@@ -462,11 +467,10 @@ export function retryTransferItem(
   const next = items.map(item => {
     if (item.id !== id || item.phase !== 'failed') return item;
     const updated: TransferItem = {
-      ...item,
+      ...withoutError(item),
       attemptId: item.attemptId + 1,
       phase: unknownTotal || !item.total ? 'sending-unknown' : 'sending',
-      sent: 0,
-      error: undefined
+      sent: 0
     };
     retried = updated;
     return updated;
@@ -553,11 +557,10 @@ export function applyTransferEvent(
         applied = true;
         const nextTotal = event.total ?? item.total;
         return {
-          ...item,
+          ...withoutError(item),
           phase: nextTotal && nextTotal > 0 ? 'sending' : 'sending-unknown',
           sent: event.sent,
-          total: nextTotal,
-          error: undefined
+          ...(nextTotal !== undefined && { total: nextTotal })
         };
       }
       case 'processing': {
@@ -567,11 +570,12 @@ export function applyTransferEvent(
         applied = true;
         const finalTotal = event.total ?? item.total;
         return {
-          ...item,
+          ...withoutError(item),
           phase: 'processing',
-          sent: finalTotal ?? item.sent,
-          total: finalTotal,
-          error: undefined
+          ...(finalTotal !== undefined && {
+            sent: finalTotal,
+            total: finalTotal
+          })
         };
       }
       case 'complete': {
@@ -584,11 +588,12 @@ export function applyTransferEvent(
         }
         applied = true;
         return {
-          ...item,
+          ...withoutError(item),
           phase: 'complete',
-          sent: item.total ?? item.sent,
-          error: undefined,
-          destinationLabel: event.destinationLabel ?? item.destinationLabel
+          ...(item.total !== undefined && { sent: item.total }),
+          ...(event.destinationLabel !== undefined && {
+            destinationLabel: event.destinationLabel
+          })
         };
       }
       case 'failed': {
@@ -604,12 +609,13 @@ export function applyTransferEvent(
         return {
           ...item,
           phase: 'failed',
-          sent: event.sent ?? item.sent,
+          ...(event.sent !== undefined && { sent: event.sent }),
           error: event.error
         };
       }
+      default:
+        return item;
     }
-    return item;
   });
   return { items: applied ? next : [...items], applied };
 }

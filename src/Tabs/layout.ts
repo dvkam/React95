@@ -66,8 +66,12 @@ export function getTabControlAttributes(
     ariaDisabled,
     type,
     href
-  }: Pick<TabDescriptor, 'disabled' | 'ariaDisabled'> &
-    Pick<TabAttributeOptions, 'type' | 'href'>,
+  }: {
+    disabled: boolean;
+    ariaDisabled?: TabDescriptor['ariaDisabled'];
+    type: TabAttributeOptions['type'];
+    href: TabAttributeOptions['href'];
+  },
   selected: boolean,
   isDisabled: boolean,
   nativeButton: boolean,

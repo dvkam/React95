@@ -158,7 +158,7 @@ export function DisabledTreeItems() {
   function disableSecondItem<T>(items: TreeLeaf<T>[]): TreeLeaf<T>[] {
     return items.map((item, index) => ({
       ...item,
-      items: item.items ? disableSecondItem(item.items) : undefined,
+      ...(item.items && { items: disableSecondItem(item.items) }),
       disabled: index === 1
     }));
   }

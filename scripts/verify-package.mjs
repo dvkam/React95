@@ -1509,8 +1509,18 @@ import {
 } from 'kit95/dist/themes/css';
 import original from 'kit95/themes/original';
 import originalDist from 'kit95/dist/themes/original';
+import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
 ${standaloneTypeChecks.statements}
+export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) {
+  const { items, ...props } = options;
+  createTabsController(el, options);
+  for (const tab of createTabsState(options).tabs) {
+    if ('id' in tab) document.getElementById(tab.id);
+    if ('panelId' in tab) document.getElementById(tab.panelId);
+  }
+  return <Standalone_tabs_Tabs {...props} />;
+}
 const tabs = <Standalone_tabs_Tabs value={1}><Standalone_tabs_Tab value={1}>Settings</Standalone_tabs_Tab></Standalone_tabs_Tabs>;
 const panel = <Standalone_tabs_TabBody>Settings</Standalone_tabs_TabBody>;
 void [tabs, panel];
@@ -1731,6 +1741,9 @@ export function App() {
           moduleResolution: mode,
           jsx: 'react-jsx',
           strict: true,
+          exactOptionalPropertyTypes: true,
+          noPropertyAccessFromIndexSignature: true,
+          noUncheckedIndexedAccess: true,
           noEmit: true,
           skipLibCheck: true
         },

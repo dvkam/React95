@@ -97,9 +97,9 @@ export function FileDropField({
       accept,
       maxBytes,
       multiple,
-      existingNames,
       allowDuplicates,
-      validate
+      ...(existingNames && { existingNames }),
+      ...(validate && { validate })
     });
     if (!controlledRejections && result.rejected.length > 0) {
       setInternalRejections(prev => [...prev, ...result.rejected]);

@@ -769,7 +769,7 @@ export function CommandPaletteDialog({
                         role='option'
                         aria-selected={isSelected}
                         aria-disabled={item.disabled ? 'true' : undefined}
-                        disabled={item.disabled}
+                        disabled={item.disabled ?? false}
                         data-active={isSelected ? 'true' : 'false'}
                         size='sm'
                         className='pg-cmdk-option'
@@ -1194,7 +1194,7 @@ export function CommandPalette({
         pageId: 'workbench',
         showOnRoot: false,
         description,
-        hint: workbenchStress === mode ? 'Active' : undefined,
+        ...(workbenchStress === mode && { hint: 'Active' }),
         keywords: ['stress', 'workbench', label.toLowerCase()],
         run: () => {
           onChangeStress(mode);

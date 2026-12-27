@@ -184,6 +184,7 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     expect(first.retried).not.toBeNull();
     expect(first.retried?.attemptId).toBe(2);
     expect(first.retried?.phase).toBe('sending');
+    expect(first.retried).not.toHaveProperty('error');
 
     const second = retryTransferItem(first.items, 'tx-map');
     expect(second.retried).toBeNull();
