@@ -203,6 +203,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           pendingBlurCommitRef.current = false;
           return;
         }
+        const isStillPending = (): boolean => pendingBlurCommitRef.current;
+        if (!isStillPending()) {
+          return;
+        }
         pendingBlurCommitRef.current = false;
         if (valueDerived !== undefined) {
           onChange?.(valueDerived);
