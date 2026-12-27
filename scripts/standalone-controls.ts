@@ -194,6 +194,11 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     css: { kind: 'generated', distPath: 'dist/tabs.css' },
     extraEntries: [
       {
+        exportPath: './tabs/angular',
+        source: 'Tabs/angular.ts',
+        namedExports: ['createAngularTabs']
+      },
+      {
         exportPath: './tabs/core',
         source: 'Tabs/core.ts',
         frameworkNeutral: true,
