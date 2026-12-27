@@ -920,6 +920,32 @@ describe('NumberInput Angular adapter', () => {
         outside.focus();
         expect(onChange).toHaveBeenLastCalledWith(9, expect.any(FocusEvent));
         expect(backing()).toBe(9);
+
+        // 5. Permanently invalidates superseded draft across round-trip: 2 -> draft 9 -> parent 5 (render) -> parent 2 before blur.
+        onChange.mockClear();
+        backing.set(2);
+        input.value = adapter.inputValue();
+        input.focus();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(adapter.inputAttrs().value).toBe('9');
+
+        backing.set(5);
+        expect(adapter.inputAttrs().value).toBe('5');
+        input.value = adapter.inputAttrs().value;
+
+        backing.set(2);
+        expect(adapter.inputValue()).toBe('2');
+        expect(adapter.inputAttrs().value).toBe('2');
+        input.value = adapter.inputAttrs().value;
+        expect(new FormData(form).get(`ctrl-${mode}`)).toBe('2');
+
+        outside.focus();
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(2, expect.any(FocusEvent));
+        expect(backing()).toBe(2);
+        expect(input.value).toBe('2');
+        expect(new FormData(form).get(`ctrl-${mode}`)).toBe('2');
       } finally {
         form.remove();
         outside.remove();

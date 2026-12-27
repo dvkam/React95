@@ -1,6 +1,7 @@
 import {
   computed,
   isSignal,
+  linkedSignal,
   signal,
   type Signal,
   type WritableSignal
@@ -168,18 +169,12 @@ export function createAngularNumberInput(
     pendingResetBlur = null;
   };
   const internalValue = signal<number | undefined>(initialValue);
-  const draftInputValue = signal<{
-    text: string;
-    baseValue: number | undefined;
-  } | null>(null);
   const value = computed<number | undefined>(() =>
     normalizeFiniteNumber(options.value ? options.value() : internalValue())
   );
-  const activeDraftValue = computed<string | null>(() => {
-    const draft = draftInputValue();
-    return draft !== null && Object.is(draft.baseValue, value())
-      ? draft.text
-      : null;
+  const draftInputValue = linkedSignal<number | undefined, string | null>({
+    source: value,
+    computation: () => null
   });
   const styled = computed(() => Boolean(readInput(options.styled)));
 
@@ -203,7 +198,7 @@ export function createAngularNumberInput(
     })
   );
 
-  const inputValue = computed(() => activeDraftValue() ?? state().inputValue);
+  const inputValue = computed(() => draftInputValue() ?? state().inputValue);
 
   const mergeClassOptions = (
     override?: NumberInputClassOptions
@@ -220,7 +215,7 @@ export function createAngularNumberInput(
   );
   const inputAttrs = computed(() => {
     const attrs = getCoreInputAttributes(state(), { styled: styled() });
-    const draft = activeDraftValue();
+    const draft = draftInputValue();
     return draft === null ? attrs : { ...attrs, value: draft };
   });
   const buttonsClass = computed(() =>
@@ -250,7 +245,7 @@ export function createAngularNumberInput(
       state(),
       mergeClassOptions(classOptions)
     );
-    const draft = activeDraftValue();
+    const draft = draftInputValue();
     return draft === null ? attrs : { ...attrs, value: draft };
   };
 
@@ -367,7 +362,8 @@ export function createAngularNumberInput(
     pendingBlurInput = null;
     const parsed = parseNumberInputValue(target.value);
     writeValue(Number.isNaN(parsed) ? undefined : parsed);
-    draftInputValue.set({ text: target.value, baseValue: value() });
+    draftInputValue();
+    draftInputValue.set(target.value);
   };
 
   const onKeyDown = (
@@ -429,15 +425,11 @@ export function createAngularNumberInput(
     pendingBlurInput = null;
     const draft = draftInputValue();
     const currentValue = value();
-    const supersededByModel =
-      draft !== null && !Object.is(draft.baseValue, currentValue);
     draftInputValue.set(null);
 
     if (input) {
       const inputEl = input;
-      if (supersededByModel) {
-        inputEl.value = inputValue();
-      } else if (isControlled && draft === null && !inputEl.validity.badInput) {
+      if (isControlled && draft === null && !inputEl.validity.badInput) {
         const parsedDom = parseNumberInputValue(inputEl.value);
         const normalizedDom = Number.isNaN(parsedDom) ? undefined : parsedDom;
         if (!Object.is(normalizedDom, currentValue)) {
