@@ -281,4 +281,44 @@ describe('scripts/lint.mjs SFC deduplication and inline script offsets', () => {
       .toString('utf8');
     expect(token).toBe('Promise.resolve(1)');
   });
+
+  it('deduplicates 14 TS warnings + 1 inline Vue/Svelte warning after same-line non-ASCII prefix to 15 (pass) in default and JSON', () => {
+    for (const [name, content] of [
+      [
+        'NonAsciiInline.vue',
+        '<!-- café --><script lang="ts">console.log(1);</script>\n<template><div /></template>\n'
+      ],
+      [
+        'NonAsciiInline.svelte',
+        '<!-- café --><script lang="ts">console.log(1);</script>\n<div />\n'
+      ]
+    ] as const) {
+      const dir = makeFixtureDir();
+      writeFileSync(
+        join(dir, 'regular.ts'),
+        `${Array.from({ length: 14 }, (_, i) => `console.log(${i});`).join('\n')}\n`
+      );
+      writeFileSync(join(dir, name), content, 'utf8');
+
+      const def = runLint(['-W', 'no-console', dir]);
+      expect(def.status).toBe(0);
+      expect(def.stdout).toContain('Found 15 warnings and 0 errors.');
+
+      const jsonRes = runLint(['-W', 'no-console', '--format=json', dir]);
+      expect(jsonRes.status).toBe(0);
+      const report = JSON.parse(jsonRes.stdout) as OxlintJsonReport;
+      expect(report.diagnostics).toHaveLength(15);
+      const sfcDiags = report.diagnostics.filter(d =>
+        d.filename.endsWith(name)
+      );
+      expect(sfcDiags).toHaveLength(1);
+      const span = sfcDiags[0]?.labels?.[0]?.span;
+      expect(span?.line).toBe(1);
+      expect(span?.column).toBe(33);
+      const token = Buffer.from(content, 'utf8')
+        .subarray(span?.offset ?? 0, (span?.offset ?? 0) + (span?.length ?? 0))
+        .toString('utf8');
+      expect(token).toBe('console.log');
+    }
+  });
 });

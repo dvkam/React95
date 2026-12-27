@@ -193,7 +193,9 @@ function utf8ByteOffset(source, utf16Offset) {
 
 function padToOffset(source, startOffset, body) {
   const origPrefix = source.slice(0, startOffset);
-  const paddedPrefix = origPrefix.replace(/[^\r\n]/g, ' ');
+  const paddedPrefix = origPrefix.replace(/[^\r\n]+/g, segment =>
+    ' '.repeat(Buffer.byteLength(segment, 'utf8'))
+  );
   const byteDelta =
     Buffer.byteLength(origPrefix, 'utf8') -
     Buffer.byteLength(paddedPrefix, 'utf8');
