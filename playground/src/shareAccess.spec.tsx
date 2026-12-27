@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as react95 from 'react95';
 import { ThemeProvider } from 'styled-components';
@@ -33,6 +35,39 @@ function flushRaf() {
   return new Promise<void>(resolve => {
     window.requestAnimationFrame(() => resolve());
   });
+}
+
+const STYLES_SOURCE = readFileSync(
+  resolve(import.meta.dirname, 'styles.ts'),
+  'utf8'
+);
+
+function getDeclaredRuleProperty(
+  selector: string,
+  property: string
+): string | null {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(
+    `${escaped}\\s*\\{[^}]*${property}:\\s*([^;\\n]+)`,
+    'g'
+  );
+  let found: string | null = null;
+  for (const match of STYLES_SOURCE.matchAll(pattern)) {
+    const value = match[1];
+    if (value !== undefined) {
+      found = value.trim();
+    }
+  }
+  return found;
+}
+
+function getOverlayZIndex(element: Element, selector: string): number {
+  const computed = Number(window.getComputedStyle(element).zIndex);
+  if (!Number.isNaN(computed)) {
+    return computed;
+  }
+  const declared = getDeclaredRuleProperty(selector, 'z-index');
+  return declared ? Number(declared) : Number.NaN;
 }
 
 describe('Share access study (TokenField and PresenceGroup, example only)', () => {
@@ -435,7 +470,7 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     expect(document.activeElement).toBe(input);
   });
 
-  it('yields focus trap to Command Palette (Ctrl+K) above Share access modal and keeps Close and Send invite reachable at 320px', async () => {
+  it('yields focus trap and stacking layer to Command Palette (Ctrl+K) and Theme token inspector drawer while preserving Share draft', async () => {
     render(<App />);
 
     // Switch to Examples view
@@ -453,11 +488,27 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     });
 
     const shareDialog = screen.getByRole('dialog', { name: 'Share access' });
+    const shareBackdrop = shareDialog.closest('.pg-share-backdrop');
+    expect(shareBackdrop).not.toBeNull();
     expect(
       within(shareDialog).getByRole('button', { name: 'Close share access' })
     ).toBeInTheDocument();
     expect(
       within(shareDialog).getByRole('button', { name: 'Send invite' })
+    ).toBeInTheDocument();
+
+    // Add a draft recipient to confirm draft preservation across overlays
+    const shareInput = within(shareDialog).getByRole('combobox', {
+      name: 'Find a person'
+    });
+    fireEvent.focus(shareInput);
+    fireEvent.change(shareInput, { target: { value: 'sam.bell' } });
+    fireEvent.keyDown(shareInput, { key: 'ArrowDown' });
+    fireEvent.keyDown(shareInput, { key: 'Enter' });
+    expect(
+      within(
+        within(shareDialog).getByRole('list', { name: 'People to add' })
+      ).getByText('Sam Bell')
     ).toBeInTheDocument();
 
     // Open Command Palette via Ctrl+K on top of Share access modal
@@ -467,13 +518,122 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     });
 
     const cmdkDialog = screen.getByRole('dialog', { name: /Run \/ Command/i });
-    expect(cmdkDialog).toBeInTheDocument();
+    const cmdkBackdrop = cmdkDialog.closest('.pg-backdrop');
+    expect(cmdkBackdrop).not.toBeNull();
+    expect(
+      getOverlayZIndex(
+        cmdkBackdrop as Element,
+        ".pg-backdrop[data-kind='cmdk']"
+      )
+    ).toBeGreaterThan(
+      getOverlayZIndex(shareBackdrop as Element, '.pg-share-backdrop')
+    );
     expect(cmdkDialog.contains(document.activeElement)).toBe(true);
 
     // Tab stays trapped inside the topmost dialog (Command Palette), not Share access
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
     expect(cmdkDialog.contains(document.activeElement)).toBe(true);
     expect(shareDialog.contains(document.activeElement)).toBe(false);
+
+    // Run "Open Theme token inspector" from Command Palette
+    const cmdkInput = within(cmdkDialog).getByRole('combobox', {
+      name: 'Filter commands'
+    });
+    fireEvent.change(cmdkInput, { target: { value: 'Theme token inspector' } });
+    fireEvent.keyDown(cmdkInput, { key: 'Enter' });
+    await act(async () => {
+      await flushRaf();
+    });
+
+    // Inspector drawer is now visible ABOVE the Share modal and owns focus
+    const inspectorDialog = screen.getByRole('dialog', {
+      name: /Theme token inspector/i
+    });
+    const drawerBackdrop = inspectorDialog.closest('.pg-drawer-backdrop');
+    expect(drawerBackdrop).not.toBeNull();
+    expect(
+      getOverlayZIndex(drawerBackdrop as Element, '.pg-drawer-backdrop')
+    ).toBeGreaterThan(
+      getOverlayZIndex(shareBackdrop as Element, '.pg-share-backdrop')
+    );
+    expect(inspectorDialog.contains(document.activeElement)).toBe(true);
+
+    // Tab stays inside the Inspector drawer while Share modal is underneath
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(inspectorDialog.contains(document.activeElement)).toBe(true);
+    expect(shareDialog.contains(document.activeElement)).toBe(false);
+
+    // Close Inspector drawer -> Share modal stays open with draft preserved and regains focus
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await act(async () => {
+      await flushRaf();
+    });
+
+    expect(
+      screen.queryByRole('dialog', { name: /Theme token inspector/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: 'Share access' })
+    ).toBeInTheDocument();
+    expect(
+      within(
+        within(shareDialog).getByRole('list', { name: 'People to add' })
+      ).getByText('Sam Bell')
+    ).toBeInTheDocument();
+    expect(shareDialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it('overlays suggestions without shifting layout on blur and restores focus + Escape after Send invite disables', async () => {
+    expect(getDeclaredRuleProperty('.pg-token-listbox', 'position')).toBe(
+      'absolute'
+    );
+    expect(getDeclaredRuleProperty('.pg-token-feedback', 'position')).toBe(
+      'absolute'
+    );
+
+    renderWithTheme(<ShareAccessStudy />);
+
+    const openModalBtn = screen.getByRole('button', {
+      name: 'Open as modal dialog'
+    });
+    openModalBtn.focus();
+    fireEvent.click(openModalBtn);
+    await act(async () => {
+      await flushRaf();
+    });
+
+    const dialog = screen.getByRole('dialog', { name: 'Share access' });
+    const input = within(dialog).getByRole('combobox', {
+      name: 'Find a person'
+    });
+
+    // Search "sam" so suggestions popup is open, then click Send invite once
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'sam' } });
+    expect(
+      within(dialog).getByRole('listbox', { name: 'Directory suggestions' })
+    ).toBeInTheDocument();
+
+    const sendBtn = within(dialog).getByRole('button', { name: 'Send invite' });
+    fireEvent.mouseDown(sendBtn);
+    fireEvent.blur(input, { relatedTarget: sendBtn });
+    sendBtn.focus();
+    fireEvent.mouseUp(sendBtn);
+    fireEvent.click(sendBtn);
+    await act(async () => {
+      await flushRaf();
+    });
+
+    // Send invite is now disabled, focus moved inside the modal (not document.body)
+    expect(sendBtn).toBeDisabled();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+
+    // Pressing Escape immediately closes Share access without needing Tab
+    fireEvent.keyDown(document.activeElement ?? document, { key: 'Escape' });
+    expect(
+      screen.queryByRole('dialog', { name: 'Share access' })
+    ).not.toBeInTheDocument();
   });
 
   it('handles PresenceGroup initials, broken avatars, disconnect, empty refresh, and shrink focus safety', () => {

@@ -178,6 +178,7 @@ export function TokenField({
       e.keyCode === 229
     ) {
       if (e.key === 'Escape') {
+        e.preventDefault();
         e.stopPropagation();
       }
       return;

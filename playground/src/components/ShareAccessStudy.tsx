@@ -1,4 +1,4 @@
-import React, {
+import {
   useCallback,
   useEffect,
   useId,
@@ -96,12 +96,28 @@ export function ShareAccessStudy({
   const pendingTimersRef = useRef<number[]>([]);
   const modalWindowRef = useRef<HTMLDivElement | null>(null);
   const tokenInputRef = useRef<HTMLInputElement | null>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
   const editPermSelectRef = useRef<HTMLSelectElement | null>(null);
   const changeBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useDialogFocusTrap(modalOpen, modalOpen && !overlayActive, modalWindowRef, {
     initialFocusRef: tokenInputRef
   });
+
+  useEffect(() => {
+    if (!modalOpen || overlayActive) return;
+    const onDocumentKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) {
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setModalOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onDocumentKeyDown);
+    return () => document.removeEventListener('keydown', onDocumentKeyDown);
+  }, [modalOpen, overlayActive]);
 
   const clearPendingTimers = useCallback(() => {
     for (const timerId of pendingTimersRef.current) {
@@ -221,6 +237,16 @@ export function ShareAccessStudy({
     setDraftRecipients(result.remainingDraft);
     setInviteErrorsById(result.errorsById);
 
+    if (result.remainingDraft.length === 0) {
+      requestAnimationFrame(() => {
+        if (modalOpen && cancelBtnRef.current) {
+          cancelBtnRef.current.focus();
+          return;
+        }
+        tokenInputRef.current?.focus();
+      });
+    }
+
     // One-shot partial failure disarms after firing so the user's retry recovers cleanly
     if (inviteFailureMode === 'partial') {
       setInviteFailureMode('none');
@@ -271,6 +297,10 @@ export function ShareAccessStudy({
     setStudyAnnouncement('Pending invitations cleared.');
     if (modalOpen) {
       setModalOpen(false);
+    } else {
+      requestAnimationFrame(() => {
+        tokenInputRef.current?.focus();
+      });
     }
   };
 
@@ -404,15 +434,6 @@ export function ShareAccessStudy({
       className={
         isModal ? 'pg-share-window pg-share-window-modal' : 'pg-share-window'
       }
-      onKeyDown={(e: React.KeyboardEvent) => {
-        if (e.nativeEvent.isComposing || e.keyCode === 229) {
-          return;
-        }
-        if (isModal && !overlayActive && e.key === 'Escape') {
-          e.preventDefault();
-          setModalOpen(false);
-        }
-      }}
     >
       <WindowHeader className='pg-share-header'>
         <span id={isModal ? titleId : undefined} className='pg-share-title'>
@@ -603,7 +624,11 @@ export function ShareAccessStudy({
             <span className='pg-share-footer-detail'>{footerStatus}</span>
           </Frame>
           <div className='pg-share-footer-actions'>
-            <Button type='button' onClick={handleCancelDraft}>
+            <Button
+              ref={isModal ? cancelBtnRef : undefined}
+              type='button'
+              onClick={handleCancelDraft}
+            >
               {isModal ? 'Cancel' : 'Clear draft'}
             </Button>
             <Button

@@ -992,7 +992,7 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
   .pg-share-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 55;
+    z-index: 45;
     background: rgba(0, 0, 0, 0.35);
     display: flex;
     align-items: flex-start;
@@ -1319,6 +1319,11 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
   }
 
   .pg-token-listbox {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    z-index: 20;
     list-style: none;
     margin: 0;
     padding: 2px;
@@ -1395,8 +1400,21 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
   }
 
   .pg-token-feedback {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    z-index: 20;
     font-size: 12px;
-    padding: 4px 6px;
+    padding: 6px 8px;
+    background: ${({ theme }) => theme.canvas};
+    color: ${({ theme }) => theme.canvasText};
+    border: 2px solid;
+    border-color: ${({ theme }) => theme.borderLightest}
+      ${({ theme }) => theme.borderDarkest}
+      ${({ theme }) => theme.borderDarkest}
+      ${({ theme }) => theme.borderLightest};
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
   }
 
   .pg-token-error-panel {
