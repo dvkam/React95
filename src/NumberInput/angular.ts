@@ -153,6 +153,10 @@ export function createAngularNumberInput(
   let pendingResetEvent: Event | null = null;
   let pendingResetInput: HTMLInputElement | null = null;
   let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingResetBlur: {
+    event: FocusEvent;
+    input: HTMLInputElement | null;
+  } | null = null;
 
   const cancelPendingReset = (): void => {
     if (pendingResetTimer !== null) {
@@ -161,12 +165,22 @@ export function createAngularNumberInput(
     }
     pendingResetEvent = null;
     pendingResetInput = null;
+    pendingResetBlur = null;
   };
   const internalValue = signal<number | undefined>(initialValue);
-  const draftInputValue = signal<string | null>(null);
+  const draftInputValue = signal<{
+    text: string;
+    baseValue: number | undefined;
+  } | null>(null);
   const value = computed<number | undefined>(() =>
     normalizeFiniteNumber(options.value ? options.value() : internalValue())
   );
+  const activeDraftValue = computed<string | null>(() => {
+    const draft = draftInputValue();
+    return draft !== null && Object.is(draft.baseValue, value())
+      ? draft.text
+      : null;
+  });
   const styled = computed(() => Boolean(readInput(options.styled)));
 
   const state = computed<NumberInputState>(() =>
@@ -189,7 +203,7 @@ export function createAngularNumberInput(
     })
   );
 
-  const inputValue = computed(() => draftInputValue() ?? state().inputValue);
+  const inputValue = computed(() => activeDraftValue() ?? state().inputValue);
 
   const mergeClassOptions = (
     override?: NumberInputClassOptions
@@ -206,7 +220,7 @@ export function createAngularNumberInput(
   );
   const inputAttrs = computed(() => {
     const attrs = getCoreInputAttributes(state(), { styled: styled() });
-    const draft = draftInputValue();
+    const draft = activeDraftValue();
     return draft === null ? attrs : { ...attrs, value: draft };
   });
   const buttonsClass = computed(() =>
@@ -236,7 +250,7 @@ export function createAngularNumberInput(
       state(),
       mergeClassOptions(classOptions)
     );
-    const draft = draftInputValue();
+    const draft = activeDraftValue();
     return draft === null ? attrs : { ...attrs, value: draft };
   };
 
@@ -276,11 +290,6 @@ export function createAngularNumberInput(
     event?: Event,
     input?: HTMLInputElement | null
   ): number | undefined => {
-    const current = state();
-    if (current.buttonsDisabled) {
-      return undefined;
-    }
-
     let targetInput = input ?? null;
     if (!targetInput && event?.currentTarget instanceof Element) {
       const root = event.currentTarget.closest('[data-variant]');
@@ -291,6 +300,15 @@ export function createAngularNumberInput(
 
     if (targetInput) {
       lastInput = targetInput;
+    }
+
+    if (pendingResetEvent?.eventPhase === 0) {
+      flushPendingReset(targetInput);
+    }
+
+    const current = state();
+    if (current.buttonsDisabled) {
+      return undefined;
     }
 
     const nextValue = targetInput
@@ -347,9 +365,9 @@ export function createAngularNumberInput(
     hasValueOrEdited = true;
     pendingBlurCommit = false;
     pendingBlurInput = null;
-    draftInputValue.set(target.value);
     const parsed = parseNumberInputValue(target.value);
     writeValue(Number.isNaN(parsed) ? undefined : parsed);
+    draftInputValue.set({ text: target.value, baseValue: value() });
   };
 
   const onKeyDown = (
@@ -409,10 +427,23 @@ export function createAngularNumberInput(
   ): void => {
     pendingBlurCommit = false;
     pendingBlurInput = null;
+    const draft = draftInputValue();
+    const currentValue = value();
+    const supersededByModel =
+      draft !== null && !Object.is(draft.baseValue, currentValue);
     draftInputValue.set(null);
 
     if (input) {
       const inputEl = input;
+      if (supersededByModel) {
+        inputEl.value = inputValue();
+      } else if (isControlled && draft === null && !inputEl.validity.badInput) {
+        const parsedDom = parseNumberInputValue(inputEl.value);
+        const normalizedDom = Number.isNaN(parsedDom) ? undefined : parsedDom;
+        if (!Object.is(normalizedDom, currentValue)) {
+          inputEl.value = inputValue();
+        }
+      }
       const parsed = parseNumberInputValue(inputEl.value);
       if (!Number.isNaN(parsed) || hasValueOrEdited) {
         options.onChange?.(parsed, event);
@@ -421,7 +452,6 @@ export function createAngularNumberInput(
       return;
     }
 
-    const currentValue = value();
     if (currentValue !== undefined && Number.isFinite(currentValue)) {
       options.onChange?.(currentValue, event);
     }
@@ -475,6 +505,15 @@ export function createAngularNumberInput(
     }
   };
 
+  const isUndecidedResetDispatch = (): boolean => {
+    if (!pendingResetEvent) {
+      return false;
+    }
+    return (
+      pendingResetEvent.eventPhase !== 0 && !pendingResetEvent.defaultPrevented
+    );
+  };
+
   const flushPendingReset = (input?: HTMLInputElement | null): boolean => {
     if (!pendingResetEvent) {
       return false;
@@ -484,8 +523,12 @@ export function createAngularNumberInput(
     }
     const resetEvent = pendingResetEvent;
     const resetInput = input ?? pendingResetInput;
+    const deferredBlur = pendingResetBlur;
     cancelPendingReset();
     if (resetEvent.defaultPrevented) {
+      if (deferredBlur) {
+        commitBlur(deferredBlur.event, deferredBlur.input);
+      }
       return false;
     }
     applyReset(resolveResetInput(resetEvent, resetInput));
@@ -500,6 +543,17 @@ export function createAngularNumberInput(
     const input = target instanceof HTMLInputElement ? target : null;
     if (input) {
       lastInput = input;
+    }
+    if (isUndecidedResetDispatch()) {
+      if (isSpinButtonTarget(event.relatedTarget, target, buttonsContainer)) {
+        pendingBlurCommit = true;
+        pendingBlurInput = input;
+        return;
+      }
+      pendingBlurCommit = false;
+      pendingBlurInput = null;
+      pendingResetBlur = { event, input };
+      return;
     }
     if (flushPendingReset(input)) {
       return;
@@ -521,6 +575,24 @@ export function createAngularNumberInput(
     const resolvedInput = input ?? pendingBlurInput;
     if (resolvedInput) {
       lastInput = resolvedInput;
+    }
+    if (isUndecidedResetDispatch()) {
+      if (!pendingBlurCommit) {
+        return;
+      }
+      const related = event.relatedTarget;
+      if (related && resolvedInput && related === resolvedInput) {
+        pendingBlurCommit = false;
+        pendingBlurInput = null;
+        return;
+      }
+      if (isSpinButtonTarget(related, event.target, buttonsContainer)) {
+        return;
+      }
+      pendingBlurCommit = false;
+      pendingBlurInput = null;
+      pendingResetBlur = { event, input: resolvedInput };
+      return;
     }
     if (flushPendingReset(resolvedInput)) {
       return;
@@ -566,8 +638,12 @@ export function createAngularNumberInput(
           return;
         }
         const resetInput = pendingResetInput;
+        const deferredBlur = pendingResetBlur;
         cancelPendingReset();
         if (event.defaultPrevented) {
+          if (deferredBlur) {
+            commitBlur(deferredBlur.event, deferredBlur.input);
+          }
           return;
         }
         applyReset(resolveResetInput(event, resetInput));

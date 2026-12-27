@@ -825,4 +825,298 @@ describe('NumberInput Angular adapter', () => {
       outside.remove();
     }
   });
+
+  it('supersedes stale draft when parent updates controlled read-only or writable signal without breaking subsequent edits or canceled resets', async () => {
+    for (const mode of ['readonly', 'writable'] as const) {
+      const backing = signal<number | undefined>(2);
+      const onChange = vi.fn((next: number) => {
+        if (Number.isFinite(next)) {
+          backing.set(next);
+        }
+      });
+      const adapter = createAngularNumberInput({
+        value: mode === 'readonly' ? backing.asReadonly() : backing,
+        name: `ctrl-${mode}`,
+        onChange
+      });
+
+      const form = document.createElement('form');
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.name = `ctrl-${mode}`;
+      input.value = adapter.inputValue();
+      const buttons = document.createElement('div');
+      const inc = document.createElement('button');
+      inc.type = 'button';
+      inc.setAttribute('data-number-input-action', 'increment');
+      buttons.append(inc);
+      const outside = document.createElement('button');
+      outside.type = 'button';
+
+      form.append(input, buttons);
+      document.body.append(form, outside);
+
+      input.addEventListener('input', event => adapter.onInput(event));
+      input.addEventListener('blur', event => adapter.onBlur(event, buttons));
+      inc.addEventListener('blur', event =>
+        adapter.onButtonBlur(event, input, buttons)
+      );
+      form.addEventListener('reset', event => adapter.onReset(event, input));
+
+      try {
+        // 1. Ordinary blur: draft 9 -> parent updates to 5 -> must submit 5 and emit 5 (not 9).
+        input.focus();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(adapter.inputValue()).toBe('9');
+
+        backing.set(5);
+        expect(adapter.inputValue()).toBe('5');
+        expect(adapter.inputAttrs().value).toBe('5');
+
+        // Even if DOM still held '9' before framework re-render, ordinary blur emits 5 and syncs DOM to '5'.
+        outside.focus();
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(5, expect.any(FocusEvent));
+        expect(backing()).toBe(5);
+        expect(input.value).toBe('5');
+        expect(new FormData(form).get(`ctrl-${mode}`)).toBe('5');
+
+        // 2. Via-spinner exit after draft 9 -> parent updates to 4 -> emits 4, not 9.
+        onChange.mockClear();
+        input.focus();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        inc.focus();
+        backing.set(4);
+        outside.focus();
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(4, expect.any(FocusEvent));
+        expect(backing()).toBe(4);
+        expect(input.value).toBe('4');
+
+        // 3. Subsequent user edit after parent 5 works normally.
+        onChange.mockClear();
+        input.focus();
+        input.value = '8';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(adapter.inputValue()).toBe('8');
+        outside.focus();
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(8, expect.any(FocusEvent));
+        expect(backing()).toBe(8);
+
+        // 4. After canceled reset with draft 9 and unchanged parent, draft 9 is preserved.
+        onChange.mockClear();
+        const cancelReset = (e: Event) => e.preventDefault();
+        form.addEventListener('reset', cancelReset);
+        input.focus();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        form.reset();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        form.removeEventListener('reset', cancelReset);
+        expect(adapter.inputValue()).toBe('9');
+        outside.focus();
+        expect(onChange).toHaveBeenLastCalledWith(9, expect.any(FocusEvent));
+        expect(backing()).toBe(9);
+      } finally {
+        form.remove();
+        outside.remove();
+      }
+    }
+  });
+
+  it('resolves completed pending reset before immediate Increment on controlled signals', async () => {
+    for (const mode of ['readonly', 'writable'] as const) {
+      const backing = signal<number | undefined>(9);
+      const onChange = vi.fn((next: number) => {
+        if (Number.isFinite(next)) {
+          backing.set(next);
+        }
+      });
+      const adapter = createAngularNumberInput({
+        value: mode === 'readonly' ? backing.asReadonly() : backing,
+        step: 1,
+        name: `step-${mode}`,
+        onChange
+      });
+
+      const form = document.createElement('form');
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.step = '1';
+      input.name = `step-${mode}`;
+      input.value = adapter.inputValue();
+      const inc = document.createElement('button');
+      inc.type = 'button';
+
+      form.append(input, inc);
+      document.body.appendChild(form);
+      form.addEventListener('reset', event => adapter.onReset(event, input));
+      inc.addEventListener('click', event =>
+        adapter.onIncrementClick(event, input)
+      );
+
+      try {
+        // Same JS stack: form.reset() then inc.click() must step from authoritative parent 9 -> 10 (not 1).
+        form.reset();
+        inc.click();
+        expect(onChange).toHaveBeenLastCalledWith(10, expect.any(Event));
+        expect(backing()).toBe(10);
+        expect(adapter.inputValue()).toBe('10');
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(backing()).toBe(10);
+        expect(adapter.inputValue()).toBe('10');
+      } finally {
+        form.remove();
+      }
+    }
+
+    // Read-only signal at 2 with unaccepted draft 9: accepted reset + immediate Increment yields 3; canceled yields 10.
+    const roBacking = signal<number | undefined>(2);
+    const onRoChange = vi.fn();
+    const roAdapter = createAngularNumberInput({
+      value: roBacking.asReadonly(),
+      step: 1,
+      name: 'roDraftStep',
+      onChange: onRoChange
+    });
+    const form = document.createElement('form');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = '1';
+    input.name = 'roDraftStep';
+    input.value = '2';
+    form.append(input);
+    document.body.appendChild(form);
+    form.addEventListener('reset', event => roAdapter.onReset(event, input));
+
+    try {
+      input.value = '9';
+      roAdapter.onInput({ target: input } as unknown as Event);
+      form.reset();
+      expect(roAdapter.stepUp(1, input)).toBe(3);
+
+      input.value = '9';
+      roAdapter.onInput({ target: input } as unknown as Event);
+      const cancel = (e: Event) => e.preventDefault();
+      form.addEventListener('reset', cancel);
+      form.reset();
+      expect(roAdapter.stepUp(1, input)).toBe(10);
+      form.removeEventListener('reset', cancel);
+    } finally {
+      form.remove();
+    }
+  });
+
+  it('delivers deferred blur once on late-canceled reset, discards on accepted reset, never replays on spinner revisit, and never overwrites newer edits', async () => {
+    for (const origin of ['input', 'spinner'] as const) {
+      const onChange = vi.fn();
+      const adapter = createAngularNumberInput({
+        defaultValue: 2,
+        name: `late-${origin}`,
+        onChange
+      });
+
+      const form = document.createElement('form');
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.name = `late-${origin}`;
+      input.setAttribute('value', adapter.defaultValue);
+      input.value = adapter.inputValue();
+      const buttons = document.createElement('div');
+      const inc = document.createElement('button');
+      inc.type = 'button';
+      inc.setAttribute('data-number-input-action', 'increment');
+      buttons.append(inc);
+      const outside = document.createElement('button');
+      outside.type = 'button';
+
+      form.append(input, buttons);
+      document.body.append(form, outside);
+
+      input.addEventListener('input', event => adapter.onInput(event));
+      input.addEventListener('blur', event => adapter.onBlur(event, buttons));
+      inc.addEventListener('blur', event =>
+        adapter.onButtonBlur(event, input, buttons)
+      );
+
+      let shouldCancel = true;
+      form.addEventListener('reset', event => adapter.onReset(event, input));
+      form.addEventListener('reset', () => {
+        outside.focus();
+      });
+      form.addEventListener('reset', event => {
+        if (shouldCancel) {
+          event.preventDefault();
+        }
+      });
+
+      try {
+        // 1. Late cancellation: exit during dispatch does NOT commit early, then commits 9 exactly once after dispatch.
+        input.focus();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (origin === 'spinner') {
+          inc.focus();
+        }
+        onChange.mockClear();
+
+        form.reset();
+        expect(onChange).not.toHaveBeenCalled();
+
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(9, expect.any(FocusEvent));
+        expect(input.value).toBe('9');
+
+        // Revisiting the spinner without editing must NOT replay a stale change.
+        onChange.mockClear();
+        inc.focus();
+        outside.focus();
+        expect(onChange).not.toHaveBeenCalled();
+
+        // 2. Accepted reset: exit during dispatch discards stale 9, and revisiting spinner emits nothing.
+        shouldCancel = false;
+        input.focus();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (origin === 'spinner') {
+          inc.focus();
+        }
+        onChange.mockClear();
+
+        form.reset();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(onChange).not.toHaveBeenCalled();
+        expect(adapter.value()).toBe(2);
+        expect(input.value).toBe('2');
+
+        inc.focus();
+        outside.focus();
+        expect(onChange).not.toHaveBeenCalled();
+
+        // 3. Newer edit before settlement cancels deferred blur and is not overwritten.
+        shouldCancel = true;
+        input.focus();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (origin === 'spinner') {
+          inc.focus();
+        }
+        onChange.mockClear();
+
+        form.reset();
+        adapter.setValue(6);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(onChange).not.toHaveBeenCalled();
+        expect(adapter.value()).toBe(6);
+      } finally {
+        form.remove();
+        outside.remove();
+      }
+    }
+  });
 });
