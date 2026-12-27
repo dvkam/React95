@@ -380,6 +380,68 @@ const slider = createSliderController(document.querySelector('.kit95-slider'));
 // Call slider.destroy() when you remove the control.
 ```
 
+### TreeView
+
+Give the tree a name and each item a unique, stable ID. A branch has an `items` array. Use `expanded` and `selected` with `onNodeToggle` and `onNodeSelect` to control the tree.
+
+```jsx
+import { TreeView } from 'kit95/tree-view';
+
+import 'kit95/themes/original.css';
+import 'kit95/tree-view.css';
+
+const files = [
+  { id: 1, label: 'Mail', items: [{ id: 2, label: 'Letter.txt' }] }
+];
+
+function Inbox() {
+  return (
+    <TreeView
+      aria-label='Files'
+      tree={files}
+      defaultExpanded={[1]}
+      defaultSelected={2}
+    />
+  );
+}
+```
+
+Tab enters the tree once. Up and Down move between enabled items. Right opens a branch or enters it. Left closes a branch or moves to its parent. These two keys swap in right-to-left layouts. Home and End jump to the first and last items. Type a label prefix to find an item.
+
+The selected label now stays highlighted when focus moves. A dotted outline marks the focused label. Click, Enter or Space selects an item and toggles it if it has children. If a parent closes the focused branch, focus returns to the nearest visible ancestor.
+
+For plain HTML, load the same stylesheets and use the controller with native disclosures and buttons.
+
+```html
+<ul class="kit95-tree-view" id="files" role="tree" aria-label="Files">
+  <li class="kit95-tree-item" role="treeitem" aria-label="Mail">
+    <details class="kit95-tree-details" open>
+      <summary class="kit95-tree-summary">
+        <span class="kit95-tree-title">
+          <span class="kit95-tree-icon" aria-hidden="true"></span>
+          <span class="kit95-tree-text">Mail</span>
+        </span>
+      </summary>
+      <ul class="kit95-tree-group" role="group">
+        <li class="kit95-tree-item" role="treeitem" aria-selected="true">
+          <button type="button" class="kit95-tree-title">
+            <span class="kit95-tree-icon" aria-hidden="true"></span>
+            <span class="kit95-tree-text">Letter.txt</span>
+          </button>
+        </li>
+      </ul>
+    </details>
+  </li>
+</ul>
+```
+
+```js
+import { createTreeViewController } from 'kit95/tree-view/core';
+
+const tree = createTreeViewController(document.getElementById('files'));
+// Call tree.sync() after changing the markup and tree.destroy() on removal.
+```
+
 ### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀

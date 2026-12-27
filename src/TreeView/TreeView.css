@@ -1,0 +1,176 @@
+.kit95-tree-view,
+.kit95-tree-group {
+  position: relative;
+  isolation: isolate;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.kit95-tree-group {
+  padding-inline-start: 19.5px;
+}
+
+.kit95-tree-item {
+  /* Do not pass an ancestor's selection or focus to its children. */
+  --kit95-tree-selection: transparent;
+  --kit95-tree-color: currentColor;
+  --kit95-tree-outline: none;
+  --kit95-tree-focus: var(--kit95-material-text, #0a0a0a);
+  position: relative;
+  outline: none;
+}
+
+.kit95-tree-item:where(:not([aria-expanded])) {
+  padding-inline-start: 13px;
+}
+
+.kit95-tree-item::before {
+  content: '';
+  position: absolute;
+  top: 17.5px;
+  inset-inline-start: 5.5px;
+  width: 22px;
+  border-top: 2px dashed var(--kit95-border-dark, #848584);
+}
+
+/* Stop at the last item's elbow without covering the host background. */
+.kit95-tree-item::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 5.5px;
+  border-inline-start: 2px dashed var(--kit95-border-dark, #848584);
+}
+
+.kit95-tree-view > .kit95-tree-item:where(:first-child)::after {
+  top: 20px;
+}
+
+.kit95-tree-group > :where(.kit95-tree-item:first-child)::after {
+  top: -18px;
+}
+
+.kit95-tree-item:where(:last-child)::after {
+  bottom: calc(100% - 19.5px);
+}
+
+.kit95-tree-details {
+  position: relative;
+  z-index: 2;
+}
+
+.kit95-tree-summary,
+.kit95-tree-title {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  color: var(--kit95-material-text, #0a0a0a);
+  user-select: none;
+  cursor: pointer;
+  max-width: 100%;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.kit95-tree-summary {
+  padding-inline-start: 18px;
+}
+
+.kit95-tree-summary::-webkit-details-marker {
+  display: none;
+}
+
+.kit95-tree-summary::before {
+  content: '+';
+  position: absolute;
+  inset-inline-start: 0;
+  display: block;
+  width: 8px;
+  height: 9px;
+  border: 2px solid #808080;
+  padding-inline-start: 1px;
+  background: #fff;
+  color: #0a0a0a;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+  line-height: 8px;
+  text-align: center;
+}
+
+.kit95-tree-details:where([open]) > :where(.kit95-tree-summary)::before {
+  content: '-';
+}
+
+.kit95-tree-title {
+  background: none;
+  border: 0;
+  font-family: inherit;
+  font-size: 1rem;
+  padding-block: 8px;
+  margin: 0;
+  text-align: start;
+}
+
+.kit95-tree-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 6px;
+}
+
+.kit95-tree-text {
+  display: inline-block;
+  line-height: 1;
+  padding: 2px;
+  overflow-wrap: anywhere;
+  color: var(--kit95-tree-color);
+  background: var(--kit95-tree-selection);
+  outline: var(--kit95-tree-outline);
+}
+
+.kit95-tree-title:where([data-disabled]),
+.kit95-tree-summary:where(:has(> [data-disabled])) {
+  cursor: default;
+  -webkit-text-fill-color: var(--kit95-material-text-disabled, #848584);
+  color: var(--kit95-material-text-disabled, #848584);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+}
+
+.kit95-tree-item:where([aria-selected='true']:not([aria-disabled='true'])) {
+  --kit95-tree-selection: var(--kit95-hover-background, #060084);
+  --kit95-tree-color: var(--kit95-material-text-invert, #fefefe);
+  --kit95-tree-focus: var(--kit95-focus-secondary, #fefe03);
+}
+
+.kit95-tree-item:where(:focus:not([aria-disabled='true'])) {
+  --kit95-tree-outline: 2px dotted var(--kit95-tree-focus);
+}
+
+@media (forced-colors: active) {
+  .kit95-tree-item {
+    --kit95-tree-adjust: auto;
+  }
+
+  .kit95-tree-item:where([aria-selected='true']:not([aria-disabled='true'])) {
+    --kit95-tree-selection: Highlight;
+    --kit95-tree-color: HighlightText;
+    --kit95-tree-focus: CanvasText;
+    --kit95-tree-adjust: none;
+  }
+
+  /* Keep the browser's text backplate from obscuring HighlightText. */
+  .kit95-tree-text {
+    forced-color-adjust: var(--kit95-tree-adjust);
+  }
+
+  .kit95-tree-title:where([data-disabled]),
+  .kit95-tree-title:where([data-disabled]) > :where(.kit95-tree-text) {
+    color: GrayText;
+  }
+}

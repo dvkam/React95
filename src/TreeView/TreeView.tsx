@@ -1,20 +1,17 @@
-import { forwardRef, useCallback } from 'react';
-import { css } from 'styled-components';
+import { forwardRef, useLayoutEffect, useRef } from 'react';
 
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
-import styled from '../common/styled';
-import {
-  getSwitchBaseThemeVars,
-  LabelText,
-  scopeSwitchBaseCss,
-  StyledLabel,
-  type SwitchLabelProps
-} from '../common/SwitchBase';
+import useForkRef from '../common/hooks/useForkRef';
+import { mergeClassName } from '../common/layout';
 import type { CommonStyledProps } from '../types';
+import {
+  getTreeViewTabStop,
+  toggleTreeNode,
+  TREE_VIEW_CLASS_NAME
+} from './core';
+import { bindTreeNavigation } from './navigation';
 
-import switchBaseCss from '../common/SwitchBase.css?raw';
-
-type TreeLeaf<T> = {
+type TreeLeaf<T = unknown> = {
   disabled?: boolean;
   icon?: React.ReactNode;
   id: T;
@@ -22,8 +19,7 @@ type TreeLeaf<T> = {
   label?: string;
 };
 
-type TreeViewProps<T> = {
-  className?: string;
+type TreeViewProps<T = unknown> = {
   defaultExpanded?: T[];
   defaultSelected?: T;
   disabled?: boolean;
@@ -34,338 +30,36 @@ type TreeViewProps<T> = {
     expandedIds: T[]
   ) => void;
   selected?: T;
-  style?: React.CSSProperties;
   tree: TreeLeaf<T>[];
-} & CommonStyledProps;
-
-type TreeBranchProps<T> = {
-  className: string | undefined;
-  disabled: boolean;
-  expanded: T[];
-  innerRef?: React.Ref<HTMLUListElement>;
-  level: number;
-  select: (event: React.MouseEvent<HTMLElement>, item: TreeLeaf<T>) => void;
-  selected: T | undefined;
-  style: React.CSSProperties | undefined;
-  tree: TreeLeaf<T>[];
-} & CommonStyledProps;
-
-const Text = styled(LabelText)`
-  white-space: nowrap;
-`;
-
-const focusedElementStyles = css<{ $disabled: boolean }>`
-  :focus {
-    outline: none;
-  }
-
-  ${({ $disabled }) =>
-    !$disabled
-      ? css`
-          cursor: pointer;
-
-          :focus {
-            ${Text} {
-              background: ${({ theme }) => theme.hoverBackground};
-              color: ${({ theme }) => theme.materialTextInvert};
-              outline: 2px dotted ${({ theme }) => theme.focusSecondary};
-            }
-          }
-        `
-      : `cursor: default;`}
-`;
-
-const TreeWrapper = styled.ul<{ isRootLevel: boolean }>`
-  position: relative;
-  isolation: isolate;
-
-  ${({ isRootLevel }) =>
-    isRootLevel &&
-    css`
-      &:before {
-        content: '';
-        position: absolute;
-        top: 20px;
-        bottom: 0;
-        left: 5.5px;
-        width: 1px;
-        border-left: 2px dashed ${({ theme }) => theme.borderDark};
-      }
-    `}
-
-  ul {
-    padding-left: 19.5px;
-  }
-
-  li {
-    position: relative;
-
-    &:before {
-      content: '';
-      position: absolute;
-      top: 17.5px;
-      left: 5.5px;
-      width: 22px;
-      border-top: 2px dashed ${({ theme }) => theme.borderDark};
-      font-size: 12px;
-    }
-  }
-`;
-
-const TreeItem = styled.li<{ hasItems: boolean; isRootLevel: boolean }>`
-  position: relative;
-  padding-left: ${({ hasItems }) => (!hasItems ? '13px' : '0')};
-
-  ${({ isRootLevel }) =>
-    !isRootLevel
-      ? css`
-          &:last-child {
-            &:after {
-              content: '';
-              position: absolute;
-              z-index: 1;
-              top: 19.5px;
-              bottom: 0;
-              left: 1.5px;
-              width: 10px;
-              background: ${({ theme }) => theme.material};
-            }
-          }
-        `
-      : css`
-          &:last-child {
-            &:after {
-              content: '';
-              position: absolute;
-              top: 19.5px;
-              left: 1px;
-              bottom: 0;
-              width: 10px;
-              background: ${({ theme }) => theme.material};
-            }
-          }
-        `}
-
-  & > details > ul {
-    &:after {
-      content: '';
-      position: absolute;
-      top: -18px;
-      bottom: 0;
-      left: 25px;
-      border-left: 2px dashed ${({ theme }) => theme.borderDark};
-    }
-  }
-`;
-
-const Details = styled.details`
-  position: relative;
-  z-index: 2;
-
-  &[open] > summary:before {
-    content: '-';
-  }
-`;
-
-const Summary = styled.summary`
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  color: ${({ theme }) => theme.materialText};
-  user-select: none;
-  padding-left: 18px;
-  ${focusedElementStyles};
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  &:before {
-    content: '+';
-    position: absolute;
-    left: 0;
-    display: block;
-    width: 8px;
-    height: 9px;
-    border: 2px solid #808080;
-    padding-left: 1px;
-    background-color: #fff;
-    line-height: 8px;
-    text-align: center;
-  }
-`;
-
-const scopedSwitchBaseCss = scopeSwitchBaseCss(switchBaseCss);
-
-const BaseStyledTitleLabel = styled(StyledLabel)`
-  ${scopedSwitchBaseCss}
-`;
-
-// Non-styled boundary keeps BaseStyledTitleLabel rules injected once globally
-// instead of duplicating them for every ThemeProvider theme.
-const UnstyledTitleLabelBoundary = forwardRef<HTMLElement, SwitchLabelProps>(
-  ({ as, ...props }, ref) => (
-    <BaseStyledTitleLabel {...props} forwardedAs={as} ref={ref} />
-  )
-);
-
-const TitleWithIcon = styled(UnstyledTitleLabelBoundary)<{
-  $disabled: boolean;
-}>`
-  ${({ theme }) => {
-    const declarations = getSwitchBaseThemeVars(theme);
-    return declarations
-      ? css`
-          ${declarations}
-        `
-      : '';
-  }}
-  position: relative;
-  z-index: 1;
-  background: none;
-  border: 0;
-  font-family: inherit;
-  padding-top: 8px;
-  padding-bottom: 8px;
-  margin: 0;
-  ${focusedElementStyles};
-`;
-
-const Icon = styled.span`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-right: 6px;
-`;
-
-function toggleItem<T>(state: T[], id: T) {
-  return state.includes(id)
-    ? state.filter(item => item !== id)
-    : [...state, id];
-}
-
-function preventDefault(event: React.SyntheticEvent) {
-  event.preventDefault();
-}
-
-function TreeBranch<T>({
-  className,
-  disabled,
-  expanded,
-  innerRef,
-  level,
-  select,
-  selected,
-  style,
-  tree
-}: TreeBranchProps<T>) {
-  const isRootLevel = level === 0;
-
-  const renderLeaf = useCallback(
-    (item: TreeLeaf<T>) => {
-      const hasItems = Boolean(item.items && item.items.length > 0);
-      const isMenuShown = expanded.includes(item.id);
-      const isNodeDisabled = (disabled || item.disabled) ?? false;
-      const onClickSummary = !isNodeDisabled
-        ? (event: React.MouseEvent<HTMLLabelElement>) => select(event, item)
-        : preventDefault;
-      const onClickLeaf = !isNodeDisabled
-        ? (event: React.MouseEvent<HTMLElement>) => select(event, item)
-        : preventDefault;
-      const isSelected = selected === item.id;
-      const icon = <Icon aria-hidden>{item.icon}</Icon>;
-
-      return (
-        <TreeItem
-          key={item.label}
-          isRootLevel={isRootLevel}
-          role='treeitem'
-          aria-expanded={isMenuShown}
-          aria-selected={isSelected}
-          hasItems={hasItems}
-        >
-          {!hasItems ? (
-            <TitleWithIcon
-              forwardedAs='button'
-              $disabled={isNodeDisabled}
-              disabled={isNodeDisabled}
-              onClick={onClickLeaf}
-            >
-              {icon}
-              <Text>{item.label}</Text>
-            </TitleWithIcon>
-          ) : (
-            <Details open={isMenuShown}>
-              <Summary onClick={onClickSummary} $disabled={isNodeDisabled}>
-                <TitleWithIcon
-                  $disabled={isNodeDisabled}
-                  disabled={isNodeDisabled}
-                >
-                  {icon}
-                  <Text>{item.label}</Text>
-                </TitleWithIcon>
-              </Summary>
-
-              {isMenuShown && (
-                <TreeBranch
-                  className={className}
-                  disabled={isNodeDisabled}
-                  expanded={expanded}
-                  level={level + 1}
-                  select={select}
-                  selected={selected}
-                  style={style}
-                  tree={item.items ?? []}
-                />
-              )}
-            </Details>
-          )}
-        </TreeItem>
-      );
-    },
-    [className, disabled, expanded, isRootLevel, level, select, selected, style]
-  );
-
-  return (
-    <TreeWrapper
-      className={isRootLevel ? className : undefined}
-      style={isRootLevel ? style : undefined}
-      ref={isRootLevel ? innerRef : undefined}
-      role={isRootLevel ? 'tree' : 'group'}
-      isRootLevel={isRootLevel}
-    >
-      {tree.map(renderLeaf)}
-    </TreeWrapper>
-  );
-}
+} & React.HTMLAttributes<HTMLUListElement> &
+  CommonStyledProps;
 
 function TreeInner<T>(
   {
+    as = 'ul',
     className,
     defaultExpanded = [],
     defaultSelected,
     disabled = false,
     expanded,
+    onKeyDown,
     onNodeSelect,
     onNodeToggle,
     selected,
-    style,
-    tree
+    tree,
+    ...props
   }: TreeViewProps<T>,
   ref: React.ForwardedRef<HTMLUListElement>
 ) {
-  const [expandedInternal, setExpandedInternal] = useControlledOrUncontrolled({
+  const Root = as as React.ElementType;
+  const [open, setOpen] = useControlledOrUncontrolled({
     defaultValue: defaultExpanded,
     onChange: onNodeToggle,
     onChangePropName: 'onNodeToggle',
     value: expanded,
     valuePropName: 'expanded'
   });
-
-  const [selectedInternal, setSelectedInternal] = useControlledOrUncontrolled({
+  const [choice, setChoice] = useControlledOrUncontrolled({
     defaultValue: defaultSelected,
     onChange: onNodeSelect,
     onChangePropName: 'onNodeSelect',
@@ -373,63 +67,133 @@ function TreeInner<T>(
     valuePropName: 'selected'
   });
 
-  const toggleMenu = useCallback(
-    (event: React.MouseEvent<HTMLElement>, id: T) => {
-      if (onNodeToggle) {
-        const newState = toggleItem(expandedInternal, id);
-        onNodeToggle(event, newState);
+  const root = useRef<HTMLUListElement | null>(null);
+  const handleRef = useForkRef(ref, root);
+  const navigation = useRef<ReturnType<typeof bindTreeNavigation> | null>(null);
+  useLayoutEffect(() => {
+    if (!root.current) return;
+    const controller = bindTreeNavigation(root.current);
+    navigation.current = controller;
+    return () => {
+      controller.destroy();
+      navigation.current = null;
+    };
+  }, [Root]);
+  useLayoutEffect(() => navigation.current?.sync());
+
+  const tabStop = disabled ? undefined : getTreeViewTabStop(tree, open, choice);
+  const expandedIds = new Set(open);
+
+  function renderItems(
+    items: TreeLeaf<T>[],
+    parentDisabled: boolean
+  ): React.ReactNode {
+    return items.map((item, index) => {
+      const branch = Boolean(item.items?.length);
+      const isOpen = branch && expandedIds.has(item.id);
+      const inactive = parentDisabled || Boolean(item.disabled);
+      const key =
+        typeof item.id === 'string' || typeof item.id === 'number'
+          ? typeof item.id + ':' + item.id
+          : index;
+
+      function activate(event: React.MouseEvent<HTMLElement>) {
+        event.preventDefault();
+        if (inactive) return;
+        event.currentTarget
+          .closest<HTMLElement>('[role="treeitem"]')
+          ?.focus({ preventScroll: true });
+        if (!navigation.current?.isToggleOnly()) {
+          setChoice(() => item.id);
+          onNodeSelect?.(event, item.id);
+        }
+        if (branch) {
+          const next = toggleTreeNode(open, item.id);
+          setOpen(next);
+          onNodeToggle?.(event, next);
+        }
       }
 
-      setExpandedInternal(previouslyExpandedIds =>
-        toggleItem(previouslyExpandedIds, id)
+      const title = (
+        <>
+          <span className='kit95-tree-icon' aria-hidden>
+            {item.icon}
+          </span>
+          <span className='kit95-tree-text kit95-switch__label'>
+            {item.label}
+          </span>
+        </>
       );
-    },
-    [expandedInternal, onNodeToggle, setExpandedInternal]
-  );
-
-  const select = useCallback(
-    (event: React.MouseEvent<HTMLElement>, id: T) => {
-      setSelectedInternal(id);
-
-      if (onNodeSelect) {
-        onNodeSelect(event, id);
-      }
-    },
-    [onNodeSelect, setSelectedInternal]
-  );
-
-  const handleSelect = useCallback(
-    (event: React.MouseEvent<HTMLElement>, item: TreeLeaf<T>) => {
-      event.preventDefault();
-      select(event, item.id);
-      if (item.items?.length) {
-        toggleMenu(event, item.id);
-      }
-    },
-    [select, toggleMenu]
-  );
+      const titleProps = {
+        className: 'kit95-tree-title kit95-switch',
+        'data-disabled': inactive ? '' : undefined
+      };
+      return (
+        <li
+          key={key}
+          className='kit95-tree-item'
+          role='treeitem'
+          aria-label={item.label}
+          aria-expanded={branch ? isOpen : undefined}
+          aria-selected={choice === item.id}
+          aria-disabled={inactive || undefined}
+          tabIndex={item === tabStop ? 0 : -1}
+        >
+          {branch ? (
+            <details className='kit95-tree-details' open={isOpen}>
+              <summary
+                className='kit95-tree-summary'
+                tabIndex={-1}
+                onClick={activate}
+              >
+                <label {...titleProps}>{title}</label>
+              </summary>
+              {isOpen && item.items && (
+                <ul className='kit95-tree-group' role='group'>
+                  {renderItems(item.items, inactive)}
+                </ul>
+              )}
+            </details>
+          ) : (
+            <button
+              {...titleProps}
+              type='button'
+              disabled={inactive}
+              tabIndex={-1}
+              onClick={activate}
+            >
+              {title}
+            </button>
+          )}
+        </li>
+      );
+    });
+  }
 
   return (
-    <TreeBranch
-      className={className}
-      disabled={disabled}
-      expanded={expandedInternal}
-      level={0}
-      innerRef={ref}
-      select={handleSelect}
-      selected={selectedInternal}
-      style={style}
-      tree={tree}
-    />
+    <Root
+      {...props}
+      className={mergeClassName(TREE_VIEW_CLASS_NAME, className)}
+      role='tree'
+      onKeyDown={(event: React.KeyboardEvent<HTMLUListElement>) => {
+        onKeyDown?.(event);
+        if (!event.defaultPrevented)
+          navigation.current?.keyDown(event.nativeEvent);
+      }}
+      aria-disabled={disabled || undefined}
+      ref={handleRef}
+    >
+      {renderItems(tree, disabled)}
+    </Root>
   );
 }
 
-const TreeView = forwardRef(TreeInner) as <T>(
-  props: TreeViewProps<T> & { ref?: React.ForwardedRef<HTMLUListElement> }
-) => ReturnType<typeof TreeInner<T>>;
-
-// oxlint-disable-next-line typescript/ban-ts-comment
-// @ts-ignore
+const TreeView = forwardRef(TreeInner) as {
+  <T>(
+    props: TreeViewProps<T> & React.RefAttributes<HTMLUListElement>
+  ): React.ReactElement | null;
+  displayName?: string;
+};
 TreeView.displayName = 'TreeView';
 
-export { TreeView, type TreeViewProps, type TreeLeaf };
+export { TREE_VIEW_CLASS_NAME, TreeView, type TreeViewProps, type TreeLeaf };

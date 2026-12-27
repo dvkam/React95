@@ -1,9 +1,7 @@
 import type { Meta } from '@storybook/react-vite';
-import { GroupBox, type TreeLeaf, TreeView } from 'kit95';
+import { Button, GroupBox, type TreeLeaf, TreeView } from 'kit95';
 import { useCallback, useState } from 'react';
 import styled from 'styled-components';
-
-import { Button } from '../Button/Button';
 
 const Wrapper = styled.div`
   background: ${({ theme }) => theme.material};
@@ -98,7 +96,7 @@ export function Basic() {
   return (
     <div style={{ maxWidth: '250px' }}>
       <GroupBox label='Catalog'>
-        <TreeView tree={categories} />
+        <TreeView aria-label='Catalog' tree={categories} />
       </GroupBox>
     </div>
   );
@@ -126,6 +124,7 @@ export function Controlled() {
 
       <GroupBox label='Catalog'>
         <TreeView
+          aria-label='Catalog'
           tree={categories}
           onNodeSelect={(_, id) => setSelected(id)}
           onNodeToggle={(_, ids) => setExpanded(ids)}
@@ -145,7 +144,7 @@ export function Disabled() {
   return (
     <div style={{ maxWidth: '250px' }}>
       <GroupBox label='Catalog'>
-        <TreeView tree={categories} disabled />
+        <TreeView aria-label='Catalog' tree={categories} disabled />
       </GroupBox>
     </div>
   );
@@ -168,7 +167,7 @@ export function DisabledTreeItems() {
   return (
     <div style={{ maxWidth: '250px' }}>
       <GroupBox label='Catalog'>
-        <TreeView tree={modifiedTree} />
+        <TreeView aria-label='Catalog' tree={modifiedTree} />
       </GroupBox>
     </div>
   );
