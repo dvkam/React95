@@ -282,7 +282,7 @@ export function createNumberInput(
     if (event.target !== boundForm || pendingResetEvent === event) {
       return;
     }
-    cancelPendingReset();
+    flushPendingReset();
     pendingResetEvent = event;
     if (inputEl && isControlled) {
       const previous = value();
