@@ -9,10 +9,14 @@ import {
   type SelectMove
 } from './core';
 import type { ForwardedSelectProps, SelectOption } from './Select.types';
+import { useSelectReset } from './useSelectReset';
 
 const TYPING_RESET_DELAY = 1000;
 
 export const useSelectState = <T>({
+  controlled,
+  inputRef,
+  resetValue,
   onBlur,
   onChange,
   onClose,
@@ -38,6 +42,9 @@ export const useSelectState = <T>({
   | 'onOpen'
   | 'open'
 > & {
+  controlled: boolean;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  resetValue: T | undefined;
   options: SelectOption<T>[];
   readOnly?: boolean;
   selectRef: React.MutableRefObject<HTMLDivElement | null>;
@@ -202,6 +209,17 @@ export const useSelectState = <T>({
 
   useEffect(() => clearSearchFromTyping, [clearSearchFromTyping]);
 
+  const flushReset = useSelectReset(inputRef, () => {
+    if (controlled) return undefined;
+    const next = getSelectState(options, resetValue);
+    selectedIndexRef.current = next.selectedIndex;
+    activeIndexRef.current = next.activeIndex;
+    setActiveOption(next.activeOption);
+    setValue(() => resetValue);
+    clearSearchFromTyping();
+    return resetValue === undefined ? '' : String(resetValue);
+  });
+
   // Closes the dropdown and resets its state
   const closeDropdown = useCallback(
     ({
@@ -320,6 +338,7 @@ export const useSelectState = <T>({
         return;
       }
 
+      flushReset();
       // hijack the default focus behavior.
       event.preventDefault();
       selectRef.current?.focus();
@@ -328,11 +347,12 @@ export const useSelectState = <T>({
 
       onMouseDown?.(event);
     },
-    [onMouseDown, selectRef, toggleDropdown]
+    [flushReset, onMouseDown, selectRef, toggleDropdown]
   );
 
   const handleOptionClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
+      flushReset();
       const index = optionElementsRef.current.findIndex(option =>
         option?.contains(event.target as Node)
       );
@@ -340,12 +360,13 @@ export const useSelectState = <T>({
       selectOptionIndex(index, { fromEvent: event });
       closeDropdown({ focusSelect: true, fromEvent: event });
     },
-    [closeDropdown, selectOptionIndex]
+    [closeDropdown, flushReset, selectOptionIndex]
   );
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (event.nativeEvent.isComposing) return;
+      flushReset();
       const action = getSelectKeyAction(event, open);
       if (!action) return;
 
@@ -376,6 +397,7 @@ export const useSelectState = <T>({
     [
       activateOption,
       closeDropdown,
+      flushReset,
       open,
       openDropdown,
       searchFromTyping,

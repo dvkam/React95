@@ -127,8 +127,9 @@ export function createSelect(
   ) {
     const Field = (as ?? Trigger) as React.ElementType;
     const options = useSelectOptions(optionsProp);
+    const resetValue = defaultValue ?? options[0]?.value;
     const [value, setValue] = useControlledOrUncontrolled({
-      defaultValue: defaultValue ?? options[0]?.value,
+      defaultValue: resetValue,
       onChange,
       readOnly,
       value: valueProp
@@ -156,6 +157,9 @@ export function createSelect(
       open,
       selectedOption
     } = useSelectState<T>({
+      controlled: valueProp !== undefined,
+      inputRef,
+      resetValue,
       onBlur,
       onChange,
       onClose,
@@ -182,7 +186,9 @@ export function createSelect(
           selectRef.current?.focus(focusOptions);
         },
         node: inputRef.current,
-        value: submittedValue
+        get value() {
+          return inputRef.current?.value ?? submittedValue;
+        }
       }),
       [submittedValue]
     );
