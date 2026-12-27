@@ -223,6 +223,18 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         namedExports: ['handleTabKeyDown']
       },
       {
+        exportPath: './tabs/solid',
+        source: 'Tabs/solid.ts',
+        namedExports: [
+          'createTabs',
+          'handleTabKeyDown',
+          'isTabDisabled',
+          'isTabEnabled',
+          'preserveTabFocus',
+          'resolveNextTab'
+        ]
+      },
+      {
         exportPath: './tabs/svelte',
         source: 'Tabs/svelte.ts',
         frameworkNeutral: true,

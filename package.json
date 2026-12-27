@@ -108,6 +108,10 @@
       "types": "./dist/Tabs/keyboard.d.ts",
       "import": "./dist/Tabs/keyboard.js"
     },
+    "./tabs/solid": {
+      "types": "./dist/Tabs/solid.d.ts",
+      "import": "./dist/Tabs/solid.js"
+    },
     "./tabs/svelte": {
       "types": "./dist/Tabs/svelte.d.ts",
       "import": "./dist/Tabs/svelte.js"
@@ -201,6 +205,7 @@
     "oxlint-tsgolint": "^7.1.2000",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "solid-js": "^2.0.6",
     "storybook": "11.1.0",
     "styled-components": "^5.3.5",
     "typescript": "7.1.2",
@@ -211,6 +216,7 @@
     "@angular/core": "^22.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "solid-js": "^2.0.0",
     "styled-components": ">= 5.3.3",
     "svelte": "^5.0.0"
   },
@@ -222,6 +228,9 @@
       "optional": true
     },
     "react-dom": {
+      "optional": true
+    },
+    "solid-js": {
       "optional": true
     },
     "styled-components": {
