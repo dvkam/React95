@@ -11,7 +11,14 @@ type OxlintJsonReport = {
   diagnostics: Array<{
     code?: string;
     filename: string;
-    labels?: Array<{ span?: { column?: number; line?: number } }>;
+    labels?: Array<{
+      span?: {
+        column?: number;
+        length?: number;
+        line?: number;
+        offset?: number;
+      };
+    }>;
     severity: string;
   }>;
 };
@@ -218,5 +225,60 @@ describe('scripts/lint.mjs SFC deduplication and inline script offsets', () => {
     expect(quietRes.status).toBe(1);
     const quietReport = JSON.parse(quietRes.stdout) as OxlintJsonReport;
     expect(quietReport.diagnostics).toHaveLength(0);
+  });
+
+  it('reports malformed Svelte/Vue parse errors per file alongside TS diagnostics as one valid JSON report', () => {
+    const dir = makeFixtureDir();
+    writeFileSync(join(dir, 'Broken.svelte'), '{#if true}\n<div>unclosed\n');
+    writeFileSync(
+      join(dir, 'Broken.vue'),
+      '<template><div></template>\n<script setup lang="ts">void Promise.resolve(1);</script>\n'
+    );
+    writeFileSync(join(dir, 'bad.ts'), 'console.log(1);\n');
+
+    const res = runLint(['--format=json', dir]);
+    expect(res.status).toBe(1);
+    const report = JSON.parse(res.stdout) as OxlintJsonReport;
+    expect(
+      report.diagnostics.some(
+        d => d.filename.endsWith('bad.ts') && d.code === 'eslint(no-console)'
+      )
+    ).toBe(true);
+    expect(
+      report.diagnostics.some(
+        d =>
+          d.filename.endsWith('Broken.svelte') && d.code === 'sfc(parse-error)'
+      )
+    ).toBe(true);
+    expect(
+      report.diagnostics.some(
+        d => d.filename.endsWith('Broken.vue') && d.code === 'sfc(parse-error)'
+      )
+    ).toBe(true);
+  });
+
+  it('remaps UTF-8 byte offsets accurately after non-ASCII prefixes', () => {
+    const dir = makeFixtureDir();
+    const source =
+      '<!-- café -->\n<script setup lang="ts">\nPromise.resolve(1);\n</script>\n<template><div /></template>\n';
+    writeFileSync(join(dir, 'NonAscii.vue'), source, 'utf8');
+
+    const res = runLint(['--format=json', dir]);
+    expect(res.status).toBe(1);
+    const report = JSON.parse(res.stdout) as OxlintJsonReport;
+    const diag = report.diagnostics.find(
+      d =>
+        d.filename.endsWith('NonAscii.vue') &&
+        d.code === 'typescript(no-floating-promises)'
+    );
+    expect(diag).toBeDefined();
+    const span = diag?.labels?.[0]?.span;
+    expect(span?.offset).toBeTypeOf('number');
+    expect(span?.length).toBeTypeOf('number');
+    const sourceBytes = Buffer.from(source, 'utf8');
+    const token = sourceBytes
+      .subarray(span?.offset ?? 0, (span?.offset ?? 0) + (span?.length ?? 0))
+      .toString('utf8');
+    expect(token).toBe('Promise.resolve(1)');
   });
 });

@@ -187,9 +187,67 @@ function collectSfcFiles(rootDir, targets) {
   return out;
 }
 
+function utf8ByteOffset(source, utf16Offset) {
+  return Buffer.byteLength(source.slice(0, utf16Offset), 'utf8');
+}
+
 function padToOffset(source, startOffset, body) {
-  const prefix = source.slice(0, startOffset).replace(/[^\r\n]/g, ' ');
-  return prefix + body;
+  const origPrefix = source.slice(0, startOffset);
+  const paddedPrefix = origPrefix.replace(/[^\r\n]/g, ' ');
+  const byteDelta =
+    Buffer.byteLength(origPrefix, 'utf8') -
+    Buffer.byteLength(paddedPrefix, 'utf8');
+  return { content: paddedPrefix + body, byteDelta };
+}
+
+function makeParseErrorDiagnostic(origRelPosix, source, error) {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String(error.message)
+        : String(error);
+
+  let line = 1;
+  let column = 1;
+  let offset = 0;
+
+  if (typeof error === 'object' && error !== null) {
+    if ('loc' in error && error.loc && typeof error.loc === 'object') {
+      const start = error.loc.start;
+      if (start && typeof start === 'object') {
+        line = typeof start.line === 'number' ? start.line : 1;
+        column = typeof start.column === 'number' ? start.column : 1;
+        offset =
+          typeof start.offset === 'number'
+            ? utf8ByteOffset(source, start.offset)
+            : 0;
+      }
+    } else if (
+      'start' in error &&
+      error.start &&
+      typeof error.start === 'object'
+    ) {
+      line = typeof error.start.line === 'number' ? error.start.line : 1;
+      column =
+        typeof error.start.column === 'number' ? error.start.column + 1 : 1;
+      if (
+        'position' in error &&
+        Array.isArray(error.position) &&
+        typeof error.position[0] === 'number'
+      ) {
+        offset = utf8ByteOffset(source, error.position[0]);
+      }
+    }
+  }
+
+  return {
+    message,
+    code: 'sfc(parse-error)',
+    severity: 'error',
+    filename: origRelPosix,
+    labels: [{ span: { offset, length: 1, line, column } }]
+  };
 }
 
 function getSvelteScriptLang(scriptNode) {
@@ -222,56 +280,86 @@ function getSvelteScriptLang(scriptNode) {
   return '';
 }
 
-function extractTsScriptBlocks(filePath, source, parsers) {
+function extractTsScriptBlocks(filePath, origRelPosix, source, parsers) {
   const blocks = [];
+  const parseDiagnostics = [];
 
   if (filePath.endsWith('.vue')) {
-    const { descriptor } = parsers.parseVue(source, { filename: filePath });
-    for (const block of [descriptor.script, descriptor.scriptSetup]) {
-      if (!block) {
-        continue;
-      }
-      const ext = String(block.lang ?? '')
-        .trim()
-        .toLowerCase();
-      if (!SCRIPT_TS_LANGS.has(ext) || !block.content.trim()) {
-        continue;
-      }
-      blocks.push({
-        content: padToOffset(source, block.loc.start.offset, block.content),
-        ext
+    try {
+      const { descriptor, errors } = parsers.parseVue(source, {
+        filename: filePath
       });
+      if (Array.isArray(errors)) {
+        for (const err of errors) {
+          parseDiagnostics.push(
+            makeParseErrorDiagnostic(origRelPosix, source, err)
+          );
+        }
+      }
+      for (const block of [descriptor.script, descriptor.scriptSetup]) {
+        if (!block) {
+          continue;
+        }
+        const ext = String(block.lang ?? '')
+          .trim()
+          .toLowerCase();
+        if (!SCRIPT_TS_LANGS.has(ext) || !block.content.trim()) {
+          continue;
+        }
+        const padded = padToOffset(
+          source,
+          block.loc.start.offset,
+          block.content
+        );
+        blocks.push({
+          content: padded.content,
+          byteDelta: padded.byteDelta,
+          ext
+        });
+      }
+    } catch (error) {
+      parseDiagnostics.push(
+        makeParseErrorDiagnostic(origRelPosix, source, error)
+      );
     }
-    return blocks;
+    return { blocks, parseDiagnostics };
   }
 
   if (filePath.endsWith('.svelte')) {
-    const ast = parsers.parseSvelte(source, {
-      filename: filePath,
-      modern: true
-    });
-    for (const scriptNode of [ast.module, ast.instance]) {
-      if (!scriptNode?.content) {
-        continue;
-      }
-      const ext = getSvelteScriptLang(scriptNode);
-      if (!SCRIPT_TS_LANGS.has(ext)) {
-        continue;
-      }
-      const start = scriptNode.content.start;
-      const end = scriptNode.content.end;
-      const body = source.slice(start, end);
-      if (!body.trim()) {
-        continue;
-      }
-      blocks.push({
-        content: padToOffset(source, start, body),
-        ext
+    try {
+      const ast = parsers.parseSvelte(source, {
+        filename: filePath,
+        modern: true
       });
+      for (const scriptNode of [ast.module, ast.instance]) {
+        if (!scriptNode?.content) {
+          continue;
+        }
+        const ext = getSvelteScriptLang(scriptNode);
+        if (!SCRIPT_TS_LANGS.has(ext)) {
+          continue;
+        }
+        const start = scriptNode.content.start;
+        const end = scriptNode.content.end;
+        const body = source.slice(start, end);
+        if (!body.trim()) {
+          continue;
+        }
+        const padded = padToOffset(source, start, body);
+        blocks.push({
+          content: padded.content,
+          byteDelta: padded.byteDelta,
+          ext
+        });
+      }
+    } catch (error) {
+      parseDiagnostics.push(
+        makeParseErrorDiagnostic(origRelPosix, source, error)
+      );
     }
   }
 
-  return blocks;
+  return { blocks, parseDiagnostics };
 }
 
 function createExclusiveTempFile(dir, base, index, content, ext) {
@@ -435,14 +523,18 @@ const sfcFiles = collectSfcFiles(rootDir, targets);
 const tempMappings = [];
 
 const parsers = sfcFiles.length > 0 ? loadFrameworkParsers() : null;
+const parseDiagnostics = [];
 
 try {
   for (const sfcFile of sfcFiles) {
     const source = readFileSync(sfcFile, 'utf8');
-    const blocks = parsers
-      ? extractTsScriptBlocks(sfcFile, source, parsers)
-      : [];
-    blocks.forEach((block, index) => {
+    const origRel = relative(rootDir, sfcFile);
+    const origRelPosix = origRel.replaceAll('\\', '/');
+    const extracted = parsers
+      ? extractTsScriptBlocks(sfcFile, origRelPosix, source, parsers)
+      : { blocks: [], parseDiagnostics: [] };
+    parseDiagnostics.push(...extracted.parseDiagnostics);
+    extracted.blocks.forEach((block, index) => {
       const tempPath = createExclusiveTempFile(
         dirname(sfcFile),
         basename(sfcFile),
@@ -452,13 +544,13 @@ try {
       );
       createdTempPaths.push(tempPath);
       const tempRel = relative(rootDir, tempPath);
-      const origRel = relative(rootDir, sfcFile);
       tempMappings.push({
         tempPath,
         tempPathPosix: tempPath.replaceAll('\\', '/'),
         tempRel,
         tempRelPosix: tempRel.replaceAll('\\', '/'),
-        origRelPosix: origRel.replaceAll('\\', '/')
+        origRelPosix,
+        byteDelta: block.byteDelta
       });
     });
   }
@@ -496,12 +588,12 @@ try {
   }
 
   if (process.exitCode === undefined) {
-    const tempToOrig = new Map();
+    const tempToMapping = new Map();
     for (const m of tempMappings) {
-      tempToOrig.set(m.tempPath, m.origRelPosix);
-      tempToOrig.set(m.tempPathPosix, m.origRelPosix);
-      tempToOrig.set(m.tempRel, m.origRelPosix);
-      tempToOrig.set(m.tempRelPosix, m.origRelPosix);
+      tempToMapping.set(m.tempPath, m);
+      tempToMapping.set(m.tempPathPosix, m);
+      tempToMapping.set(m.tempRel, m);
+      tempToMapping.set(m.tempRelPosix, m);
     }
 
     const deduped = [];
@@ -512,11 +604,31 @@ try {
         '\\',
         '/'
       );
-      const mappedFilename =
-        tempToOrig.get(rawDiag.filename) ??
-        tempToOrig.get(normalizedFilename) ??
-        normalizedFilename;
-      const diag = { ...rawDiag, filename: mappedFilename };
+      const mapping =
+        tempToMapping.get(rawDiag.filename) ??
+        tempToMapping.get(normalizedFilename);
+      const mappedFilename = mapping
+        ? mapping.origRelPosix
+        : normalizedFilename;
+      const mappedLabels =
+        mapping && mapping.byteDelta !== 0 && Array.isArray(rawDiag.labels)
+          ? rawDiag.labels.map(label =>
+              label?.span && typeof label.span.offset === 'number'
+                ? {
+                    ...label,
+                    span: {
+                      ...label.span,
+                      offset: label.span.offset + mapping.byteDelta
+                    }
+                  }
+                : label
+            )
+          : rawDiag.labels;
+      const diag = {
+        ...rawDiag,
+        filename: mappedFilename,
+        ...(mappedLabels !== undefined ? { labels: mappedLabels } : {})
+      };
       const key = diagnosticKey(diag);
       if (seen.has(key)) {
         return;
@@ -526,6 +638,9 @@ try {
     };
 
     for (const diag of step1.report.diagnostics ?? []) {
+      addDiagnostic(diag);
+    }
+    for (const diag of parseDiagnostics) {
       addDiagnostic(diag);
     }
     if (step2Report) {
