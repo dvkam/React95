@@ -752,6 +752,8 @@ export function createNumberInputController(
   let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingResetEvent: Event | null = null;
   let deferredBlurEvent: FocusEvent | null = null;
+  let pendingResetOverride: { formatted: string; hasValue: boolean } | null =
+    null;
 
   const isResetDispatching = (): boolean =>
     pendingResetEvent !== null && pendingResetEvent.eventPhase !== 0;
@@ -763,11 +765,16 @@ export function createNumberInputController(
     }
     pendingResetEvent = null;
     deferredBlurEvent = null;
+    pendingResetOverride = null;
   };
 
   const applyPendingReset = (): boolean => {
     const resetEvent = pendingResetEvent;
+    if (resetEvent !== null && resetEvent.eventPhase !== 0) {
+      return false;
+    }
     const blurEvent = deferredBlurEvent;
+    const override = pendingResetOverride;
     cancelPendingReset();
     if (disposed || !resetEvent) {
       return false;
@@ -784,7 +791,12 @@ export function createNumberInputController(
       return false;
     }
     pendingBlurCommit = false;
-    hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
+    if (override !== null) {
+      input.value = override.formatted;
+      hasValueOrEdited = override.hasValue;
+    } else {
+      hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
+    }
     sync();
     return true;
   };
@@ -801,7 +813,9 @@ export function createNumberInputController(
     count = 1,
     event?: Event
   ): number | undefined => {
-    cancelPendingReset();
+    if (!applyPendingReset()) {
+      cancelPendingReset();
+    }
     pendingBlurCommit = false;
     const previousValue = input.value;
     const nextValue = stepNumberInputElement(input, direction, count, {
@@ -836,6 +850,7 @@ export function createNumberInputController(
     }
     if (isResetDispatching()) {
       deferredBlurEvent = event;
+      pendingBlurCommit = false;
       return;
     }
     if (applyPendingReset()) {
@@ -862,6 +877,7 @@ export function createNumberInputController(
     if (isResetDispatching()) {
       if (pendingBlurCommit) {
         deferredBlurEvent = event;
+        pendingBlurCommit = false;
       }
       return;
     }
@@ -896,7 +912,7 @@ export function createNumberInputController(
   decrementButton?.addEventListener('blur', onButtonBlur);
   input.addEventListener('blur', onInputBlur);
   input.addEventListener('input', onInputEvent);
-  boundForm?.addEventListener('reset', onFormReset);
+  boundForm?.addEventListener('reset', onFormReset, true);
 
   sync();
 
@@ -910,9 +926,14 @@ export function createNumberInputController(
       return currentState;
     },
     setValue: value => {
-      cancelPendingReset();
-      hasValueOrEdited = value !== undefined && !Number.isNaN(value);
-      input.value = formatNumberInputValue(value);
+      const formatted = formatNumberInputValue(value);
+      const hasValue = value !== undefined && !Number.isNaN(value);
+      if (pendingResetEvent !== null) {
+        deferredBlurEvent = null;
+        pendingResetOverride = { formatted, hasValue };
+      }
+      hasValueOrEdited = hasValue;
+      input.value = formatted;
       sync();
     },
     stepUp: (count = 1) => performStep('up', count),
@@ -927,7 +948,7 @@ export function createNumberInputController(
       decrementButton?.removeEventListener('blur', onButtonBlur);
       input.removeEventListener('blur', onInputBlur);
       input.removeEventListener('input', onInputEvent);
-      boundForm?.removeEventListener('reset', onFormReset);
+      boundForm?.removeEventListener('reset', onFormReset, true);
       for (const { el, token } of addedClasses) {
         el.classList.remove(token);
       }
