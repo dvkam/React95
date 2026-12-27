@@ -821,6 +821,8 @@ export function createTabsController(
   const doc = tablist.ownerDocument;
   tablist.setAttribute('role', 'tablist');
   const managedAriaDisabled = new WeakSet<HTMLElement>();
+  const managedPanels = new Set<HTMLElement>();
+  const savedHrefs = new WeakMap<HTMLElement, string>();
   const rowsOption =
     options.rows ??
     (tablist.dataset.rows ? Number(tablist.dataset.rows) : undefined);
@@ -873,6 +875,8 @@ export function createTabsController(
     tablist.setAttribute('role', 'tablist');
     if (currentState.orientation === 'vertical') {
       tablist.setAttribute('aria-orientation', 'vertical');
+    } else {
+      tablist.removeAttribute('aria-orientation');
     }
     if (currentState.isMultiRow) {
       tablist.setAttribute('data-multi-row', 'true');
@@ -908,9 +912,12 @@ export function createTabsController(
         if (styled) {
           rowEl.classList.add(TAB_ROW_CLASS_NAME);
         }
-        for (const tab of row.tabs) {
-          if (tab.item.element.parentElement !== rowEl) {
-            rowEl.appendChild(tab.item.element);
+        for (let colIndex = 0; colIndex < row.tabs.length; colIndex += 1) {
+          const tab = row.tabs[colIndex];
+          if (!tab) continue;
+          const currentAtPos = rowEl.children[colIndex] ?? null;
+          if (currentAtPos !== tab.item.element) {
+            rowEl.insertBefore(tab.item.element, currentAtPos);
           }
         }
         nextRowNodes.push(rowEl);
@@ -974,12 +981,30 @@ export function createTabsController(
         el.removeAttribute('aria-disabled');
         managedAriaDisabled.delete(el);
       }
+      if (el.tagName === 'A') {
+        if (tab.disabled) {
+          const currentHref = el.getAttribute('href');
+          if (currentHref !== null) {
+            savedHrefs.set(el, currentHref);
+            el.removeAttribute('href');
+          }
+        } else {
+          const restoredHref = savedHrefs.get(el);
+          if (restoredHref !== undefined) {
+            if (!el.hasAttribute('href')) {
+              el.setAttribute('href', restoredHref);
+            }
+            savedHrefs.delete(el);
+          }
+        }
+      }
       if (options.styled) {
         el.classList.add(TAB_CLASS_NAME);
       }
 
       const panel = panels.get(tab.value);
       if (panel) {
+        managedPanels.add(panel);
         panel.setAttribute('role', 'tabpanel');
         panel.hidden = !activePanels.has(panel);
         if (el.id && (tab.selected || !panel.hasAttribute('aria-labelledby'))) {
@@ -991,6 +1016,14 @@ export function createTabsController(
         if (options.styled) {
           panel.classList.add(TAB_BODY_CLASS_NAME);
         }
+      }
+    }
+
+    for (const panel of managedPanels) {
+      if (!panel.isConnected) {
+        managedPanels.delete(panel);
+      } else if (!activePanels.has(panel)) {
+        panel.hidden = true;
       }
     }
   };
@@ -1019,11 +1052,14 @@ export function createTabsController(
   const findOwnedTab = (
     eventTarget: EventTarget | null
   ): HTMLElement | null => {
-    if (!(eventTarget instanceof HTMLElement)) {
+    if (!(eventTarget instanceof Element)) {
       return null;
     }
     const tab = eventTarget.closest<HTMLElement>('[role="tab"]');
-    if (!tab || tab.closest('[role="tablist"]') !== tablist) {
+    if (
+      !(tab instanceof HTMLElement) ||
+      tab.closest('[role="tablist"]') !== tablist
+    ) {
       return null;
     }
     return tab;
@@ -1051,6 +1087,12 @@ export function createTabsController(
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (
+      !(event.target instanceof Element) ||
+      event.target.closest('[role="tablist"]') !== tablist
+    ) {
+      return;
+    }
     handleTabKeyDown(event);
   };
 

@@ -467,5 +467,206 @@ describe('Tabs headless core', () => {
       controller.destroy();
       root.remove();
     });
+
+    it('preserves logical column order across syncs when a multi-row tab is removed', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div role="tablist" id="list">
+          <button role="tab" data-tab-value="a">A</button>
+          <button role="tab" data-tab-value="b">B</button>
+          <button role="tab" data-tab-value="c">C</button>
+          <button role="tab" data-tab-value="d">D</button>
+          <button role="tab" data-tab-value="e">E</button>
+        </div>
+      `;
+      document.body.appendChild(root);
+
+      const list = requireEl(root, '#list');
+      const controller = createTabsController(list, { rows: 2, value: 'a' });
+
+      const tabA = requireEl(list, '[data-tab-value="a"]');
+      const tabD = requireEl(list, '[data-tab-value="d"]');
+      tabD.remove();
+      controller.sync();
+
+      const getRowValues = (rowIndex: number) =>
+        Array.from(
+          requireEl(list, `[data-row-index="${rowIndex}"]`).children
+        ).map(el => (el as HTMLElement).dataset.tabValue);
+
+      expect(getRowValues(0)).toEqual(['a', 'b']);
+      expect(getRowValues(1)).toEqual(['c', 'e']);
+
+      // Second sync keeps identical logical and DOM order.
+      controller.sync();
+      expect(getRowValues(0)).toEqual(['a', 'b']);
+      expect(getRowValues(1)).toEqual(['c', 'e']);
+
+      tabA.focus();
+      tabA.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
+      expect(controller.getValue()).toBe('c');
+
+      controller.destroy();
+      root.remove();
+    });
+
+    it('hides orphaned panels when the selected tab is removed while preserving shared panels', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div role="tablist" id="list">
+          <button role="tab" data-tab-value="a" aria-controls="panel-a">A</button>
+          <button role="tab" data-tab-value="b" aria-controls="panel-shared">B</button>
+          <button role="tab" data-tab-value="c" aria-controls="panel-shared">C</button>
+        </div>
+        <div id="panel-a">Panel A</div>
+        <div id="panel-shared">Shared Panel</div>
+      `;
+      document.body.appendChild(root);
+
+      const list = requireEl(root, '#list');
+      const panelA = requireEl(root, '#panel-a');
+      const panelShared = requireEl(root, '#panel-shared');
+      const controller = createTabsController(list, { value: 'a' });
+
+      expect(panelA.hidden).toBe(false);
+      expect(panelShared.hidden).toBe(true);
+
+      // Removing selected tab A leaves panel-a mounted; sync() must hide it.
+      requireEl(list, '[data-tab-value="a"]').remove();
+      controller.sync();
+      expect(controller.getValue()).toBe('b');
+      expect(panelA.hidden).toBe(true);
+      expect(panelShared.hidden).toBe(false);
+
+      // Removing selected tab B falls back to C, which shares panel-shared.
+      requireEl(list, '[data-tab-value="b"]').remove();
+      controller.sync();
+      expect(controller.getValue()).toBe('c');
+      expect(panelShared.hidden).toBe(false);
+
+      controller.destroy();
+      root.remove();
+    });
+
+    it('strips and restores href on disabled anchor tabs and handles SVG icon click targets', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div role="tablist" id="list">
+          <a role="tab" data-tab-value="home" href="#home">Home</a>
+          <a role="tab" data-tab-value="docs" href="#docs" aria-disabled="true">
+            <svg viewBox="0 0 10 10"><path id="disabled-path" d="M0 0h10v10H0z" /></svg>
+          </a>
+          <button role="tab" data-tab-value="settings">
+            <svg viewBox="0 0 10 10"><path id="enabled-path" d="M0 0h10v10H0z" /></svg>
+          </button>
+        </div>
+      `;
+      document.body.appendChild(root);
+
+      const list = requireEl(root, '#list');
+      const docsLink = requireEl(list, '[data-tab-value="docs"]');
+      const disabledPath = root.querySelector('#disabled-path');
+      const enabledPath = root.querySelector('#enabled-path');
+      if (!disabledPath || !enabledPath) {
+        throw new Error('Expected SVG paths');
+      }
+
+      const controller = createTabsController(list, { value: 'home' });
+
+      // Disabled anchor loses href so middle-click cannot navigate.
+      expect(docsLink).not.toHaveAttribute('href');
+
+      // Clicking an SVG path inside a disabled tab is prevented and does not select.
+      const disabledClick = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true
+      });
+      disabledPath.dispatchEvent(disabledClick);
+      expect(disabledClick.defaultPrevented).toBe(true);
+      expect(controller.getValue()).toBe('home');
+
+      // Clicking an SVG path inside an enabled tab selects that tab.
+      enabledPath.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true })
+      );
+      expect(controller.getValue()).toBe('settings');
+
+      // Re-enabling the anchor restores its href on sync().
+      docsLink.removeAttribute('aria-disabled');
+      controller.sync();
+      expect(docsLink).toHaveAttribute('href', '#docs');
+
+      controller.destroy();
+      root.remove();
+    });
+
+    it('ignores keyboard events originating from an uncontrolled nested tablist', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div role="tablist" id="outer">
+          <button role="tab" data-tab-value="outer-1">Outer 1</button>
+          <button role="tab" data-tab-value="outer-2">Outer 2</button>
+          <div role="tablist" id="inner">
+            <button role="tab" id="inner-1">Inner 1</button>
+            <button role="tab" id="inner-2">Inner 2</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(root);
+
+      const outer = requireEl(root, '#outer');
+      const inner1 = requireEl(root, '#inner-1');
+      const inner2 = requireEl(root, '#inner-2');
+      const inner2Click = vi.fn();
+      inner2.addEventListener('click', inner2Click);
+
+      const controller = createTabsController(outer, { value: 'outer-1' });
+
+      inner1.focus();
+      inner1.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      );
+      expect(inner2Click).not.toHaveBeenCalled();
+      expect(controller.getValue()).toBe('outer-1');
+
+      controller.destroy();
+      root.remove();
+    });
+
+    it('clears aria-orientation="vertical" when initialized with horizontal orientation', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div role="tablist" id="list" aria-orientation="vertical">
+          <button role="tab" data-tab-value="a">A</button>
+          <button role="tab" data-tab-value="b">B</button>
+        </div>
+      `;
+      document.body.appendChild(root);
+
+      const list = requireEl(root, '#list');
+      const controller = createTabsController(list, {
+        orientation: 'horizontal',
+        value: 'a'
+      });
+
+      expect(list).not.toHaveAttribute('aria-orientation', 'vertical');
+
+      const tabA = requireEl(list, '[data-tab-value="a"]');
+      tabA.focus();
+      tabA.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+      );
+      expect(controller.getValue()).toBe('a');
+
+      tabA.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      );
+      expect(controller.getValue()).toBe('b');
+
+      controller.destroy();
+      root.remove();
+    });
   });
 });
