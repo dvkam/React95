@@ -668,5 +668,116 @@ describe('Tabs headless core', () => {
       controller.destroy();
       root.remove();
     });
+
+    it('restores controller-owned attributes on destroy without overwriting author changes and supports reinitialization', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div role="tablist" id="list">
+          <a role="tab" data-tab-value="home" href="#home">Home</a>
+          <a role="tab" data-tab-value="docs" data-disabled href="#docs">Docs</a>
+          <a role="tab" data-tab-value="custom" data-disabled href="#orig">Custom</a>
+        </div>
+      `;
+      document.body.appendChild(root);
+
+      const list = requireEl(root, '#list');
+      const docsLink = requireEl(list, '[data-tab-value="docs"]');
+      const customLink = requireEl(list, '[data-tab-value="custom"]');
+
+      const firstController = createTabsController(list, { value: 'home' });
+      expect(docsLink).toHaveAttribute('aria-disabled', 'true');
+      expect(docsLink).not.toHaveAttribute('href');
+      expect(customLink).toHaveAttribute('aria-disabled', 'true');
+      expect(customLink).not.toHaveAttribute('href');
+
+      // Author edits customLink before teardown; destroy() must preserve author changes.
+      customLink.setAttribute('href', '#author-override');
+      customLink.setAttribute('aria-disabled', 'false');
+
+      firstController.destroy();
+      expect(docsLink).not.toHaveAttribute('aria-disabled');
+      expect(docsLink).toHaveAttribute('href', '#docs');
+      expect(customLink).toHaveAttribute('href', '#author-override');
+      expect(customLink).toHaveAttribute('aria-disabled', 'false');
+
+      // Remove data-disabled and reinitialize on the same DOM nodes.
+      docsLink.removeAttribute('data-disabled');
+      const secondController = createTabsController(list, { value: 'home' });
+      expect(docsLink).not.toHaveAttribute('aria-disabled');
+      expect(docsLink).toHaveAttribute('href', '#docs');
+      docsLink.click();
+      expect(secondController.getValue()).toBe('docs');
+
+      secondController.destroy();
+      root.remove();
+    });
+
+    it('isolates panels across two sibling tablists under one parent and releases orphaned panels', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div id="shared-parent">
+          <div role="tablist" id="list-1">
+            <button role="tab" data-tab-value="general" aria-controls="p1-gen">Gen 1</button>
+            <button role="tab" data-tab-value="extra" aria-controls="p1-ext">Ext 1</button>
+          </div>
+          <div id="p1-gen" data-tab-panel="general">P1 General</div>
+          <div id="p1-ext" data-tab-panel="extra">P1 Extra</div>
+
+          <div role="tablist" id="list-2">
+            <button role="tab" data-tab-value="general" aria-controls="p2-gen">Gen 2</button>
+            <button role="tab" data-tab-value="extra" aria-controls="p2-ext">Ext 2</button>
+          </div>
+          <div id="p2-gen" data-tab-panel="general">P2 General</div>
+          <div id="p2-ext" data-tab-panel="extra">P2 Extra</div>
+        </div>
+      `;
+      document.body.appendChild(root);
+
+      const list1 = requireEl(root, '#list-1');
+      const list2 = requireEl(root, '#list-2');
+      const p1Gen = requireEl(root, '#p1-gen');
+      const p1Ext = requireEl(root, '#p1-ext');
+      const p2Gen = requireEl(root, '#p2-gen');
+      const p2Ext = requireEl(root, '#p2-ext');
+
+      const c1 = createTabsController(list1, { value: 'general' });
+      const c2 = createTabsController(list2, { value: 'general' });
+
+      expect(p1Gen.hidden).toBe(false);
+      expect(p1Ext.hidden).toBe(true);
+      expect(p2Gen.hidden).toBe(false);
+      expect(p2Ext.hidden).toBe(true);
+
+      // Switching list 1 must not hide list 2's panel with the same data-tab-value.
+      c1.select('extra');
+      expect(p1Gen.hidden).toBe(true);
+      expect(p1Ext.hidden).toBe(false);
+      expect(p2Gen.hidden).toBe(false);
+      expect(p2Ext.hidden).toBe(true);
+
+      // Orphan p1-ext from list 1 (hides it and releases it from list 1's managedPanels),
+      // then reassign p1-ext to list 2 and verify subsequent list 1 syncs do not re-hide it.
+      requireEl(list1, '[data-tab-value="extra"]').remove();
+      c1.sync();
+      expect(p1Ext.hidden).toBe(true);
+
+      const adoptedTab = document.createElement('button');
+      adoptedTab.setAttribute('role', 'tab');
+      adoptedTab.dataset.tabValue = 'adopted';
+      adoptedTab.setAttribute('aria-controls', 'p1-ext');
+      adoptedTab.textContent = 'Adopted';
+      list2.appendChild(adoptedTab);
+      c2.sync();
+      c2.select('adopted');
+      expect(p1Ext.hidden).toBe(false);
+
+      // Later sync on list 1 must not hide the panel now owned by list 2.
+      c1.sync();
+      expect(p1Ext.hidden).toBe(false);
+
+      c1.destroy();
+      c2.destroy();
+      root.remove();
+    });
   });
 });
