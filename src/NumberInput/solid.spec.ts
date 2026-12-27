@@ -1618,6 +1618,25 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
     }
   );
 
+  it('keeps an unchanged controlled value when the second reset is canceled', async () => {
+    const form = document.createElement('form');
+    const { result, dispose } = mountInRoot(() =>
+      createNumberInput({ name: 'qty', value: () => 9 })
+    );
+    try {
+      const { input } = mountNumberInputDom(result, form);
+      input.defaultValue = '2';
+      form.reset();
+      form.addEventListener('reset', e => e.preventDefault(), { once: true });
+      form.reset();
+      expect(new FormData(form).get('qty')).toBe('9');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(input.value).toBe('9');
+    } finally {
+      dispose();
+    }
+  });
+
   it('stops restoring the field when the Solid owner is disposed', () => {
     const form = document.createElement('form');
     const { result, dispose } = mountInRoot(() =>
