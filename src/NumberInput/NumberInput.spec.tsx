@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
@@ -588,6 +588,189 @@ describe('<NumberInput />', () => {
     expect(new FormData(stepCanceledForm).get('qty')).toBe('10');
     expect(stepCanceledChange).toHaveBeenCalledTimes(1);
     expect(stepCanceledChange).toHaveBeenCalledWith(10);
+  });
+
+  it('defers controlled blur during undecided reset dispatch without stale writes, replay, or post-disposal callbacks', async () => {
+    const onChangeSpy = vi.fn();
+
+    function ControlledForm({
+      resetToValue
+    }: {
+      resetToValue?: number | undefined;
+    }) {
+      const [val, setVal] = useState(9);
+      return (
+        <form
+          onReset={() => {
+            if (resetToValue !== undefined) {
+              setVal(resetToValue);
+            }
+          }}
+        >
+          <NumberInput
+            aria-label='Controlled dispatch'
+            name='qty'
+            value={val}
+            onChange={next => {
+              onChangeSpy(next);
+              setVal(next);
+            }}
+          />
+          <button type='button' data-testid='outside'>
+            Outside
+          </button>
+        </form>
+      );
+    }
+
+    // 1. Accepted reset (parent keeps 9), focus moved outside during dispatch from input -> silent, preserves 9
+    const accepted = renderWithTheme(<ControlledForm />);
+    const acceptedForm = accepted.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const acceptedInput = accepted.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const acceptedOutside = accepted.getByTestId('outside');
+
+    const moveFocusOnAccepted = () => {
+      acceptedOutside.focus();
+    };
+    acceptedForm.addEventListener('reset', moveFocusOnAccepted);
+    acceptedInput.focus();
+    await act(async () => {
+      acceptedForm.reset();
+      expect(onChangeSpy).not.toHaveBeenCalled();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(acceptedInput.value).toBe('9');
+    expect(new FormData(acceptedForm).get('qty')).toBe('9');
+    expect(onChangeSpy).not.toHaveBeenCalled();
+    acceptedForm.removeEventListener('reset', moveFocusOnAccepted);
+    accepted.unmount();
+
+    // 2. Accepted reset where parent resets value to 5, focus moved outside during dispatch -> no stale 9
+    onChangeSpy.mockClear();
+    const parentReset = renderWithTheme(<ControlledForm resetToValue={5} />);
+    const parentResetForm = parentReset.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const parentResetInput = parentReset.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const parentResetOutside = parentReset.getByTestId('outside');
+
+    const moveFocusParentReset = () => {
+      parentResetOutside.focus();
+    };
+    parentResetForm.addEventListener('reset', moveFocusParentReset);
+    parentResetInput.focus();
+    await act(async () => {
+      parentResetForm.reset();
+      expect(onChangeSpy).not.toHaveBeenCalled();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(parentResetInput.value).toBe('5');
+    expect(new FormData(parentResetForm).get('qty')).toBe('5');
+    expect(onChangeSpy).not.toHaveBeenCalled();
+    parentResetForm.removeEventListener('reset', moveFocusParentReset);
+    parentReset.unmount();
+
+    // 3. Late-canceled reset from spinner -> silent during dispatch, emits 9 once after dispatch, no replay on revisit
+    onChangeSpy.mockClear();
+    const lateCancel = renderWithTheme(<ControlledForm />);
+    const lateCancelForm = lateCancel.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const lateCancelInput = lateCancel.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const lateCancelInc = lateCancel.getByTestId('increment');
+    const lateCancelOutside = lateCancel.getByTestId('outside');
+
+    const moveFocusLateCancel = () => {
+      lateCancelOutside.focus();
+    };
+    const cancelLater = (event: Event) => {
+      event.preventDefault();
+    };
+    lateCancelForm.addEventListener('reset', moveFocusLateCancel);
+    lateCancelForm.addEventListener('reset', cancelLater);
+    lateCancelInput.focus();
+    lateCancelInc.focus();
+    await act(async () => {
+      lateCancelForm.reset();
+      expect(onChangeSpy).not.toHaveBeenCalled();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(lateCancelInput.value).toBe('9');
+    expect(new FormData(lateCancelForm).get('qty')).toBe('9');
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(onChangeSpy).toHaveBeenCalledWith(9);
+
+    // Revisiting spinner and leaving without editing must not replay
+    lateCancelInc.focus();
+    lateCancelOutside.focus();
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    lateCancelForm.removeEventListener('reset', moveFocusLateCancel);
+    lateCancelForm.removeEventListener('reset', cancelLater);
+    lateCancel.unmount();
+
+    // 4. Unmount before deferred canceled reset timer fires -> no post-disposal callback
+    onChangeSpy.mockClear();
+    const disposed = renderWithTheme(<ControlledForm />);
+    const disposedForm = disposed.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const disposedInput = disposed.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const disposedOutside = disposed.getByTestId('outside');
+
+    disposedForm.addEventListener('reset', () => {
+      disposedOutside.focus();
+    });
+    disposedForm.addEventListener('reset', event => {
+      event.preventDefault();
+    });
+    disposedInput.focus();
+    await act(async () => {
+      disposedForm.reset();
+      disposed.unmount();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(onChangeSpy).not.toHaveBeenCalled();
+
+    // 5. Controlled immediate Increment after accepted form.reset() steps authoritative parent 9 -> 10
+    onChangeSpy.mockClear();
+    const immStep = renderWithTheme(<ControlledForm />);
+    const immStepForm = immStep.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const immStepInput = immStep.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const immStepInc = immStep.getByTestId('increment');
+
+    await act(async () => {
+      immStepForm.reset();
+      fireEvent.click(immStepInc);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(immStepInput.value).toBe('10');
+    expect(new FormData(immStepForm).get('qty')).toBe('10');
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(onChangeSpy).toHaveBeenCalledWith(10);
   });
 
   it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {

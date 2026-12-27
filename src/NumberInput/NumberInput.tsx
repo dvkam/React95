@@ -81,6 +81,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const inputRef = useRef<HTMLInputElement>(null);
     const buttonsRef = useRef<HTMLDivElement>(null);
     const pendingBlurCommitRef = useRef(false);
+    const latestControlledValueRef = useRef(value);
     const cancelPendingResetRef = useRef<() => void>(() => {});
     const flushPendingResetRef = useRef<() => boolean>(() => false);
     const deferBlurIfResetDispatchingRef = useRef<
@@ -124,8 +125,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const handleStep = useCallback(
       (direction: NumberInputStepDirection) => {
         const input = inputRef.current;
-        if (flushPendingResetRef.current() && input) {
-          input.value = formatNumberInputValue(defaultValue);
+        if (flushPendingResetRef.current()) {
+          if (input && !isControlled) {
+            input.value = formatNumberInputValue(defaultValue);
+          }
         } else {
           cancelPendingResetRef.current();
         }
@@ -142,7 +145,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         setValueState(nextValue);
         onChange?.(nextValue);
       },
-      [defaultValue, onChange, setValueState]
+      [defaultValue, isControlled, onChange, setValueState]
     );
 
     const onBlur = useCallback(
@@ -240,12 +243,13 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     );
 
     useEffect(() => {
+      latestControlledValueRef.current = value;
       if (isControlled) {
-        cancelPendingResetRef.current = () => {};
-        flushPendingResetRef.current = () => false;
-        deferBlurIfResetDispatchingRef.current = () => false;
-        return undefined;
+        cancelPendingResetRef.current();
       }
+    }, [isControlled, value]);
+
+    useEffect(() => {
       const form = inputRef.current?.form;
       if (!form) {
         cancelPendingResetRef.current = () => {};
@@ -290,7 +294,16 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           return false;
         }
         pendingBlurCommitRef.current = false;
-        setValueState(defaultValue);
+        if (isControlled) {
+          const input = inputRef.current;
+          if (input) {
+            input.value = formatNumberInputValue(
+              latestControlledValueRef.current
+            );
+          }
+        } else {
+          setValueState(defaultValue);
+        }
         return true;
       };
 
@@ -303,14 +316,14 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         pendingResetEvent = event;
         pendingResetTimer = setTimeout(flushPendingReset, 0);
       };
-      form.addEventListener('reset', handleReset);
+      form.addEventListener('reset', handleReset, true);
       return () => {
         cancelled = true;
         cancelPendingReset();
         cancelPendingResetRef.current = () => {};
         flushPendingResetRef.current = () => false;
         deferBlurIfResetDispatchingRef.current = () => false;
-        form.removeEventListener('reset', handleReset);
+        form.removeEventListener('reset', handleReset, true);
       };
     }, [defaultValue, isControlled, setValueState]);
 
