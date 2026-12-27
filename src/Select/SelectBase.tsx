@@ -196,7 +196,7 @@ export function createSelect(
             : selectedOption.label,
       [formatDisplay, selectedOption]
     );
-    const tabIndex = isEnabled ? 1 : undefined;
+    const tabIndex = isEnabled ? 0 : undefined;
 
     const dropdownMenuStyle = useMemo(
       () =>
