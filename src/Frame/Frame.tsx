@@ -1,12 +1,11 @@
 import { forwardRef } from 'react';
-import { css } from 'styled-components';
 
-import { createBorderStyles, createBoxStyles } from '../common';
-import styled from '../common/styled';
+import { mergeClassName, type LayoutComponent } from '../common/layout';
 import type { CommonStyledProps } from '../types';
 
+export const FRAME_CLASS_NAME = 'kit95-frame';
+
 type FrameProps = {
-  children?: React.ReactNode;
   shadow?: boolean;
 } & (
   | {
@@ -20,50 +19,20 @@ type FrameProps = {
   React.HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
 
-const createFrameStyles = (variant: FrameProps['variant']) => {
-  switch (variant) {
-    case 'status':
-    case 'well':
-      return css`
-        ${createBorderStyles({ style: 'status' })}
-      `;
-    case 'window':
-    case 'outside':
-      return css`
-        ${createBorderStyles({ style: 'window' })}
-      `;
-    case 'field':
-      return css`
-        ${createBorderStyles({ style: 'field' })}
-      `;
-    default:
-      return css`
-        ${createBorderStyles()}
-      `;
-  }
-};
-
-const StyledFrame = styled.div<Required<Pick<FrameProps, 'variant'>>>`
-  position: relative;
-  font-size: 1rem;
-  ${({ variant }) => createFrameStyles(variant)}
-  ${({ variant }) =>
-    createBoxStyles(
-      variant === 'field'
-        ? { background: 'canvas', color: 'canvasText' }
-        : undefined
-    )}
-`;
-
 const Frame = forwardRef<HTMLDivElement, FrameProps>(
-  ({ children, shadow = false, variant = 'window', ...otherProps }, ref) => {
+  ({ as = 'div', className, shadow, variant = 'window', ...props }, ref) => {
+    const Component = as as React.ElementType;
     return (
-      <StyledFrame ref={ref} shadow={shadow} variant={variant} {...otherProps}>
-        {children}
-      </StyledFrame>
+      <Component
+        {...props}
+        className={mergeClassName(FRAME_CLASS_NAME, className)}
+        data-shadow={shadow ? 'true' : undefined}
+        data-variant={variant}
+        ref={ref}
+      />
     );
   }
-);
+) as LayoutComponent<HTMLDivElement, FrameProps>;
 
 Frame.displayName = 'Frame';
 

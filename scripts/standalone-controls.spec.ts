@@ -31,6 +31,10 @@ const SHIPPED_SUBPATHS: readonly string[] = [
   './anchor.css',
   './Anchor/Anchor.css',
   './dist/Anchor/Anchor.css',
+  './app-bar',
+  './app-bar.css',
+  './AppBar/AppBar.css',
+  './dist/AppBar/AppBar.css',
   './button',
   './button.css',
   './Button/Button.css',
@@ -39,10 +43,18 @@ const SHIPPED_SUBPATHS: readonly string[] = [
   './checkbox.css',
   './Checkbox/Checkbox.css',
   './dist/Checkbox/Checkbox.css',
+  './frame',
+  './frame.css',
+  './Frame/Frame.css',
+  './dist/Frame/Frame.css',
   './groupbox',
   './groupbox.css',
   './GroupBox/GroupBox.css',
   './dist/GroupBox/GroupBox.css',
+  './handle',
+  './handle.css',
+  './Handle/Handle.css',
+  './dist/Handle/Handle.css',
   './number-input',
   './number-input.css',
   './NumberInput/NumberInput.css',
@@ -51,9 +63,17 @@ const SHIPPED_SUBPATHS: readonly string[] = [
   './scrollview.css',
   './ScrollView/ScrollView.css',
   './dist/ScrollView/ScrollView.css',
+  './separator',
+  './separator.css',
+  './Separator/Separator.css',
+  './dist/Separator/Separator.css',
   './tabs',
   './tabs/keyboard',
   './tabs.css',
+  './toolbar',
+  './toolbar.css',
+  './Toolbar/Toolbar.css',
+  './dist/Toolbar/Toolbar.css',
   './window',
   './window.css',
   './Window/Window.css',
@@ -184,13 +204,12 @@ describe('standalone-controls inventory', () => {
   });
 
   it('rejects unsorted, duplicate, or non-POSIX paths in inventory definitions', () => {
-    const anchor = STANDALONE_CONTROLS[0];
-    const button = STANDALONE_CONTROLS[1];
-    if (!anchor || !button) {
+    const [anchor, appBar] = STANDALONE_CONTROLS;
+    if (!anchor || !appBar) {
       throw new Error('Expected at least two standalone controls');
     }
 
-    expect(() => validateStandaloneControls([button, anchor])).toThrow(
+    expect(() => validateStandaloneControls([appBar, anchor])).toThrow(
       /sorted alphabetically/
     );
     expect(() => validateStandaloneControls([anchor, anchor])).toThrow(

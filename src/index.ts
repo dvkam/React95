@@ -21,16 +21,16 @@ export type {
 
 /* components */
 export * from './Anchor/AnchorCompat';
-export * from './AppBar/AppBar';
+export * from './AppBar/AppBarCompat';
 export * from './Avatar/Avatar';
 export * from './Button/StyledButton';
 export * from './Checkbox/CheckboxCompat';
 export * from './ColorInput/ColorInput';
 export * from './Counter/Counter';
 export * from './DatePicker/DatePicker';
-export * from './Frame/Frame';
+export * from './Frame/FrameCompat';
 export * from './GroupBox/GroupBox';
-export * from './Handle/Handle';
+export * from './Handle/HandleCompat';
 export * from './Hourglass/Hourglass';
 export * from './MenuList/MenuList';
 export * from './Monitor/Monitor';
@@ -39,12 +39,12 @@ export * from './ProgressBar/ProgressBar';
 export * from './Radio/Radio';
 export * from './ScrollView/ScrollViewCompat';
 export * from './Select/Select';
-export * from './Separator/Separator';
+export * from './Separator/SeparatorCompat';
 export * from './Slider/Slider';
 export * from './Table/Table';
 export * from './Tabs/ThemedTabs';
 export * from './TextInput/TextInput';
-export * from './Toolbar/Toolbar';
+export * from './Toolbar/ToolbarCompat';
 export * from './Tooltip/Tooltip';
 export * from './TreeView/TreeView';
 export * from './Window/WindowCompat';

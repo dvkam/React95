@@ -1,29 +1,32 @@
-import React from 'react';
+import { forwardRef } from 'react';
 
-import styled from '../common/styled';
-import { getSize } from '../common/utils';
+import {
+  mergeClassName,
+  sizeStyle,
+  type LayoutComponent
+} from '../common/layout';
 import type { CommonStyledProps } from '../types';
+
+export const HANDLE_CLASS_NAME = 'kit95-handle';
 
 type HandleProps = {
   size?: string | number;
 } & React.HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
 
-// TODO: add horizontal variant
-// TODO: allow user to specify number of bars (like 3 horizontal bars for drag handle)
-const Handle = styled.div<HandleProps>`
-  ${({ theme, size = '100%' }) => `
-  display: inline-block;
-  box-sizing: border-box;
-  height: ${getSize(size)};
-  width: 5px;
-  border-top: 2px solid ${theme.borderLightest};
-  border-left: 2px solid ${theme.borderLightest};
-  border-bottom: 2px solid ${theme.borderDark};
-  border-right: 2px solid ${theme.borderDark};
-  background: ${theme.material};
-`}
-`;
+const Handle = forwardRef<HTMLDivElement, HandleProps>(
+  ({ as = 'div', className, size, style, ...props }, ref) => {
+    const Component = as as React.ElementType;
+    return (
+      <Component
+        {...props}
+        className={mergeClassName(HANDLE_CLASS_NAME, className)}
+        style={sizeStyle('--kit95-handle-size', size, style)}
+        ref={ref}
+      />
+    );
+  }
+) as LayoutComponent<HTMLDivElement, HandleProps>;
 
 Handle.displayName = 'Handle';
 

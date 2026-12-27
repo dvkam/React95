@@ -1,0 +1,16 @@
+.kit95-separator {
+  --kit95-separator-size: 100%;
+  margin: 0;
+}
+
+.kit95-separator:where(:not([data-orientation='vertical'])) {
+  width: var(--kit95-separator-size);
+  border-top: 2px solid var(--kit95-border-dark, #848584);
+  border-bottom: 2px solid var(--kit95-border-lightest, #fefefe);
+}
+
+.kit95-separator:where([data-orientation='vertical']) {
+  height: var(--kit95-separator-size);
+  border-left: 2px solid var(--kit95-border-dark, #848584);
+  border-right: 2px solid var(--kit95-border-lightest, #fefefe);
+}

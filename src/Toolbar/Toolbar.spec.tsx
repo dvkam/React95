@@ -1,6 +1,11 @@
 import { render } from '@testing-library/react';
 
+import { injectStyle } from '../../test/injectStyle';
 import { Toolbar } from './Toolbar';
+
+import css from './Toolbar.css?raw';
+
+beforeAll(() => injectStyle(css));
 
 describe('<Toolbar />', () => {
   it('should render', () => {
@@ -22,7 +27,16 @@ describe('<Toolbar />', () => {
       const { container } = render(<Toolbar noPadding />);
       const toolbar = container.firstChild;
 
-      expect(toolbar).toHaveStyleRule('padding', '0');
+      expect(toolbar).toHaveStyle({ padding: '0px' });
     });
+  });
+
+  it('restores padding without forwarding noPadding to the DOM', () => {
+    const { container, rerender } = render(<Toolbar noPadding />);
+    const toolbar = container.firstChild;
+    expect(toolbar).toHaveClass('kit95-toolbar');
+    expect(toolbar).not.toHaveAttribute('noPadding');
+    rerender(<Toolbar />);
+    expect(toolbar).toHaveStyle({ display: 'flex', padding: '4px' });
   });
 });

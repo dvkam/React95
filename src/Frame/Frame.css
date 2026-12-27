@@ -1,0 +1,59 @@
+.kit95-frame {
+  position: relative;
+  font-size: 1rem;
+  box-sizing: border-box;
+  display: inline-block;
+  background: var(--kit95-material, #c6c6c6);
+  color: var(--kit95-material-text, #0a0a0a);
+  border: 2px solid var(--kit95-border-light, #dfdfdf);
+  border-right-color: var(--kit95-border-darkest, #0a0a0a);
+  border-bottom-color: var(--kit95-border-darkest, #0a0a0a);
+  --kit95-frame-inset:
+    inset 1px 1px 0 1px var(--kit95-border-lightest, #fefefe),
+    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+  box-shadow: var(--kit95-frame-inset);
+}
+
+.kit95-frame:where([data-variant='button'], [data-variant='inside']) {
+  border-top-color: var(--kit95-border-lightest, #fefefe);
+  border-left-color: var(--kit95-border-lightest, #fefefe);
+  --kit95-frame-inset:
+    inset 1px 1px 0 1px var(--kit95-border-light, #dfdfdf),
+    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+}
+
+.kit95-frame:where(
+  [data-variant='field'],
+  [data-variant='status'],
+  [data-variant='well']
+) {
+  border-top-color: var(--kit95-border-dark, #848584);
+  border-left-color: var(--kit95-border-dark, #848584);
+  border-right-color: var(--kit95-border-lightest, #fefefe);
+  border-bottom-color: var(--kit95-border-lightest, #fefefe);
+}
+
+.kit95-frame:where([data-variant='field']) {
+  background: var(--kit95-canvas, #ffffff);
+  color: var(--kit95-canvas-text, #0a0a0a);
+  --kit95-frame-inset:
+    inset 1px 1px 0 1px var(--kit95-border-darkest, #0a0a0a),
+    inset -1px -1px 0 1px var(--kit95-border-light, #dfdfdf);
+}
+
+.kit95-frame:where([data-shadow='true'], [data-shadow='']) {
+  box-shadow:
+    4px 4px 10px 0 rgba(0, 0, 0, 0.35),
+    var(--kit95-frame-inset);
+}
+
+.kit95-frame:where([data-variant='status'], [data-variant='well']) {
+  box-shadow: none;
+}
+
+.kit95-frame:where([data-variant='status'], [data-variant='well']):where(
+    [data-shadow='true'],
+    [data-shadow='']
+  ) {
+  box-shadow: 4px 4px 10px 0 rgba(0, 0, 0, 0.35);
+}

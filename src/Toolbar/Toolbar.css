@@ -1,0 +1,10 @@
+.kit95-toolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+
+.kit95-toolbar:where([data-no-padding=''], [data-no-padding='true']) {
+  padding: 0;
+}

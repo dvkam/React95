@@ -1,30 +1,29 @@
 import { forwardRef } from 'react';
 
-import styled from '../common/styled';
+import { mergeClassName, type LayoutComponent } from '../common/layout';
+import type { CommonStyledProps } from '../types';
+
+export const TOOLBAR_CLASS_NAME = 'kit95-toolbar';
 
 type ToolbarProps = {
-  children?: React.ReactNode;
   noPadding?: boolean;
-} & React.HTMLAttributes<HTMLDivElement>;
+} & React.HTMLAttributes<HTMLDivElement> &
+  CommonStyledProps;
 
-const StyledToolbar = styled.div<ToolbarProps>`
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding: ${props => (props.noPadding ? '0' : '4px')};
-`;
-
-const Toolbar = forwardRef<HTMLDivElement, ToolbarProps>(function Toolbar(
-  { children, noPadding = false, ...otherProps },
-  ref
-) {
-  return (
-    <StyledToolbar noPadding={noPadding} ref={ref} {...otherProps}>
-      {children}
-    </StyledToolbar>
-  );
-});
+const Toolbar = forwardRef<HTMLDivElement, ToolbarProps>(
+  ({ as = 'div', className, noPadding, ...props }, ref) => {
+    const Component = as as React.ElementType;
+    return (
+      <Component
+        {...props}
+        className={mergeClassName(TOOLBAR_CLASS_NAME, className)}
+        data-no-padding={noPadding ? '' : undefined}
+        ref={ref}
+      />
+    );
+  }
+) as LayoutComponent<HTMLDivElement, ToolbarProps>;
 
 Toolbar.displayName = 'Toolbar';
 
-export { Toolbar };
+export { Toolbar, type ToolbarProps };

@@ -1,0 +1,54 @@
+.kit95-app-bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  background: var(--kit95-material, #c6c6c6);
+  color: var(--kit95-material-text, #0a0a0a);
+  border: 2px solid var(--kit95-border-lightest, #fefefe);
+  border-right-color: var(--kit95-border-darkest, #0a0a0a);
+  border-bottom-color: var(--kit95-border-darkest, #0a0a0a);
+  box-shadow:
+    inset 1px 1px 0 1px var(--kit95-border-light, #dfdfdf),
+    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+}
+
+.kit95-app-bar:where([data-position='absolute']) {
+  position: absolute;
+}
+
+.kit95-app-bar:where([data-position='relative']) {
+  position: relative;
+}
+
+.kit95-app-bar:where(
+  [data-position='sticky'],
+  [data-position='-webkit-sticky']
+) {
+  position: sticky;
+}
+
+.kit95-app-bar:where(
+  [data-position='static'],
+  [data-position='initial'],
+  [data-position='-moz-initial'],
+  [data-position='unset']
+) {
+  position: static;
+}
+
+.kit95-app-bar:where([data-position='inherit']) {
+  position: inherit;
+}
+
+.kit95-app-bar:where([data-position='revert']) {
+  position: revert;
+}
+
+.kit95-app-bar:where([data-position='revert-layer']) {
+  position: revert-layer;
+}
