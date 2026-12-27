@@ -779,5 +779,54 @@ describe('Tabs headless core', () => {
       c2.destroy();
       root.remove();
     });
+
+    it('preserves restoration state for off-document lists and restores removed tabs before forgetting them', () => {
+      // Case 1: initialized off-document, then mounted and re-enabled.
+      const detached = document.createElement('div');
+      detached.innerHTML = `
+        <div role="tablist" id="detached-list">
+          <a role="tab" data-tab-value="home" href="#home">Home</a>
+          <a role="tab" data-tab-value="docs" data-disabled href="#docs">Docs</a>
+        </div>
+      `;
+      const detachedList = requireEl(detached, '#detached-list');
+      const docsLink = requireEl(detachedList, '[data-tab-value="docs"]');
+
+      const controller = createTabsController(detachedList, { value: 'home' });
+      expect(detachedList.isConnected).toBe(false);
+      expect(docsLink).toHaveAttribute('aria-disabled', 'true');
+      expect(docsLink).not.toHaveAttribute('href');
+
+      document.body.appendChild(detached);
+      docsLink.removeAttribute('data-disabled');
+      controller.sync();
+      expect(docsLink).not.toHaveAttribute('aria-disabled');
+      expect(docsLink).toHaveAttribute('href', '#docs');
+      docsLink.click();
+      expect(controller.getValue()).toBe('docs');
+
+      // Case 2: disabled tab temporarily removed, synced, and reinserted enabled.
+      docsLink.setAttribute('data-disabled', '');
+      controller.sync();
+      expect(docsLink).toHaveAttribute('aria-disabled', 'true');
+      expect(docsLink).not.toHaveAttribute('href');
+
+      docsLink.remove();
+      controller.sync();
+      // Controller-owned attributes are restored before forgetting the removed tab.
+      expect(docsLink).not.toHaveAttribute('aria-disabled');
+      expect(docsLink).toHaveAttribute('href', '#docs');
+
+      docsLink.removeAttribute('data-disabled');
+      detachedList.appendChild(docsLink);
+      controller.sync();
+      expect(docsLink).not.toHaveAttribute('aria-disabled');
+      expect(docsLink).toHaveAttribute('href', '#docs');
+      docsLink.click();
+      expect(controller.getValue()).toBe('docs');
+
+      controller.destroy();
+      detached.remove();
+    });
   });
 });

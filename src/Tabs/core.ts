@@ -1047,9 +1047,7 @@ export function createTabsController(
 
     const currentPanels = new Set(panels.values());
     for (const panel of managedPanels) {
-      if (!panel.isConnected) {
-        managedPanels.delete(panel);
-      } else if (!currentPanels.has(panel)) {
+      if (!currentPanels.has(panel)) {
         if (!activePanels.has(panel)) {
           panel.hidden = true;
         }
@@ -1059,13 +1057,22 @@ export function createTabsController(
       }
     }
 
+    const currentTabElements = new Set(
+      descriptors.map(descriptor => descriptor.element)
+    );
     for (const el of managedAriaDisabled) {
-      if (!el.isConnected) {
+      if (!currentTabElements.has(el)) {
+        if (el.getAttribute('aria-disabled') === 'true') {
+          el.removeAttribute('aria-disabled');
+        }
         managedAriaDisabled.delete(el);
       }
     }
-    for (const el of savedHrefs.keys()) {
-      if (!el.isConnected) {
+    for (const [el, href] of savedHrefs) {
+      if (!currentTabElements.has(el)) {
+        if (!el.hasAttribute('href')) {
+          el.setAttribute('href', href);
+        }
         savedHrefs.delete(el);
       }
     }
