@@ -1614,6 +1614,12 @@ import {
   type UseNumberInputOptions,
   type VueNumberInputProps
 } from 'kit95/number-input/vue';
+import {
+  attachSvelteNumberInput,
+  createSvelteNumberInput,
+  svelteNumberInput,
+  type SvelteNumberInputOptions
+} from 'kit95/number-input/svelte';
 import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
 ${standaloneTypeChecks.statements}
@@ -1641,6 +1647,26 @@ export function forwardNumberInput(
   };
   const vueNumberInput = useNumberInput(vueOpts);
   void [VueNumberInput, vueProps, vueNumberInput.state.value.inputValue];
+}
+export function forwardSvelteNumberInput(
+  el: HTMLElement,
+  options: SvelteNumberInputOptions
+) {
+  const ni = createSvelteNumberInput(options);
+  void [
+    ni.rootProps,
+    ni.fieldProps,
+    ni.inputProps,
+    ni.buttonsProps,
+    ni.incrementButtonProps,
+    ni.decrementButtonProps,
+    ni.getIconProps('up')
+  ];
+  const cleanup = attachSvelteNumberInput(options)(el);
+  cleanup();
+  const action = svelteNumberInput(el, options);
+  action.update(options);
+  action.destroy();
 }
 export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) {
   const { items, ...props } = options;
