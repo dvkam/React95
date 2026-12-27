@@ -1247,6 +1247,7 @@ try {
     'react-dom',
     'solid-js',
     'styled-components',
+    'svelte',
     'vue'
   ]) {
     assert.ok(
