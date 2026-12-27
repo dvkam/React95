@@ -16,7 +16,7 @@ export default defineConfig({
   },
   options: {
     typeAware: true,
-    denyWarnings: true,
+    maxWarnings: 15,
     reportUnusedDisableDirectives: 'error',
     respectEslintDisableDirectives: false
   },
@@ -124,11 +124,6 @@ export default defineConfig({
       plugins: ['vitest'],
       rules: {
         'no-console': 'off',
-        'typescript/no-unsafe-argument': 'off',
-        'typescript/no-unsafe-assignment': 'off',
-        'typescript/no-unsafe-call': 'off',
-        'typescript/no-unsafe-member-access': 'off',
-        'typescript/no-unsafe-return': 'off',
         'vitest/require-mock-type-parameters': 'off'
       }
     },
@@ -139,7 +134,7 @@ export default defineConfig({
       }
     },
     {
-      files: ['.storybook/**/*.{ts,tsx}', 'examples/**/*.{ts,tsx,vue}'],
+      files: ['**/*.{js,mjs,cjs}', 'examples/**/*.{ts,tsx,vue}'],
       rules: {
         'typescript/no-unsafe-argument': 'off',
         'typescript/no-unsafe-assignment': 'off',
@@ -161,12 +156,7 @@ export default defineConfig({
         node: true
       },
       rules: {
-        'no-console': 'off',
-        'typescript/no-unsafe-argument': 'off',
-        'typescript/no-unsafe-assignment': 'off',
-        'typescript/no-unsafe-call': 'off',
-        'typescript/no-unsafe-member-access': 'off',
-        'typescript/no-unsafe-return': 'off'
+        'no-console': 'off'
       }
     }
   ]

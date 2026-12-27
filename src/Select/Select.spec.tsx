@@ -206,13 +206,13 @@ describe('<Select />', () => {
 
       fireEvent.mouseDown(button);
       expect(handler).toHaveBeenCalledWith({
-        fromEvent: expect.objectContaining({ type: 'mousedown' })
+        fromEvent: expect.objectContaining({ type: 'mousedown' }) as unknown
       });
       handler.mockClear();
 
       fireEvent.mouseDown(screen.getByText('outside'));
       expect(handler).toHaveBeenCalledWith({
-        fromEvent: expect.objectContaining({ type: 'mousedown' })
+        fromEvent: expect.objectContaining({ type: 'mousedown' }) as unknown
       });
       handler.mockClear();
     });
@@ -235,7 +235,7 @@ describe('<Select />', () => {
 
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(options[1], {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
     });
   });
@@ -786,7 +786,7 @@ describe('<Select />', () => {
       fireEvent.click(betaOption);
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenLastCalledWith(optionB, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
       onChange.mockClear();
 
@@ -807,7 +807,7 @@ describe('<Select />', () => {
       fireEvent.click(alphaOption);
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionA, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
 
       onChange.mockClear();
@@ -841,7 +841,7 @@ describe('<Select />', () => {
       fireEvent.keyDown(listbox, { code: 'Enter' });
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionA, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 
@@ -849,7 +849,7 @@ describe('<Select />', () => {
       fireEvent.keyDown(trigger, { code: 'KeyA' });
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionA, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
     });
 
@@ -881,7 +881,7 @@ describe('<Select />', () => {
 
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionA, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
       expect(trigger).toHaveTextContent('Alpha');
     });
@@ -934,7 +934,7 @@ describe('<Select />', () => {
       fireEvent.click(alphaOption);
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionA, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
       expect(trigger).toHaveTextContent('Alpha');
     });
@@ -961,7 +961,7 @@ describe('<Select />', () => {
       fireEvent.click(betaOption);
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionB, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
     });
 
@@ -992,7 +992,7 @@ describe('<Select />', () => {
       fireEvent.keyDown(focusedEl, { code: 'Enter' });
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionB, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
     });
 
@@ -1022,7 +1022,7 @@ describe('<Select />', () => {
       fireEvent.keyDown(focusedEl, { code: 'Enter' });
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionA, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
     });
 
@@ -1039,7 +1039,7 @@ describe('<Select />', () => {
       fireEvent.click(alphaOption);
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionA, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
 
       onChange.mockClear();
@@ -1048,7 +1048,7 @@ describe('<Select />', () => {
       fireEvent.keyDown(screen.getByRole('listbox'), { code: 'Enter' });
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(optionA, {
-        fromEvent: expect.anything()
+        fromEvent: expect.anything() as unknown
       });
     });
 
@@ -1087,7 +1087,7 @@ describe('<Select />', () => {
       expect(numberOnChange).toHaveBeenCalledTimes(1);
       expect(numberOnChange).toHaveBeenCalledWith(
         { label: 'One', value: 1 },
-        { fromEvent: expect.anything() }
+        { fromEvent: expect.anything() as unknown }
       );
 
       const stringOnChange = vi.fn();
@@ -1131,7 +1131,7 @@ describe('<Select />', () => {
       expect(stringOnChange).toHaveBeenCalledTimes(1);
       expect(stringOnChange).toHaveBeenCalledWith(
         { label: 'Alpha', value: 'A' },
-        { fromEvent: expect.anything() }
+        { fromEvent: expect.anything() as unknown }
       );
     });
   });

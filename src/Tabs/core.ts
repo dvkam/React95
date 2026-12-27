@@ -300,7 +300,7 @@ export function resolveNextTab<
 }
 
 export function getTabsListAttributes(
-  state: Pick<TabsState<unknown>, 'isMultiRow' | 'orientation'>,
+  state: Pick<TabsState, 'isMultiRow' | 'orientation'>,
   options?: TabsClassOptions
 ): TabsListAttributes {
   return {
@@ -324,7 +324,7 @@ export function getTabsListAttributes(
 }
 
 export function getTabRowAttributes(
-  row: Pick<TabsRow<unknown>, 'index'>,
+  row: Pick<TabsRow, 'index'>,
   options?: TabsClassOptions
 ): TabRowAttributes {
   const className = joinClassNames(
@@ -339,10 +339,10 @@ export function getTabRowAttributes(
 
 export function getTabAttributes(
   tab: Pick<
-    ResolvedTab<unknown>,
+    ResolvedTab,
     'selected' | 'disabled' | 'hidden' | 'tabIndex' | 'id' | 'panelId'
   > & {
-    readonly item?: Partial<TabDescriptor<unknown>>;
+    readonly item?: Partial<TabDescriptor>;
   },
   options?: TabAttributeOptions
 ): TabAttributes {
@@ -382,7 +382,7 @@ export function getTabAttributes(
 }
 
 export function getTabPanelAttributes(
-  tab: Pick<ResolvedTab<unknown>, 'selected' | 'id' | 'panelId'>,
+  tab: Pick<ResolvedTab, 'selected' | 'id' | 'panelId'>,
   options?: TabsClassOptions
 ): TabPanelAttributes {
   const className = joinClassNames(
@@ -429,6 +429,19 @@ function collectDomTabRows(list: HTMLElement, selector = ENABLED_TAB_SELECTOR) {
     : [ownedTabs(list, list, selector)];
 }
 
+function scrollTabIntoView(element: Element) {
+  if (
+    typeof (element as { scrollIntoView?: unknown }).scrollIntoView ===
+    'function'
+  ) {
+    element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
+function isHtmlElementArray(value: unknown): value is readonly HTMLElement[] {
+  return Array.isArray(value);
+}
+
 function isFocusDropped(doc: Document): boolean {
   const active = doc.activeElement;
   return !active || active === doc.body || active === doc.documentElement;
@@ -470,12 +483,15 @@ function watchTabFocus(
 
   function restore(scroll = false) {
     if (signal.aborted) return;
-    if (!list.isConnected) return cleanup();
+    if (!list.isConnected) {
+      cleanup();
+      return;
+    }
     const dropped = isFocusDropped(doc);
     if (dropped || scroll) {
       const tab = resolveTarget();
       if (dropped) tab?.focus();
-      tab?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      if (tab) scrollTabIntoView(tab);
     }
   }
 
@@ -504,7 +520,11 @@ function watchTabFocus(
 
   // Frameworks may move the active row synchronously or during the next render.
   queueMicrotask(() => restore(true));
-  (globalThis.requestAnimationFrame ?? queueMicrotask)(() => {
+  const scheduleFrame =
+    typeof globalThis.requestAnimationFrame === 'function'
+      ? globalThis.requestAnimationFrame
+      : queueMicrotask;
+  scheduleFrame(() => {
     restore();
     cleanup();
   });
@@ -643,7 +663,7 @@ function resolvePanelsMap(
   let panelElements: HTMLElement[];
   const claimedByOtherLists = new Set<string>();
 
-  if (Array.isArray(panelsOption)) {
+  if (isHtmlElementArray(panelsOption)) {
     panelElements = [...panelsOption];
   } else if (
     panelsOption instanceof HTMLElement ||
@@ -782,9 +802,7 @@ export function createTabsController(
       const nextRowNodes: HTMLElement[] = [];
       for (const row of currentState.orderedRows) {
         let rowEl = rowByIndex.get(row.index);
-        if (!rowEl) {
-          rowEl = doc.createElement('div');
-        }
+        rowEl ??= doc.createElement('div');
         rowEl.dataset.rowIndex = String(row.index);
         if (styled) {
           rowEl.classList.add(TAB_ROW_CLASS_NAME);
@@ -935,7 +953,7 @@ export function createTabsController(
     event?: Event
   ): boolean => {
     const targetTab = currentState.tabs.find(tab => tab.value === value);
-    if (!targetTab || !targetTab.enabled) {
+    if (!targetTab?.enabled) {
       return false;
     }
     const changed = currentValue !== value;
@@ -970,7 +988,7 @@ export function createTabsController(
     const tabEl = findOwnedTab(event.target);
     if (!tabEl) return;
     const match = currentState.tabs.find(tab => tab.item.element === tabEl);
-    if (match && match.disabled) {
+    if (match?.disabled) {
       event.preventDefault();
     }
   };

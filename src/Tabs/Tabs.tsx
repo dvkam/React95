@@ -41,7 +41,7 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
         .filter(React.isValidElement<TabProps>)
         .map(element => ({
           element,
-          value: element.props.value,
+          value: element.props.value as unknown,
           disabled: element.props.disabled,
           ariaDisabled: element.props['aria-disabled'],
           hidden: element.props.hidden

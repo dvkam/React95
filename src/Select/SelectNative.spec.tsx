@@ -54,7 +54,7 @@ describe('<SelectNative />', () => {
       fireEvent.change(screen.getByTestId('selectReadOnly'));
       expect(handleChange).toHaveBeenCalledTimes(1);
       expect(handleChange).toHaveBeenCalledWith(options[0], {
-        fromEvent: expect.objectContaining({ type: 'change' })
+        fromEvent: expect.objectContaining({ type: 'change' }) as unknown
       });
     });
 

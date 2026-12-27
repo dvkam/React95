@@ -263,7 +263,9 @@ describe('<Button />', () => {
     });
 
     it('submits a form only when type is submit', () => {
-      const onSubmit = vi.fn(event => event.preventDefault());
+      const onSubmit = vi.fn((event: React.FormEvent) =>
+        event.preventDefault()
+      );
       const { getByRole } = render(
         <form onSubmit={onSubmit}>
           <Button>Default button</Button>
@@ -680,7 +682,9 @@ describe('polymorphic Button activation and default type parity', () => {
 
   describe('standalone Button', () => {
     it('defaults to type="button" and preserves submit and reset for native button targets', () => {
-      const onSubmit = vi.fn(event => event.preventDefault());
+      const onSubmit = vi.fn((event: React.FormEvent) =>
+        event.preventDefault()
+      );
       const { getByRole, getByDisplayValue } = renderEntryPoint(
         'standalone',
         <form onSubmit={onSubmit}>
@@ -859,7 +863,9 @@ describe('polymorphic Button activation and default type parity', () => {
     });
 
     it('defaults to type="button" and preserves submit for custom forwardRef native button wrapper', () => {
-      const onSubmit = vi.fn(event => event.preventDefault());
+      const onSubmit = vi.fn((event: React.FormEvent) =>
+        event.preventDefault()
+      );
       const onClick = vi.fn();
       const ref = createRef<HTMLButtonElement>();
       const { getByRole } = renderEntryPoint(
@@ -930,7 +936,9 @@ describe('polymorphic Button activation and default type parity', () => {
 
   describe('root Button', () => {
     it('defaults to type="button" and preserves submit and reset for native button targets', () => {
-      const onSubmit = vi.fn(event => event.preventDefault());
+      const onSubmit = vi.fn((event: React.FormEvent) =>
+        event.preventDefault()
+      );
       const { getByRole, getByDisplayValue } = renderEntryPoint(
         'root',
         <form onSubmit={onSubmit}>
@@ -1118,7 +1126,9 @@ describe('polymorphic Button activation and default type parity', () => {
     });
 
     it('defaults to type="button" and preserves submit for custom forwardRef native button wrapper', () => {
-      const onSubmit = vi.fn(event => event.preventDefault());
+      const onSubmit = vi.fn((event: React.FormEvent) =>
+        event.preventDefault()
+      );
       const onClick = vi.fn();
       const ref = createRef<HTMLButtonElement>();
       const { getByRole } = renderEntryPoint(
@@ -1198,7 +1208,7 @@ describe('polymorphic Button activation and default type parity', () => {
     const onDivClick = vi.fn();
     const onLinkClick = vi.fn();
     const onCustomLinkClick = vi.fn();
-    const onSubmit = vi.fn(event => event.preventDefault());
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
     const forwardedRef = createRef<HTMLDivElement>();
 
     const renderStyled = (disabled: boolean) => (

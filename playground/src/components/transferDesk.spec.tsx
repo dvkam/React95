@@ -62,9 +62,9 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
       />
     );
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       /Files to upload.*Browse files/i
-    ) as HTMLInputElement;
+    );
     expect(input.getAttribute('aria-describedby')).toBeTruthy();
     input.focus();
     expect(document.activeElement).toBe(input);
@@ -146,9 +146,9 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
 
     renderWithTheme(<FileDropField onPick={() => {}} />);
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       /Files to upload.*Browse files/i
-    ) as HTMLInputElement;
+    );
     fireEvent.change(input, { target: { files: batch } });
 
     const firstDismiss = screen.getByRole('button', {
@@ -464,7 +464,7 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     fireEvent.click(screen.getByRole('button', { name: '200% text' }));
     expect(frame).toHaveAttribute('data-text-zoom', '200');
     const allStyles = Array.from(document.querySelectorAll('style'))
-      .map(el => el.textContent ?? '')
+      .map(el => el.textContent)
       .join('\n');
     expect(allStyles).toContain(
       ".td-viewport-frame[data-text-zoom='200'] .td-window button"

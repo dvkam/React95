@@ -450,7 +450,7 @@ export function startTransferAttempt(
     started = updated;
     return updated;
   });
-  return { items: started ? next : [...items], started };
+  return { items: next, started };
 }
 
 export function retryTransferItem(
@@ -471,7 +471,7 @@ export function retryTransferItem(
     retried = updated;
     return updated;
   });
-  return { items: retried ? next : [...items], retried };
+  return { items: next, retried };
 }
 
 export function pauseTransferItem(
@@ -499,7 +499,7 @@ export function resumeTransferItem(
     resumed = updated;
     return updated;
   });
-  return { items: resumed ? next : [...items], resumed };
+  return { items: next, resumed };
 }
 
 export function cancelTransferItem(
@@ -611,7 +611,7 @@ export function applyTransferEvent(
     }
     return item;
   });
-  return { items: applied ? next : [...items], applied };
+  return { items: next, applied };
 }
 
 export function getBatchSummary(items: readonly TransferItem[]): BatchSummary {
