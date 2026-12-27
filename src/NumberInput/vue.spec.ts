@@ -660,4 +660,70 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
 
     unmount();
   });
+
+  it('clears pending blur commit on successful form.reset() and preserves it on canceled reset', async () => {
+    const changes: number[] = [];
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              onChange: (v: number) => {
+                changes.push(v);
+              },
+              'aria-label': 'Resettable quantity'
+            }),
+            h('button', { type: 'button', id: 'reset-outside' }, 'Outside')
+          ]);
+        }
+      })
+    );
+
+    const form = requireEl<HTMLFormElement>(container, 'form');
+    const input = requireEl<HTMLInputElement>(container, 'input');
+    const inc = requireEl<HTMLButtonElement>(
+      container,
+      '[data-number-input-action="increment"]'
+    );
+    const outside = requireEl<HTMLButtonElement>(container, '#reset-outside');
+
+    // Type into empty input, move focus to spin button, reset form, then leave -> no stale change
+    input.value = '5';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+
+    form.reset();
+    await Promise.resolve();
+    await nextTick();
+    expect(input.value).toBe('');
+
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    expect(changes).toEqual([]);
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    expect(changes).toEqual([]);
+
+    // Canceled reset preserves both the edited value and pending blur commit
+    const cancelReset = (event: Event) => {
+      event.preventDefault();
+    };
+    form.addEventListener('reset', cancelReset);
+
+    input.value = '7';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+
+    form.reset();
+    await Promise.resolve();
+    await nextTick();
+    expect(input.value).toBe('7');
+
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    expect(changes).toEqual([7]);
+
+    form.removeEventListener('reset', cancelReset);
+    unmount();
+  });
 });

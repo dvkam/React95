@@ -322,12 +322,15 @@ export const NumberInput = defineComponent({
 
     const onFormReset = (event: Event) => {
       queueMicrotask(() => {
-        if (isUnmounted || event.defaultPrevented || isControlled.value) {
+        if (isUnmounted || event.defaultPrevented) {
           return;
         }
-        internalValue.value = props.defaultValue;
-        if (inputEl) {
-          inputEl.value = formatNumberInputValue(props.defaultValue);
+        pendingBlurCommit = false;
+        if (!isControlled.value) {
+          internalValue.value = props.defaultValue;
+          if (inputEl) {
+            inputEl.value = formatNumberInputValue(props.defaultValue);
+          }
         }
       });
     };
