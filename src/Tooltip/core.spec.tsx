@@ -33,6 +33,39 @@ describe('tooltip interactions', () => {
     vi.useRealTimers();
   });
 
+  it('describes a button mounted inside a hidden panel', async () => {
+    const { getByRole, getByTestId } = render(
+      <section hidden data-testid='panel'>
+        <Tooltip text='Print now' id='print-label'>
+          <button type='button'>Print</button>
+        </Tooltip>
+      </section>
+    );
+    await Promise.resolve();
+    getByTestId('panel').hidden = false;
+    expect(getByRole('button')).toHaveAttribute(
+      'aria-describedby',
+      'print-label'
+    );
+    expect(getByTestId('tooltip-wrapper').tabIndex).toBe(-1);
+  });
+
+  it('closes once when Escape is followed by blur', () => {
+    const close = vi.fn();
+    const { getByRole } = render(
+      <Tooltip text='Print now' enterDelay={0} onClose={close}>
+        <button type='button'>Print</button>
+      </Tooltip>
+    );
+    const button = getByRole('button');
+    fireEvent.focus(button);
+    vi.runAllTimers();
+    fireEvent.keyDown(button, { key: 'Escape' });
+    fireEvent.blur(button);
+    vi.runAllTimers();
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
   it.each([Tooltip, Root])(
     'describes the trigger without a second tab stop',
     Component => {

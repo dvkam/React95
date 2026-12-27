@@ -18,13 +18,16 @@ function describe(wrapper: HTMLElement, tip: HTMLElement, focusable: boolean) {
   function refresh() {
     const children = [
       ...wrapper.querySelectorAll<HTMLElement>(interactive)
-    ].filter(
-      el =>
+    ].filter(el => {
+      // The panel that contains the entire trigger can start out hidden.
+      const hidden = el.closest('[hidden],[inert]');
+      return (
         !tip.contains(el) &&
-        !el.closest('[hidden],[inert]') &&
+        (!hidden || hidden === wrapper || !wrapper.contains(hidden)) &&
         !el.matches(':disabled') &&
         el.tabIndex >= 0
-    );
+      );
+    });
     if (focusable && !children.length && savedIndex === null) {
       if (wrapper.tabIndex !== 0) wrapper.setAttribute('tabindex', '0');
     } else if (savedIndex === null) wrapper.removeAttribute('tabindex');
@@ -136,8 +139,9 @@ export function bindTooltip<E>(
       timer = view.setTimeout(() => show(event), options.enterDelay ?? 1000);
     } else {
       timer = view.setTimeout(() => {
+        const wasOpen = open;
         hide();
-        options.onClose?.(event);
+        if (wasOpen) options.onClose?.(event);
       }, options.leaveDelay ?? 0);
     }
   }
