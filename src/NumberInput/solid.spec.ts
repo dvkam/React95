@@ -122,7 +122,7 @@ function mountNumberInputDom(
   syncDom();
 
   input.addEventListener('input', event => {
-    adapter.getInputProps().onInput(event as InputEvent);
+    adapter.getInputProps().onInput(event);
     flush();
     syncDom();
   });
