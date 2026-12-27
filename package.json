@@ -91,6 +91,14 @@
       "types": "./dist/NumberInput/solid.d.ts",
       "import": "./dist/NumberInput/solid.js"
     },
+    "./number-input/svelte": {
+      "types": "./dist/NumberInput/svelte.d.ts",
+      "import": "./dist/NumberInput/svelte.js"
+    },
+    "./number-input/vue": {
+      "types": "./dist/NumberInput/vue.d.ts",
+      "import": "./dist/NumberInput/vue.js"
+    },
     "./number-input.css": "./dist/NumberInput/NumberInput.css",
     "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
