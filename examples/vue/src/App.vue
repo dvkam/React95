@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Tab, TabBody, Tabs } from 'react95/tabs/vue';
+
 import { useExampleState } from './useExampleState';
 
 const {

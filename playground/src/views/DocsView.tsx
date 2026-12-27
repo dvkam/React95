@@ -10,8 +10,9 @@ import {
   TableHeadCell,
   TableRow
 } from 'react95';
-import type { ThemeKey } from '../themes';
+
 import { COMMAND_PALETTE_SNIPPET } from '../snippets';
+import type { ThemeKey } from '../themes';
 
 export function DocsView({ themeKey }: { themeKey: ThemeKey }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);

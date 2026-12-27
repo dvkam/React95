@@ -9,6 +9,7 @@ import {
   Monitor,
   Tooltip
 } from 'react95';
+
 import {
   type CommandItem,
   type CommandPage,

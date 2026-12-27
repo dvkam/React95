@@ -180,7 +180,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typescript": "tsc --noEmit",
-    "lint": "oxlint --max-warnings=15 && node scripts/lint-sfc-scripts.mjs",
+    "lint": "node scripts/lint.mjs",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
@@ -257,10 +257,10 @@
   "lint-staged": {
     "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
       "oxlint --fix",
-      "oxfmt"
+      "oxfmt --no-error-on-unmatched-pattern"
     ],
-    "*.{json,md,mdx,css,yml,yaml,html}": [
-      "oxfmt"
+    "*.{json,jsonc,md,mdx,css,scss,less,yml,yaml,html,vue,svelte,toml}": [
+      "oxfmt --no-error-on-unmatched-pattern"
     ]
   },
   "config": {

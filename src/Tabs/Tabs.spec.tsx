@@ -1,12 +1,12 @@
-import { createRef, forwardRef, useState } from 'react';
 import { fireEvent, render } from '@testing-library/react';
+import { createRef, forwardRef, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
 
 import { Tab as RootTab, Tabs as RootTabs } from '..';
+import { renderWithTheme } from '../../test/utils';
 import themes from '../common/themes';
 import { handleTabKeyDown } from './keyboard';
 import { Tab, TabBody, Tabs } from './Tabs';
-import { renderWithTheme } from '../../test/utils';
 
 describe('<Tabs />', () => {
   it('keeps refs, classes and accessible relationships without a provider', () => {

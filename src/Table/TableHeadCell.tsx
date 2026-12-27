@@ -1,7 +1,8 @@
 import { forwardRef } from 'react';
 import { css } from 'styled-components';
-import styled from '../common/styled';
+
 import { createBorderStyles, createDisabledTextStyles } from '../common';
+import styled from '../common/styled';
 import { noOp } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 

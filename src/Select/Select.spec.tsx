@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { ThemeProvider } from 'styled-components';
+
 import { renderWithTheme, theme } from '../../test/utils';
 import { noOp } from '../common/utils';
 import { Select } from './Select';

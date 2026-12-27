@@ -1,8 +1,8 @@
 import { forwardRef, useCallback } from 'react';
 import { css } from 'styled-components';
-import styled from '../common/styled';
 
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
+import styled from '../common/styled';
 import {
   getSwitchBaseThemeVars,
   LabelText,
@@ -10,8 +10,9 @@ import {
   StyledLabel,
   type SwitchLabelProps
 } from '../common/SwitchBase';
-import switchBaseCss from '../common/SwitchBase.css?raw';
 import type { CommonStyledProps } from '../types';
+
+import switchBaseCss from '../common/SwitchBase.css?raw';
 
 type TreeLeaf<T> = {
   disabled?: boolean;

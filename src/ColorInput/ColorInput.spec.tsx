@@ -1,4 +1,5 @@
 import { fireEvent } from '@testing-library/react';
+
 import { renderWithTheme } from '../../test/utils';
 import { ColorInput } from './ColorInput';
 

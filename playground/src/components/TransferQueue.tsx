@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { Button } from 'react95';
+
 import {
   getAvailableActions,
   getPercent,

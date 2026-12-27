@@ -1,7 +1,6 @@
 import { render } from '@testing-library/react';
 
 import { renderWithTheme, theme } from '../../test/utils';
-
 import { Avatar } from './Avatar';
 
 describe('<Avatar />', () => {

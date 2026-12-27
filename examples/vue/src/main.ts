@@ -5,8 +5,8 @@ import 'react95/checkbox.css';
 import 'react95/groupbox.css';
 import 'react95/tabs.css';
 import './style.css';
-
 import { createApp } from 'vue';
+
 import App from './App.vue';
 
 createApp(App).mount('#app');

@@ -1,7 +1,6 @@
 import React from 'react';
 
 import { renderWithTheme } from '../../test/utils';
-
 import { TableDataCell } from './TableDataCell';
 
 describe('<TableDataCell />', () => {

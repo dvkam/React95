@@ -1,7 +1,6 @@
 import React from 'react';
 
 import { renderWithTheme } from '../../test/utils';
-
 import { TableBody } from './TableBody';
 
 describe('<TableBody />', () => {

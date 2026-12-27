@@ -1,9 +1,10 @@
 import { forwardRef } from 'react';
 import { css } from 'styled-components';
-import styled from '../common/styled';
+
 import { Button } from '../Button/StyledButton';
 import { focusOutline } from '../common';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
+import styled from '../common/styled';
 import { noOp } from '../common/utils';
 import { Separator } from '../Separator/Separator';
 import type { CommonStyledProps } from '../types';

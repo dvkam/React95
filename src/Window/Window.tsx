@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type Ref
 } from 'react';
+
 import type { CommonStyledProps } from '../types';
 
 export const WINDOW_CLASS_NAME = 'react95-window';
