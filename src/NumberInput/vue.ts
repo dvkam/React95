@@ -391,7 +391,7 @@ export const NumberInput = defineComponent({
 
     const commitBlur = (event: FocusEvent) => {
       pendingBlurCommit = false;
-      if (inputEl && currentValue.value !== undefined) {
+      if (inputEl) {
         const formatted = formatNumberInputValue(currentValue.value);
         if (inputEl.value !== formatted || inputEl.validity.badInput) {
           inputEl.value = formatted;

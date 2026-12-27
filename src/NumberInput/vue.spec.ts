@@ -1379,6 +1379,89 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     expect(clearChanges).toHaveLength(1);
     expect(Number.isNaN(clearChanges[0])).toBe(true);
     unmountClear();
+
+    // Initially empty uncontrolled & controlled fields: typing '-' and exiting
+    // via Increment clears badInput by writing '' so form submission isn't blocked.
+    for (const mode of ['uncontrolled', 'controlled'] as const) {
+      const emptyChanges: number[] = [];
+      const emptyModel = ref<number | undefined>(undefined);
+      const { container: emptyContainer, unmount: unmountEmpty } = mountVue(
+        defineComponent({
+          render() {
+            return h('form', [
+              h(NumberInput, {
+                name: 'qty',
+                ...(mode === 'controlled'
+                  ? {
+                      modelValue: emptyModel.value,
+                      'onUpdate:modelValue': (v: number) => {
+                        emptyModel.value = v;
+                      }
+                    }
+                  : {}),
+                onChange: (v: number) => {
+                  emptyChanges.push(v);
+                },
+                'aria-label': 'Empty quantity'
+              }),
+              h('button', { type: 'button', id: 'empty-outside' }, 'Outside')
+            ]);
+          }
+        })
+      );
+
+      const emptyForm = requireForm(emptyContainer, 'form');
+      const emptyInput = requireInput(emptyContainer, 'input');
+      const emptyInc = requireButton(
+        emptyContainer,
+        '[data-number-input-action="increment"]'
+      );
+      const emptyOutside = requireButton(emptyContainer, '#empty-outside');
+
+      let emptyBadInput = true;
+      let clearedWrites = 0;
+      const valueDesc = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value'
+      );
+      Object.defineProperty(emptyInput, 'validity', {
+        configurable: true,
+        get: () => ({ badInput: emptyBadInput })
+      });
+      Object.defineProperty(emptyInput, 'value', {
+        configurable: true,
+        get: () =>
+          (valueDesc?.get?.call(emptyInput) as string | undefined) ?? '',
+        set: (next: string) => {
+          valueDesc?.set?.call(emptyInput, next);
+          if (next === '' && emptyBadInput) {
+            emptyBadInput = false;
+            clearedWrites += 1;
+          }
+        }
+      });
+
+      emptyInput.focus();
+      emptyInput.dispatchEvent(new Event('input', { bubbles: true }));
+      await nextTick();
+      expect(emptyInput.validity.badInput).toBe(true);
+
+      emptyInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: emptyInc })
+      );
+      emptyInc.focus();
+      emptyInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: emptyOutside })
+      );
+      await nextTick();
+
+      expect(clearedWrites).toBe(1);
+      expect(emptyInput.validity.badInput).toBe(false);
+      expect(emptyInput.value).toBe('');
+      expect(new FormData(emptyForm).get('qty')).toBe('');
+      expect(emptyChanges).toEqual([]);
+      unmountEmpty();
+    }
   });
 
   it('prevents early change callbacks when a post-mount form capture reset listener moves focus from input or spinner', async () => {
