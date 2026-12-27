@@ -199,6 +199,8 @@ export function createNumberInput(
   let incrementButtonEl: HTMLButtonElement | null = null;
   let decrementButtonEl: HTMLButtonElement | null = null;
   let boundForm: HTMLFormElement | null = null;
+  let boundFormRoot: Node | null = null;
+  let boundFormDocument: Document | null = null;
   let disposed = false;
   let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingResetEvent: Event | null = null;
@@ -273,6 +275,9 @@ export function createNumberInput(
   };
 
   const onFormReset = (event: Event) => {
+    if (event.target !== boundForm || pendingResetEvent === event) {
+      return;
+    }
     cancelPendingReset();
     pendingResetEvent = event;
     pendingResetTimer = setTimeout(() => {
@@ -281,8 +286,12 @@ export function createNumberInput(
   };
 
   const detachFormReset = () => {
-    boundForm?.removeEventListener('reset', onFormReset);
+    boundForm?.removeEventListener('reset', onFormReset, true);
+    boundFormRoot?.removeEventListener('reset', onFormReset, true);
+    boundFormDocument?.removeEventListener('reset', onFormReset, true);
     boundForm = null;
+    boundFormRoot = null;
+    boundFormDocument = null;
   };
 
   const syncFormBinding = (expectedInput: HTMLInputElement | null) => {
@@ -290,11 +299,23 @@ export function createNumberInput(
       return;
     }
     const nextForm = expectedInput.form;
-    if (nextForm !== boundForm) {
+    const nextRoot = nextForm ? nextForm.getRootNode() : null;
+    const nextDoc = nextForm ? nextForm.ownerDocument : null;
+    const targetRoot = nextRoot && nextRoot !== nextForm ? nextRoot : null;
+    const targetDoc = nextDoc && nextDoc !== targetRoot ? nextDoc : null;
+    if (
+      nextForm !== boundForm ||
+      targetRoot !== boundFormRoot ||
+      targetDoc !== boundFormDocument
+    ) {
       detachFormReset();
       if (nextForm) {
         boundForm = nextForm;
-        boundForm.addEventListener('reset', onFormReset);
+        boundFormRoot = targetRoot;
+        boundFormDocument = targetDoc;
+        boundForm.addEventListener('reset', onFormReset, true);
+        boundFormRoot?.addEventListener('reset', onFormReset, true);
+        boundFormDocument?.addEventListener('reset', onFormReset, true);
       }
     }
   };

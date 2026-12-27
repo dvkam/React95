@@ -1233,4 +1233,133 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       dispose();
     }
   });
+
+  it('prevents early onChange when a post-mount form capture reset listener moves focus, preserving cancellation, parent substitution, and ordinary exit', async () => {
+    const form = document.createElement('form');
+    const outside = document.createElement('button');
+    outside.type = 'button';
+    document.body.append(form, outside);
+
+    const unctrlOnChange = vi.fn();
+    const ctrlOnChange = vi.fn();
+
+    const { result, dispose } = mountInRoot(() => {
+      const [val, setVal] = createSignal<number | undefined>(9);
+      const uncontrolled = createNumberInput({
+        defaultValue: 2,
+        step: 1,
+        name: 'capQty',
+        ariaLabel: 'Capture quantity',
+        onChange: unctrlOnChange
+      });
+      const controlled = createNumberInput({
+        value: val,
+        step: 1,
+        name: 'capCtrlQty',
+        ariaLabel: 'Capture controlled quantity',
+        onChange: next => {
+          ctrlOnChange(next);
+          setVal(Number.isNaN(next) ? undefined : next);
+        }
+      });
+      return { uncontrolled, controlled, val, setVal };
+    });
+
+    try {
+      const unctrlDom = mountNumberInputDom(result.uncontrolled, form);
+      const ctrlDom = mountNumberInputDom(result.controlled, form);
+
+      let lateCancel = false;
+      let substituteParent: number | null = null;
+      let moveFocusInCapture = true;
+
+      // Capture listener registered AFTER mount
+      form.addEventListener(
+        'reset',
+        () => {
+          if (moveFocusInCapture) {
+            outside.focus();
+          }
+        },
+        true
+      );
+      // Later bubble listener for late cancellation or parent substitution
+      form.addEventListener('reset', event => {
+        if (lateCancel) {
+          event.preventDefault();
+        } else if (substituteParent !== null) {
+          result.setVal(substituteParent);
+        }
+      });
+
+      // 1. Accepted reset (uncontrolled default 2 edited to 9): no early callback, resets to 2
+      unctrlDom.input.focus();
+      unctrlDom.input.value = '9';
+      unctrlDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      unctrlOnChange.mockClear();
+      lateCancel = false;
+      substituteParent = null;
+
+      form.reset();
+      expect(unctrlOnChange).not.toHaveBeenCalled();
+
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+
+      expect(unctrlOnChange).not.toHaveBeenCalled();
+      expect(result.uncontrolled.value()).toBe(2);
+      expect(unctrlDom.input.value).toBe('2');
+      expect(new FormData(form).get('capQty')).toBe('2');
+
+      // 2. Accepted reset with parent substitution (controlled 9 -> 4): no early callback, stays 4
+      ctrlDom.input.focus();
+      ctrlOnChange.mockClear();
+      lateCancel = false;
+      substituteParent = 4;
+
+      form.reset();
+      expect(ctrlOnChange).not.toHaveBeenCalled();
+
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+      ctrlDom.syncDom();
+
+      expect(ctrlOnChange).not.toHaveBeenCalled();
+      expect(result.val()).toBe(4);
+      expect(ctrlDom.input.value).toBe('4');
+      expect(new FormData(form).get('capCtrlQty')).toBe('4');
+
+      // 3. Late cancellation after capture focus move (uncontrolled 9): silent during dispatch, emits 9 once after
+      unctrlDom.input.focus();
+      unctrlDom.input.value = '9';
+      unctrlDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      unctrlOnChange.mockClear();
+      lateCancel = true;
+      substituteParent = null;
+
+      form.reset();
+      expect(unctrlOnChange).not.toHaveBeenCalled();
+
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+
+      expect(unctrlOnChange).toHaveBeenCalledTimes(1);
+      expect(unctrlOnChange).toHaveBeenCalledWith(9, expect.any(FocusEvent));
+      expect(result.uncontrolled.value()).toBe(9);
+      expect(unctrlDom.input.value).toBe('9');
+      expect(new FormData(form).get('capQty')).toBe('9');
+
+      // 4. Ordinary input exit (no reset): still notifies immediately
+      moveFocusInCapture = false;
+      unctrlDom.input.focus();
+      unctrlOnChange.mockClear();
+      outside.focus();
+      expect(unctrlOnChange).toHaveBeenCalledTimes(1);
+      expect(unctrlOnChange).toHaveBeenCalledWith(9, expect.any(FocusEvent));
+    } finally {
+      form.remove();
+      outside.remove();
+      dispose();
+    }
+  });
 });
