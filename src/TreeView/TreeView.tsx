@@ -10,7 +10,7 @@ import {
   StyledLabel,
   type SwitchLabelProps
 } from '../common/SwitchBase';
-import type { CommonStyledProps, Theme } from '../types';
+import type { CommonStyledProps } from '../types';
 
 import switchBaseCss from '../common/SwitchBase.css?raw';
 
@@ -206,11 +206,7 @@ const BaseStyledTitleLabel = styled(StyledLabel)`
 // instead of duplicating them for every ThemeProvider theme.
 const UnstyledTitleLabelBoundary = forwardRef<HTMLElement, SwitchLabelProps>(
   ({ as, ...props }, ref) => (
-    <BaseStyledTitleLabel
-      {...props}
-      forwardedAs={as as React.ElementType | undefined}
-      ref={ref}
-    />
+    <BaseStyledTitleLabel {...props} forwardedAs={as} ref={ref} />
   )
 );
 
@@ -218,7 +214,7 @@ const TitleWithIcon = styled(UnstyledTitleLabelBoundary)<{
   $disabled: boolean;
 }>`
   ${({ theme }) => {
-    const declarations = getSwitchBaseThemeVars(theme as Partial<Theme>);
+    const declarations = getSwitchBaseThemeVars(theme);
     return declarations
       ? css`
           ${declarations}
@@ -406,7 +402,7 @@ function TreeInner<T>(
     (event: React.MouseEvent<HTMLElement>, item: TreeLeaf<T>) => {
       event.preventDefault();
       select(event, item.id);
-      if (item.items && item.items.length) {
+      if (item.items?.length) {
         toggleMenu(event, item.id);
       }
     },

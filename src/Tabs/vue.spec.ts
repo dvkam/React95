@@ -1,3 +1,4 @@
+import { expectTypeOf } from 'vitest';
 import {
   Fragment,
   createCommentVNode,
@@ -230,17 +231,16 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
     const list = requireEl(container, '[role="tablist"]');
     const originalInsertBefore = list.insertBefore.bind(list);
     // Simulate Chromium dropping focus to document.body when Vue moves a keyed row.
-    const spy = vi.spyOn(list, 'insertBefore').mockImplementation(((
-      node: Node,
-      child: Node | null
-    ) => {
-      const active = document.activeElement;
-      const result = originalInsertBefore(node, child);
-      if (active instanceof HTMLElement && node.contains(active)) {
-        active.blur();
-      }
-      return result;
-    }) as typeof list.insertBefore);
+    const spy = vi
+      .spyOn(list, 'insertBefore')
+      .mockImplementation((node: Node, child: Node | null) => {
+        const active = document.activeElement;
+        const result = originalInsertBefore(node, child);
+        if (active instanceof HTMLElement && node.contains(active)) {
+          active.blur();
+        }
+        return result;
+      });
 
     const tabA = requireEl(container, '#reorder-tab-0');
     const tabC = requireEl(container, '#reorder-tab-2');
@@ -302,17 +302,16 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
 
     const threeList = requireEl(threeRowMount.container, '[role="tablist"]');
     const originalThreeInsertBefore = threeList.insertBefore.bind(threeList);
-    const threeSpy = vi.spyOn(threeList, 'insertBefore').mockImplementation(((
-      node: Node,
-      child: Node | null
-    ) => {
-      const active = document.activeElement;
-      const result = originalThreeInsertBefore(node, child);
-      if (active instanceof HTMLElement && node.contains(active)) {
-        active.blur();
-      }
-      return result;
-    }) as typeof threeList.insertBefore);
+    const threeSpy = vi
+      .spyOn(threeList, 'insertBefore')
+      .mockImplementation((node: Node, child: Node | null) => {
+        const active = document.activeElement;
+        const result = originalThreeInsertBefore(node, child);
+        if (active instanceof HTMLElement && node.contains(active)) {
+          active.blur();
+        }
+        return result;
+      });
 
     const rowTabA = requireEl(threeRowMount.container, '#three-row-tab-0');
     const rowTabB = requireEl(threeRowMount.container, '#three-row-tab-1');
@@ -1001,5 +1000,144 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+
+  it('preserves Vue component instance surface and infers narrow selection types', async () => {
+    type TabId = 'controls' | 'variants' | 'themes' | 'printer';
+
+    expectTypeOf<
+      InstanceType<typeof Tabs>['$props']['modelValue']
+    >().toEqualTypeOf<unknown>();
+    expectTypeOf<InstanceType<typeof Tabs>['$emit']>().toEqualTypeOf<
+      ((event: 'update:modelValue', value: unknown) => void) &
+        ((event: 'change', value: unknown, mouseEvent: MouseEvent) => void)
+    >();
+    expectTypeOf<
+      InstanceType<typeof Tab>['$props']['value']
+    >().toEqualTypeOf<unknown>();
+    expectTypeOf<InstanceType<typeof Tab>['$emit']>().toEqualTypeOf<
+      (event: 'select', value: unknown, mouseEvent: MouseEvent) => void
+    >();
+
+    const selected = ref<TabId>('controls');
+    const tabsRef = ref<InstanceType<typeof Tabs> | null>(null);
+    const tabRef = ref<InstanceType<typeof Tab> | null>(null);
+    const changes: TabId[] = [];
+
+    const { container, unmount } = mountVue(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              Tabs,
+              {
+                ref: tabsRef,
+                modelValue: selected.value,
+                'onUpdate:modelValue': (next: unknown) => {
+                  selected.value = next as TabId;
+                },
+                onChange: (next: unknown) => {
+                  changes.push(next as TabId);
+                }
+              },
+              {
+                default: () => [
+                  h(Tab, { ref: tabRef, value: 'controls' }, () => 'Controls'),
+                  h(Tab, { value: 'variants' }, () => 'Variants')
+                ]
+              }
+            );
+        }
+      })
+    );
+
+    try {
+      expect(tabsRef.value).not.toBeNull();
+      expect(tabsRef.value?.$el).toBeInstanceOf(HTMLElement);
+      expect(tabRef.value).not.toBeNull();
+      expect(tabRef.value?.$el).toBeInstanceOf(HTMLElement);
+
+      const tabs = container.querySelectorAll<HTMLElement>('[role="tab"]');
+      tabs[1]?.click();
+      await nextTick();
+
+      expect(selected.value).toBe('variants');
+      expect(changes).toEqual(['variants']);
+    } finally {
+      unmount();
+    }
+
+    const verifyGenericConstructorInference = (
+      current: TabId,
+      maybeCurrent: TabId | undefined
+    ) => {
+      // @ts-expect-error Tabs is a component options object, not a callable function
+      Tabs({ modelValue: current });
+      // @ts-expect-error Tab is a component options object, not a callable function
+      Tab({ value: current });
+
+      const tabsFromModel = new Tabs({
+        modelValue: current,
+        'onUpdate:modelValue': next => {
+          expectTypeOf(next).toEqualTypeOf<TabId>();
+        },
+        onChange: (next, event) => {
+          expectTypeOf(next).toEqualTypeOf<TabId>();
+          expectTypeOf(event).toEqualTypeOf<MouseEvent>();
+        }
+      });
+      expectTypeOf(tabsFromModel.$props.modelValue).toEqualTypeOf<
+        TabId | undefined
+      >();
+
+      new Tabs({
+        value: current,
+        onChange: (next, event) => {
+          expectTypeOf(next).toEqualTypeOf<TabId>();
+          expectTypeOf(event).toEqualTypeOf<MouseEvent>();
+        }
+      });
+
+      new Tabs({
+        modelValue: maybeCurrent,
+        'onUpdate:modelValue': next => {
+          expectTypeOf(next).toEqualTypeOf<TabId | undefined>();
+        }
+      });
+
+      new Tab({
+        value: current,
+        onSelect: (next, event) => {
+          expectTypeOf(next).toEqualTypeOf<TabId>();
+          expectTypeOf(event).toEqualTypeOf<MouseEvent>();
+        }
+      });
+
+      new Tabs({
+        // @ts-expect-error mismatched handler parameter type (number vs TabId)
+        modelValue: current,
+        onChange: (_: number) => {}
+      });
+
+      new Tabs({
+        // @ts-expect-error mismatched handler parameter type (too narrow for TabId)
+        modelValue: current,
+        'onUpdate:modelValue': (_: 'controls') => {}
+      });
+
+      new Tab({
+        // @ts-expect-error mismatched handler parameter type (number vs TabId)
+        value: current,
+        onSelect: (_: number) => {}
+      });
+    };
+
+    expect(typeof verifyGenericConstructorInference).toBe('function');
+
+    const app = createApp({});
+    app.component('Kit95Tabs', Tabs);
+    app.component('Kit95Tab', Tab);
+    expect(app.component('Kit95Tabs')).toBe(Tabs);
+    expect(app.component('Kit95Tab')).toBe(Tab);
   });
 });

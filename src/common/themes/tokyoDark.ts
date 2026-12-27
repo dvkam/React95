@@ -1,10 +1,10 @@
 import type { Theme } from './types';
 
-export default {
+const theme: Theme = {
   name: 'tokyoDark',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#7dcfff',
+  anchorVisited: '#d8b4fe',
   borderDark: '#1f2223',
   borderDarkest: '#070809',
   borderLight: '#5e696a',
@@ -33,4 +33,6 @@ export default {
   materialTextInvert: '#ffffff',
   progress: '#F61067',
   tooltip: '#fefbcc'
-} as Theme;
+};
+
+export default theme;

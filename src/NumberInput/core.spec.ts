@@ -892,5 +892,382 @@ describe('NumberInput headless core', () => {
         form.remove();
       }
     });
+
+    it('preserves document/form capture reset overrides, stepUp/input during dispatch, and early submit/FormData', async () => {
+      const form = document.createElement('form');
+      form.innerHTML = `
+        <div id="reset-capture-and-step">
+          <input name="qty" type="number" value="2" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+        <button id="outside" type="button">Outside</button>
+      `;
+      document.body.appendChild(form);
+      let docCaptureHandler: ((event: Event) => void) | undefined;
+      let formCaptureHandler: ((event: Event) => void) | undefined;
+      try {
+        const root = requireEl(form, '#reset-capture-and-step');
+        const input = requireInput(root, 'input');
+        const inc = requireButton(
+          root,
+          '[data-number-input-action="increment"]'
+        );
+        const outside = requireButton(form, '#outside');
+        const onChange = vi.fn();
+
+        // Register document and form capture listeners BEFORE creating the controller
+        let ctrlRef: ReturnType<typeof createNumberInputController> | undefined;
+        docCaptureHandler = (event: Event) => {
+          if (event.target !== form) return;
+          outside.focus();
+          ctrlRef?.setValue(5);
+        };
+        document.addEventListener('reset', docCaptureHandler, true);
+
+        const ctrl = createNumberInputController(root, { onChange });
+        ctrlRef = ctrl;
+
+        // 1. Document capture listener before controller must not emit early or lose 5
+        ctrl.setValue(9);
+        input.focus();
+        inc.focus();
+        form.reset();
+        expect(ctrl.getValue()).toBe(5);
+        expect(new FormData(form).get('qty')).toBe('5');
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('5');
+        expect(new FormData(form).get('qty')).toBe('5');
+        expect(onChange).not.toHaveBeenCalled();
+
+        document.removeEventListener('reset', docCaptureHandler, true);
+        docCaptureHandler = undefined;
+
+        // 2. Pre-controller form capture listener must also not emit early or lose 5
+        ctrl.destroy();
+        formCaptureHandler = () => {
+          outside.focus();
+          ctrlRef?.setValue(5);
+        };
+        form.addEventListener('reset', formCaptureHandler, true);
+        const ctrl2 = createNumberInputController(root, { onChange });
+        ctrlRef = ctrl2;
+
+        ctrl2.setValue(9);
+        input.focus();
+        inc.focus();
+        form.reset();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('5');
+        expect(new FormData(form).get('qty')).toBe('5');
+        expect(onChange).not.toHaveBeenCalled();
+
+        form.removeEventListener('reset', formCaptureHandler, true);
+        formCaptureHandler = undefined;
+
+        // 3. stepUp during reset dispatch preserves stepped value 6 across native reset
+        onChange.mockClear();
+        const stepDuringReset = () => {
+          ctrl2.setValue(5);
+          ctrl2.stepUp();
+        };
+        form.addEventListener('reset', stepDuringReset);
+        form.reset();
+        // Early FormData/submit read before timer must flush 6, not default 2
+        let submittedQty: FormDataEntryValue | null = null;
+        const onSubmit = (event: Event) => {
+          event.preventDefault();
+          submittedQty = new FormData(form).get('qty');
+        };
+        form.addEventListener('submit', onSubmit);
+        form.dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true })
+        );
+        expect(submittedQty).toBe('6');
+        expect(input.value).toBe('6');
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('6');
+        expect(new FormData(form).get('qty')).toBe('6');
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledWith(6, undefined);
+        form.removeEventListener('reset', stepDuringReset);
+        form.removeEventListener('submit', onSubmit);
+
+        // 4. Genuine input edit during reset dispatch preserves 7 across native reset
+        onChange.mockClear();
+        const editDuringReset = () => {
+          input.value = '7';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        form.addEventListener('reset', editDuringReset);
+        form.reset();
+        expect(ctrl2.getValue()).toBe(7);
+        expect(new FormData(form).get('qty')).toBe('7');
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('7');
+        expect(new FormData(form).get('qty')).toBe('7');
+        expect(onChange).not.toHaveBeenCalled();
+        form.removeEventListener('reset', editDuringReset);
+
+        ctrl2.destroy();
+      } finally {
+        if (docCaptureHandler) {
+          document.removeEventListener('reset', docCaptureHandler, true);
+        }
+        if (formCaptureHandler) {
+          form.removeEventListener('reset', formCaptureHandler, true);
+        }
+        form.remove();
+      }
+    });
+
+    it('handles shadow-root and detached forms, disabled fieldset FormData, and canceled-reset early submit/FormData without flushing deferred blur', async () => {
+      // 1. Shadow-root form
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      try {
+        const shadow = host.attachShadow({ mode: 'open' });
+        const shadowForm = document.createElement('form');
+        shadowForm.innerHTML = `
+          <div id="shadow-ni">
+            <input name="qty" type="number" value="2" />
+            <button data-number-input-action="increment">+</button>
+            <button data-number-input-action="decrement">-</button>
+          </div>
+        `;
+        shadow.appendChild(shadowForm);
+        const shadowRoot = requireEl(shadowForm, '#shadow-ni');
+        const shadowInput = requireInput(shadowRoot, 'input');
+        const shadowCtrl = createNumberInputController(shadowRoot);
+        shadowForm.addEventListener('reset', () => {
+          shadowCtrl.setValue(5);
+        });
+        shadowForm.reset();
+        expect(shadowCtrl.getValue()).toBe(5);
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(shadowInput.value).toBe('5');
+        expect(shadowCtrl.getValue()).toBe(5);
+        shadowCtrl.destroy();
+      } finally {
+        host.remove();
+      }
+
+      // 2. Detached form
+      const detachedForm = document.createElement('form');
+      detachedForm.innerHTML = `
+        <div id="detached-ni">
+          <input name="qty" type="number" value="2" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+      `;
+      const detachedRoot = requireEl(detachedForm, '#detached-ni');
+      const detachedInput = requireInput(detachedRoot, 'input');
+      const detachedCtrl = createNumberInputController(detachedRoot);
+      detachedForm.addEventListener('reset', () => {
+        detachedCtrl.setValue(5);
+      });
+      detachedForm.reset();
+      expect(detachedCtrl.getValue()).toBe(5);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(detachedInput.value).toBe('5');
+      expect(detachedCtrl.getValue()).toBe(5);
+      detachedCtrl.destroy();
+
+      // 3. Immediate formdata without prior getValue/submit: enabled replaces 2->5, disabled fieldset stays excluded
+      const fsForm = document.createElement('form');
+      fsForm.innerHTML = `
+        <fieldset disabled>
+          <div id="disabled-fs-ni">
+            <input name="qty" type="number" value="2" />
+            <button data-number-input-action="increment">+</button>
+            <button data-number-input-action="decrement">-</button>
+          </div>
+        </fieldset>
+      `;
+      document.body.appendChild(fsForm);
+      try {
+        const fsRoot = requireEl(fsForm, '#disabled-fs-ni');
+        const fsInput = requireInput(fsRoot, 'input');
+        expect(fsInput.disabled).toBe(false);
+        expect(fsInput.matches(':disabled')).toBe(true);
+        const fsCtrl = createNumberInputController(fsRoot);
+        fsForm.addEventListener('reset', () => {
+          fsCtrl.setValue(5);
+        });
+        fsForm.reset();
+        const fd = new FormData(fsForm);
+        const fdEvent = new Event('formdata', { bubbles: true });
+        Object.defineProperty(fdEvent, 'formData', { value: fd });
+        fsForm.dispatchEvent(fdEvent);
+        expect(fd.has('qty')).toBe(false);
+        fsCtrl.destroy();
+      } finally {
+        fsForm.remove();
+      }
+
+      // 4. Late-canceled reset: synchronous FormData/submit/getValue before microtask setValue(5) must NOT flush deferred blur
+      const cancelForm = document.createElement('form');
+      cancelForm.innerHTML = `
+        <div id="cancel-early-read">
+          <input name="qty" type="number" value="2" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+        <button id="outside" type="button">Outside</button>
+      `;
+      document.body.appendChild(cancelForm);
+      try {
+        const root = requireEl(cancelForm, '#cancel-early-read');
+        const input = requireInput(root, 'input');
+        const inc = requireButton(
+          root,
+          '[data-number-input-action="increment"]'
+        );
+        const outside = requireButton(cancelForm, '#outside');
+        const onChange = vi.fn();
+        const ctrl = createNumberInputController(root, { onChange });
+
+        cancelForm.addEventListener('reset', () => {
+          outside.focus();
+          queueMicrotask(() => {
+            ctrl.setValue(5);
+          });
+        });
+        cancelForm.addEventListener('reset', event => {
+          event.preventDefault();
+        });
+
+        for (const origin of ['input', 'increment'] as const) {
+          onChange.mockClear();
+          ctrl.setValue(9);
+          input.focus();
+          if (origin === 'increment') {
+            inc.focus();
+          }
+          cancelForm.reset();
+          // Synchronous reads/submit before microtask setValue(5) must not emit stale onChange(9)
+          expect(ctrl.getValue()).toBe(9);
+          const fd = new FormData(cancelForm);
+          const fdEvent = new Event('formdata', { bubbles: true });
+          Object.defineProperty(fdEvent, 'formData', { value: fd });
+          cancelForm.dispatchEvent(fdEvent);
+          cancelForm.dispatchEvent(
+            new Event('submit', { bubbles: true, cancelable: true })
+          );
+          expect(onChange).not.toHaveBeenCalled();
+
+          await new Promise(resolve => {
+            setTimeout(resolve, 0);
+          });
+          expect(input.value).toBe('5');
+          expect(new FormData(cancelForm).get('qty')).toBe('5');
+          expect(onChange).not.toHaveBeenCalled();
+        }
+        ctrl.destroy();
+      } finally {
+        cancelForm.remove();
+      }
+
+      // 5. Accepted reset with microtask setValue(5): synchronous form.reset(); FormData/submit; outside.focus() must not emit 2
+      const accForm = document.createElement('form');
+      accForm.innerHTML = `
+        <div id="accept-early-read">
+          <input name="qty" type="number" value="2" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+        <button id="outside" type="button">Outside</button>
+      `;
+      document.body.appendChild(accForm);
+      try {
+        const root = requireEl(accForm, '#accept-early-read');
+        const input = requireInput(root, 'input');
+        const outside = requireButton(accForm, '#outside');
+        const onChange = vi.fn();
+        const ctrl = createNumberInputController(root, { onChange });
+        accForm.addEventListener('reset', () => {
+          queueMicrotask(() => {
+            ctrl.setValue(5);
+          });
+        });
+
+        ctrl.setValue(9);
+        input.focus();
+        accForm.reset();
+        const fd = new FormData(accForm);
+        const fdEvent = new Event('formdata', { bubbles: true });
+        Object.defineProperty(fdEvent, 'formData', { value: fd });
+        accForm.dispatchEvent(fdEvent);
+        accForm.dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true })
+        );
+        outside.focus();
+        expect(onChange).not.toHaveBeenCalled();
+
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('5');
+        expect(new FormData(accForm).get('qty')).toBe('5');
+        expect(onChange).not.toHaveBeenCalled();
+        ctrl.destroy();
+      } finally {
+        accForm.remove();
+      }
+
+      // 6. Repeated field names (including a disabled sibling): immediate FormData reconciles matching entry in order
+      const multiForm = document.createElement('form');
+      multiForm.innerHTML = `
+        <input name="qty" type="number" value="99" disabled />
+        <div id="multi-first">
+          <input name="qty" type="number" value="2" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+        <input name="sku" value="ABC" />
+        <div id="multi-second">
+          <input name="qty" type="number" value="3" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+      `;
+      document.body.appendChild(multiForm);
+      try {
+        const firstRoot = requireEl(multiForm, '#multi-first');
+        const secondRoot = requireEl(multiForm, '#multi-second');
+        const firstCtrl = createNumberInputController(firstRoot);
+        const secondCtrl = createNumberInputController(secondRoot);
+        multiForm.addEventListener('reset', () => {
+          firstCtrl.setValue(5);
+        });
+        multiForm.reset();
+        const fd = new FormData(multiForm);
+        const fdEvent = new Event('formdata', { bubbles: true });
+        Object.defineProperty(fdEvent, 'formData', { value: fd });
+        multiForm.dispatchEvent(fdEvent);
+        expect(Array.from(fd)).toEqual([
+          ['qty', '5'],
+          ['sku', 'ABC'],
+          ['qty', '3']
+        ]);
+        firstCtrl.destroy();
+        secondCtrl.destroy();
+      } finally {
+        multiForm.remove();
+      }
+    });
   });
 });

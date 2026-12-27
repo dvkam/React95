@@ -78,7 +78,7 @@ describe('<Tooltip />', () => {
       vi.useRealTimers();
     });
 
-    it('should respect enterDelay', async () => {
+    it('should respect enterDelay', () => {
       const { getByTestId } = render(
         renderTooltip(
           getProps({
@@ -94,7 +94,7 @@ describe('<Tooltip />', () => {
       expect(window.setTimeout).toHaveBeenCalledWith(expect.any(Function), 5);
     });
 
-    it('should respect leaveDelay', async () => {
+    it('should respect leaveDelay', () => {
       const { getByTestId } = render(
         renderTooltip(
           getProps({

@@ -4,7 +4,7 @@
 
 import type { Theme } from './types';
 
-export default {
+const theme: Theme = {
   name: 'wmii',
   anchor: 'rgb(129, 101, 79)',
   anchorVisited: 'rgb(129, 101, 79)',
@@ -38,4 +38,6 @@ export default {
   materialTextInvert: 'rgb(255, 255, 255)',
   progress: 'rgb(0, 0, 0)',
   tooltip: 'rgb(255, 255, 225)'
-} as Theme;
+};
+
+export default theme;

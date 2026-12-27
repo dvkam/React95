@@ -114,7 +114,13 @@ export function App() {
               : null;
 
   useEffect(() => {
-    mainRef.current?.scrollTo?.({ top: 0, left: 0 });
+    const mainEl = mainRef.current;
+    if (
+      mainEl &&
+      typeof (mainEl as { scrollTo?: unknown }).scrollTo === 'function'
+    ) {
+      mainEl.scrollTo({ top: 0, left: 0 });
+    }
   }, [activeView]);
 
   useEffect(() => {

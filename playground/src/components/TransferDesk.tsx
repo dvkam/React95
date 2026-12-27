@@ -331,7 +331,7 @@ export function TransferDesk({
     (id: string, action: TransferAction) => {
       if (action === 'retry') {
         const current = itemsRef.current.find(item => item.id === id);
-        if (!current || current.phase !== 'failed') return;
+        if (current?.phase !== 'failed') return;
         const previousAttemptId = current.attemptId;
 
         const res = retryTransferItem(itemsRef.current, id);

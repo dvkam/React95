@@ -690,7 +690,9 @@ describe('<NumberInput />', () => {
     // Ordinary input -> spinner -> outside exit without reset keeps normal behavior
     parentResetInput.focus();
     parentResetInc.focus();
-    parentResetOutside.focus();
+    act(() => {
+      parentResetOutside.focus();
+    });
     expect(onChangeSpy).toHaveBeenCalledTimes(1);
     expect(onChangeSpy).toHaveBeenCalledWith(5);
 
@@ -841,7 +843,9 @@ describe('<NumberInput />', () => {
     act(() => {
       stayCanceledForm.reset();
     });
-    stayCanceledOutside.focus();
+    act(() => {
+      stayCanceledOutside.focus();
+    });
     await act(async () => {
       await new Promise(resolve => {
         setTimeout(resolve, 0);
@@ -889,10 +893,220 @@ describe('<NumberInput />', () => {
     ordinaryInput.focus();
     ordinaryInc.focus();
     fireEvent.click(ordinary.getByTestId('set-five'));
-    ordinaryOutside.focus();
+    act(() => {
+      ordinaryOutside.focus();
+    });
     expect(ordinaryInput.value).toBe('5');
     expect(onChangeSpy).toHaveBeenCalledTimes(1);
     expect(onChangeSpy).toHaveBeenCalledWith(5);
+  });
+
+  it.each(['input', 'increment', 'decrement'])(
+    'reports the new controlled value when focus leaves %s before the parent renders',
+    origin => {
+      for (const reset of [false, true]) {
+        const changes: number[] = [];
+        function Parent() {
+          const [value, setValue] = useState(9);
+          return (
+            <form
+              onReset={event => {
+                event.preventDefault();
+                setValue(5);
+              }}
+            >
+              <NumberInput
+                name='qty'
+                value={value}
+                onChange={next => {
+                  changes.push(next);
+                  setValue(next);
+                }}
+              />
+              <output>{value}</output>
+              <button type='button' onClick={() => setValue(5)}>
+                Outside
+              </button>
+            </form>
+          );
+        }
+        const view = render(<Parent />);
+        const form = view.container.querySelector('form') as HTMLFormElement;
+        const input = view.getByRole('spinbutton') as HTMLInputElement;
+        const outside = view.getByText('Outside');
+        input.focus();
+        if (origin !== 'input') view.getByTestId(origin).focus();
+        act(() => {
+          if (reset) form.reset();
+          else outside.click();
+          expect(input.value).toBe('9');
+          outside.focus();
+          expect(changes).toEqual([]);
+        });
+        expect(changes).toEqual([5]);
+        expect(view.getByRole('status')).toHaveTextContent('5');
+        expect(input.value).toBe('5');
+        expect(new FormData(form).get('qty')).toBe('5');
+        act(() => {
+          view.getByTestId('increment').focus();
+          outside.focus();
+        });
+        expect(changes).toEqual([5]);
+        view.unmount();
+      }
+    }
+  );
+
+  it('discards a pending controlled exit on a step, reset or unmount', () => {
+    for (const action of ['step', 'reset', 'unmount']) {
+      const changes: number[] = [];
+      const view = render(
+        <form>
+          <NumberInput value={9} onChange={next => changes.push(next)} />
+        </form>
+      );
+      const input = view.getByRole('spinbutton');
+      input.focus();
+      act(() => {
+        input.blur();
+        if (action === 'step') view.getByTestId('increment').click();
+        else if (action === 'reset')
+          (view.container.firstChild as HTMLFormElement).reset();
+        else view.unmount();
+      });
+      expect(changes).toEqual(action === 'step' ? [10] : []);
+      view.unmount();
+    }
+  });
+
+  it('uses the reset value for the first FormData read and submission before the timer', () => {
+    for (const controlled of [false, true]) {
+      const onChange = vi.fn();
+      const submitted: FormDataEntryValue[] = [];
+      const view = render(
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            submitted.push(...new FormData(event.currentTarget).getAll('qty'));
+          }}
+        >
+          <NumberInput
+            name='qty'
+            {...(controlled ? { value: 5 } : { defaultValue: 5 })}
+            onChange={onChange}
+          />
+          <input name='sku' defaultValue='AB' />
+          <input name='qty' defaultValue='3' />
+        </form>
+      );
+      const form = view.container.firstChild as HTMLFormElement;
+      const input = view.getByRole('spinbutton') as HTMLInputElement;
+      if (controlled) input.defaultValue = '2';
+      else fireEvent.change(input, { target: { value: '9' } });
+
+      form.reset();
+      const formData = new FormData(form);
+      // jsdom does not dispatch the browser's formdata event.
+      form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
+      expect(Array.from(formData)).toEqual([
+        ['qty', '5'],
+        ['sku', 'AB'],
+        ['qty', '3']
+      ]);
+      form.reset();
+      form.requestSubmit();
+      expect(submitted).toEqual(['5', '3']);
+      expect(onChange).not.toHaveBeenCalled();
+      view.unmount();
+    }
+  });
+
+  it('accepts controlled edits and clears after reset without repeating them on blur', () => {
+    const changes: number[] = [];
+    function Parent() {
+      const [value, setValue] = useState(9);
+      return (
+        <form>
+          <NumberInput
+            name='qty'
+            value={value}
+            onChange={next => {
+              changes.push(next);
+              setValue(next);
+            }}
+          />
+        </form>
+      );
+    }
+    const view = render(<Parent />);
+    const form = view.container.firstChild as HTMLFormElement;
+    const input = view.getByRole('spinbutton') as HTMLInputElement;
+
+    input.focus();
+    form.reset();
+    fireEvent.input(input, { target: { value: '7' } });
+    expect(input.value).toBe('7');
+    expect(new FormData(form).get('qty')).toBe('7');
+    act(() => input.blur());
+    expect(changes).toEqual([7]);
+
+    input.focus();
+    fireEvent.input(input, { target: { value: '' } });
+    expect(new FormData(form).get('qty')).toBe('');
+    view.getByTestId('increment').focus();
+    act(() => view.getByTestId('increment').blur());
+    expect(changes).toEqual([7, Number.NaN]);
+  });
+
+  it('keeps an incomplete controlled number distinct from an intentional clear', () => {
+    const changes: number[] = [];
+    function Parent() {
+      const [value, setValue] = useState(5);
+      return (
+        <NumberInput
+          value={value}
+          onChange={next => {
+            changes.push(next);
+            setValue(next);
+          }}
+        />
+      );
+    }
+    const view = render(<Parent />);
+    const input = view.getByRole('spinbutton') as HTMLInputElement;
+    const badInput = vi.spyOn(input.validity, 'badInput', 'get');
+    input.focus();
+    badInput.mockReturnValue(true);
+    fireEvent.input(input, { target: { value: '' } });
+    expect(changes).toEqual([]);
+    badInput.mockReturnValue(false);
+    fireEvent.input(input, { target: { value: '-3' } });
+    expect(input.value).toBe('-3');
+    expect(changes).toEqual([-3]);
+
+    badInput.mockReturnValue(true);
+    fireEvent.input(input, { target: { value: '' } });
+    badInput.mockReturnValue(false);
+    fireEvent.input(input, { target: { value: '' } });
+    act(() => input.blur());
+    expect(input.value).toBe('');
+    expect(changes).toEqual([-3, Number.NaN]);
+    badInput.mockRestore();
+  });
+
+  it('discards an incomplete draft when a parent replaces the value', () => {
+    const onChange = vi.fn();
+    const view = render(<NumberInput value={3} onChange={onChange} />);
+    const input = view.getByRole('spinbutton') as HTMLInputElement;
+    const badInput = vi.spyOn(input.validity, 'badInput', 'get');
+    badInput.mockReturnValue(true);
+    fireEvent.input(input, { target: { value: '' } });
+    badInput.mockRestore();
+    view.rerender(<NumberInput value={5} onChange={onChange} />);
+    expect(input.value).toBe('5');
+    view.rerender(<NumberInput value={3} onChange={onChange} />);
+    expect(input.value).toBe('3');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {

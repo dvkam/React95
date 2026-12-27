@@ -34,12 +34,13 @@ export type FileDropFieldProps = {
 
 function hasDraggedFiles(dataTransfer: DataTransfer | null): boolean {
   if (!dataTransfer) return false;
-  if (dataTransfer.types) {
-    for (let i = 0; i < dataTransfer.types.length; i += 1) {
-      if (dataTransfer.types[i] === 'Files') return true;
+  const { types, files } = dataTransfer as Partial<DataTransfer>;
+  if (types) {
+    for (let i = 0; i < types.length; i += 1) {
+      if (types[i] === 'Files') return true;
     }
   }
-  return Boolean(dataTransfer.files && dataTransfer.files.length > 0);
+  return (files?.length ?? 0) > 0;
 }
 
 export function FileDropField({
@@ -150,9 +151,8 @@ export function FileDropField({
     e.preventDefault();
     dragDepthRef.current = 0;
     setIsDragOver(false);
-    const incoming = e.dataTransfer.files
-      ? Array.from(e.dataTransfer.files)
-      : [];
+    const { files } = e.dataTransfer as Partial<DataTransfer>;
+    const incoming = files ? Array.from(files) : [];
     processFiles(incoming);
   };
 
