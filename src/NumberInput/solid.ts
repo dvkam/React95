@@ -199,6 +199,8 @@ export function createNumberInput(
   let decrementButtonEl: HTMLButtonElement | null = null;
   let boundForm: HTMLFormElement | null = null;
   let disposed = false;
+  let hasValueOrEdited =
+    options.defaultValue !== undefined || rawValue() !== undefined;
 
   const onFormReset = () => {
     if (disposed) {
@@ -292,12 +294,11 @@ export function createNumberInput(
           ? 0
           : nextValue
         : undefined;
+    hasValueOrEdited = normalized !== undefined;
     if (!isControlled) {
       setInternalValue({ current: normalized });
     }
-    if (normalized !== undefined) {
-      options.onChange?.(normalized, event);
-    }
+    options.onChange?.(normalized ?? Number.NaN, event);
   };
 
   const performStep = (
@@ -327,6 +328,7 @@ export function createNumberInput(
       return undefined;
     }
 
+    hasValueOrEdited = true;
     if (!isControlled) {
       setInternalValue({ current: nextValue });
     }
@@ -381,14 +383,13 @@ export function createNumberInput(
         if (target.value === '' && target.validity.badInput) {
           return;
         }
+        hasValueOrEdited = true;
         const parsed = parseNumberInputValue(target.value);
         const nextValue = Number.isNaN(parsed) ? undefined : parsed;
         if (!isControlled) {
           setInternalValue({ current: nextValue });
         }
-        if (nextValue !== undefined) {
-          options.onChange?.(nextValue, event);
-        }
+        options.onChange?.(parsed, event);
       },
       onKeyDown: (event: KeyboardEvent) => {
         propsOptions?.onKeyDown?.(event);
@@ -424,6 +425,8 @@ export function createNumberInput(
         const currentValue = value();
         if (currentValue !== undefined) {
           options.onChange?.(currentValue, event);
+        } else if (hasValueOrEdited) {
+          options.onChange?.(Number.NaN, event);
         }
       }
     };

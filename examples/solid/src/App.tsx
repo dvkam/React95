@@ -117,7 +117,7 @@ export function App() {
     name: 'evenCount',
     ariaLabelledBy: 'solid-even-count-label',
     styled: true,
-    onChange: next => setEvenCount(next)
+    onChange: next => setEvenCount(Number.isNaN(next) ? undefined : next)
   });
 
   const precisionInput = createNumberInput({

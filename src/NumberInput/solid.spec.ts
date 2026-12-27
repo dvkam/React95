@@ -591,4 +591,78 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       dispose();
     }
   });
+
+  it('propagates deliberate clears as NaN in controlled mode and keeps signal, input, and FormData empty after blur', () => {
+    const form = document.createElement('form');
+    document.body.appendChild(form);
+    const changes: number[] = [];
+
+    const { result, dispose } = mountInRoot(() => {
+      const [val, setVal] = createSignal<number | undefined>(4);
+      const adapter = createNumberInput({
+        value: val,
+        min: 0,
+        max: 5,
+        step: 2,
+        name: 'evenCount',
+        ariaLabel: 'Even count',
+        onChange: next => {
+          changes.push(next);
+          setVal(Number.isNaN(next) ? undefined : next);
+        }
+      });
+      return { adapter, val };
+    });
+
+    try {
+      const dom = mountNumberInputDom(result.adapter, form);
+      expect(result.val()).toBe(4);
+      expect(dom.input.value).toBe('4');
+      expect(new FormData(form).get('evenCount')).toBe('4');
+
+      // Incomplete edit (badInput) should NOT emit onChange
+      Object.defineProperty(dom.input, 'validity', {
+        configurable: true,
+        value: { badInput: true, valid: false, stepMismatch: false }
+      });
+      dom.input.value = '';
+      dom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(changes).toEqual([]);
+      expect(result.val()).toBe(4);
+
+      // Restore normal validity and perform a deliberate clear
+      Object.defineProperty(dom.input, 'validity', {
+        configurable: true,
+        value: { badInput: false, valid: true, stepMismatch: false }
+      });
+      dom.input.value = '';
+      dom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(changes.length).toBe(1);
+      expect(Number.isNaN(changes[0])).toBe(true);
+      expect(result.val()).toBeUndefined();
+      expect(dom.input.value).toBe('');
+      expect(new FormData(form).get('evenCount')).toBe('');
+
+      // Blur after clearing must not restore the old 4
+      dom.input.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: document.body })
+      );
+      expect(result.val()).toBeUndefined();
+      expect(dom.input.value).toBe('');
+      expect(new FormData(form).get('evenCount')).toBe('');
+      expect(Number.isNaN(changes[changes.length - 1])).toBe(true);
+
+      // Programmatic setValue(undefined) also propagates NaN
+      result.adapter.setValue(4);
+      flush();
+      expect(result.val()).toBe(4);
+      result.adapter.setValue(undefined);
+      flush();
+      expect(result.val()).toBeUndefined();
+      expect(Number.isNaN(changes[changes.length - 1])).toBe(true);
+    } finally {
+      form.remove();
+      dispose();
+    }
+  });
 });
