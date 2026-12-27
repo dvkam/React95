@@ -16,7 +16,12 @@ const themesDir = resolve(rootDir, 'src/common/themes');
 validateStandaloneControls();
 
 const standaloneEntries = getStandaloneViteEntries(rootDir);
-const standaloneCssCopies = getStandaloneCssCopies(rootDir);
+// Bundle the shared track into slider.css so it still loads in one request.
+// VersionCompare imports the track without vertical sliders, marks or ticks.
+const sliderCss = resolve(rootDir, 'src/Slider/Slider.css');
+const standaloneCssCopies = getStandaloneCssCopies(rootDir).filter(
+  ({ src }) => src !== sliderCss
+);
 const themeEntries = Object.fromEntries(
   readdirSync(themesDir)
     .filter(
@@ -71,6 +76,8 @@ export default defineConfig({
         index: resolve(rootDir, 'src/index.ts'),
         react: resolve(rootDir, 'src/react.ts'),
         controls: resolve(rootDir, 'src/controls.css'),
+        'Slider/Slider.css': sliderCss,
+        'Slider/Track.css': resolve(rootDir, 'src/Slider/Track.css'),
         ...standaloneEntries,
         ...themeEntries
       },

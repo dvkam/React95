@@ -1,6 +1,6 @@
 @import '../Button/Button.css';
 @import '../Frame/Frame.css';
-@import '../Slider/Slider.css';
+@import '../Slider/Track.css';
 
 .kit95-version-compare {
   display: flex;

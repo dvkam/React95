@@ -7,7 +7,8 @@ import themes from '../common/themes';
 import { themesToCss } from '../common/themes/css';
 import { Slider } from '../index';
 
-import sliderCss from './Slider.css?raw';
+import comparisonCss from '../VersionCompare/VersionCompare.css?inline';
+import sliderCss from './Slider.css?inline';
 
 beforeAll(() => injectStyle([themesToCss(themes), sliderCss].join('\n')));
 describe('themed Slider', () => {
@@ -48,6 +49,20 @@ describe('themed Slider', () => {
     expect(
       tone.parentElement?.querySelector('.kit95-slider-thumb')
     ).toHaveStyle({ backgroundColor: themes.matrix.borderLightest });
+  });
+
+  it('preserves vertical dimensions when VersionCompare loads last', () => {
+    onTestFinished(injectStyle(comparisonCss));
+    const { container } = render(
+      <Slider orientation='vertical' marks aria-label='Volume' />
+    );
+    expect(container.querySelector('.kit95-slider-thumb')).toHaveStyle({
+      width: '32px',
+      height: '18px'
+    });
+    expect(container.querySelector('.kit95-slider-tick')).toHaveStyle({
+      width: '6px'
+    });
   });
 
   it('renders the fractional value and thumb position on the server', () => {
