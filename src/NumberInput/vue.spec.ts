@@ -983,6 +983,166 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     expect(changes).toEqual([]);
 
     form.removeEventListener('reset', blurDuringReset);
+
+    // Case 3: spinner focus origin (input -> spinner -> outside) during late-canceled reset
+    // Must not emit during dispatch, must emit 8 once after dispatch, and revisiting spinner + leaving must not replay
+    const inc = requireButton(
+      container,
+      '[data-number-input-action="increment"]'
+    );
+    changes.length = 0;
+    input.focus();
+    input.value = '8';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    // Move input -> spinner without clicking
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+    inc.focus();
+
+    let spinnerEmittedDuringDispatch = false;
+    const blurSpinnerDuringReset = () => {
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      spinnerEmittedDuringDispatch = changes.length > 0;
+    };
+    form.addEventListener('reset', blurSpinnerDuringReset);
+    form.addEventListener('reset', cancelLater);
+
+    form.reset();
+    expect(spinnerEmittedDuringDispatch).toBe(false);
+    expect(changes).toEqual([]);
+    await flushMacrotask();
+
+    expect(input.value).toBe('8');
+    expect(changes).toEqual([8]);
+
+    // Revisiting spinner and leaving without editing must NOT replay old change
+    inc.focus();
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([8]);
+
+    // Case 4: spinner focus origin during accepted reset -> drops stale change, restores 2, revisit emits nothing
+    form.removeEventListener('reset', cancelLater);
+    changes.length = 0;
+    input.focus();
+    input.value = '8';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+    inc.focus();
+
+    form.reset();
+    expect(spinnerEmittedDuringDispatch).toBe(false);
+    await flushMacrotask();
+
+    expect(input.value).toBe('2');
+    expect(changes).toEqual([]);
+
+    inc.focus();
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([]);
+
+    form.removeEventListener('reset', blurSpinnerDuringReset);
+    unmount();
+  });
+
+  it('preserves authoritative controlled value across accepted reset + immediate Increment and late-cancel exits from both origins', async () => {
+    const model = ref(2);
+    const changes: number[] = [];
+
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              modelValue: model.value,
+              'onUpdate:modelValue': (v: number) => {
+                model.value = v;
+              },
+              onChange: (v: number) => {
+                changes.push(v);
+              },
+              'aria-label': 'Controlled quantity'
+            }),
+            h('button', { type: 'button', id: 'ctrl-parity-outside' }, 'Out')
+          ]);
+        }
+      })
+    );
+
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const inc = requireButton(
+      container,
+      '[data-number-input-action="increment"]'
+    );
+    const outside = requireButton(container, '#ctrl-parity-outside');
+
+    // Parent updates 2 -> 9, then accepted form.reset() + immediate Increment -> 10 (not 3)
+    model.value = 9;
+    await nextTick();
+    expect(input.value).toBe('9');
+
+    form.reset();
+    inc.click();
+    await flushMacrotask();
+    expect(model.value).toBe(10);
+    expect(input.value).toBe('10');
+
+    // Controlled late-cancel exit from input origin -> emits 9 once after dispatch
+    model.value = 9;
+    await nextTick();
+    changes.length = 0;
+    input.focus();
+
+    let emittedDuringDispatch = false;
+    const blurInputDuringReset = () => {
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      emittedDuringDispatch = changes.length > 0;
+    };
+    const cancelLater = (event: Event) => {
+      event.preventDefault();
+    };
+    form.addEventListener('reset', blurInputDuringReset);
+    form.addEventListener('reset', cancelLater);
+
+    form.reset();
+    expect(emittedDuringDispatch).toBe(false);
+    await flushMacrotask();
+    expect(model.value).toBe(9);
+    expect(changes).toEqual([9]);
+
+    form.removeEventListener('reset', blurInputDuringReset);
+
+    // Controlled late-cancel exit from spinner origin -> emits 9 once after dispatch, no replay on revisit
+    changes.length = 0;
+    input.focus();
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+    inc.focus();
+
+    const blurSpinnerDuringReset = () => {
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      emittedDuringDispatch = changes.length > 0;
+    };
+    form.removeEventListener('reset', cancelLater);
+    form.addEventListener('reset', blurSpinnerDuringReset);
+    form.addEventListener('reset', cancelLater);
+
+    form.reset();
+    expect(emittedDuringDispatch).toBe(false);
+    await flushMacrotask();
+    expect(model.value).toBe(9);
+    expect(changes).toEqual([9]);
+
+    inc.focus();
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([9]);
+
+    form.removeEventListener('reset', blurSpinnerDuringReset);
+    form.removeEventListener('reset', cancelLater);
     unmount();
   });
 });

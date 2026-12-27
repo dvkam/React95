@@ -356,6 +356,8 @@ export const NumberInput = defineComponent({
         if (inputEl) {
           inputEl.value = formatNumberInputValue(props.defaultValue);
         }
+      } else if (inputEl) {
+        inputEl.value = formatNumberInputValue(currentValue.value);
       }
     };
 
