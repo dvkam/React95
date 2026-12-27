@@ -1,4 +1,3 @@
-import { handleTabKeyDown } from 'react95/tabs/keyboard';
 import { computed, ref } from 'vue';
 
 export type TabId = 'controls' | 'variants' | 'themes' | 'printer';
@@ -6,7 +5,6 @@ export type TabId = 'controls' | 'variants' | 'themes' | 'printer';
 export interface TabItem {
   id: TabId;
   label: string;
-  row: number;
   disabled?: boolean;
 }
 
@@ -28,10 +26,10 @@ export const themeNames = [
 export type ThemeName = (typeof themeNames)[number];
 
 export const tabs: readonly TabItem[] = [
-  { id: 'controls', label: 'Controls', row: 0 },
-  { id: 'variants', label: 'Flat and disabled', row: 0 },
-  { id: 'themes', label: 'Theme tokens', row: 1 },
-  { id: 'printer', label: 'Printer (offline)', row: 1, disabled: true }
+  { id: 'controls', label: 'Controls' },
+  { id: 'variants', label: 'Flat and disabled' },
+  { id: 'themes', label: 'Theme tokens' },
+  { id: 'printer', label: 'Printer (offline)', disabled: true }
 ];
 
 export const tokenSwatches = [
@@ -55,20 +53,6 @@ export const tokenSwatches = [
 export function useExampleState() {
   const selectedTheme = ref<ThemeName>('original');
   const selectedTab = ref<TabId>('controls');
-
-  // Keep the active tab's row at the bottom while preserving stable data-row-index values.
-  const orderedRows = computed(() => {
-    const activeRow = tabs.find(tab => tab.id === selectedTab.value)?.row ?? 0;
-    const rowIndices = [0, 1];
-    const ordered = [
-      ...rowIndices.filter(index => index !== activeRow),
-      activeRow
-    ];
-    return ordered.map(rowIndex => ({
-      rowIndex,
-      items: tabs.filter(tab => tab.row === rowIndex)
-    }));
-  });
 
   const clickCount = ref(0);
   const toggleActive = ref(false);
@@ -98,16 +82,12 @@ export function useExampleState() {
     showTooltips.value = target.checked;
   }
 
-  function selectTab(id: TabId) {
-    selectedTab.value = id;
-  }
-
   return {
     themeNames,
+    tabs,
     tokenSwatches,
     selectedTheme,
     selectedTab,
-    orderedRows,
     clickCount,
     toggleActive,
     soundEffects,
@@ -117,8 +97,6 @@ export function useExampleState() {
     flatChecked,
     incrementClickCount,
     toggleRaisedButton,
-    toggleAllOptions,
-    selectTab,
-    handleTabKeyDown
+    toggleAllOptions
   };
 }

@@ -1,6 +1,6 @@
 # Vue example for React95 standalone styles
 
-This example uses Vue 3.5, Vite 8, and TypeScript 7.1 with the standalone CSS and keyboard exports from React95. It does not install `react`, `react-dom`, or `styled-components`.
+This example uses Vue 3.5, Vite 8, and TypeScript 7.1 with the Vue Tabs adapter (`react95/tabs/vue`) and standalone CSS exports from React95. It does not install `react`, `react-dom`, or `styled-components`.
 
 ## Included standalone exports
 
@@ -9,7 +9,7 @@ This example uses Vue 3.5, Vite 8, and TypeScript 7.1 with the standalone CSS an
 - `react95/button.css` for `.react95-button`, `data-variant`, `data-size`, `data-primary`, `data-active`, `data-square`, and `:disabled`.
 - `react95/checkbox.css` for `.react95-checkbox`, `.react95-checkbox__input`, `.react95-checkbox__box`, `.react95-checkbox__label`, `data-variant="flat"`, `:indeterminate`, and `:disabled`.
 - `react95/groupbox.css` for `.react95-groupbox`, `<legend>`, `data-variant="flat"`, and `:disabled`.
-- `react95/tabs.css` and `react95/tabs/keyboard` (`handleTabKeyDown`) for single-row and multi-row tabs with keyboard navigation.
+- `react95/tabs/vue` (`Tabs`, `Tab`, `TabBody`, `useTabs`) and `react95/tabs.css` for single-row and multi-row tabs backed by the shared headless core (`react95/tabs/core`).
 - `react95/fonts/ms_sans_serif.woff2` and `react95/fonts/ms_sans_serif_bold.woff2` for the Windows 95 font files.
 
 ## Run locally
