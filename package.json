@@ -139,6 +139,10 @@
       "types": "./dist/NumberInput/NumberInput.d.ts",
       "import": "./dist/NumberInput/NumberInput.js"
     },
+    "./number-input/angular": {
+      "types": "./dist/NumberInput/angular.d.ts",
+      "import": "./dist/NumberInput/angular.js"
+    },
     "./number-input/core": {
       "types": "./dist/NumberInput/core.d.ts",
       "import": "./dist/NumberInput/core.js"

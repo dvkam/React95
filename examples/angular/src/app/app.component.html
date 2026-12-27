@@ -200,6 +200,373 @@
                     </label>
                   </div>
                 </fieldset>
+
+                <fieldset class="kit95-groupbox">
+                  <legend>Number inputs</legend>
+                  <label class="kit95-checkbox">
+                    <input
+                      type="checkbox"
+                      class="kit95-checkbox__input"
+                      data-testid="number-input-style-toggle"
+                      [checked]="numberInputStyled()"
+                      (change)="toggleNumberInputStyled($event)"
+                    />
+                    <span class="kit95-checkbox__box" aria-hidden="true"></span>
+                    <span class="kit95-checkbox__label"
+                      >Apply optional Kit95 NumberInput styles</span
+                    >
+                  </label>
+                  <form
+                    class="stack"
+                    (submit)="submitNumbers($event)"
+                    (reset)="resetNumbers($event)"
+                  >
+                    <div class="number-grid">
+                      <div class="number-field">
+                        <label for="even-count"
+                          >Even count (min 0, max 5, step 2)</label
+                        >
+                        @let evenRoot = evenCount.rootAttrs();
+                        @let evenField = evenCount.fieldAttrs();
+                        @let evenInputAttrs = evenCount.inputAttrs();
+                        @let evenInc = evenCount.incrementButtonAttrs();
+                        @let evenDec = evenCount.decrementButtonAttrs();
+                        <div
+                          [attr.data-variant]="evenRoot['data-variant']"
+                          [attr.data-disabled]="
+                            evenRoot['data-disabled'] ?? null
+                          "
+                          [attr.data-readonly]="
+                            evenRoot['data-readonly'] ?? null
+                          "
+                          [class]="evenRoot.class ?? null"
+                          [style.width]="numberInputStyled() ? '130px' : null"
+                        >
+                          <div [class]="evenField.class ?? null">
+                            <input
+                              #evenInput
+                              [type]="evenInputAttrs.type"
+                              [attr.value]="evenCount.defaultValue"
+                              [value]="evenInputAttrs.value"
+                              [attr.min]="evenInputAttrs.min ?? null"
+                              [attr.max]="evenInputAttrs.max ?? null"
+                              [attr.step]="evenInputAttrs.step"
+                              [id]="evenInputAttrs.id ?? null"
+                              [attr.name]="evenInputAttrs.name ?? null"
+                              [disabled]="evenInputAttrs.disabled ?? false"
+                              [readOnly]="evenInputAttrs.readonly ?? false"
+                              [attr.aria-label]="
+                                evenInputAttrs['aria-label'] ?? null
+                              "
+                              [class]="evenInputAttrs.class ?? null"
+                              (focus)="evenCount.onFocus($event)"
+                              (input)="evenCount.onInput($event)"
+                              (blur)="evenCount.onBlur($event, evenButtons)"
+                            />
+                          </div>
+                          <div
+                            #evenButtons
+                            [class]="evenCount.buttonsClass() ?? null"
+                          >
+                            <button
+                              [attr.type]="evenInc.type"
+                              [attr.aria-label]="evenInc['aria-label']"
+                              [attr.data-number-input-action]="
+                                evenInc['data-number-input-action']
+                              "
+                              [disabled]="evenInc.disabled ?? false"
+                              [class]="evenInc.class ?? null"
+                              (focus)="evenCount.onFocus($event, evenInput)"
+                              (click)="
+                                evenCount.onIncrementClick($event, evenInput)
+                              "
+                              (blur)="
+                                evenCount.onButtonBlur(
+                                  $event,
+                                  evenInput,
+                                  evenButtons
+                                )
+                              "
+                            >
+                              <span
+                                [class]="
+                                  numberInputStyled() ? iconUpClass : null
+                                "
+                                aria-hidden="true"
+                                >{{ numberInputStyled() ? '' : '+' }}</span
+                              >
+                            </button>
+                            <button
+                              [attr.type]="evenDec.type"
+                              [attr.aria-label]="evenDec['aria-label']"
+                              [attr.data-number-input-action]="
+                                evenDec['data-number-input-action']
+                              "
+                              [disabled]="evenDec.disabled ?? false"
+                              [class]="evenDec.class ?? null"
+                              (focus)="evenCount.onFocus($event, evenInput)"
+                              (click)="
+                                evenCount.onDecrementClick($event, evenInput)
+                              "
+                              (blur)="
+                                evenCount.onButtonBlur(
+                                  $event,
+                                  evenInput,
+                                  evenButtons
+                                )
+                              "
+                            >
+                              <span
+                                [class]="
+                                  numberInputStyled() ? iconDownClass : null
+                                "
+                                aria-hidden="true"
+                                >{{ numberInputStyled() ? '' : '-' }}</span
+                              >
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="number-field">
+                        <label for="precision-input"
+                          >Precision (step 0.001)</label
+                        >
+                        @let precRoot = precisionInput.rootAttrs();
+                        @let precField = precisionInput.fieldAttrs();
+                        @let precInputAttrs = precisionInput.inputAttrs();
+                        @let precInc = precisionInput.incrementButtonAttrs();
+                        @let precDec = precisionInput.decrementButtonAttrs();
+                        <div
+                          [attr.data-variant]="precRoot['data-variant']"
+                          [attr.data-disabled]="
+                            precRoot['data-disabled'] ?? null
+                          "
+                          [attr.data-readonly]="
+                            precRoot['data-readonly'] ?? null
+                          "
+                          [class]="precRoot.class ?? null"
+                          [style.width]="numberInputStyled() ? '130px' : null"
+                        >
+                          <div [class]="precField.class ?? null">
+                            <input
+                              #precInput
+                              [type]="precInputAttrs.type"
+                              [attr.value]="precisionInput.defaultValue"
+                              [value]="precInputAttrs.value"
+                              [attr.min]="precInputAttrs.min ?? null"
+                              [attr.max]="precInputAttrs.max ?? null"
+                              [attr.step]="precInputAttrs.step"
+                              [id]="precInputAttrs.id ?? null"
+                              [attr.name]="precInputAttrs.name ?? null"
+                              [disabled]="precInputAttrs.disabled ?? false"
+                              [readOnly]="precInputAttrs.readonly ?? false"
+                              [attr.aria-label]="
+                                precInputAttrs['aria-label'] ?? null
+                              "
+                              [class]="precInputAttrs.class ?? null"
+                              (focus)="precisionInput.onFocus($event)"
+                              (input)="precisionInput.onInput($event)"
+                              (blur)="
+                                precisionInput.onBlur($event, precButtons)
+                              "
+                            />
+                          </div>
+                          <div
+                            #precButtons
+                            [class]="precisionInput.buttonsClass() ?? null"
+                          >
+                            <button
+                              [attr.type]="precInc.type"
+                              [attr.aria-label]="precInc['aria-label']"
+                              [attr.data-number-input-action]="
+                                precInc['data-number-input-action']
+                              "
+                              [disabled]="precInc.disabled ?? false"
+                              [class]="precInc.class ?? null"
+                              (focus)="
+                                precisionInput.onFocus($event, precInput)
+                              "
+                              (click)="
+                                precisionInput.onIncrementClick(
+                                  $event,
+                                  precInput
+                                )
+                              "
+                              (blur)="
+                                precisionInput.onButtonBlur(
+                                  $event,
+                                  precInput,
+                                  precButtons
+                                )
+                              "
+                            >
+                              <span
+                                [class]="
+                                  numberInputStyled() ? iconUpClass : null
+                                "
+                                aria-hidden="true"
+                                >{{ numberInputStyled() ? '' : '+' }}</span
+                              >
+                            </button>
+                            <button
+                              [attr.type]="precDec.type"
+                              [attr.aria-label]="precDec['aria-label']"
+                              [attr.data-number-input-action]="
+                                precDec['data-number-input-action']
+                              "
+                              [disabled]="precDec.disabled ?? false"
+                              [class]="precDec.class ?? null"
+                              (focus)="
+                                precisionInput.onFocus($event, precInput)
+                              "
+                              (click)="
+                                precisionInput.onDecrementClick(
+                                  $event,
+                                  precInput
+                                )
+                              "
+                              (blur)="
+                                precisionInput.onButtonBlur(
+                                  $event,
+                                  precInput,
+                                  precButtons
+                                )
+                              "
+                            >
+                              <span
+                                [class]="
+                                  numberInputStyled() ? iconDownClass : null
+                                "
+                                aria-hidden="true"
+                                >{{ numberInputStyled() ? '' : '-' }}</span
+                              >
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="number-field">
+                        <label for="readonly-amount">Read-only amount</label>
+                        @let roRoot = readOnlyInput.rootAttrs();
+                        @let roField = readOnlyInput.fieldAttrs();
+                        @let roInputAttrs = readOnlyInput.inputAttrs();
+                        @let roInc = readOnlyInput.incrementButtonAttrs();
+                        @let roDec = readOnlyInput.decrementButtonAttrs();
+                        <div
+                          [attr.data-variant]="roRoot['data-variant']"
+                          [attr.data-disabled]="roRoot['data-disabled'] ?? null"
+                          [attr.data-readonly]="roRoot['data-readonly'] ?? null"
+                          [class]="roRoot.class ?? null"
+                          [style.width]="numberInputStyled() ? '130px' : null"
+                        >
+                          <div [class]="roField.class ?? null">
+                            <input
+                              #roInput
+                              [type]="roInputAttrs.type"
+                              [attr.value]="readOnlyInput.defaultValue"
+                              [value]="roInputAttrs.value"
+                              [attr.min]="roInputAttrs.min ?? null"
+                              [attr.max]="roInputAttrs.max ?? null"
+                              [attr.step]="roInputAttrs.step"
+                              [id]="roInputAttrs.id ?? null"
+                              [attr.name]="roInputAttrs.name ?? null"
+                              [disabled]="roInputAttrs.disabled ?? false"
+                              [readOnly]="roInputAttrs.readonly ?? false"
+                              [attr.aria-label]="
+                                roInputAttrs['aria-label'] ?? null
+                              "
+                              [class]="roInputAttrs.class ?? null"
+                              (focus)="readOnlyInput.onFocus($event)"
+                              (input)="readOnlyInput.onInput($event)"
+                              (blur)="readOnlyInput.onBlur($event, roButtons)"
+                            />
+                          </div>
+                          <div
+                            #roButtons
+                            [class]="readOnlyInput.buttonsClass() ?? null"
+                          >
+                            <button
+                              [attr.type]="roInc.type"
+                              [attr.aria-label]="roInc['aria-label']"
+                              [attr.data-number-input-action]="
+                                roInc['data-number-input-action']
+                              "
+                              [disabled]="roInc.disabled ?? false"
+                              [class]="roInc.class ?? null"
+                              (focus)="readOnlyInput.onFocus($event, roInput)"
+                              (click)="
+                                readOnlyInput.onIncrementClick($event, roInput)
+                              "
+                              (blur)="
+                                readOnlyInput.onButtonBlur(
+                                  $event,
+                                  roInput,
+                                  roButtons
+                                )
+                              "
+                            >
+                              <span
+                                [class]="
+                                  numberInputStyled() ? iconUpClass : null
+                                "
+                                aria-hidden="true"
+                                >{{ numberInputStyled() ? '' : '+' }}</span
+                              >
+                            </button>
+                            <button
+                              [attr.type]="roDec.type"
+                              [attr.aria-label]="roDec['aria-label']"
+                              [attr.data-number-input-action]="
+                                roDec['data-number-input-action']
+                              "
+                              [disabled]="roDec.disabled ?? false"
+                              [class]="roDec.class ?? null"
+                              (focus)="readOnlyInput.onFocus($event, roInput)"
+                              (click)="
+                                readOnlyInput.onDecrementClick($event, roInput)
+                              "
+                              (blur)="
+                                readOnlyInput.onButtonBlur(
+                                  $event,
+                                  roInput,
+                                  roButtons
+                                )
+                              "
+                            >
+                              <span
+                                [class]="
+                                  numberInputStyled() ? iconDownClass : null
+                                "
+                                aria-hidden="true"
+                                >{{ numberInputStyled() ? '' : '-' }}</span
+                              >
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <button
+                        type="submit"
+                        class="kit95-button"
+                        data-primary=""
+                      >
+                        Submit numbers
+                      </button>
+                      <button type="reset" class="kit95-button">
+                        Reset numbers
+                      </button>
+                    </div>
+
+                    @if (submittedForm(); as summary) {
+                      <p class="status-line" data-testid="form-summary">
+                        Submitted: <code>{{ summary }}</code>
+                      </p>
+                    }
+                  </form>
+                </fieldset>
               </div>
             }
 
@@ -245,6 +612,104 @@
                           >Pointer trails</span
                         >
                       </label>
+                      @let speedRoot = pointerSpeed.rootAttrs();
+                      @let speedField = pointerSpeed.fieldAttrs();
+                      @let speedInputAttrs = pointerSpeed.inputAttrs();
+                      @let speedInc = pointerSpeed.incrementButtonAttrs();
+                      @let speedDec = pointerSpeed.decrementButtonAttrs();
+                      <div
+                        [attr.data-variant]="speedRoot['data-variant']"
+                        [attr.data-disabled]="
+                          speedRoot['data-disabled'] ?? null
+                        "
+                        [attr.data-readonly]="
+                          speedRoot['data-readonly'] ?? null
+                        "
+                        [class]="speedRoot.class ?? null"
+                        [style.width]="numberInputStyled() ? '130px' : null"
+                      >
+                        <div [class]="speedField.class ?? null">
+                          <input
+                            #speedInput
+                            [type]="speedInputAttrs.type"
+                            [attr.value]="pointerSpeed.defaultValue"
+                            [value]="speedInputAttrs.value"
+                            [attr.min]="speedInputAttrs.min ?? null"
+                            [attr.max]="speedInputAttrs.max ?? null"
+                            [attr.step]="speedInputAttrs.step"
+                            [id]="speedInputAttrs.id ?? null"
+                            [attr.name]="speedInputAttrs.name ?? null"
+                            [disabled]="speedInputAttrs.disabled ?? false"
+                            [readOnly]="speedInputAttrs.readonly ?? false"
+                            [attr.aria-label]="
+                              speedInputAttrs['aria-label'] ?? null
+                            "
+                            [class]="speedInputAttrs.class ?? null"
+                            (focus)="pointerSpeed.onFocus($event)"
+                            (input)="pointerSpeed.onInput($event)"
+                            (blur)="pointerSpeed.onBlur($event, speedButtons)"
+                          />
+                        </div>
+                        <div
+                          #speedButtons
+                          [class]="pointerSpeed.buttonsClass() ?? null"
+                        >
+                          <button
+                            [attr.type]="speedInc.type"
+                            [attr.aria-label]="speedInc['aria-label']"
+                            [attr.data-number-input-action]="
+                              speedInc['data-number-input-action']
+                            "
+                            [disabled]="speedInc.disabled ?? false"
+                            [class]="speedInc.class ?? null"
+                            (focus)="pointerSpeed.onFocus($event, speedInput)"
+                            (click)="
+                              pointerSpeed.onIncrementClick($event, speedInput)
+                            "
+                            (blur)="
+                              pointerSpeed.onButtonBlur(
+                                $event,
+                                speedInput,
+                                speedButtons
+                              )
+                            "
+                          >
+                            <span
+                              [class]="numberInputStyled() ? iconUpClass : null"
+                              aria-hidden="true"
+                              >{{ numberInputStyled() ? '' : '+' }}</span
+                            >
+                          </button>
+                          <button
+                            [attr.type]="speedDec.type"
+                            [attr.aria-label]="speedDec['aria-label']"
+                            [attr.data-number-input-action]="
+                              speedDec['data-number-input-action']
+                            "
+                            [disabled]="speedDec.disabled ?? false"
+                            [class]="speedDec.class ?? null"
+                            (focus)="pointerSpeed.onFocus($event, speedInput)"
+                            (click)="
+                              pointerSpeed.onDecrementClick($event, speedInput)
+                            "
+                            (blur)="
+                              pointerSpeed.onButtonBlur(
+                                $event,
+                                speedInput,
+                                speedButtons
+                              )
+                            "
+                          >
+                            <span
+                              [class]="
+                                numberInputStyled() ? iconDownClass : null
+                              "
+                              aria-hidden="true"
+                              >{{ numberInputStyled() ? '' : '-' }}</span
+                            >
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </fieldset>
                 </div>
