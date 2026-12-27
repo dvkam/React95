@@ -967,7 +967,8 @@ export function createNumberInputController(
     if (event.target !== boundForm || event === pendingResetEvent) {
       return;
     }
-    clearPendingResetState();
+    // Finish the previous reset before a new listener can cancel this one.
+    if (pendingResetEvent) applyPendingReset();
     pendingResetEvent = event;
     pendingResetTimer = setTimeout(applyPendingReset, 0);
   };
