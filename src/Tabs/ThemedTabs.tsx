@@ -1,5 +1,6 @@
 import { createScopedCompat } from '../common/compat';
 import { TABS_CLASS_NAME, TAB_CLASS_NAME, TAB_BODY_CLASS_NAME } from './core';
+import { tabsListCss, tabCss, tabBodyCss } from './styles';
 import {
   Tab as StandaloneTab,
   TabBody as StandaloneTabBody,
@@ -8,7 +9,6 @@ import {
   type TabProps,
   type TabsProps
 } from './Tabs';
-import { tabsListCss, tabCss, tabBodyCss } from './styles';
 
 const TABS_THEME_KEYS = [
   'material',

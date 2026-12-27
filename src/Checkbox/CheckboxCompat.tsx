@@ -5,6 +5,7 @@ import {
   CHECKBOX_CLASS_NAME,
   type CheckboxProps
 } from './Checkbox';
+
 import checkboxCss from './Checkbox.css?raw';
 
 const CHECKBOX_THEME_KEYS: readonly ThemeColorKey[] = [

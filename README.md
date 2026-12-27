@@ -88,8 +88,9 @@ The root React components in `kit95` still use `ThemeProvider`. React 19 adds th
 To use Tabs without styled-components, import from `kit95/tabs` and load both stylesheets. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.
 
 ```jsx
-import { useState } from 'react';
 import { Tab, TabBody, Tabs } from 'kit95/tabs';
+import { useState } from 'react';
+
 import 'kit95/themes/original.css';
 import 'kit95/tabs.css';
 
@@ -233,15 +234,14 @@ When `GroupBox` renders its default native `<fieldset>` with `disabled`, it sets
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀
 
 ```jsx
-import React from 'react';
-import { createGlobalStyle, ThemeProvider } from 'styled-components';
-
 import { MenuList, MenuListItem, Separator, styleReset } from 'kit95';
-// pick a theme of your choice
-import original from 'kit95/dist/themes/original';
 // original Windows95 font (optionally)
 import ms_sans_serif from 'kit95/dist/fonts/ms_sans_serif.woff2';
 import ms_sans_serif_bold from 'kit95/dist/fonts/ms_sans_serif_bold.woff2';
+// pick a theme of your choice
+import original from 'kit95/dist/themes/original';
+import React from 'react';
+import { createGlobalStyle, ThemeProvider } from 'styled-components';
 
 const GlobalStyles = createGlobalStyle`
   ${styleReset}

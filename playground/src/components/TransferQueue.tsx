@@ -1,5 +1,6 @@
-import React, { useLayoutEffect, useRef } from 'react';
 import { Button } from 'kit95';
+import React, { useLayoutEffect, useRef } from 'react';
+
 import {
   getAvailableActions,
   getPercent,

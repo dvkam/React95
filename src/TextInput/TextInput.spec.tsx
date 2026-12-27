@@ -1,7 +1,7 @@
 // Pretty much straight out copied from https://github.com/mui-org/material-ui 😂
 
-import React from 'react';
 import { fireEvent } from '@testing-library/react';
+import React from 'react';
 
 import { renderWithTheme } from '../../test/utils';
 import { TextInput } from './TextInput';

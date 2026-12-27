@@ -1,5 +1,6 @@
-import { createGlobalStyle } from 'styled-components';
 import { styleReset } from 'kit95';
+import { createGlobalStyle } from 'styled-components';
+
 import msSansSerif from '../../src/assets/fonts/dist/ms_sans_serif.woff2';
 import msSansSerifBold from '../../src/assets/fonts/dist/ms_sans_serif_bold.woff2';
 import { getReadableSelectedColors, getReadableSidebarColors } from './themes';

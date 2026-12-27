@@ -1,20 +1,21 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as kit95 from 'kit95';
 import { ThemeProvider } from 'styled-components';
+
 import highContrast from '../../src/common/themes/highContrast';
 import original from '../../src/common/themes/original';
 import tokyoDark from '../../src/common/themes/tokyoDark';
-import {
-  SyncConflictsStudy,
-  type SyncConflictsQueryResolver
-} from './components/SyncConflictsStudy';
-import { VersionCompare } from './components/VersionCompare';
 import {
   applyFilters,
   type ConflictFile,
   POSTER_LOCAL_SVG,
   POSTER_SHARED_V7_SVG
 } from './components/syncConflictsModel';
+import {
+  SyncConflictsStudy,
+  type SyncConflictsQueryResolver
+} from './components/SyncConflictsStudy';
+import { VersionCompare } from './components/VersionCompare';
 import { PlaygroundGlobalStyles } from './styles';
 import { getContrastRatio, getReadableSelectedColors } from './themes';
 

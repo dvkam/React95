@@ -1,4 +1,3 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   ColorInput,
@@ -9,6 +8,8 @@ import {
   Monitor,
   Tooltip
 } from 'kit95';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+
 import {
   type CommandItem,
   type CommandPage,

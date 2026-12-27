@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
 import { Button } from 'kit95';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
 export type FilterBarItem = {
   id: string;

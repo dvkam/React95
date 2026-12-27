@@ -4,17 +4,18 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import * as React from 'react';
-import * as jsxRuntime from 'react/jsx-runtime';
+
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as kit95 from 'kit95';
+import * as React from 'react';
 import { renderToString } from 'react-dom/server';
+import * as jsxRuntime from 'react/jsx-runtime';
 import * as styledComponents from 'styled-components';
 import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import { transformWithOxc } from 'vite';
+
 import original from '../../src/common/themes/original';
 import { App } from './App';
-import { PlaygroundGlobalStyles } from './styles';
 import {
   buildAppSetupSnippet,
   buildComponentJsxSnippet,
@@ -28,6 +29,7 @@ import {
   TEXT_INPUT_MULTILINE_ARIA_LABEL,
   WORST_OPTIONS
 } from './snippets';
+import { PlaygroundGlobalStyles } from './styles';
 import {
   getContrastRatio,
   getReadableSelectedColors,

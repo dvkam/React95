@@ -1,5 +1,4 @@
 import { renderWithTheme } from '../../test/utils';
-
 import { Separator } from './Separator';
 
 describe('<Separator />', () => {

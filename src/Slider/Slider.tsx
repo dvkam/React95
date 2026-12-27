@@ -8,7 +8,6 @@ import {
   useState
 } from 'react';
 import { css } from 'styled-components';
-import styled from '../common/styled';
 
 import {
   createBorderStyles,
@@ -21,6 +20,7 @@ import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontro
 import useEventCallback from '../common/hooks/useEventCallback';
 import useForkRef from '../common/hooks/useForkRef';
 import { useIsFocusVisible } from '../common/hooks/useIsFocusVisible';
+import styled from '../common/styled';
 import { clamp, getSize, roundValueToStep } from '../common/utils';
 import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonStyledProps } from '../types';

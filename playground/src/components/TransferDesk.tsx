@@ -1,3 +1,4 @@
+import { Button, Frame, Window, WindowHeader } from 'kit95';
 import React, {
   useCallback,
   useEffect,
@@ -5,10 +6,9 @@ import React, {
   useRef,
   useState
 } from 'react';
-import { Button, Frame, Window, WindowHeader } from 'kit95';
+
 import type { Theme, ThemeKey } from '../themes';
 import { FileDropField } from './FileDropField';
-import { TransferQueue } from './TransferQueue';
 import {
   applyTransferEvent,
   cancelTransferItem,
@@ -29,6 +29,8 @@ import {
   type TransferItem,
   validateFiles
 } from './transferCore';
+import { TransferQueue } from './TransferQueue';
+
 import transferDeskCss from './transferDesk.css?raw';
 
 export type StudyWidth = 'fluid' | '760' | '390' | '320';

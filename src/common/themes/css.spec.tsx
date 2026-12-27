@@ -1,7 +1,8 @@
-import { ThemeProvider } from 'styled-components';
 import { render } from '@testing-library/react';
+import { ThemeProvider } from 'styled-components';
 
-import themes from './index';
+import { Button } from '../../Button/Button';
+import { ScrollView } from '../../ScrollView/ScrollViewCompat';
 import {
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
@@ -13,8 +14,7 @@ import {
   themeTokenToCssVar,
   themesToCss
 } from './css';
-import { Button } from '../../Button/Button';
-import { ScrollView } from '../../ScrollView/ScrollViewCompat';
+import themes from './index';
 import type { Theme } from './types';
 
 const parseCssBlocks = (cssText: string): Map<string, Map<string, string>> => {

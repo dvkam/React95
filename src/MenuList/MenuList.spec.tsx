@@ -1,5 +1,4 @@
 import { renderWithTheme } from '../../test/utils';
-
 import { MenuList } from './MenuList';
 
 describe('<MenuList />', () => {

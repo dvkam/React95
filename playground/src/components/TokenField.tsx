@@ -1,5 +1,6 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from 'kit95';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+
 import {
   addPersonToken,
   type PersonRef,

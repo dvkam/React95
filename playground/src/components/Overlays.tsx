@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Frame,
@@ -11,6 +10,8 @@ import {
   WindowContent,
   WindowHeader
 } from 'kit95';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
 import type { Theme, ThemeKey } from '../themes';
 import type {
   AlertKind,

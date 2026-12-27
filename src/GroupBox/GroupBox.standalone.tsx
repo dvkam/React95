@@ -4,6 +4,7 @@ import {
   type FieldsetHTMLAttributes,
   type ReactNode
 } from 'react';
+
 import type { CommonStyledProps } from '../types';
 
 export const GROUP_BOX_CLASS_NAME = 'react95-groupbox';

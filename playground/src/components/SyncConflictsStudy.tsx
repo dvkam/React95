@@ -1,3 +1,4 @@
+import { Button, Frame, Window, WindowContent, WindowHeader } from 'kit95';
 import {
   useCallback,
   useEffect,
@@ -6,10 +7,9 @@ import {
   useRef,
   useState
 } from 'react';
-import { Button, Frame, Window, WindowContent, WindowHeader } from 'kit95';
+
 import type { Theme } from '../themes';
 import { FilterBar } from './FilterBar';
-import { VersionCompare } from './VersionCompare';
 import {
   applyFilters,
   commitDraftDecisions,
@@ -28,6 +28,7 @@ import {
   type FilterOperator,
   type RevisionInfo
 } from './syncConflictsModel';
+import { VersionCompare } from './VersionCompare';
 
 export type SyncConflictsQueryResolver = (
   files: ConflictFile[],

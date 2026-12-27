@@ -1,11 +1,3 @@
-import React, {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState
-} from 'react';
 import {
   Button,
   Frame,
@@ -15,6 +7,15 @@ import {
   WindowContent,
   WindowHeader
 } from 'kit95';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+
 import {
   getReadableSelectedColors,
   type Theme,

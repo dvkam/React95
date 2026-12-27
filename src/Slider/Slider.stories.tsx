@@ -1,6 +1,6 @@
 import type { Meta } from '@storybook/react-vite';
-import React from 'react';
 import { ScrollView, Slider, type SliderOnChangeHandler } from 'kit95';
+import React from 'react';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`

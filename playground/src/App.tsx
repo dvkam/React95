@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ThemeProvider } from 'styled-components';
 import {
   AppBar,
   Button,
@@ -11,6 +9,9 @@ import {
   Window,
   WindowHeader
 } from 'kit95';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ThemeProvider } from 'styled-components';
+
 import { CommandPalette } from './components/CommandPalette';
 import {
   EdgeDrawer,

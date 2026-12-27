@@ -1,5 +1,5 @@
-import { createRef } from 'react';
 import { fireEvent, render } from '@testing-library/react';
+import { createRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
@@ -9,8 +9,9 @@ import themes from '../common/themes';
 import { cssVarTheme, themeToCss } from '../common/themes/css';
 import { NumberField } from '../legacy/NumberField';
 import { NUMBER_INPUT_CLASS_NAME, NumberInput } from './NumberInput';
-import numberInputCss from './NumberInput.css?raw';
 import { NumberInput as RootNumberInput } from './NumberInputCompat';
+
+import numberInputCss from './NumberInput.css?raw';
 
 function injectStyle(cssText: string) {
   const styleEl = document.createElement('style');

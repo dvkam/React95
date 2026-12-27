@@ -1,13 +1,14 @@
+import { render } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import { render } from '@testing-library/react';
 import {
   ServerStyleSheet,
   ThemeProvider,
   createGlobalStyle
 } from 'styled-components';
-import styled from '../common/styled';
+
 import { Tab, Tabs, TabBody, cssVarTheme, styleReset } from '..';
+import styled from '../common/styled';
 import themes from '../common/themes';
 import { tabsCss, tabsStyles } from './styles';
 

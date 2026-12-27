@@ -1,13 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { fireEvent, render } from '@testing-library/react';
 import { createRef, forwardRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import { fireEvent, render } from '@testing-library/react';
 import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
 import { renderWithTheme, theme } from '../../test/utils';
 import { ColorInput } from '../ColorInput/ColorInput';
+import styled from '../common/styled';
 import { blockSizes } from '../common/system';
 import themes from '../common/themes';
 import { cssVarTheme, themeToCss, themesToCss } from '../common/themes/css';
@@ -15,8 +17,6 @@ import { DatePicker__UNSTABLE as DatePicker } from '../DatePicker/DatePicker';
 import { NumberInput } from '../NumberInput/NumberInputCompat';
 import { Select } from '../Select/Select';
 import { WindowHeader } from '../Window/WindowCompat';
-
-import styled from '../common/styled';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from './Button';
 import {
   Button as RootButton,

@@ -5,8 +5,8 @@ import 'kit95/checkbox.css';
 import 'kit95/groupbox.css';
 import 'kit95/tabs.css';
 import './style.css';
-
 import { mount } from 'svelte';
+
 import App from './App.svelte';
 
 const target = document.getElementById('app');

@@ -12,6 +12,7 @@ import {
   type WindowHeaderProps,
   type WindowProps
 } from './Window';
+
 import windowCss from './Window.css?raw';
 
 const WINDOW_THEME_KEYS: readonly ThemeColorKey[] = [

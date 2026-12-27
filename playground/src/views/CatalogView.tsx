@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react';
 import {
   Button,
   GroupBox,
@@ -9,6 +8,8 @@ import {
   TableHeadCell,
   TableRow
 } from 'kit95';
+import { useMemo, useState } from 'react';
+
 import type { CatalogItem, WorkbenchComponentId } from '../types';
 
 export const CATALOG_ITEMS: CatalogItem[] = [

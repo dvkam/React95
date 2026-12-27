@@ -1,5 +1,6 @@
 <script lang="ts">
   import { attachSvelteTabs, createSvelteTabs } from 'kit95/tabs/svelte';
+
   import {
     exampleTabs,
     themeNames,

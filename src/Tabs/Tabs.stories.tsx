@@ -1,5 +1,4 @@
 import type { Meta } from '@storybook/react-vite';
-import React, { useId, useState, useSyncExternalStore } from 'react';
 import {
   Anchor,
   Checkbox,
@@ -12,6 +11,7 @@ import {
   WindowContent,
   WindowHeader
 } from 'kit95';
+import React, { useId, useState, useSyncExternalStore } from 'react';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`

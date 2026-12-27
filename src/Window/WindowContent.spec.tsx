@@ -3,11 +3,12 @@ import { createRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
-import themes from '../common/themes';
 import { renderWithTheme } from '../../test/utils';
-import windowCss from './Window.css?raw';
+import themes from '../common/themes';
 import { WindowContent as RootWindowContent } from './WindowCompat';
 import { WINDOW_CONTENT_CLASS_NAME, WindowContent } from './WindowContent';
+
+import windowCss from './Window.css?raw';
 
 describe('<WindowContent />', () => {
   it('renders WindowContent without ThemeProvider', () => {

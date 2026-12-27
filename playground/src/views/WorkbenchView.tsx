@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Checkbox,
@@ -13,6 +12,8 @@ import {
   Tabs,
   TextInput
 } from 'kit95';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
 import {
   buildAppSetupSnippet,
   buildComponentJsxSnippet,
