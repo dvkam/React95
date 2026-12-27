@@ -788,18 +788,26 @@ function createManagedNumberInputController(
     !Number.isNaN(parseNumberInputValue(elements.input?.value ?? ''));
   let pendingDeferredSpinnerBlur: (() => void) | undefined;
   let staleCoreSpinnerExit = false;
+  let coreResetCancelledDuringDispatch = false;
 
   const controller = createNumberInputController(node, {
     ...options,
     styled: false,
     onChange: (value, event) => {
+      const isStaleCoreSpinnerBlur =
+        staleCoreSpinnerExit ||
+        (coreResetCancelledDuringDispatch &&
+          pendingResetEvent !== undefined &&
+          !pendingResetEvent.defaultPrevented &&
+          pendingResetEvent.eventPhase === Event.NONE);
       if (
-        staleCoreSpinnerExit &&
+        isStaleCoreSpinnerBlur &&
         event instanceof FocusEvent &&
         event.type === 'blur' &&
         isSpinButtonTarget(event.target)
       ) {
         staleCoreSpinnerExit = false;
+        coreResetCancelledDuringDispatch = false;
         return;
       }
       options.onChange?.(value, event);
@@ -820,6 +828,7 @@ function createManagedNumberInputController(
     }
     pendingResetEvent = undefined;
     pendingDeferredSpinnerBlur = undefined;
+    coreResetCancelledDuringDispatch = false;
   };
   const flushCompletedControlledReset = () => {
     if (pendingResetTimer === undefined) {
@@ -915,8 +924,13 @@ function createManagedNumberInputController(
         return;
       }
       if (event.defaultPrevented) {
+        coreResetCancelledDuringDispatch = false;
         deferredSpinnerBlur?.();
         return;
+      }
+      if (coreResetCancelledDuringDispatch) {
+        staleCoreSpinnerExit = true;
+        coreResetCancelledDuringDispatch = false;
       }
       hasPendingSpinnerExit = false;
       inheritedSpinnerExit = false;
@@ -961,8 +975,8 @@ function createManagedNumberInputController(
         pendingResetEvent.eventPhase === Event.NONE
       ) {
         cancelPendingReset();
-      } else if (!hasPendingSpinnerExit) {
-        staleCoreSpinnerExit = true;
+      } else {
+        coreResetCancelledDuringDispatch = true;
       }
       hasValueOrEdited = value !== undefined && !Number.isNaN(value);
       controller.setValue(value);

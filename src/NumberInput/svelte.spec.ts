@@ -1544,5 +1544,155 @@ describe('NumberInput Svelte adapter', () => {
       expect(actionChanges).toEqual([]);
       action.destroy();
     });
+
+    it('suppresses pending core spinner exit on accepted reset while spinner stays focused, but still notifies once on canceled reset or ordinary parent update', async () => {
+      document.body.innerHTML = `
+        <form id="stay-accepted-form">
+          <div id="sa-root" data-variant="default">
+            <input id="sa-input" name="saCount" type="number" value="2" />
+            <button id="sa-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="sa-out" type="button">Outside</button>
+        </form>
+        <form id="stay-canceled-form">
+          <div id="sc-root" data-variant="default">
+            <input id="sc-input" name="scCount" type="number" value="2" />
+            <button id="sc-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="sc-out" type="button">Outside</button>
+        </form>
+        <form id="stay-ordinary-form">
+          <div id="so-root" data-variant="default">
+            <input id="so-input" name="soCount" type="number" value="2" />
+            <button id="so-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="so-out" type="button">Outside</button>
+        </form>
+      `;
+
+      // 1. Accepted reset with parent update while Increment stays focused -> exit stays silent.
+      const acceptedForm = requireForm(document, '#stay-accepted-form');
+      const acceptedRoot = requireEl(document, '#sa-root');
+      const acceptedInput = requireInput(document, '#sa-input');
+      const acceptedInc = requireButton(document, '#sa-inc');
+      const acceptedOut = requireButton(document, '#sa-out');
+      const acceptedChanges: number[] = [];
+      const acceptedAction = svelteNumberInput(acceptedRoot, {
+        value: 9,
+        onChange: v => acceptedChanges.push(v)
+      });
+      acceptedInput.focus();
+      acceptedInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: acceptedInc })
+      );
+      acceptedInc.focus();
+
+      const acceptedListener = () => {
+        acceptedAction.update({
+          value: 5,
+          onChange: v => acceptedChanges.push(v)
+        });
+      };
+      acceptedForm.addEventListener('reset', acceptedListener);
+      acceptedForm.reset();
+      acceptedForm.removeEventListener('reset', acceptedListener);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(acceptedInput.value).toBe('5');
+      expect(new FormData(acceptedForm).get('saCount')).toBe('5');
+
+      acceptedInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: acceptedOut })
+      );
+      acceptedOut.focus();
+      expect(acceptedChanges).toEqual([]);
+      acceptedAction.destroy();
+
+      // 2. Canceled reset with parent update while Increment stays focused -> exit emits 5 once.
+      const canceledForm = requireForm(document, '#stay-canceled-form');
+      const canceledRoot = requireEl(document, '#sc-root');
+      const canceledInput = requireInput(document, '#sc-input');
+      const canceledInc = requireButton(document, '#sc-inc');
+      const canceledOut = requireButton(document, '#sc-out');
+      const canceledChanges: number[] = [];
+      const canceledAction = svelteNumberInput(canceledRoot, {
+        value: 9,
+        onChange: v => canceledChanges.push(v)
+      });
+      canceledInput.focus();
+      canceledInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: canceledInc })
+      );
+      canceledInc.focus();
+
+      const canceledListener = (event: Event) => {
+        event.preventDefault();
+        canceledAction.update({
+          value: 5,
+          onChange: v => canceledChanges.push(v)
+        });
+      };
+      canceledForm.addEventListener('reset', canceledListener);
+      canceledForm.reset();
+      canceledForm.removeEventListener('reset', canceledListener);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(canceledChanges).toEqual([]);
+      expect(canceledInput.value).toBe('5');
+
+      canceledInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: canceledOut })
+      );
+      canceledOut.focus();
+      expect(canceledChanges).toEqual([5]);
+
+      canceledInc.focus();
+      canceledInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: canceledOut })
+      );
+      canceledOut.focus();
+      expect(canceledChanges).toEqual([5]);
+      canceledAction.destroy();
+
+      // 3. Ordinary parent update while Increment stays focused -> exit emits 5 once.
+      const ordinaryRoot = requireEl(document, '#so-root');
+      const ordinaryInput = requireInput(document, '#so-input');
+      const ordinaryInc = requireButton(document, '#so-inc');
+      const ordinaryOut = requireButton(document, '#so-out');
+      const ordinaryChanges: number[] = [];
+      const ordinaryAction = svelteNumberInput(ordinaryRoot, {
+        value: 9,
+        onChange: v => ordinaryChanges.push(v)
+      });
+      ordinaryInput.focus();
+      ordinaryInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: ordinaryInc })
+      );
+      ordinaryInc.focus();
+
+      ordinaryAction.update({
+        value: 5,
+        onChange: v => ordinaryChanges.push(v)
+      });
+      expect(ordinaryInput.value).toBe('5');
+
+      ordinaryInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: ordinaryOut })
+      );
+      ordinaryOut.focus();
+      expect(ordinaryChanges).toEqual([5]);
+
+      ordinaryInc.focus();
+      ordinaryInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: ordinaryOut })
+      );
+      ordinaryOut.focus();
+      expect(ordinaryChanges).toEqual([5]);
+      ordinaryAction.destroy();
+    });
   });
 });
