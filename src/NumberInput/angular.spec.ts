@@ -210,7 +210,8 @@ describe('NumberInput Angular adapter', () => {
     expect(upEvent.defaultPrevented).toBe(true);
     expect(onReadOnlyChange).toHaveBeenLastCalledWith(6, upEvent);
 
-    // Clearing the value and blurring emits NaN just like core.ts.
+    // Clearing the value and blurring emits NaN just like core.ts, and restores
+    // the controlled DOM value when the parent leaves the backing signal unchanged.
     input.value = '';
     readOnlyAdapter.onInput({ target: input } as unknown as Event);
     readOnlyAdapter.onBlur({
@@ -219,6 +220,17 @@ describe('NumberInput Angular adapter', () => {
     } as unknown as FocusEvent);
     const lastCall = onReadOnlyChange.mock.calls.at(-1);
     expect(Number.isNaN(lastCall?.[0])).toBe(true);
+    expect(input.value).toBe('4');
+
+    // Rejected numeric text edit also snaps back to the controlled value on blur.
+    input.value = '99';
+    readOnlyAdapter.onInput({ target: input } as unknown as Event);
+    readOnlyAdapter.onBlur({
+      target: input,
+      relatedTarget: null
+    } as unknown as FocusEvent);
+    expect(onReadOnlyChange).toHaveBeenLastCalledWith(99, expect.any(Object));
+    expect(input.value).toBe('4');
   });
 
   it('preserves native form submission, FormData, reset, and skips duplicate blur on spin button focus', () => {

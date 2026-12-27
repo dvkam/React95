@@ -366,8 +366,9 @@ export function createAngularNumberInput(
       const parsed = parseNumberInputValue(target.value);
       if (!Number.isNaN(parsed) || hasValueOrEdited) {
         options.onChange?.(parsed, event);
-        return;
       }
+      target.value = inputValue();
+      return;
     }
 
     const currentValue = value();
