@@ -18,7 +18,7 @@ import { KeyboardMenu, type KeyboardMenuEntry } from '../components/Overlays';
 import { SyncConflictsStudy } from '../components/SyncConflictsStudy';
 import { TransferDesk } from '../components/TransferDesk';
 import type { Theme, ThemeKey } from '../themes';
-import type { AlertKind, ModalConfig } from '../types';
+import type { AlertKind, ModalConfig, PlaygroundStatus } from '../types';
 
 const WORKSPACE_DEMO_PAGES: CommandPage[] = [
   {
@@ -47,7 +47,7 @@ export function ExamplesView({
   onFireAlert: (kind: AlertKind) => void;
   onOpenModal: (config: ModalConfig) => void;
   onOpenInspector: () => void;
-  onStatus: (msg: string) => void;
+  onStatus: React.Dispatch<React.SetStateAction<PlaygroundStatus>>;
   overlayActive: boolean;
 }) {
   const [counterValue, setCounterValue] = useState(42);

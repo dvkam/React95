@@ -29,6 +29,7 @@ import type {
   AlertKind,
   DrawerState,
   ModalConfig,
+  PlaygroundStatus,
   StressMode,
   TrayAlert,
   ViewId,
@@ -74,7 +75,7 @@ export function App() {
   const [workbenchResetKey, setWorkbenchResetKey] = useState(0);
   const [sidebarFilter, setSidebarFilter] = useState('');
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [statusText, setStatusText] = useState(
+  const [status, setStatusText] = useState<PlaygroundStatus>(
     'Ready. Press Ctrl+K to open Run / Command.'
   );
   const [startOpen, setStartOpen] = useState(false);
@@ -554,13 +555,17 @@ export function App() {
             </main>
           </div>
 
-          <div className='pg-statusbar' role='status' aria-live='polite'>
+          <div
+            className='pg-statusbar'
+            role='status'
+            aria-live={typeof status === 'string' ? 'polite' : status.live}
+          >
             <Frame
               variant='status'
               className='pg-status-grow'
               style={{ padding: '2px 8px' }}
             >
-              {statusText}
+              {typeof status === 'string' ? status : status.text}
             </Frame>
             <Frame
               variant='status'

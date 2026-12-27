@@ -93,6 +93,69 @@ describe('React95 Playground regressions', () => {
     Element.prototype.scrollTo = vi.fn<() => void>();
   });
 
+  describe('Transfer Desk retry status', () => {
+    function finishRetry() {
+      act(() => {
+        vi.advanceTimersByTime(1200);
+      });
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each([
+      { verifyFail: false, outcome: 'uploaded', count: '3 of 3 uploaded' },
+      { verifyFail: true, outcome: 'failed', count: '2 of 3 uploaded' }
+    ])(
+      'shows $outcome and announces the result only in Transfers',
+      ({ verifyFail, outcome, count }) => {
+        if (verifyFail) {
+          fireEvent.click(screen.getByText('Verify fail'));
+        }
+        fireEvent.click(screen.getByRole('button', { name: 'Retry map.png' }));
+        const bar = screen
+          .getByText('Retrying map.png.')
+          .closest('.pg-statusbar');
+        expect(bar).toHaveAttribute('aria-live', 'polite');
+
+        finishRetry();
+
+        expect(bar).toHaveTextContent(`map.png ${outcome}.`);
+        expect(bar).toHaveAttribute('aria-live', 'off');
+        expect(screen.getByText(count)).toBeInTheDocument();
+        expect(
+          screen.getByText(`map.png ${outcome}. ${count}.`, { exact: false })
+        ).toHaveAttribute('aria-live', 'polite');
+
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Close transfers' })
+        );
+        expect(bar).toHaveAttribute('aria-live', 'polite');
+      }
+    );
+
+    it('keeps a newer playground status when the retry finishes', () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Retry map.png' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Tokyo Dark' }));
+      finishRetry();
+
+      expect(screen.getByText('All files uploaded')).toBeInTheDocument();
+      expect(
+        screen.getByText('Theme switched to Tokyo Dark.')
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('map.png uploaded. 3 of 3 uploaded.')
+      ).toBeInTheDocument();
+    });
+  });
+
   it('operates Start menu and Shift+F10 context menu with keyboard and restores focus', async () => {
     render(<App />);
 
