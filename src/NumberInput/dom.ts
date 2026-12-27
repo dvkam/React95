@@ -1,13 +1,12 @@
 import type { MountedControl } from '../common/adapters/control';
 import { createControlElements } from '../common/controlElements';
 import { getSize } from '../common/utils';
+import { bindNumberInput } from './binding';
 import {
   NUMBER_INPUT_CLASS_NAMES as classes,
-  createNumberInputController,
   createNumberInputState,
   formatNumberInputValue,
   parseNumberInputValue,
-  type NumberInputController,
   type NumberInputStateOptions
 } from './core';
 import { setNumberInputDefault } from './resetRead';
@@ -61,10 +60,19 @@ export function mountNumberInput(
   host.append(root);
 
   let current = options;
-  let controller: NumberInputController | undefined;
+  let controller: ReturnType<typeof bindNumberInput> | undefined;
   let form: HTMLFormElement | null = null;
   let destroyed = false;
   let steppingKey: KeyboardEvent | undefined;
+
+  function sync() {
+    root.toggleAttribute('data-disabled', input.disabled);
+    root.toggleAttribute('data-readonly', input.readOnly);
+    up.button.disabled = down.button.disabled =
+      input.disabled ||
+      input.readOnly ||
+      input.step.trim().toLowerCase() === 'any';
+  }
 
   function commit(value: number, event?: Event) {
     if (destroyed || current.readOnly || current.disabled) return;
@@ -155,12 +163,13 @@ export function mountNumberInput(
     }
     if (controller) controller.sync();
     else {
-      controller = createNumberInputController(root, {
+      controller = bindNumberInput(
         input,
-        incrementButton: up.button,
-        decrementButton: down.button,
-        onChange: commit
-      });
+        up.button,
+        down.button,
+        { onChange: commit },
+        sync
+      );
     }
   }
 
