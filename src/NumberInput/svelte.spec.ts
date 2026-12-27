@@ -1694,5 +1694,178 @@ describe('NumberInput Svelte adapter', () => {
       expect(ordinaryChanges).toEqual([5]);
       ordinaryAction.destroy();
     });
+
+    it('settles completed accepted resets before microtask action.update or attachSvelteNumberInput rerun while preserving canceled-reset exit callbacks', async () => {
+      document.body.innerHTML = `
+        <form id="mt-act-acc-form">
+          <div id="mtaa-root" data-variant="default">
+            <input id="mtaa-input" name="mtaaCount" type="number" value="2" />
+            <button id="mtaa-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="mtaa-out" type="button">Outside</button>
+        </form>
+        <form id="mt-act-can-form">
+          <div id="mtac-root" data-variant="default">
+            <input id="mtac-input" name="mtacCount" type="number" value="2" />
+            <button id="mtac-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="mtac-out" type="button">Outside</button>
+        </form>
+        <form id="mt-att-acc-form">
+          <div id="mtata-root" data-variant="default">
+            <input id="mtata-input" name="mtataCount" type="number" value="2" />
+            <button id="mtata-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="mtata-out" type="button">Outside</button>
+        </form>
+        <form id="mt-att-can-form">
+          <div id="mtatc-root" data-variant="default">
+            <input id="mtatc-input" name="mtatcCount" type="number" value="2" />
+            <button id="mtatc-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="mtatc-out" type="button">Outside</button>
+        </form>
+      `;
+
+      // 1. Action + accepted reset -> microtask action.update(5) -> outside.focus() -> silent.
+      const actAccForm = requireForm(document, '#mt-act-acc-form');
+      const actAccRoot = requireEl(document, '#mtaa-root');
+      const actAccInput = requireInput(document, '#mtaa-input');
+      const actAccInc = requireButton(document, '#mtaa-inc');
+      const actAccOut = requireButton(document, '#mtaa-out');
+      const actAccChanges: number[] = [];
+      const actAcc = svelteNumberInput(actAccRoot, {
+        value: 9,
+        onChange: v => actAccChanges.push(v)
+      });
+      actAccInput.focus();
+      actAccInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: actAccInc })
+      );
+      actAccInc.focus();
+
+      actAccForm.reset();
+      await Promise.resolve();
+      actAcc.update({ value: 5, onChange: v => actAccChanges.push(v) });
+      actAccInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: actAccOut })
+      );
+      actAccOut.focus();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(actAccChanges).toEqual([]);
+      expect(actAccInput.value).toBe('5');
+      expect(new FormData(actAccForm).get('mtaaCount')).toBe('5');
+      actAcc.destroy();
+
+      // 2. Action + canceled reset -> microtask action.update(5) -> outside.focus() -> emits 5 once.
+      const actCanForm = requireForm(document, '#mt-act-can-form');
+      const actCanRoot = requireEl(document, '#mtac-root');
+      const actCanInput = requireInput(document, '#mtac-input');
+      const actCanInc = requireButton(document, '#mtac-inc');
+      const actCanOut = requireButton(document, '#mtac-out');
+      const actCanChanges: number[] = [];
+      const actCan = svelteNumberInput(actCanRoot, {
+        value: 9,
+        onChange: v => actCanChanges.push(v)
+      });
+      actCanInput.focus();
+      actCanInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: actCanInc })
+      );
+      actCanInc.focus();
+
+      const cancelActReset = (event: Event) => event.preventDefault();
+      actCanForm.addEventListener('reset', cancelActReset);
+      actCanForm.reset();
+      actCanForm.removeEventListener('reset', cancelActReset);
+      await Promise.resolve();
+      actCan.update({ value: 5, onChange: v => actCanChanges.push(v) });
+      actCanInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: actCanOut })
+      );
+      actCanOut.focus();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(actCanChanges).toEqual([5]);
+      expect(actCanInput.value).toBe('5');
+      actCan.destroy();
+
+      // 3. Attachment + accepted reset -> microtask re-attach(5) -> outside.focus() -> silent.
+      const attAccForm = requireForm(document, '#mt-att-acc-form');
+      const attAccRoot = requireEl(document, '#mtata-root');
+      const attAccInput = requireInput(document, '#mtata-input');
+      const attAccInc = requireButton(document, '#mtata-inc');
+      const attAccOut = requireButton(document, '#mtata-out');
+      const attAccChanges: number[] = [];
+      let detachAttAcc = attachSvelteNumberInput({
+        value: 9,
+        onChange: v => attAccChanges.push(v)
+      })(attAccRoot);
+      attAccInput.focus();
+      attAccInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: attAccInc })
+      );
+      attAccInc.focus();
+
+      attAccForm.reset();
+      await Promise.resolve();
+      detachAttAcc();
+      detachAttAcc = attachSvelteNumberInput({
+        value: 5,
+        onChange: v => attAccChanges.push(v)
+      })(attAccRoot);
+      attAccInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: attAccOut })
+      );
+      attAccOut.focus();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(attAccChanges).toEqual([]);
+      expect(attAccInput.value).toBe('5');
+      expect(new FormData(attAccForm).get('mtataCount')).toBe('5');
+      detachAttAcc();
+
+      // 4. Attachment + canceled reset -> microtask re-attach(5) -> outside.focus() -> emits 5 once.
+      const attCanForm = requireForm(document, '#mt-att-can-form');
+      const attCanRoot = requireEl(document, '#mtatc-root');
+      const attCanInput = requireInput(document, '#mtatc-input');
+      const attCanInc = requireButton(document, '#mtatc-inc');
+      const attCanOut = requireButton(document, '#mtatc-out');
+      const attCanChanges: number[] = [];
+      let detachAttCan = attachSvelteNumberInput({
+        value: 9,
+        onChange: v => attCanChanges.push(v)
+      })(attCanRoot);
+      attCanInput.focus();
+      attCanInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: attCanInc })
+      );
+      attCanInc.focus();
+
+      const cancelAttReset = (event: Event) => event.preventDefault();
+      attCanForm.addEventListener('reset', cancelAttReset);
+      attCanForm.reset();
+      attCanForm.removeEventListener('reset', cancelAttReset);
+      await Promise.resolve();
+      detachAttCan();
+      detachAttCan = attachSvelteNumberInput({
+        value: 5,
+        onChange: v => attCanChanges.push(v)
+      })(attCanRoot);
+      attCanInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: attCanOut })
+      );
+      attCanOut.focus();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(attCanChanges).toEqual([5]);
+      expect(attCanInput.value).toBe('5');
+      detachAttCan();
+    });
   });
 });

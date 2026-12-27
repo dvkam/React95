@@ -971,12 +971,20 @@ function createManagedNumberInputController(
     getState: () => controller.getState(),
     setValue: value => {
       if (
-        pendingResetEvent === undefined ||
-        pendingResetEvent.eventPhase === Event.NONE
+        pendingResetTimer !== undefined &&
+        pendingResetEvent !== undefined &&
+        !pendingResetEvent.defaultPrevented
       ) {
-        cancelPendingReset();
+        if (pendingResetEvent.eventPhase === Event.NONE) {
+          hasPendingSpinnerExit = false;
+          inheritedSpinnerExit = false;
+          staleCoreSpinnerExit = true;
+          cancelPendingReset();
+        } else {
+          coreResetCancelledDuringDispatch = true;
+        }
       } else {
-        coreResetCancelledDuringDispatch = true;
+        cancelPendingReset();
       }
       hasValueOrEdited = value !== undefined && !Number.isNaN(value);
       controller.setValue(value);
@@ -995,6 +1003,15 @@ function createManagedNumberInputController(
     },
     sync: () => controller.sync(),
     destroy: () => {
+      const completedAcceptedReset =
+        pendingResetTimer !== undefined &&
+        pendingResetEvent !== undefined &&
+        !pendingResetEvent.defaultPrevented &&
+        pendingResetEvent.eventPhase === Event.NONE;
+      if (completedAcceptedReset) {
+        hasPendingSpinnerExit = false;
+        inheritedSpinnerExit = false;
+      }
       const activeEl = document.activeElement;
       const preserveSpinnerExit =
         hasPendingSpinnerExit &&
