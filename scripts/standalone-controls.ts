@@ -294,6 +294,25 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'progress-bar',
+    source: 'ProgressBar/ProgressBar.tsx',
+    css: { kind: 'static', source: 'ProgressBar/ProgressBar.css' },
+    components: ['ProgressBar'],
+    distinctFromRoot: ['ProgressBar'],
+    classNames: { PROGRESS_BAR_CLASS_NAME: 'kit95-progress-bar' },
+    propTypes: ['ProgressBarProps'],
+    cssMarkers: ['.kit95-progress-bar', '.kit95-progress-bar__track'],
+    smokeCheck: {
+      component: 'ProgressBar',
+      props: { value: 45, variant: 'tile', 'aria-label': 'Copying files' },
+      expectedHtml: [
+        'kit95-progress-bar',
+        'role="progressbar"',
+        'aria-valuenow="45"'
+      ]
+    }
+  },
+  {
     slug: 'scrollview',
     source: 'ScrollView/ScrollView.tsx',
     css: { kind: 'static', source: 'ScrollView/ScrollView.css' },

@@ -1,0 +1,91 @@
+.kit95-progress-bar {
+  display: inline-block;
+  height: 36px;
+  width: 100%;
+}
+
+.kit95-progress-bar .kit95-progress-bar__track {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-size: 1rem;
+  line-height: 1.5;
+  border: 2px solid var(--kit95-border-dark, #848584);
+  border-right-color: var(--kit95-border-lightest, #fefefe);
+  border-bottom-color: var(--kit95-border-lightest, #fefefe);
+}
+
+.kit95-progress-bar .kit95-progress-bar__track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border: 2px solid var(--kit95-border-darkest, #0a0a0a);
+  border-right-color: var(--kit95-border-light, #dfdfdf);
+  border-bottom-color: var(--kit95-border-light, #dfdfdf);
+  box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.2);
+}
+
+.kit95-progress-bar:where([data-shadow='false'])
+  .kit95-progress-bar__track::before {
+  box-shadow: none;
+}
+
+.kit95-progress-bar .kit95-progress-bar__value,
+.kit95-progress-bar .kit95-progress-bar__value::after {
+  position: absolute;
+  inset: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--kit95-material-text, #0a0a0a);
+  background: var(--kit95-canvas, #fff);
+}
+
+.kit95-progress-bar .kit95-progress-bar__value::after {
+  content: attr(data-label);
+  inset: 0;
+  color: var(--kit95-material-text-invert, #fefefe);
+  background: var(--kit95-progress, #060084);
+  clip-path: inset(0 calc(100% - var(--kit95-progress-value, 0%)) 0 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kit95-progress-bar:where(:not([data-variant='tile']))
+    .kit95-progress-bar__value::after {
+    transition: clip-path 0.4s linear;
+  }
+}
+
+.kit95-progress-bar:where([data-variant='tile']) .kit95-progress-bar__value {
+  inset: 4px 3px;
+  background: transparent;
+}
+
+.kit95-progress-bar:where([data-variant='tile'])
+  .kit95-progress-bar__value::after {
+  content: '';
+  clip-path: none;
+  width: var(--kit95-progress-value, 0%);
+  width: min(100%, round(nearest, var(--kit95-progress-value, 0%), 17px));
+  background: linear-gradient(
+      to right,
+      var(--kit95-material, #c6c6c6) 1px,
+      var(--kit95-progress, #060084) 1px,
+      var(--kit95-progress, #060084) calc(100% - 1px),
+      var(--kit95-material, #c6c6c6) calc(100% - 1px)
+    )
+    left / 17px 100% round no-repeat;
+}
+
+@media (forced-colors: active) {
+  .kit95-progress-bar .kit95-progress-bar__value::after {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+}

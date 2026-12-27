@@ -35,7 +35,7 @@ export * from './Hourglass/HourglassCompat';
 export * from './MenuList/MenuList';
 export * from './Monitor/MonitorCompat';
 export * from './NumberInput/NumberInputCompat';
-export * from './ProgressBar/ProgressBar';
+export * from './ProgressBar/ProgressBarCompat';
 export * from './Radio/Radio';
 export * from './ScrollView/ScrollViewCompat';
 export * from './Select/Select';

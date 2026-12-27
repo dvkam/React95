@@ -135,6 +135,13 @@
     "./number-input.css": "./dist/NumberInput/NumberInput.css",
     "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
+    "./progress-bar": {
+      "types": "./dist/ProgressBar/ProgressBar.d.ts",
+      "import": "./dist/ProgressBar/ProgressBar.js"
+    },
+    "./progress-bar.css": "./dist/ProgressBar/ProgressBar.css",
+    "./ProgressBar/ProgressBar.css": "./dist/ProgressBar/ProgressBar.css",
+    "./dist/ProgressBar/ProgressBar.css": "./dist/ProgressBar/ProgressBar.css",
     "./scrollview": {
       "types": "./dist/ScrollView/ScrollView.d.ts",
       "import": "./dist/ScrollView/ScrollView.js"
