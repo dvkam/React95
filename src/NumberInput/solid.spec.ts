@@ -1,0 +1,448 @@
+import { createRoot, createSignal, flush } from 'solid-js';
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  NUMBER_INPUT_CLASS_NAME,
+  NUMBER_INPUT_CLASS_NAMES,
+  createNumberInput,
+  type NumberInputVariant
+} from './solid';
+
+function mountInRoot<T>(setup: () => T): {
+  readonly result: T;
+  readonly dispose: () => void;
+} {
+  let dispose = () => {};
+  const result = createRoot(cleanup => {
+    dispose = cleanup;
+    return setup();
+  });
+  return { result, dispose };
+}
+
+function mountNumberInputDom(
+  adapter: ReturnType<typeof createNumberInput>,
+  parent: HTMLElement
+): {
+  readonly root: HTMLDivElement;
+  readonly field: HTMLDivElement;
+  readonly input: HTMLInputElement;
+  readonly buttons: HTMLDivElement;
+  readonly increment: HTMLButtonElement;
+  readonly decrement: HTMLButtonElement;
+  readonly syncDom: () => void;
+} {
+  const root = document.createElement('div');
+  const field = document.createElement('div');
+  const input = document.createElement('input');
+  const buttons = document.createElement('div');
+  const increment = document.createElement('button');
+  const decrement = document.createElement('button');
+
+  field.appendChild(input);
+  buttons.appendChild(increment);
+  buttons.appendChild(decrement);
+  root.appendChild(field);
+  root.appendChild(buttons);
+  parent.appendChild(root);
+
+  const syncDom = () => {
+    const rootProps = adapter.getRootProps();
+    root.setAttribute('data-variant', rootProps['data-variant']);
+    if (rootProps['data-disabled'] !== undefined) {
+      root.setAttribute('data-disabled', '');
+    } else {
+      root.removeAttribute('data-disabled');
+    }
+    if (rootProps['data-readonly'] !== undefined) {
+      root.setAttribute('data-readonly', '');
+    } else {
+      root.removeAttribute('data-readonly');
+    }
+    root.className = rootProps.class ?? '';
+
+    const fieldProps = adapter.getFieldProps();
+    field.className = fieldProps.class ?? '';
+
+    const inputProps = adapter.getInputProps();
+    input.type = inputProps.type;
+    if (inputProps.min !== undefined) {
+      input.min = String(inputProps.min);
+    } else {
+      input.removeAttribute('min');
+    }
+    if (inputProps.max !== undefined) {
+      input.max = String(inputProps.max);
+    } else {
+      input.removeAttribute('max');
+    }
+    input.step = String(inputProps.step);
+    input.disabled = Boolean(inputProps.disabled);
+    input.readOnly = Boolean(inputProps.readonly);
+    if (inputProps.id !== undefined) {
+      input.id = inputProps.id;
+    }
+    if (inputProps.name !== undefined) {
+      input.name = inputProps.name;
+    }
+    if (inputProps['aria-label'] !== undefined) {
+      input.setAttribute('aria-label', inputProps['aria-label']);
+    }
+    input.className = inputProps.class ?? '';
+    input.value = inputProps.value;
+    inputProps.ref(input);
+
+    const buttonsProps = adapter.getButtonsProps();
+    buttons.className = buttonsProps.class ?? '';
+    buttonsProps.ref(buttons);
+
+    const incProps = adapter.getIncrementButtonProps();
+    increment.type = incProps.type;
+    increment.setAttribute('aria-label', incProps['aria-label']);
+    increment.setAttribute(
+      'data-number-input-action',
+      incProps['data-number-input-action']
+    );
+    increment.disabled = Boolean(incProps.disabled);
+    increment.className = incProps.class ?? '';
+    incProps.ref(increment);
+
+    const decProps = adapter.getDecrementButtonProps();
+    decrement.type = decProps.type;
+    decrement.setAttribute('aria-label', decProps['aria-label']);
+    decrement.setAttribute(
+      'data-number-input-action',
+      decProps['data-number-input-action']
+    );
+    decrement.disabled = Boolean(decProps.disabled);
+    decrement.className = decProps.class ?? '';
+    decProps.ref(decrement);
+  };
+
+  syncDom();
+
+  input.addEventListener('input', event => {
+    adapter.getInputProps().onInput(event as InputEvent);
+    flush();
+    syncDom();
+  });
+  input.addEventListener('blur', event => {
+    adapter.getInputProps().onBlur(event);
+    flush();
+    syncDom();
+  });
+  increment.addEventListener('click', event => {
+    adapter.getIncrementButtonProps().onClick(event);
+    flush();
+    syncDom();
+  });
+  decrement.addEventListener('click', event => {
+    adapter.getDecrementButtonProps().onClick(event);
+    flush();
+    syncDom();
+  });
+
+  return { root, field, input, buttons, increment, decrement, syncDom };
+}
+
+describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
+  it('stops at 4 when min is 0, max is 5, and step is 2 (headless and DOM)', () => {
+    const onChange = vi.fn();
+    const { result: headless, dispose: disposeHeadless } = mountInRoot(() =>
+      createNumberInput({
+        defaultValue: 4,
+        min: 0,
+        max: 5,
+        step: 2,
+        onChange
+      })
+    );
+
+    try {
+      expect(headless.value()).toBe(4);
+      expect(headless.stepUp()).toBe(4);
+      flush();
+      expect(headless.value()).toBe(4);
+      expect(onChange).toHaveBeenLastCalledWith(4, undefined);
+
+      expect(headless.stepDown()).toBe(2);
+      flush();
+      expect(headless.value()).toBe(2);
+
+      expect(headless.stepUp()).toBe(4);
+      flush();
+      expect(headless.value()).toBe(4);
+
+      expect(headless.stepUp()).toBe(4);
+      flush();
+      expect(headless.value()).toBe(4);
+    } finally {
+      disposeHeadless();
+    }
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const domChange = vi.fn();
+    const { result: domAdapter, dispose: disposeDom } = mountInRoot(() =>
+      createNumberInput({
+        defaultValue: 4,
+        min: 0,
+        max: 5,
+        step: 2,
+        ariaLabel: 'Even count',
+        onChange: domChange
+      })
+    );
+
+    try {
+      const dom = mountNumberInputDom(domAdapter, container);
+      dom.increment.click();
+      expect(dom.input.value).toBe('4');
+      expect(dom.input.validity.valid).toBe(true);
+      expect(dom.input.validity.stepMismatch).toBe(false);
+      expect(domAdapter.value()).toBe(4);
+      expect(domChange).toHaveBeenLastCalledWith(4, expect.any(Event));
+
+      dom.decrement.click();
+      expect(dom.input.value).toBe('2');
+      expect(dom.input.validity.valid).toBe(true);
+      expect(domAdapter.value()).toBe(2);
+
+      dom.increment.click();
+      expect(dom.input.value).toBe('4');
+      dom.increment.click();
+      expect(dom.input.value).toBe('4');
+      expect(dom.input.validity.valid).toBe(true);
+    } finally {
+      container.remove();
+      disposeDom();
+    }
+  });
+
+  it('steps accurately with step 0.001 without floating-point drift', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const onChange = vi.fn();
+    const { result: adapter, dispose } = mountInRoot(() =>
+      createNumberInput({
+        defaultValue: 0,
+        step: 0.001,
+        ariaLabel: 'Precision',
+        onChange
+      })
+    );
+
+    try {
+      const dom = mountNumberInputDom(adapter, container);
+      dom.increment.click();
+      expect(dom.input.value).toBe('0.001');
+      expect(adapter.value()).toBe(0.001);
+
+      dom.increment.click();
+      expect(dom.input.value).toBe('0.002');
+      expect(adapter.value()).toBe(0.002);
+
+      dom.decrement.click();
+      expect(dom.input.value).toBe('0.001');
+      expect(adapter.value()).toBe(0.001);
+
+      dom.decrement.click();
+      expect(dom.input.value).toBe('0');
+      expect(adapter.value()).toBe(0);
+      expect(onChange).toHaveBeenLastCalledWith(0, expect.any(Event));
+    } finally {
+      container.remove();
+      dispose();
+    }
+  });
+
+  it('supports controlled reactive signals for value, constraints, disabled, readOnly, and variant', () => {
+    const { result, dispose } = mountInRoot(() => {
+      const [val, setVal] = createSignal<number | undefined>(2);
+      const [max, setMax] = createSignal(5);
+      const [readOnly, setReadOnly] = createSignal(false);
+      const [disabled, setDisabled] = createSignal(false);
+      const [variant, setVariant] = createSignal<NumberInputVariant>('default');
+
+      const adapter = createNumberInput({
+        value: val,
+        min: 0,
+        max,
+        step: 2,
+        readOnly,
+        disabled,
+        variant,
+        onChange: next => setVal(next)
+      });
+
+      return {
+        adapter,
+        val,
+        setVal,
+        setMax,
+        setReadOnly,
+        setDisabled,
+        setVariant
+      };
+    });
+
+    try {
+      const { adapter, val, setMax, setReadOnly, setDisabled, setVariant } =
+        result;
+      expect(adapter.value()).toBe(2);
+      expect(adapter.inputValue()).toBe('2');
+      expect(adapter.stepUp()).toBe(4);
+      flush();
+      expect(val()).toBe(4);
+      expect(adapter.stepUp()).toBe(4);
+      flush();
+      expect(val()).toBe(4);
+
+      setMax(10);
+      flush();
+      expect(adapter.stepUp()).toBe(6);
+      flush();
+      expect(val()).toBe(6);
+
+      setReadOnly(true);
+      setVariant('flat');
+      flush();
+      expect(adapter.readOnly()).toBe(true);
+      expect(adapter.buttonsDisabled()).toBe(true);
+      expect(adapter.variant()).toBe('flat');
+      expect(adapter.getRootProps()['data-readonly']).toBe('');
+      expect(adapter.getRootProps()['data-variant']).toBe('flat');
+      expect(adapter.getInputProps().readonly).toBe(true);
+      expect(adapter.getIncrementButtonProps().disabled).toBe(true);
+      expect(adapter.getDecrementButtonProps().disabled).toBe(true);
+      expect(adapter.stepUp()).toBeUndefined();
+      expect(val()).toBe(6);
+
+      setReadOnly(false);
+      setDisabled(true);
+      flush();
+      expect(adapter.disabled()).toBe(true);
+      expect(adapter.buttonsDisabled()).toBe(true);
+      expect(adapter.getRootProps()['data-disabled']).toBe('');
+      expect(adapter.getInputProps().disabled).toBe(true);
+      expect(adapter.stepDown()).toBeUndefined();
+    } finally {
+      dispose();
+    }
+  });
+
+  it('keeps CSS classes opt-in by default and emits Kit95 classes when styled is true', () => {
+    const { result, dispose } = mountInRoot(() => ({
+      headless: createNumberInput({
+        defaultValue: 3,
+        incrementLabel: 'Add one',
+        decrementLabel: 'Subtract one'
+      }),
+      styled: createNumberInput({
+        defaultValue: 3,
+        styled: true
+      })
+    }));
+
+    try {
+      const { headless, styled } = result;
+      expect(headless.getRootProps().class).toBeUndefined();
+      expect(headless.getFieldProps().class).toBeUndefined();
+      expect(headless.getInputProps().class).toBeUndefined();
+      expect(headless.getButtonsProps().class).toBeUndefined();
+      expect(headless.getIncrementButtonProps().class).toBeUndefined();
+      expect(headless.getDecrementButtonProps().class).toBeUndefined();
+      expect(headless.getIconProps('up').class).toBeUndefined();
+      expect(headless.getIconProps('down')['aria-hidden']).toBe('true');
+      expect(headless.getIncrementButtonProps()['aria-label']).toBe('Add one');
+      expect(headless.getDecrementButtonProps()['aria-label']).toBe(
+        'Subtract one'
+      );
+
+      expect(headless.getRootProps({ className: 'custom-root' }).class).toBe(
+        'custom-root'
+      );
+
+      expect(styled.getRootProps().class).toBe(NUMBER_INPUT_CLASS_NAME);
+      expect(styled.getFieldProps().class).toBe(NUMBER_INPUT_CLASS_NAMES.field);
+      expect(styled.getInputProps().class).toBe(NUMBER_INPUT_CLASS_NAMES.input);
+      expect(styled.getButtonsProps().class).toBe(
+        NUMBER_INPUT_CLASS_NAMES.buttons
+      );
+      expect(styled.getIncrementButtonProps().class).toBe(
+        NUMBER_INPUT_CLASS_NAMES.button
+      );
+      expect(styled.getDecrementButtonProps().class).toBe(
+        NUMBER_INPUT_CLASS_NAMES.button
+      );
+      expect(styled.getIconProps('up').class).toBe(
+        `${NUMBER_INPUT_CLASS_NAMES.icon} ${NUMBER_INPUT_CLASS_NAMES.iconUp}`
+      );
+      expect(styled.getIconProps('down').class).toBe(
+        `${NUMBER_INPUT_CLASS_NAMES.icon} ${NUMBER_INPUT_CLASS_NAMES.iconDown}`
+      );
+      expect(styled.getRootProps({ className: 'extra' }).class).toBe(
+        `${NUMBER_INPUT_CLASS_NAME} extra`
+      );
+    } finally {
+      dispose();
+    }
+  });
+
+  it('preserves native form submission, FormData, form reset, and skips duplicate blur when moving to spin buttons', async () => {
+    const form = document.createElement('form');
+    document.body.appendChild(form);
+    const onSubmit = vi.fn((event: Event) => event.preventDefault());
+    form.addEventListener('submit', onSubmit);
+
+    const onChange = vi.fn();
+    const { result: adapter, dispose } = mountInRoot(() =>
+      createNumberInput({
+        defaultValue: 2,
+        min: 0,
+        max: 10,
+        step: 2,
+        name: 'qty',
+        ariaLabel: 'Quantity',
+        onChange
+      })
+    );
+
+    try {
+      const dom = mountNumberInputDom(adapter, form);
+      expect(dom.increment.type).toBe('button');
+      expect(dom.decrement.type).toBe('button');
+
+      dom.input.focus();
+      dom.input.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: dom.increment })
+      );
+      expect(onChange).not.toHaveBeenCalled();
+
+      dom.increment.click();
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(adapter.value()).toBe(4);
+      expect(new FormData(form).get('qty')).toBe('4');
+      expect(form.checkValidity()).toBe(true);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenLastCalledWith(4, expect.any(Event));
+
+      dom.input.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: document.body })
+      );
+      expect(onChange).toHaveBeenCalledTimes(2);
+      expect(onChange).toHaveBeenLastCalledWith(4, expect.any(FocusEvent));
+
+      form.reset();
+      await Promise.resolve();
+      flush();
+      dom.syncDom();
+      expect(adapter.value()).toBe(2);
+      expect(dom.input.value).toBe('2');
+      expect(new FormData(form).get('qty')).toBe('2');
+    } finally {
+      form.remove();
+      dispose();
+    }
+  });
+});

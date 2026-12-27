@@ -166,6 +166,17 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
           'stepNumberInputElement',
           'stepNumberValue'
         ]
+      },
+      {
+        exportPath: './number-input/solid',
+        source: 'NumberInput/solid.ts',
+        namedExports: [
+          'createNumberInput',
+          'formatNumberInputValue',
+          'parseNumberInputValue',
+          'stepNumberInputElement',
+          'stepNumberValue'
+        ]
       }
     ],
     components: ['NumberInput'],
