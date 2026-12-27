@@ -1,14 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import { render } from '@testing-library/react';
 import { createRef } from 'react';
 
 import {
-  getSwitchBaseThemeVars,
   LabelText,
-  scopeSwitchBaseCss,
   size,
   StyledInput,
   StyledLabel,
@@ -16,16 +10,9 @@ import {
   SWITCH_INPUT_CLASS_NAME,
   SWITCH_LABEL_TEXT_CLASS_NAME
 } from './SwitchBase';
-import { cssVarTheme } from './themes/css';
-
-const currentDir = dirname(fileURLToPath(import.meta.url));
-const switchBaseCss = readFileSync(
-  resolve(currentDir, 'SwitchBase.css'),
-  'utf8'
-);
 
 describe('SwitchBase', () => {
-  it('exports the 20px control size and renders without ThemeProvider', () => {
+  it('exports the 20px control size and renders', () => {
     expect(size).toBe(20);
 
     const inputRef = createRef<HTMLInputElement>();
@@ -103,43 +90,5 @@ describe('SwitchBase', () => {
       </StyledLabel>
     );
     expect(container.firstChild).toHaveAttribute('data-disabled', 'custom');
-  });
-
-  it('scopes only the base .kit95-switch selector in scopeSwitchBaseCss', () => {
-    const scoped = scopeSwitchBaseCss(switchBaseCss);
-
-    expect(scoped).toContain('& {');
-    expect(scoped).toContain('&:where([data-disabled])');
-    expect(scoped).toContain("[role='menuitem'] &");
-    expect(scoped).toContain('.kit95-switch__input');
-    expect(scoped).toContain('.kit95-switch__label');
-    expect(scoped).not.toMatch(/\.kit95-switch(?![\w-])/);
-  });
-
-  it('bridges plain theme tokens and skips self-referencing CSS var tokens with boundary matching', () => {
-    expect(getSwitchBaseThemeVars(undefined)).toBe('');
-    expect(getSwitchBaseThemeVars(cssVarTheme)).toBe('');
-
-    const customThemeVars = getSwitchBaseThemeVars({
-      materialText: '#112233',
-      materialTextDisabled: 'var(--kit95-material-text-disabled-custom)',
-      materialTextDisabledShadow: 'var(--kit95-material-text-disabled-shadow)',
-      materialTextInvert: '#fefefe'
-    });
-
-    expect(customThemeVars).toContain('--kit95-material-text: #112233;');
-    expect(customThemeVars).toContain(
-      '--kit95-material-text-disabled: var(--kit95-material-text-disabled-custom);'
-    );
-    expect(customThemeVars).not.toContain(
-      '--kit95-material-text-disabled-shadow:'
-    );
-    expect(customThemeVars).toContain('--kit95-material-text-invert: #fefefe;');
-  });
-
-  it('has zero styled-components imports in SwitchBase.tsx', () => {
-    const source = readFileSync(resolve(currentDir, 'SwitchBase.tsx'), 'utf8');
-    expect(source).not.toContain('styled-components');
-    expect(source).not.toContain('StyledMenuListItem');
   });
 });

@@ -1,10 +1,9 @@
 // Pretty much straight out copied from https://github.com/mui-org/material-ui 😂
 import { fireEvent } from '@testing-library/react';
 import { createRef, useState } from 'react';
-import { ThemeProvider } from 'styled-components';
 
 import { injectStyle } from '../../test/injectStyle';
-import { renderWithTheme, theme, Touch } from '../../test/utils';
+import { renderWithTheme, Touch } from '../../test/utils';
 import { Slider } from './Slider';
 
 import css from './Slider.css?raw';
@@ -447,11 +446,7 @@ describe('<Slider />', () => {
       expect(firstCallback).toHaveBeenCalledWith(sliderRoot);
       expect(cleanupFirst).not.toHaveBeenCalled();
 
-      rerender(
-        <ThemeProvider theme={theme}>
-          <Slider defaultValue={0} ref={secondCallback} />
-        </ThemeProvider>
-      );
+      rerender(<Slider defaultValue={0} ref={secondCallback} />);
 
       expect(cleanupFirst).toHaveBeenCalledTimes(1);
       expect(firstCallback).toHaveBeenCalledTimes(1);
@@ -478,11 +473,7 @@ describe('<Slider />', () => {
       const sliderRoot = container.firstElementChild as HTMLDivElement;
       expect(objectRef.current).toBe(sliderRoot);
 
-      rerender(
-        <ThemeProvider theme={theme}>
-          <Slider defaultValue={0} ref={legacyCallback} />
-        </ThemeProvider>
-      );
+      rerender(<Slider defaultValue={0} ref={legacyCallback} />);
       expect(objectRef.current).toBeNull();
       expect(legacyCallback).toHaveBeenCalledTimes(1);
       expect(legacyCallback).toHaveBeenCalledWith(sliderRoot);

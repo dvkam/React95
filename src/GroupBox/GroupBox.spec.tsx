@@ -1,39 +1,29 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import { fireEvent, render } from '@testing-library/react';
 import { createRef, forwardRef, useState, type HTMLAttributes } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
+import { injectStyle } from '../../test/injectStyle';
 import { renderWithTheme } from '../../test/utils';
 import { Checkbox } from '../Checkbox/Checkbox';
 import themes from '../common/themes';
-import { cssVarTheme, themeToCss, themesToCss } from '../common/themes/css';
-import { Fieldset } from '../legacy/Fieldset';
+import { themeToCss, themesToCss } from '../common/themes/css';
 import { TextInput } from '../TextInput/TextInput';
 import {
   GROUP_BOX_CLASS_NAME,
   GROUP_BOX_LEGEND_CLASS_NAME,
   GroupBox
-} from './GroupBox';
-import { GroupBox as StandaloneGroupBox } from './GroupBox.standalone';
+} from './GroupBox.standalone';
 
-const currentDir = dirname(fileURLToPath(import.meta.url));
-const groupBoxCss = readFileSync(resolve(currentDir, 'GroupBox.css'), 'utf8');
+import groupBoxCss from './GroupBox.css?raw';
 
-const injectStyle = (cssText: string) => {
-  const styleEl = document.createElement('style');
-  styleEl.textContent = cssText;
-  document.head.appendChild(styleEl);
-  return () => {
-    styleEl.remove();
-  };
-};
+describe('<GroupBox />', () => {
+  beforeAll(() =>
+    injectStyle(
+      groupBoxCss + '.consumer-box { margin-top: 24px; padding: 20px; }'
+    )
+  );
 
-describe('<GroupBox /> (root entry without GroupBox.css)', () => {
-  it('renders styled GroupBox without importing GroupBox.css or ThemeProvider', () => {
+  it('styles the fieldset and legend', () => {
     const { container } = render(<GroupBox label='Root'>Body</GroupBox>);
     const groupBox = container.firstChild as HTMLFieldSetElement;
     const legend = groupBox.querySelector('legend') as HTMLLegendElement;
@@ -44,49 +34,6 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     expect(getComputedStyle(groupBox).padding).toBe('16px');
     expect(getComputedStyle(groupBox).borderWidth).toBe('2px');
     expect(getComputedStyle(legend).position).toBe('absolute');
-    expect(Fieldset).toBe(GroupBox);
-  });
-
-  it('applies ThemeProvider dark mode tokens without CSS theme imports', () => {
-    const { container, rerender } = render(
-      <ThemeProvider theme={themes.tokyoDark}>
-        <GroupBox label='Dark'>Content</GroupBox>
-      </ThemeProvider>
-    );
-    const groupBox = container.firstChild as HTMLFieldSetElement;
-
-    expect(groupBox).toHaveStyleRule(
-      '--kit95-material',
-      themes.tokyoDark.material
-    );
-    expect(groupBox).toHaveStyleRule(
-      '--kit95-material-text',
-      themes.tokyoDark.materialText
-    );
-    expect(groupBox).toHaveStyleRule(
-      '--kit95-border-lightest',
-      themes.tokyoDark.borderLightest
-    );
-    expect(groupBox).toHaveStyleRule(
-      '--kit95-border-dark',
-      themes.tokyoDark.borderDark
-    );
-
-    rerender(
-      <ThemeProvider theme={themes.highContrast}>
-        <GroupBox variant='flat' label='High contrast' disabled>
-          Disabled flat
-        </GroupBox>
-      </ThemeProvider>
-    );
-    expect(groupBox).toHaveStyleRule(
-      '--kit95-canvas',
-      themes.highContrast.canvas
-    );
-    expect(groupBox).toHaveStyleRule(
-      '--kit95-material-text-disabled',
-      themes.highContrast.materialTextDisabled
-    );
   });
 
   it('preserves explicit aria-disabled when disabled prop is omitted without natively disabling descendants', () => {
@@ -112,90 +59,6 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     expect(new FormData(form).get('username')).toBe('alice');
   });
 
-  it('supports variable-backed custom themes including shared-prefix var() overrides', () => {
-    const customTheme = {
-      ...themes.tokyoDark,
-      material: 'var(--kit95-material-dark)',
-      borderDark: 'var(--kit95-border-darkest)',
-      canvas: 'var(--app-surface)'
-    };
-    const { container } = render(
-      <ThemeProvider theme={customTheme}>
-        <GroupBox label='Custom var theme'>Content</GroupBox>
-      </ThemeProvider>
-    );
-    const groupBox = container.firstChild as HTMLFieldSetElement;
-
-    expect(groupBox).toHaveStyleRule(
-      '--kit95-material',
-      'var(--kit95-material-dark)'
-    );
-    expect(groupBox).toHaveStyleRule(
-      '--kit95-border-dark',
-      'var(--kit95-border-darkest)'
-    );
-    expect(groupBox).toHaveStyleRule('--kit95-canvas', 'var(--app-surface)');
-    expect(groupBox).toHaveStyleRule(
-      '--kit95-material-text',
-      themes.tokyoDark.materialText
-    );
-  });
-
-  it('avoids custom property cycles for cssVarTheme while allowing overrides', () => {
-    const { container, rerender } = render(
-      <ThemeProvider theme={cssVarTheme}>
-        <GroupBox label='CSS vars'>Content</GroupBox>
-      </ThemeProvider>
-    );
-    const groupBox = container.firstChild as HTMLFieldSetElement;
-
-    expect(groupBox).not.toHaveStyleRule(
-      '--kit95-material',
-      'var(--kit95-material)'
-    );
-
-    rerender(
-      <ThemeProvider theme={{ ...cssVarTheme, material: '#123456' }}>
-        <GroupBox label='CSS vars override'>Content</GroupBox>
-      </ThemeProvider>
-    );
-    expect(groupBox).toHaveStyleRule('--kit95-material', '#123456');
-    expect(groupBox).not.toHaveStyleRule(
-      '--kit95-border-dark',
-      'var(--kit95-border-dark)'
-    );
-  });
-
-  it('emits shared base GroupBox styles once across multiple ThemeProvider themes', () => {
-    const sheet = new ServerStyleSheet();
-    try {
-      renderToString(
-        sheet.collectStyles(
-          <div>
-            <ThemeProvider theme={themes.original}>
-              <GroupBox label='Original'>One</GroupBox>
-            </ThemeProvider>
-            <ThemeProvider theme={themes.tokyoDark}>
-              <GroupBox label='Tokyo Dark'>Two</GroupBox>
-            </ThemeProvider>
-            <ThemeProvider theme={themes.highContrast}>
-              <GroupBox label='High Contrast'>Three</GroupBox>
-            </ThemeProvider>
-          </div>
-        )
-      );
-      const styleTags = sheet.getStyleTags();
-      const baseRuleMatches = styleTags.match(/margin-top:\s*8px/g);
-
-      expect(baseRuleMatches).toHaveLength(1);
-      expect(styleTags).toContain(themes.original.material);
-      expect(styleTags).toContain(themes.tokyoDark.material);
-      expect(styleTags).toContain(themes.highContrast.material);
-    } finally {
-      sheet.seal();
-    }
-  });
-
   it('preserves default box-sizing when rendered without styleReset', () => {
     const { container } = renderWithTheme(
       <GroupBox style={{ width: '300px' }} label='Sized'>
@@ -207,11 +70,7 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     expect(getComputedStyle(groupBox).boxSizing).not.toBe('border-box');
   });
 
-  it('preserves legend and children with polymorphic as prop and styled(GroupBox)', () => {
-    const CustomGroupBox = styled(GroupBox)`
-      margin-top: 24px;
-      padding: 20px;
-    `;
+  it('preserves legend and children with a custom target and consumer styles', () => {
     const CustomRoot = forwardRef<
       HTMLDivElement,
       HTMLAttributes<HTMLDivElement>
@@ -219,13 +78,13 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     CustomRoot.displayName = 'CustomRoot';
 
     const { container, rerender } = renderWithTheme(
-      <CustomGroupBox
+      <GroupBox
         className='consumer-box'
         style={{ width: '320px' }}
         label='Styled'
       >
         Body
-      </CustomGroupBox>
+      </GroupBox>
     );
     const styledBox = container.firstChild as HTMLElement;
 
@@ -345,7 +204,7 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
     expect(usernameInput).toBeDisabled();
   });
 
-  it('enforces native fieldset disabled semantics for root GroupBox, Fieldset alias, and nested fieldsets', () => {
+  it('enforces native fieldset disabled semantics for nested groups', () => {
     const onSave = vi.fn();
     const { container, getByRole } = renderWithTheme(
       <form>
@@ -362,9 +221,9 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
         </GroupBox>
         <GroupBox label='Outer enabled'>
           <input name='outerField' defaultValue='outer' />
-          <Fieldset disabled variant='flat' label='Inner disabled'>
+          <GroupBox disabled variant='flat' label='Inner disabled'>
             <input name='innerDisabledField' defaultValue='locked' />
-          </Fieldset>
+          </GroupBox>
         </GroupBox>
       </form>
     );
@@ -462,19 +321,11 @@ describe('<GroupBox /> (root entry without GroupBox.css)', () => {
   });
 });
 
-describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
-  let removeGroupBoxStyle: (() => void) | undefined;
+describe('GroupBox markup and default styles', () => {
+  beforeAll(() => injectStyle(groupBoxCss));
 
-  beforeAll(() => {
-    removeGroupBoxStyle = injectStyle(groupBoxCss);
-  });
-
-  afterAll(() => {
-    removeGroupBoxStyle?.();
-  });
-
-  it('renders a native fieldset with default attributes without ThemeProvider', () => {
-    const { container } = render(<StandaloneGroupBox />);
+  it('renders a native fieldset with default attributes', () => {
+    const { container } = render(<GroupBox />);
     const groupBox = container.firstChild as HTMLFieldSetElement;
 
     expect(groupBox).toBeInTheDocument();
@@ -488,9 +339,9 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
 
   it('renders children and accessible legend including numeric 0', () => {
     const { getByRole, rerender, container } = render(
-      <StandaloneGroupBox label='Name:'>
+      <GroupBox label='Name:'>
         <span>Hi there!</span>
-      </StandaloneGroupBox>
+      </GroupBox>
     );
     const groupBox = getByRole('group', { name: 'Name:' });
     const legend = groupBox.querySelector('legend');
@@ -498,13 +349,13 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
     expect(legend).toHaveClass(GROUP_BOX_LEGEND_CLASS_NAME);
     expect(groupBox.textContent).toContain('Hi there!');
 
-    rerender(<StandaloneGroupBox label={0} />);
+    rerender(<GroupBox label={0} />);
     expect(container.querySelector('legend')?.textContent).toBe('0');
 
-    rerender(<StandaloneGroupBox label='' />);
+    rerender(<GroupBox label='' />);
     expect(container.querySelector('legend')).not.toBeInTheDocument();
 
-    rerender(<StandaloneGroupBox label={false} />);
+    rerender(<GroupBox label={false} />);
     expect(container.querySelector('legend')).not.toBeInTheDocument();
   });
 
@@ -513,7 +364,7 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
     const callbackRef = vi.fn();
 
     const { container, rerender } = render(
-      <StandaloneGroupBox ref={objectRef} label='Default' />
+      <GroupBox ref={objectRef} label='Default' />
     );
     const groupBox = container.firstChild as HTMLFieldSetElement;
 
@@ -521,9 +372,7 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
     expect(groupBox).toHaveAttribute('data-variant', 'default');
     expect(getComputedStyle(groupBox).boxShadow).not.toBe('none');
 
-    rerender(
-      <StandaloneGroupBox ref={callbackRef} variant='flat' label='Flat' />
-    );
+    rerender(<GroupBox ref={callbackRef} variant='flat' label='Flat' />);
     expect(callbackRef).toHaveBeenCalledWith(groupBox);
     expect(groupBox).toHaveAttribute('data-variant', 'flat');
     expect(getComputedStyle(groupBox).boxShadow).toBe('none');
@@ -546,14 +395,10 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
             ] as const
           ).map(themeName => (
             <div key={themeName} data-kit95-theme={themeName}>
-              <StandaloneGroupBox label={themeName}>Content</StandaloneGroupBox>
-              <StandaloneGroupBox
-                variant='flat'
-                label={`${themeName} flat`}
-                disabled
-              >
+              <GroupBox label={themeName}>Content</GroupBox>
+              <GroupBox variant='flat' label={`${themeName} flat`} disabled>
                 Disabled flat
-              </StandaloneGroupBox>
+              </GroupBox>
             </div>
           ))}
         </div>
@@ -621,10 +466,10 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
     try {
       const { container } = render(
         <div>
-          <StandaloneGroupBox label='Standalone'>Body</StandaloneGroupBox>
-          <StandaloneGroupBox className='consumer-override' label='Override'>
+          <GroupBox label='Standalone'>Body</GroupBox>
+          <GroupBox className='consumer-override' label='Override'>
             Body
-          </StandaloneGroupBox>
+          </GroupBox>
           <div
             // eslint-disable-next-line react/no-danger
             dangerouslySetInnerHTML={{
@@ -664,13 +509,13 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
   it('applies native fieldset disabled semantics in standalone entry and omits disabled on non-fieldset targets', () => {
     const { container, rerender } = render(
       <form>
-        <StandaloneGroupBox
+        <GroupBox
           disabled
           label={<input type='checkbox' name='legendControl' defaultChecked />}
         >
           <input name='standaloneInput' defaultValue='val' />
           <button type='submit'>Submit</button>
-        </StandaloneGroupBox>
+        </GroupBox>
       </form>
     );
 
@@ -698,9 +543,9 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
 
     rerender(
       <form>
-        <StandaloneGroupBox as='div' disabled label='Non-fieldset'>
+        <GroupBox as='div' disabled label='Non-fieldset'>
           <input name='standaloneInput' defaultValue='val' />
-        </StandaloneGroupBox>
+        </GroupBox>
       </form>
     );
 
@@ -715,11 +560,11 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
     ).not.toBeDisabled();
   });
 
-  it('renders deterministic SSR markup without ThemeProvider', () => {
+  it('renders deterministic SSR markup', () => {
     const element = (
-      <StandaloneGroupBox variant='flat' label='Settings' disabled>
+      <GroupBox variant='flat' label='Settings' disabled>
         <span>Body</span>
-      </StandaloneGroupBox>
+      </GroupBox>
     );
 
     const ssrHtml = renderToString(element);
@@ -737,17 +582,17 @@ describe('<GroupBox /> (standalone entry with GroupBox.css)', () => {
     expect(staticHtml).toContain('<span>Body</span>');
 
     const ariaOnlyHtml = renderToStaticMarkup(
-      <StandaloneGroupBox aria-disabled='true' label='Aria only'>
+      <GroupBox aria-disabled='true' label='Aria only'>
         <span>Body</span>
-      </StandaloneGroupBox>
+      </GroupBox>
     );
     expect(ariaOnlyHtml).toContain('aria-disabled="true"');
     expect(ariaOnlyHtml).not.toMatch(/<fieldset\b[^>]*\sdisabled(?:="")?[\s>]/);
 
     const divDisabledHtml = renderToStaticMarkup(
-      <StandaloneGroupBox as='div' disabled label='Div disabled'>
+      <GroupBox as='div' disabled label='Div disabled'>
         <span>Body</span>
-      </StandaloneGroupBox>
+      </GroupBox>
     );
     expect(divDisabledHtml).toContain('aria-disabled="true"');
     expect(divDisabledHtml).toContain('data-disabled=""');

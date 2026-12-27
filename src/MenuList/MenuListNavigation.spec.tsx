@@ -1,9 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
-import themes from '../common/themes';
 import * as root from '../index';
 import * as standalone from './MenuList';
 
@@ -73,37 +71,16 @@ describe.each([
   });
 });
 
-it('keeps styled item selectors, aliases and theme colors on the server', () => {
-  expect(root.List).toBe(root.MenuList);
-  expect(root.ListItem).toBe(root.MenuListItem);
-  expect(root.StyledListItem).toBe(root.StyledMenuListItem);
-  const Legacy = styled(root.StyledMenuListItem)`
-    padding: 13px;
-  `;
-  const sheet = new ServerStyleSheet();
-  try {
-    const html = renderToString(
-      sheet.collectStyles(
-        <ThemeProvider theme={themes.matrix}>
-          <root.MenuList shadow>
-            <root.MenuListItem>Open</root.MenuListItem>
-            <Legacy size='sm' $disabled>
-              Save
-            </Legacy>
-          </root.MenuList>
-        </ThemeProvider>
-      )
-    );
-    const css = sheet.getStyleTags();
-    expect(html).toContain('aria-disabled="true"');
-    expect(html).not.toContain(' size=');
-    expect(css).toContain(`--kit95-material:${themes.matrix.material}`);
-    expect(css).toContain('--kit95-menu-inset:');
-    expect(css).toContain('outline-offset:-3px');
-    expect(css.lastIndexOf('padding:13px')).toBeGreaterThan(
-      css.lastIndexOf('white-space:nowrap')
-    );
-  } finally {
-    sheet.seal();
-  }
+it('renders disabled menu items on the server', () => {
+  const html = renderToString(
+    <root.MenuList shadow>
+      <root.MenuListItem>Open</root.MenuListItem>
+      <root.MenuListItem size='sm' disabled>
+        Save
+      </root.MenuListItem>
+    </root.MenuList>
+  );
+  expect(html).toContain('aria-disabled="true"');
+  expect(html).not.toContain(' size=');
+  expect(html).not.toContain('<style');
 });

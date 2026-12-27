@@ -1,10 +1,7 @@
 import { render } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
-import themes from '../common/themes';
-import { Progress, ProgressBar as ThemedProgressBar } from '../index';
 import { ProgressBar } from './ProgressBar';
 
 describe('ProgressBar', () => {
@@ -89,33 +86,6 @@ describe('ProgressBar', () => {
       );
     } finally {
       listener.mockRestore();
-    }
-  });
-
-  it('keeps the legacy alias and shares static styles across themes on the server', () => {
-    expect(Progress).toBe(ThemedProgressBar);
-    const sheet = new ServerStyleSheet();
-    try {
-      const html = renderToString(
-        sheet.collectStyles(
-          <>
-            {[themes.original, themes.matrix].map(theme => (
-              <ThemeProvider key={theme.name} theme={theme}>
-                <Progress value={65} />
-                <ThemedProgressBar value={24} variant='tile' />
-              </ThemeProvider>
-            ))}
-          </>
-        )
-      );
-      const css = sheet.getStyleTags();
-      expect(html).not.toContain('<style');
-      expect(css).toContain(`--kit95-progress:${themes.original.progress}`);
-      expect(css).toContain(`--kit95-progress:${themes.matrix.progress}`);
-      expect(css.split('round(nearest')).toHaveLength(2);
-      expect(css).not.toContain('65%');
-    } finally {
-      sheet.seal();
     }
   });
 });

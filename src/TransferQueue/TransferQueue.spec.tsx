@@ -2,12 +2,18 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
+import { injectStyle } from '../../test/injectStyle';
 import themes from '../common/themes';
-import { FileDropField, TransferQueue as ThemedQueue } from '../index';
+import { themesToCss } from '../common/themes/css';
+import { FileDropField, TransferQueue as RootQueue } from '../index';
 import { TransferQueue, type TransferItem } from './TransferQueue';
 
+import transferQueueCss from './TransferQueue.css?raw';
+
+beforeAll(() =>
+  injectStyle([themesToCss(themes), transferQueueCss].join('\n'))
+);
 const first: TransferItem = {
   id: 'a',
   attemptId: 1,
@@ -93,33 +99,26 @@ describe('TransferQueue', () => {
     expect(html).toContain('Upload progress for proof.pdf');
   });
 
-  it('hydrates two themed queues and their pickers with unique IDs, refs and one responsive sheet', async () => {
-    const sheet = new ServerStyleSheet();
+  it('hydrates queues in nested themes with unique picker IDs and working refs', async () => {
     const onAction = vi.fn();
     const picker = createRef<HTMLInputElement>();
     const queue = createRef<HTMLDivElement>();
     const view = (
-      <ThemeProvider theme={themes.original}>
-        <div>
-          <FileDropField ref={picker} onPick={() => {}} />
-          <ThemedQueue ref={queue} items={[first]} onAction={onAction} />
-          <ThemeProvider theme={themes.highContrast}>
-            <div>
-              <FileDropField onPick={() => {}} />
-              <ThemedQueue items={[second]} onAction={onAction} />
-            </div>
-          </ThemeProvider>
+      <div data-kit95-theme='original'>
+        <FileDropField ref={picker} onPick={() => {}} />
+        <RootQueue ref={queue} items={[first]} onAction={onAction} />
+        <div data-kit95-theme='highContrast'>
+          <FileDropField onPick={() => {}} />
+          <RootQueue items={[second]} onAction={onAction} />
         </div>
-      </ThemeProvider>
+      </div>
     );
     const container = document.createElement('div');
     document.body.append(container);
     try {
-      const html = renderToString(sheet.collectStyles(view));
-      expect(html.match(/@container/g)).toHaveLength(1);
-      expect(sheet.getStyleTags()).toContain(
-        '--kit95-canvas:' + themes.highContrast.canvas
-      );
+      const html = renderToString(view);
+      expect(html).not.toContain('<style');
+      expect(transferQueueCss.match(/@container/g)).toHaveLength(1);
       container.innerHTML = html;
       const inputs = container.querySelectorAll('input');
       expect(inputs[0]?.id).not.toBe(inputs[1]?.id);
@@ -136,11 +135,12 @@ describe('TransferQueue', () => {
           container.querySelector('.kit95-transfer-queue')
         );
         const wells = container.querySelectorAll('.kit95-transfer-queue');
-        expect(
-          [...wells].map(el =>
-            getComputedStyle(el).getPropertyValue('--kit95-canvas')
-          )
-        ).toEqual([themes.original.canvas, themes.highContrast.canvas]);
+        expect(wells[0]).toHaveStyle({
+          backgroundColor: themes.original.canvas
+        });
+        expect(wells[1]).toHaveStyle({
+          backgroundColor: themes.highContrast.canvas
+        });
         fireEvent.click(
           screen.getByRole('button', { name: 'Cancel cover.png' })
         );
@@ -149,7 +149,6 @@ describe('TransferQueue', () => {
         act(() => root.unmount());
       }
     } finally {
-      sheet.seal();
       container.remove();
     }
   });

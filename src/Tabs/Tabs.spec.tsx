@@ -1,10 +1,8 @@
 import { fireEvent, render } from '@testing-library/react';
 import { createRef, forwardRef, useState } from 'react';
-import { ThemeProvider } from 'styled-components';
 
 import { Tab as RootTab, Tabs as RootTabs } from '..';
 import { renderWithTheme } from '../../test/utils';
-import themes from '../common/themes';
 import { handleTabKeyDown } from './keyboard';
 import { Tab, TabBody, Tabs } from './Tabs';
 
@@ -583,24 +581,22 @@ describe('<Tabs />', () => {
       container.remove();
     });
 
-    it('enforces disabled polymorphic tab behavior for root themed Tabs exports', () => {
+    it('enforces disabled polymorphic tab behavior for root Tabs exports', () => {
       const onChange = vi.fn();
       const { getByRole } = render(
-        <ThemeProvider theme={themes.original}>
-          <RootTabs value='a' onChange={onChange}>
-            <RootTab value='a'>A</RootTab>
-            <RootTab as='div' disabled value='div'>
-              Root Div
-            </RootTab>
-            <RootTab as='a' href='#root-anchor' disabled value='anchor'>
-              Root Anchor
-            </RootTab>
-            <RootTab as={CustomDivTab} disabled value='custom'>
-              Root Custom
-            </RootTab>
-            <RootTab value='z'>Z</RootTab>
-          </RootTabs>
-        </ThemeProvider>
+        <RootTabs value='a' onChange={onChange}>
+          <RootTab value='a'>A</RootTab>
+          <RootTab as='div' disabled value='div'>
+            Root Div
+          </RootTab>
+          <RootTab as='a' href='#root-anchor' disabled value='anchor'>
+            Root Anchor
+          </RootTab>
+          <RootTab as={CustomDivTab} disabled value='custom'>
+            Root Custom
+          </RootTab>
+          <RootTab value='z'>Z</RootTab>
+        </RootTabs>
       );
 
       const tabA = getByRole('tab', { name: 'A' });

@@ -1,26 +1,15 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { createRef, useState } from 'react';
-import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
+import { renderToStaticMarkup } from 'react-dom/server';
 
+import { injectStyle } from '../../test/injectStyle';
 import { renderWithTheme } from '../../test/utils';
-import styled from '../common/styled';
 import themes from '../common/themes';
-import { cssVarTheme, themeToCss } from '../common/themes/css';
-import { NumberField } from '../legacy/NumberField';
+import { themeToCss } from '../common/themes/css';
+import { NumberInput as RootNumberInput } from '../index';
 import { NUMBER_INPUT_CLASS_NAME, NumberInput } from './NumberInput';
-import { NumberInput as RootNumberInput } from './NumberInputCompat';
 
 import numberInputCss from './NumberInput.css?raw';
-
-function injectStyle(cssText: string) {
-  const styleEl = document.createElement('style');
-  styleEl.textContent = cssText;
-  document.head.appendChild(styleEl);
-  return () => {
-    styleEl.remove();
-  };
-}
 
 // TODO: should we pass number or string to callbacks?
 describe('<NumberInput />', () => {
@@ -1288,7 +1277,7 @@ describe('<NumberInput />', () => {
   });
 
   describe('standalone React 19 and static CSS', () => {
-    it('renders without ThemeProvider and forwards object and callback refs', () => {
+    it('renders and forwards object and callback refs', () => {
       const objectRef = createRef<HTMLInputElement>();
       let callbackNode: HTMLInputElement | null = null;
 
@@ -1428,160 +1417,10 @@ describe('<NumberInput />', () => {
     });
   });
 
-  describe('root compatibility (NumberInputCompat)', () => {
-    it('supports styled(NumberInput) overrides and ThemeProvider tokens', () => {
-      const CustomNumberInput = styled(RootNumberInput)`
-        margin-top: 12px;
-      `;
-      const { container } = render(
-        <ThemeProvider theme={themes.tokyoDark}>
-          <CustomNumberInput defaultValue={42} width={120} />
-        </ThemeProvider>
-      );
-
-      const root = container.querySelector(
-        `.${NUMBER_INPUT_CLASS_NAME}`
-      ) as HTMLElement;
-      expect(root).toBeTruthy();
-      expect(getComputedStyle(root).marginTop).toBe('12px');
-      expect(
-        getComputedStyle(root).getPropertyValue('--kit95-canvas').trim()
-      ).toBe(themes.tokyoDark.canvas);
-      expect(
-        getComputedStyle(root).getPropertyValue('--kit95-material').trim()
-      ).toBe(themes.tokyoDark.material);
-    });
-
-    it('skips self-referential cssVarTheme vars while preserving shared-prefix and cross-token refs', () => {
-      const sheet = new ServerStyleSheet();
-      try {
-        const html = renderToString(
-          sheet.collectStyles(
-            <ThemeProvider
-              theme={{
-                ...cssVarTheme,
-                borderDark: 'var(--kit95-border-darkest)',
-                canvas: 'var(--kit95-canvas, #ffffff)',
-                canvasText: 'var(--kit95-material-text, #00ff00)',
-                flatDark: '#ff00ff'
-              }}
-            >
-              <RootNumberInput defaultValue={7} />
-            </ThemeProvider>
-          )
-        );
-        const styleTags = sheet.getStyleTags();
-        expect(html).not.toContain('<style');
-        expect(styleTags).toContain('.kit95-number-input__field');
-        expect(styleTags).not.toContain(
-          '--kit95-material:var(--kit95-material)'
-        );
-        expect(styleTags).not.toContain('--kit95-canvas:var(--kit95-canvas');
-        expect(styleTags).toContain(
-          '--kit95-border-dark:var(--kit95-border-darkest);'
-        );
-        expect(styleTags).toContain(
-          '--kit95-canvas-text:var(--kit95-material-text,#00ff00);'
-        );
-        expect(styleTags).toContain('--kit95-flat-dark:#ff00ff;');
-      } finally {
-        sheet.seal();
-      }
-    });
-
-    it('emits deduplicated base CSS once across multiple ThemeProvider themes during ServerStyleSheet SSR', () => {
-      const sheet = new ServerStyleSheet();
-      try {
-        const html = renderToString(
-          sheet.collectStyles(
-            <div>
-              <ThemeProvider theme={themes.original}>
-                <RootNumberInput defaultValue={1} width={130} />
-              </ThemeProvider>
-              <ThemeProvider theme={themes.tokyoDark}>
-                <RootNumberInput defaultValue={2} width={130} />
-              </ThemeProvider>
-              <ThemeProvider theme={themes.highContrast}>
-                <RootNumberInput defaultValue={1995} width={130} />
-              </ThemeProvider>
-            </div>
-          )
-        );
-        const styleTags = sheet.getStyleTags();
-        expect(html).toContain(NUMBER_INPUT_CLASS_NAME);
-        expect(html).not.toContain('<style');
-        expect(styleTags).toContain('.kit95-number-input__button');
-        expect((styleTags.match(/min-height:\s*36px/g) ?? []).length).toBe(1);
-        expect(styleTags).toContain(
-          `--kit95-canvas:${themes.original.canvas};`
-        );
-        expect(styleTags).toContain(
-          `--kit95-canvas:${themes.tokyoDark.canvas};`
-        );
-        expect(styleTags).toContain(
-          `--kit95-canvas:${themes.highContrast.canvas};`
-        );
-        expect(styleTags).toContain(
-          `--kit95-material:${themes.highContrast.material};`
-        );
-      } finally {
-        sheet.seal();
-      }
-    });
-
-    it('preserves styled(NumberInput) consumer overrides in ServerStyleSheet SSR before hydration', () => {
-      const CustomNumberInput = styled(RootNumberInput)`
-        display: flex;
-        align-items: flex-start;
-        margin-top: 12px;
-      `;
-      const sheet = new ServerStyleSheet();
-      let styleEl: HTMLStyleElement | null = null;
-      let host: HTMLDivElement | null = null;
-      try {
-        const html = renderToString(
-          sheet.collectStyles(
-            <ThemeProvider theme={themes.original}>
-              <CustomNumberInput defaultValue={3} width={130} />
-            </ThemeProvider>
-          )
-        );
-        const styleTags = sheet.getStyleTags();
-        expect(html).not.toContain('<style');
-        expect(styleTags.indexOf('display:inline-flex')).toBeGreaterThan(-1);
-        expect(styleTags.indexOf('display:flex')).toBeGreaterThan(
-          styleTags.indexOf('display:inline-flex')
-        );
-
-        const cssContent = styleTags.replace(/<\/?style[^>]*>/g, '');
-        styleEl = document.createElement('style');
-        styleEl.textContent = cssContent;
-        document.head.appendChild(styleEl);
-
-        host = document.createElement('div');
-        host.innerHTML = html;
-        document.body.appendChild(host);
-
-        const root = host.querySelector(
-          `.${NUMBER_INPUT_CLASS_NAME}`
-        ) as HTMLElement;
-        expect(root).toBeTruthy();
-        const computed = getComputedStyle(root);
-        expect(computed.display).toBe('flex');
-        expect(computed.alignItems).toBe('flex-start');
-        expect(computed.marginTop).toBe('12px');
-      } finally {
-        styleEl?.remove();
-        host?.remove();
-        sheet.seal();
-      }
-    });
-
+  describe('root NumberInput', () => {
     it('preserves input and spin buttons when rendering root NumberInput with a custom as root', () => {
       const { container, getByRole, getByTestId } = render(
-        <ThemeProvider theme={themes.original}>
-          <RootNumberInput as='section' defaultValue={3} step={1.5} />
-        </ThemeProvider>
+        <RootNumberInput as='section' defaultValue={3} step={1.5} />
       );
 
       const root = container.querySelector(
@@ -1604,21 +1443,19 @@ describe('<NumberInput />', () => {
       ] as const) {
         const { container, getAllByRole, getByLabelText, getByRole, unmount } =
           render(
-            <ThemeProvider theme={themes.original}>
-              <div>
-                <label htmlFor={`qty-${label}`}>Quantity</label>
-                <Component
-                  aria-describedby={`qty-help-${label}`}
-                  defaultValue={3}
-                  id={`qty-${label}`}
-                  min={0}
-                  max={6}
-                  step={1.5}
-                />
-                <span id={`qty-help-${label}`}>Units</span>
-                <Component aria-label='Year' defaultValue={1995} />
-              </div>
-            </ThemeProvider>
+            <div>
+              <label htmlFor={`qty-${label}`}>Quantity</label>
+              <Component
+                aria-describedby={`qty-help-${label}`}
+                defaultValue={3}
+                id={`qty-${label}`}
+                min={0}
+                max={6}
+                step={1.5}
+              />
+              <span id={`qty-help-${label}`}>Units</span>
+              <Component aria-label='Year' defaultValue={1995} />
+            </div>
           );
 
         const labelledInput = getByLabelText('Quantity') as HTMLInputElement;
@@ -1763,32 +1600,30 @@ describe('<NumberInput />', () => {
           return cleanupB;
         });
 
-        const renderWithTheme = (
+        const renderInput = (
           inputRef: React.Ref<HTMLInputElement> | undefined,
           asProp: 'div' | 'section' = 'div',
           width = 120
         ) => (
-          <ThemeProvider theme={themes.original}>
-            <Component
-              as={asProp}
-              defaultValue={1}
-              ref={inputRef}
-              width={width}
-            />
-          </ThemeProvider>
+          <Component
+            as={asProp}
+            defaultValue={1}
+            ref={inputRef}
+            width={width}
+          />
         );
 
-        const { rerender, unmount } = render(renderWithTheme(refA, 'div', 120));
+        const { rerender, unmount } = render(renderInput(refA, 'div', 120));
         expect(refA).toHaveBeenCalledTimes(1);
         expect(cleanupA).not.toHaveBeenCalled();
 
         // Ordinary rerender must not churn the ref
-        rerender(renderWithTheme(refA, 'div', 140));
+        rerender(renderInput(refA, 'div', 140));
         expect(refA).toHaveBeenCalledTimes(1);
         expect(cleanupA).not.toHaveBeenCalled();
 
         // Swapping callback refs runs the previous cleanup once
-        rerender(renderWithTheme(refB, 'div', 140));
+        rerender(renderInput(refB, 'div', 140));
         expect(cleanupA).toHaveBeenCalledTimes(1);
         expect(refA).toHaveBeenCalledTimes(1);
         expect(refB).toHaveBeenCalledTimes(1);
@@ -1796,7 +1631,7 @@ describe('<NumberInput />', () => {
 
         // Changing `as` from div to section cleans up the old input and attaches the new connected input
         const firstSectionInput = refB.mock.calls[0]?.[0];
-        rerender(renderWithTheme(refB, 'section', 140));
+        rerender(renderInput(refB, 'section', 140));
         expect(cleanupB).toHaveBeenCalledTimes(1);
         expect(refB).toHaveBeenCalledTimes(2);
         const secondSectionInput = refB.mock.calls[1]?.[0];
@@ -1811,15 +1646,15 @@ describe('<NumberInput />', () => {
 
         // Object ref updates to the new connected input on `as` change and clears on unmount
         const objectRef = createRef<HTMLInputElement>();
-        const objectView = render(renderWithTheme(objectRef, 'div', 120));
+        const objectView = render(renderInput(objectRef, 'div', 120));
         const initialInput = objectRef.current;
         expect(initialInput).toBeInstanceOf(HTMLInputElement);
         expect(initialInput?.isConnected).toBe(true);
 
-        objectView.rerender(renderWithTheme(objectRef, 'div', 150));
+        objectView.rerender(renderInput(objectRef, 'div', 150));
         expect(objectRef.current).toBe(initialInput);
 
-        objectView.rerender(renderWithTheme(objectRef, 'section', 150));
+        objectView.rerender(renderInput(objectRef, 'section', 150));
         expect(initialInput?.isConnected).toBe(false);
         expect(objectRef.current).toBeInstanceOf(HTMLInputElement);
         expect(objectRef.current?.isConnected).toBe(true);
@@ -1830,7 +1665,7 @@ describe('<NumberInput />', () => {
         const legacyRef = (node: HTMLInputElement | null) => {
           legacyCalls.push(node);
         };
-        objectView.rerender(renderWithTheme(legacyRef, 'section', 150));
+        objectView.rerender(renderInput(legacyRef, 'section', 150));
         expect(objectRef.current).toBeNull();
         expect(legacyCalls).toHaveLength(1);
         expect(legacyCalls[0]).toBeInstanceOf(HTMLInputElement);
@@ -1839,10 +1674,6 @@ describe('<NumberInput />', () => {
         expect(legacyCalls).toHaveLength(2);
         expect(legacyCalls[1]).toBeNull();
       }
-    });
-
-    it('keeps legacy NumberField alias pointing to root NumberInput', () => {
-      expect(NumberField).toBe(RootNumberInput);
     });
   });
 });

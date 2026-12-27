@@ -1,12 +1,8 @@
 import { fireEvent, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
 import { injectStyle } from '../../test/injectStyle';
 import { renderWithTheme } from '../../test/utils';
-import themes from '../common/themes';
-import { cssVarTheme } from '../common/themes/css';
-import { Tree, TreeView as ThemedTreeView } from '../index';
 import { TreeView } from './TreeView';
 
 import css from './TreeView.css?raw';
@@ -312,7 +308,7 @@ describe('<TreeView />', () => {
     );
   });
 
-  describe('markup and root compatibility', () => {
+  describe('markup', () => {
     it('renders leaf nodes as buttons with data-disabled and branch nodes as labels', () => {
       const { getByText } = renderWithTheme(
         <TreeView
@@ -333,40 +329,18 @@ describe('<TreeView />', () => {
       expect(leafButton).toHaveAttribute('type', 'button');
     });
 
-    it('keeps the Tree alias and emits one set of themed rules before overrides in SSR', () => {
-      expect(Tree).toBe(ThemedTreeView);
-      const CustomTree = styled(Tree)`
-        padding: 7px;
-      `;
-      const sheet = new ServerStyleSheet();
-      try {
-        renderToString(
-          sheet.collectStyles(
-            <>
-              <ThemeProvider theme={themes.tokyoDark}>
-                <CustomTree tree={categories} />
-              </ThemeProvider>
-              <ThemeProvider theme={cssVarTheme}>
-                <CustomTree tree={categories} />
-              </ThemeProvider>
-            </>
-          )
-        );
-
-        const styles = sheet.getStyleTags();
-        expect(styles).toContain(
-          `--kit95-material-text:${themes.tokyoDark.materialText}`
-        );
-        expect(styles).not.toContain(
-          '--kit95-material-text:var(--kit95-material-text)'
-        );
-        expect(styles.match(/isolation:isolate;/g)).toHaveLength(1);
-        expect(styles.indexOf('padding:7px;')).toBeGreaterThan(
-          styles.indexOf('isolation:isolate;')
-        );
-      } finally {
-        sheet.seal();
-      }
+    it('includes expanded branches and the selected leaf in server markup', () => {
+      const html = renderToString(
+        <TreeView
+          expanded={['beverages', 'juices']}
+          defaultSelected='apple-juice'
+          tree={categories}
+        />
+      );
+      expect(html).toContain('Apple juice');
+      expect(html).toContain('aria-selected="true"');
+      expect(html).toContain('aria-expanded="true"');
+      expect(html).not.toContain('<style');
     });
   });
 });

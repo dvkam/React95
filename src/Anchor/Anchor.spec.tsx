@@ -1,29 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import { render } from '@testing-library/react';
 import { createRef } from 'react';
-import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
+import { renderToString } from 'react-dom/server';
 
+import { injectStyle } from '../../test/injectStyle';
 import styleReset from '../common/styleReset';
 import themes from '../common/themes';
-import { cssVarTheme, themesToCss, themeToCss } from '../common/themes/css';
-import { Anchor as RootAnchor } from '../index';
+import { themesToCss, themeToCss } from '../common/themes/css';
 import { ANCHOR_CLASS_NAME, Anchor } from './Anchor';
 
-const currentDir = dirname(fileURLToPath(import.meta.url));
-const anchorCss = readFileSync(resolve(currentDir, 'Anchor.css'), 'utf8');
-
-function injectStyle(cssText: string) {
-  const styleEl = document.createElement('style');
-  styleEl.textContent = cssText;
-  document.head.appendChild(styleEl);
-  return () => {
-    styleEl.remove();
-  };
-}
+import anchorCss from './Anchor.css?raw';
 
 const defaultProps = {
   children: '',
@@ -31,15 +16,7 @@ const defaultProps = {
 };
 
 describe('<Anchor />', () => {
-  let removeAnchorStyle: (() => void) | undefined;
-
-  beforeAll(() => {
-    removeAnchorStyle = injectStyle(anchorCss);
-  });
-
-  afterAll(() => {
-    removeAnchorStyle?.();
-  });
+  beforeAll(() => injectStyle(anchorCss));
 
   it('should render href', () => {
     const { container } = render(
@@ -192,113 +169,14 @@ describe('<Anchor />', () => {
     }
   });
 
-  describe('root compatibility layer', () => {
-    it('preserves ThemeProvider tokens, custom style, and polymorphic as prop', () => {
-      const { container } = render(
-        <ThemeProvider theme={themes.rainyDay}>
-          <RootAnchor
-            as='span'
-            style={{ color: 'papayawhip' }}
-            underline={false}
-          >
-            Root themed
-          </RootAnchor>
-        </ThemeProvider>
-      );
-      const el = container.querySelector(
-        `.${ANCHOR_CLASS_NAME}`
-      ) as HTMLElement;
-
-      expect(el).not.toBeNull();
-      expect(el.tagName).toBe('SPAN');
-      expect(el).toHaveAttribute('style', 'color: papayawhip;');
-      expect(el).toHaveAttribute('data-underline', 'false');
-    });
-
-    it('supports styled(Anchor) wrapping', () => {
-      const CustomAnchor = styled(RootAnchor)`
-        font-weight: 700;
-      `;
-      const { container } = render(
-        <ThemeProvider theme={themes.original}>
-          <CustomAnchor href='https://example.com'>Wrapped</CustomAnchor>
-        </ThemeProvider>
-      );
-      const link = container.querySelector('a') as HTMLElement;
-
-      expect(link).toHaveClass(ANCHOR_CLASS_NAME);
-      expect(getComputedStyle(link).fontWeight).toBe('700');
-    });
-
-    it('skips self-referencing cssVarTheme tokens without dropping prefix-matching vars', () => {
-      const sheet = new ServerStyleSheet();
-      try {
-        renderToString(
-          sheet.collectStyles(
-            <ThemeProvider theme={cssVarTheme}>
-              <RootAnchor href='https://example.com'>Self ref</RootAnchor>
-            </ThemeProvider>
-          )
-        );
-        const cssVarOutput = sheet.getStyleTags();
-        expect(cssVarOutput).not.toContain('--kit95-anchor:');
-        expect(cssVarOutput).not.toContain('--kit95-anchor-visited:');
-      } finally {
-        sheet.seal();
-      }
-
-      const customSheet = new ServerStyleSheet();
-      try {
-        renderToString(
-          customSheet.collectStyles(
-            <ThemeProvider
-              theme={{
-                ...themes.original,
-                anchor: 'var(--kit95-anchor-custom, #123456)',
-                anchorVisited: 'var(--kit95-anchor-visited-custom, #654321)'
-              }}
-            >
-              <RootAnchor href='https://example.com'>Custom var</RootAnchor>
-            </ThemeProvider>
-          )
-        );
-        const customOutput = customSheet.getStyleTags();
-        expect(customOutput).toContain(
-          '--kit95-anchor:var(--kit95-anchor-custom,#123456)'
-        );
-        expect(customOutput).toContain(
-          '--kit95-anchor-visited:var(--kit95-anchor-visited-custom,#654321)'
-        );
-      } finally {
-        customSheet.seal();
-      }
-    });
-
-    it('emits shared stylesheet and theme variables in ServerStyleSheet before styled(Anchor) overrides', () => {
-      const CustomAnchor = styled(RootAnchor)`
-        color: rgb(220, 20, 60);
-      `;
-      const sheet = new ServerStyleSheet();
-      try {
-        const html = renderToStaticMarkup(
-          sheet.collectStyles(
-            <ThemeProvider theme={themes.redWine}>
-              <CustomAnchor href='https://example.com'>SSR Link</CustomAnchor>
-            </ThemeProvider>
-          )
-        );
-        const styles = sheet.getStyleTags();
-        expect(html).toContain('kit95-anchor');
-        expect(html).not.toContain('<style');
-        expect(styles).toContain('var(--kit95-anchor,#1034a6)');
-        expect(styles).toContain('--kit95-anchor:rgb(255,0,0)');
-        expect(styles).toContain('--kit95-anchor-visited:rgb(255,0,0)');
-        expect(styles.indexOf('var(--kit95-anchor,#1034a6)')).toBeLessThan(
-          styles.indexOf('color:rgb(220,20,60)')
-        );
-      } finally {
-        sheet.seal();
-      }
-    });
+  it('includes the destination and underline preference on the server', () => {
+    const html = renderToString(
+      <Anchor href='/docs' underline={false}>
+        Docs
+      </Anchor>
+    );
+    expect(html).toContain('href="/docs"');
+    expect(html).toContain('data-underline="false"');
+    expect(html).not.toContain('<style');
   });
 });

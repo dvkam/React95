@@ -3,11 +3,6 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  insetShadow,
-  shadow,
-  type BorderStyles as LegacyBorderStyles
-} from './index';
-import {
   BORDER_CLASS_NAMES,
   BOX_CANVAS_CLASS_NAME,
   BOX_CLASS_NAME,
@@ -16,14 +11,11 @@ import {
   FOCUS_OUTLINE_CLASS_NAME,
   FOCUS_VISIBLE_CLASS_NAME,
   HATCHED_CLASS_NAME,
-  INSET_SHADOW,
   INSET_SHADOW_CLASS_NAME,
   SCROLLBARS_CLASS_NAME,
   SCROLLBARS_FLAT_CLASS_NAME,
-  SHADOW,
   SHADOW_CLASS_NAME,
-  getBorderClassName,
-  type BorderStyles
+  getBorderClassName
 } from './styles';
 import { THEME_ATTRIBUTE, themeToCss } from './themes/css';
 import original from './themes/original';
@@ -31,24 +23,8 @@ import tokyoDark from './themes/tokyoDark';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const stylesCss = readFileSync(resolve(currentDir, 'styles.css'), 'utf8');
-const stylesTs = readFileSync(resolve(currentDir, 'styles.ts'), 'utf8');
 
 describe('common static CSS styles', () => {
-  it('matches legacy shadow constants and BorderStyles union', () => {
-    expect(SHADOW).toBe(shadow);
-    expect(INSET_SHADOW.replace(/\s+/g, '')).toBe(
-      insetShadow.replace(/\s+/g, '')
-    );
-
-    const check: LegacyBorderStyles = 'window' satisfies BorderStyles;
-    expect(check).toBe('window');
-  });
-
-  it('keeps src/common/styles.ts free of styled-components', () => {
-    expect(stylesTs).not.toContain('styled-components');
-    expect(stylesTs).not.toContain("from './index'");
-  });
-
   it('maps every border style and inversion to the expected static class', () => {
     expect(getBorderClassName()).toBe(BORDER_CLASS_NAMES.button);
     expect(getBorderClassName({ style: 'button', invert: true })).toBe(

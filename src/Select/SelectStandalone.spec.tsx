@@ -1,7 +1,6 @@
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import { ServerStyleSheet } from 'styled-components';
 
 import { injectStyle } from '../../test/injectStyle';
 import { Select, SelectNative, type SelectRef } from './SelectStandalone';
@@ -17,7 +16,7 @@ const options = [
 ];
 
 describe('standalone Select', () => {
-  it('renders stable server IDs and accessible option names without a stylesheet provider', () => {
+  it('renders stable server IDs and accessible option names on the server', () => {
     const app = (
       <>
         <Select
@@ -30,16 +29,20 @@ describe('standalone Select', () => {
         <SelectNative name='native' options={options} />
       </>
     );
-    const sheet = new ServerStyleSheet();
-    try {
-      const first = renderToString(sheet.collectStyles(app));
-      expect(renderToString(app)).toBe(first);
-      expect(first).toContain('kit95-select__menu');
-      expect(first).not.toContain('<style');
-      expect(sheet.getStyleTags()).toBe('');
-    } finally {
-      sheet.seal();
-    }
+    const first = renderToString(app);
+    expect(renderToString(app)).toBe(first);
+    expect(first).toContain('kit95-select__menu');
+    expect(first).not.toContain('<style');
+  });
+
+  it('sets the trigger target while leaving classes and styles on its wrapper', () => {
+    const { getByRole } = render(
+      <Select as='section' className='month' style={{ height: 42 }} />
+    );
+    const trigger = getByRole('button');
+    expect(trigger.tagName).toBe('SECTION');
+    expect(trigger.parentElement).toHaveClass('kit95-select', 'month');
+    expect(trigger.parentElement).toHaveStyle({ height: '42px' });
   });
 
   it('opens from a ref, skips composing keys and submits the committed value', () => {

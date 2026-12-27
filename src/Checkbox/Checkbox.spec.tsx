@@ -1,44 +1,21 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import { act, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
-import { renderWithTheme, theme } from '../../test/utils';
+import { injectStyle } from '../../test/injectStyle';
+import { renderWithTheme } from '../../test/utils';
 import themes from '../common/themes';
-import { cssVarTheme, themesToCss, themeToCss } from '../common/themes/css';
+import { themesToCss, themeToCss } from '../common/themes/css';
 import { Checkbox as RootCheckbox } from '../index';
 import { MenuList, MenuListItem } from '../MenuList/MenuList';
 import { CHECKBOX_CLASS_NAME, Checkbox } from './Checkbox';
 
-const currentDir = dirname(fileURLToPath(import.meta.url));
-const checkboxCss = readFileSync(
-  resolve(currentDir, 'Checkbox.css'),
-  'utf8'
-).replaceAll('\r\n', '\n');
-
-function injectStyle(cssText: string) {
-  const styleEl = document.createElement('style');
-  styleEl.textContent = cssText;
-  document.head.appendChild(styleEl);
-  return () => {
-    styleEl.remove();
-  };
-}
+import checkboxCss from './Checkbox.css?raw';
 
 describe('<Checkbox />', () => {
-  let removeCheckboxStyle: (() => void) | undefined;
-
-  beforeAll(() => {
-    removeCheckboxStyle = injectStyle(checkboxCss);
-  });
-
-  afterAll(() => {
-    removeCheckboxStyle?.();
-  });
+  beforeAll(() =>
+    injectStyle(checkboxCss + '.custom-checkbox { margin-top: 16px; }')
+  );
 
   describe('label', () => {
     it('renders', () => {
@@ -175,11 +152,9 @@ describe('<Checkbox />', () => {
         <Checkbox checked={false} />
       );
 
+      const input = getByRole('checkbox', { checked: false });
       rerender(<Checkbox checked />);
-      const checkbox = getByRole('checkbox') as HTMLInputElement;
-
-      expect(checkbox.checked).toBe(true);
-      expect(getByRole('checkbox')).toHaveAttribute('checked');
+      expect(getByRole('checkbox', { checked: true })).toBe(input);
       expect(getByRole('presentation').firstChild).toHaveAttribute(
         'data-testid',
         'checkmarkIcon'
@@ -188,11 +163,9 @@ describe('<Checkbox />', () => {
 
     it('should uncheck the checkbox', () => {
       const { getByRole, rerender } = renderWithTheme(<Checkbox checked />);
+      const input = getByRole('checkbox', { checked: true });
       rerender(<Checkbox checked={false} />);
-      const checkbox = getByRole('checkbox') as HTMLInputElement;
-
-      expect(checkbox.checked).toBe(false);
-      expect(getByRole('checkbox')).not.toHaveAttribute('checked');
+      expect(getByRole('checkbox', { checked: false })).toBe(input);
       expect(getByRole('presentation').firstChild).toBeNull();
     });
   });
@@ -306,13 +279,9 @@ describe('<Checkbox />', () => {
       expect(getComputedStyle(box).height).toBe('16px');
     });
 
-    it('merges custom className, inline style, and styled(Checkbox) wrappers', () => {
-      const WrappedCheckbox = styled(Checkbox)`
-        margin-top: 16px;
-      `;
-
+    it('combines consumer classes with inline styles', () => {
       const { getByRole } = renderWithTheme(
-        <WrappedCheckbox
+        <Checkbox
           className='custom-checkbox'
           style={{ marginLeft: '12px' }}
           label='Styled'
@@ -441,28 +410,6 @@ describe('<Checkbox />', () => {
         '--kit95-checkmark: #0a0a0a;'
       );
     });
-
-    it('renders inside styled-components ThemeProvider with object and cssVarTheme', () => {
-      const { getByRole, rerender } = render(
-        <ThemeProvider theme={theme}>
-          <Checkbox label='Themed' />
-        </ThemeProvider>
-      );
-
-      expect(
-        getByRole('checkbox', { name: 'Themed' }).closest('label')
-      ).toHaveClass(CHECKBOX_CLASS_NAME);
-
-      rerender(
-        <ThemeProvider theme={cssVarTheme}>
-          <Checkbox label='Themed' />
-        </ThemeProvider>
-      );
-
-      expect(
-        getByRole('checkbox', { name: 'Themed' }).closest('label')
-      ).toHaveClass(CHECKBOX_CLASS_NAME);
-    });
   });
 
   describe('SSR', () => {
@@ -509,165 +456,13 @@ describe('<Checkbox />', () => {
   });
 });
 
-describe('root Checkbox compatibility export', () => {
-  it('injects Checkbox styles and applies ThemeProvider tokens without manual CSS imports', () => {
-    const { getByRole } = render(
-      <ThemeProvider theme={themes.tokyoDark}>
-        <MenuList>
-          <MenuListItem>
-            <RootCheckbox label='Root themed' defaultChecked />
-          </MenuListItem>
-        </MenuList>
-      </ThemeProvider>
-    );
-
-    const input = getByRole('checkbox', { name: 'Root themed' });
-    const label = input.closest('label') as HTMLElement;
-    const box = getByRole('presentation');
-
-    expect(label).toHaveClass(CHECKBOX_CLASS_NAME);
-    expect(getComputedStyle(label).marginTop).toBe('0px');
-    expect(getComputedStyle(box).width).toBe('20px');
-    expect(
-      getComputedStyle(label).getPropertyValue('--kit95-checkmark').trim()
-    ).toBe(themes.tokyoDark.checkmark);
-    expect(
-      getComputedStyle(label).getPropertyValue('--kit95-canvas').trim()
-    ).toBe(themes.tokyoDark.canvas);
-  });
-
-  it('skips self-referential cssVarTheme vars (including fallbacks) while preserving overrides and cross-token refs', () => {
-    const sheet = new ServerStyleSheet();
-    try {
-      const html = renderToString(
-        sheet.collectStyles(
-          <ThemeProvider
-            theme={{
-              ...cssVarTheme,
-              checkmark: 'var(--kit95-checkmark, #00ff00)',
-              checkmarkDisabled: 'var(--kit95-material-text, #00ff00)',
-              canvas: 'var(--kit95-material)',
-              flatDark: '#ff00ff'
-            }}
-          >
-            <RootCheckbox label='CSS var theme' checked readOnly />
-          </ThemeProvider>
-        )
-      );
-      const styleTags = sheet.getStyleTags();
-      expect(html).not.toContain('<style');
-      expect(styleTags).toContain('.kit95-checkbox__box');
-      expect(styleTags).not.toContain('--kit95-material:var(--kit95-material)');
-      expect(styleTags).not.toContain(
-        '--kit95-checkmark:var(--kit95-checkmark'
-      );
-      expect(styleTags).toContain(
-        '--kit95-checkmark-disabled:var(--kit95-material-text,#00ff00);'
-      );
-      expect(styleTags).toContain('--kit95-canvas:var(--kit95-material);');
-      expect(styleTags).toContain('--kit95-flat-dark:#ff00ff;');
-    } finally {
-      sheet.seal();
-    }
-  });
-
-  it('emits shared Checkbox styles once in ServerStyleSheet before styled(Checkbox) overrides', () => {
-    const CustomCheckbox = styled(RootCheckbox)`
-      color: rgb(220, 20, 60);
-      margin: 24px 0px;
-      cursor: crosshair;
-    `;
-    const sheet = new ServerStyleSheet();
-    try {
-      const html = renderToString(
-        sheet.collectStyles(
-          <>
-            <ThemeProvider theme={themes.original}>
-              <CustomCheckbox label='SSR custom' checked readOnly />
-            </ThemeProvider>
-            <ThemeProvider theme={themes.highContrast}>
-              <RootCheckbox label='SSR themed' checked readOnly />
-            </ThemeProvider>
-          </>
-        )
-      );
-      const styleTags = sheet.getStyleTags();
-      expect(html).toContain(CHECKBOX_CLASS_NAME);
-      expect(html).not.toContain('<style');
-      expect((styleTags.match(/margin:8px 0;/g) ?? []).length).toBe(1);
-      expect(styleTags).toContain('--kit95-canvas:#353535;');
-      expect(styleTags).toContain('--kit95-checkmark:#ffffff;');
-      expect(styleTags).toContain('color:rgb(220,20,60);');
-      expect(styleTags.indexOf('margin:8px 0;')).toBeLessThan(
-        styleTags.indexOf('margin:24px 0px;')
-      );
-      expect(
-        styleTags.indexOf('color:var(--kit95-material-text,#0a0a0a);')
-      ).toBeLessThan(styleTags.indexOf('color:rgb(220,20,60);'));
-    } finally {
-      sheet.seal();
-    }
-  });
-
-  it('applies styled(Checkbox) overrides on root compat export before hydration', () => {
-    const CustomCheckbox = styled(RootCheckbox)`
-      color: rgb(220, 20, 60);
-      margin: 24px 0px;
-      cursor: crosshair;
-    `;
-    const CustomDisabledCheckbox = styled(RootCheckbox)`
-      color: rgb(0, 128, 0);
-      margin: 16px 0px;
-      cursor: not-allowed;
-    `;
-
-    const { getByRole, getByText } = render(
-      <ThemeProvider theme={themes.original}>
-        <CustomCheckbox label='Custom root' checked readOnly />
-        <RootCheckbox label='Default disabled' disabled />
-        <CustomDisabledCheckbox label='Custom disabled' disabled />
-      </ThemeProvider>
-    );
-
-    const customLabel = getByRole('checkbox', { name: 'Custom root' }).closest(
-      'label'
-    ) as HTMLElement;
-    const defaultDisabledLabel = getByRole('checkbox', {
-      name: 'Default disabled'
-    }).closest('label') as HTMLElement;
-    const defaultDisabledText = getByText('Default disabled');
-    const disabledLabel = getByRole('checkbox', {
-      name: 'Custom disabled'
-    }).closest('label') as HTMLElement;
-    const disabledText = getByText('Custom disabled');
-
-    expect(getComputedStyle(customLabel).color).toBe('rgb(220, 20, 60)');
-    expect(getComputedStyle(customLabel).marginTop).toBe('24px');
-    expect(getComputedStyle(customLabel).cursor).toBe('crosshair');
-    expect(getComputedStyle(defaultDisabledLabel).color).toBe(
-      'rgb(132, 133, 132)'
-    );
-    expect(
-      getComputedStyle(defaultDisabledText).getPropertyValue(
-        '-webkit-text-fill-color'
-      )
-    ).toBe('rgb(132, 133, 132)');
-    expect(getComputedStyle(disabledLabel).color).toBe('rgb(0, 128, 0)');
-    expect(getComputedStyle(disabledLabel).marginTop).toBe('16px');
-    expect(getComputedStyle(disabledLabel).cursor).toBe('not-allowed');
-    expect(
-      getComputedStyle(disabledText).getPropertyValue('-webkit-text-fill-color')
-    ).toBe('rgb(0, 128, 0)');
-  });
-});
-
 describe('Checkbox React 19 ref cleanup', () => {
   it.each([
-    { name: 'standalone Checkbox', Component: Checkbox, withTheme: false },
-    { name: 'root Checkbox', Component: RootCheckbox, withTheme: true }
+    { name: 'standalone Checkbox', Component: Checkbox },
+    { name: 'root Checkbox', Component: RootCheckbox }
   ])(
     'runs callback ref cleanups on replacement and unmount for $name',
-    ({ Component, withTheme }) => {
+    ({ Component }) => {
       const cleanupFirst = vi.fn();
       const cleanupSecond = vi.fn();
       const firstCallback = vi.fn((_: HTMLInputElement | null) => {
@@ -677,15 +472,8 @@ describe('Checkbox React 19 ref cleanup', () => {
         return cleanupSecond;
       });
 
-      const wrap = (element: React.ReactElement) =>
-        withTheme ? (
-          <ThemeProvider theme={theme}>{element}</ThemeProvider>
-        ) : (
-          element
-        );
-
       const { getByRole, rerender, unmount } = render(
-        wrap(<Component label='Ref cleanup' ref={firstCallback} />)
+        <Component label='Ref cleanup' ref={firstCallback} />
       );
       const input = getByRole('checkbox');
 
@@ -693,7 +481,7 @@ describe('Checkbox React 19 ref cleanup', () => {
       expect(firstCallback).toHaveBeenCalledWith(input);
       expect(cleanupFirst).not.toHaveBeenCalled();
 
-      rerender(wrap(<Component label='Ref cleanup' ref={secondCallback} />));
+      rerender(<Component label='Ref cleanup' ref={secondCallback} />);
 
       expect(cleanupFirst).toHaveBeenCalledTimes(1);
       expect(firstCallback).toHaveBeenCalledTimes(1);
