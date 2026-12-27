@@ -4,35 +4,38 @@ import {
   computed,
   signal
 } from '@angular/core';
-import { handleTabKeyDown } from 'react95/tabs/keyboard';
+import { createAngularTabs } from 'react95/tabs/angular';
 
 type TabId = 'display' | 'mouse' | 'sound' | 'printer';
 
 interface TabItem {
-  id: TabId;
-  label: string;
-  disabled?: boolean;
+  readonly value: TabId;
+  readonly label: string;
+  readonly id: string;
+  readonly disabled?: boolean;
 }
 
-interface TabRow {
-  index: number;
-  tabs: readonly TabItem[];
-}
-
-const TAB_ROWS: readonly TabRow[] = [
+const TAB_ITEMS: readonly TabItem[] = [
   {
-    index: 0,
-    tabs: [
-      { id: 'display', label: 'Display' },
-      { id: 'mouse', label: 'Mouse' }
-    ]
+    value: 'display',
+    label: 'Display',
+    id: 'tab-display'
   },
   {
-    index: 1,
-    tabs: [
-      { id: 'sound', label: 'Sound' },
-      { id: 'printer', label: 'Printer', disabled: true }
-    ]
+    value: 'mouse',
+    label: 'Mouse',
+    id: 'tab-mouse'
+  },
+  {
+    value: 'sound',
+    label: 'Sound',
+    id: 'tab-sound'
+  },
+  {
+    value: 'printer',
+    label: 'Printer',
+    id: 'tab-printer',
+    disabled: true
   }
 ];
 
@@ -54,7 +57,14 @@ type ThemeId = (typeof THEMES)[number]['id'];
 export class AppComponent {
   readonly themes = THEMES;
   readonly theme = signal<ThemeId>('original');
-  readonly activeTab = signal<TabId>('display');
+  readonly tabs = createAngularTabs({
+    items: TAB_ITEMS,
+    defaultValue: 'display',
+    rows: 2,
+    panelId: 'settings-panel',
+    styled: true
+  });
+  readonly activeTab = this.tabs.value;
   readonly pressed = signal(false);
   readonly pointerTrails = signal(true);
   readonly clickCount = signal(0);
@@ -62,15 +72,6 @@ export class AppComponent {
     grid: true,
     sound: false,
     tooltips: true
-  });
-
-  readonly orderedRows = computed(() => {
-    const selected = this.activeTab();
-    const activeRow = TAB_ROWS.find(row =>
-      row.tabs.some(tab => tab.id === selected)
-    );
-    if (!activeRow) return TAB_ROWS;
-    return [...TAB_ROWS.filter(row => row !== activeRow), activeRow];
   });
 
   readonly allChecked = computed(() => {
@@ -87,14 +88,6 @@ export class AppComponent {
 
   setTheme(nextTheme: ThemeId): void {
     this.theme.set(nextTheme);
-  }
-
-  selectTab(tabId: TabId): void {
-    this.activeTab.set(tabId);
-  }
-
-  onTabKeyDown(event: KeyboardEvent): void {
-    handleTabKeyDown(event);
   }
 
   incrementClicks(): void {
