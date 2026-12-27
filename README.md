@@ -461,6 +461,44 @@ export function NameHeading({
 
 The [Table story](./src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers.
 
+### Keyboard menus
+
+Load `kit95/menu-list.css` and your theme. Give each menu a label. Tab enters the menu once. Arrow keys move between enabled items. Type the start of a label to find a command. Enter and Space activate it. A popup owner handles Escape and returns focus to the trigger.
+
+```html
+<ul class="kit95-menu-list" id="file-actions" role="menu" aria-label="File">
+  <li class="kit95-menu-item" role="menuitem" tabindex="0">Open</li>
+  <li class="kit95-menu-item" role="menuitem" aria-disabled="true">Save</li>
+  <li class="kit95-menu-item" role="menuitem">Print</li>
+</ul>
+```
+
+```js
+import { createMenuController } from 'kit95/menu-list/core';
+
+const menu = document.getElementById('file-actions');
+const controller = createMenuController(menu);
+// Register click handlers for your commands.
+// Call controller.destroy() when you remove the menu.
+```
+
+React attaches the controller for you. Set `inline` for horizontal navigation. If your app already controls focus, pass `manageFocus={false}`.
+
+```tsx
+import { MenuList, MenuListItem } from 'kit95/menu-list';
+
+import 'kit95/menu-list.css';
+
+export function PrintMenu() {
+  return (
+    <MenuList aria-label='Document'>
+      <MenuListItem onClick={() => window.print()}>Print</MenuListItem>
+      <MenuListItem disabled>Print selection</MenuListItem>
+    </MenuList>
+  );
+}
+```
+
 ### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀

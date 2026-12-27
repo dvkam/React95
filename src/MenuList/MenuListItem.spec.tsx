@@ -1,6 +1,11 @@
+import { injectStyle } from '../../test/injectStyle';
 import { renderWithTheme, theme } from '../../test/utils';
 import { blockSizes } from '../common/system';
 import { MenuListItem } from './MenuListItem';
+
+import css from './MenuList.css?raw';
+
+beforeAll(() => injectStyle(css));
 
 const defaultSize = 'lg';
 describe('<MenuListItem />', () => {
@@ -33,11 +38,6 @@ describe('<MenuListItem />', () => {
     expect(menuListItem).toHaveAttribute('role', 'option');
   });
 
-  //   it('should have a tabIndex of -1 by default', () => {
-  //     const { getByRole } = renderWithTheme(<MenuListItem role='option' />);
-  //     const menuListItem = getByRole('menuitem');
-  //     expect(menuListItem).toHaveAttribute('tabIndex', '-1');
-  //   });
   describe('prop: disabled', () => {
     it('should not trigger onClick callback', () => {
       const clickHandler = vi.fn();
@@ -52,12 +52,11 @@ describe('<MenuListItem />', () => {
     it('renders with disabled styles', () => {
       const { getByRole } = renderWithTheme(<MenuListItem disabled />);
       const menuListItem = getByRole('menuitem');
-      expect(menuListItem).toHaveStyleRule('pointer-events', 'none');
-      expect(menuListItem).toHaveStyleRule('color', theme.materialTextDisabled);
-      expect(menuListItem).toHaveStyleRule(
-        'text-shadow',
-        `1px 1px ${theme.materialTextDisabledShadow}`
-      );
+      expect(menuListItem).toHaveStyle({ pointerEvents: 'none' });
+      expect(menuListItem).toHaveStyle({ color: theme.materialTextDisabled });
+      expect(menuListItem).toHaveStyle({
+        textShadow: `1px 1px ${theme.materialTextDisabledShadow}`
+      });
     });
   });
   describe('prop: onClick', () => {
@@ -76,8 +75,8 @@ describe('<MenuListItem />', () => {
       const { getByRole } = renderWithTheme(<MenuListItem square />);
       const menuListItem = getByRole('menuitem');
 
-      expect(menuListItem).toHaveStyleRule('width', blockSizes[defaultSize]);
-      expect(menuListItem).toHaveStyleRule('height', blockSizes[defaultSize]);
+      expect(menuListItem).toHaveStyle({ width: blockSizes[defaultSize] });
+      expect(menuListItem).toHaveStyle({ height: blockSizes[defaultSize] });
     });
   });
   describe('prop: size', () => {
@@ -86,7 +85,7 @@ describe('<MenuListItem />', () => {
       const { getByRole } = renderWithTheme(<MenuListItem size={size} />);
       const menuListItem = getByRole('menuitem');
 
-      expect(menuListItem).toHaveStyleRule('height', blockSizes[size]);
+      expect(menuListItem).toHaveStyle({ height: blockSizes[size] });
     });
   });
 });
