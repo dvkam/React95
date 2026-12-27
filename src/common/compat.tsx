@@ -1,13 +1,11 @@
 import { forwardRef, type ComponentType, type ElementType } from 'react';
-import { css } from 'styled-components';
 
 import type { Theme } from '../types';
 import styled from './styled';
-import { themeCssVars, type ThemeColorKey } from './themes/css';
+import { themeTokenToCssVar, type ThemeColorKey } from './themes/css';
 
 function referencesCssVar(value: string, cssVar: string): boolean {
-  const escaped = cssVar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`var\\(\\s*${escaped}(?:\\s*[,)])`).test(value);
+  return new RegExp(`var\\(\\s*${cssVar}\\s*[,)]`).test(value);
 }
 
 export function themeToCssVarDeclarations(
@@ -20,7 +18,7 @@ export function themeToCssVarDeclarations(
 
   return keys
     .flatMap(key => {
-      const cssVar = themeCssVars[key];
+      const cssVar = themeTokenToCssVar(key);
       const value = theme[key];
       return typeof value === 'string' &&
         value.length > 0 &&
@@ -63,49 +61,23 @@ export function createScopedCompat<TElement, TProps extends object>({
     ${scopedCss}
   `;
 
-  if (!themeKeys || themeKeys.length === 0) {
-    const SimpleCompat = forwardRef<TElement, TProps>((rawProps, ref) => {
+  const forwardAs = (Styled: typeof BaseStyled) =>
+    forwardRef<TElement, TProps>((rawProps, ref) => {
       const { as, ...props } = rawProps as Record<string, unknown> & {
         as?: ElementType;
       };
-      return <BaseStyled {...props} forwardedAs={as} ref={ref} />;
+      return <Styled {...props} forwardedAs={as} ref={ref} />;
     });
-    SimpleCompat.displayName = displayName;
-    return SimpleCompat;
-  }
 
-  // Non-styled boundary keeps BaseStyled rules injected once globally
-  // instead of duplicating them for every ThemeProvider theme.
-  const UnstyledBoundary = forwardRef<TElement, TProps>((rawProps, ref) => {
-    const { as, ...props } = rawProps as Record<string, unknown> & {
-      as?: ElementType;
-    };
-    return <BaseStyled {...props} forwardedAs={as} ref={ref} />;
-  });
-
-  const StyledBridge = styled(
-    UnstyledBoundary as unknown as ComponentType<Record<string, unknown>>
-  )`
-    ${({ theme }) => {
-      const declarations = themeToCssVarDeclarations(
-        theme as Partial<Theme>,
-        themeKeys
-      );
-      return declarations
-        ? css`
-            ${declarations}
-          `
-        : '';
-    }}
-  `;
-
-  const CompatComponent = forwardRef<TElement, TProps>((rawProps, ref) => {
-    const { as, ...props } = rawProps as Record<string, unknown> & {
-      as?: ElementType;
-    };
-    return <StyledBridge {...props} forwardedAs={as} ref={ref} />;
-  });
-
+  // Keep the static rules in one stylesheet across themes.
+  const Base = forwardAs(BaseStyled);
+  const CompatComponent = themeKeys?.length
+    ? forwardAs(styled(
+        Base as unknown as ComponentType<Record<string, unknown>>
+      )`
+        ${({ theme }) => themeToCssVarDeclarations(theme, themeKeys)}
+      `)
+    : Base;
   CompatComponent.displayName = displayName;
   return CompatComponent;
 }
