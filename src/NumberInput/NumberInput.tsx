@@ -18,10 +18,7 @@ import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
-import {
-  observeNumberInputResetReads,
-  setNumberInputDefault
-} from './resetRead';
+import { observeNumberInputResetReads } from './resetRead';
 import {
   formatNumberInputValue,
   NUMBER_INPUT_CLASS_NAME,
@@ -29,6 +26,7 @@ import {
   NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
   NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
   numberInputStepKey,
+  setNumberInputDefault,
   parseNumberInputValue,
   stepNumberInputElement,
   type NumberInputStepDirection,

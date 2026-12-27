@@ -159,6 +159,8 @@ The packed example check in CI reuses the six production builds. Each Artwork pa
 | Solid      |              32,000 |                31,000 |
 | Svelte     |              33,700 |                32,700 |
 
+For plain JavaScript without a bundler, CI also imports `kit95/number-input/dom` from the packed library. Its JavaScript can load up to five modules totaling 6,300 bytes when compressed separately at gzip level 6. This excludes CSS and HTTP headers.
+
 On each page, CI presses Right and Left Arrow on Tabs and Up and Down Arrow on Copies. The first animation frame callback after each keydown must see the expected selection and focus or the new number. This catches a one-frame delay even when a busy runner has a low frame rate.
 
 For a timed check, use a quiet machine with Chromium at 60 Hz. Run both commands against the unpacked examples from the previous section.

@@ -1150,6 +1150,38 @@ try {
     `Unexpected packages installed for CSS-only consumer: ${installedTopLevel.join(', ')}`
   );
 
+  // A fresh process records every import, including modules the other checks cache.
+  writeFileSync(
+    join(cssOnlyDir, 'src/direct-number-input.mjs'),
+    `import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { gzipSync } from 'node:zlib';
+
+const modules = new Set();
+const hooks = registerHooks({
+  load(url, context, nextLoad) {
+    modules.add(url);
+    return nextLoad(url, context);
+  }
+});
+await import('kit95/number-input/dom');
+hooks.deregister();
+
+let bytes = 0;
+for (const url of modules) {
+  bytes += gzipSync(readFileSync(new URL(url)), { level: 6 }).length;
+}
+console.log('NumberInput DOM: ' + modules.size + ' modules, ' + bytes + ' B gzip');
+assert.ok(modules.size <= 5, 'NumberInput DOM exceeds five modules');
+assert.ok(bytes <= 6300, 'NumberInput DOM exceeds 6,300 gzip bytes');
+`
+  );
+  execFileSync(process.execPath, ['src/direct-number-input.mjs'], {
+    cwd: cssOnlyDir,
+    stdio: 'inherit'
+  });
+
   const frameworkNeutralImports = [];
   const frameworkNeutralAssertions = [];
   for (const control of STANDALONE_CONTROLS) {

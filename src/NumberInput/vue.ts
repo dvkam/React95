@@ -13,6 +13,7 @@ import {
   type PropType
 } from 'vue';
 
+import { formatSize } from './binding';
 import {
   NUMBER_INPUT_CLASS_NAME,
   NUMBER_INPUT_CLASS_NAMES,
@@ -37,8 +38,7 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
-import { setNumberInputDefault } from './resetRead';
-import { numberInputStepKey } from './step';
+import { setNumberInputDefault, numberInputStepKey } from './step';
 
 export {
   NUMBER_INPUT_CLASS_NAME,
@@ -115,10 +115,6 @@ export type UseNumberInputReturn = {
     options?: { readonly commit?: boolean }
   ) => number | undefined;
 };
-
-function formatSize(value: string | number): string {
-  return typeof value === 'number' ? `${value}px` : value;
-}
 
 function resolveOptionalString(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;

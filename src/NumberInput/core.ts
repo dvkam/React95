@@ -1,4 +1,9 @@
-import { bindNumberInput } from './binding';
+import {
+  bindNumberInput,
+  createNumberInputState,
+  resolveFiniteNumber,
+  resolveStep
+} from './binding';
 import {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_BUTTON_CLASS_NAME,
@@ -20,6 +25,7 @@ import {
 } from './step';
 
 export {
+  createNumberInputState,
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_BUTTON_CLASS_NAME,
   NUMBER_INPUT_CLASS_NAME,
@@ -219,22 +225,6 @@ function ceilDiv(a: bigint, b: bigint): bigint {
   return r !== 0n && r < 0n === b < 0n ? q + 1n : q;
 }
 
-function resolveFiniteNumber(value: number | undefined): number | undefined {
-  return value !== undefined && Number.isFinite(value)
-    ? normalizeZero(value)
-    : undefined;
-}
-
-function resolveStep(step: NumberInputStep | undefined): NumberInputStep {
-  if (step === 'any') {
-    return 'any';
-  }
-  if (step !== undefined && Number.isFinite(step) && step > 0) {
-    return normalizeZero(step);
-  }
-  return 1;
-}
-
 export function stepNumberValue(
   currentValue: number | undefined,
   direction: NumberInputStepDirection,
@@ -367,38 +357,6 @@ export function stepNumberValue(
   }
 
   return scaledToNumber(candidate, maxScale);
-}
-
-export function createNumberInputState(
-  options: NumberInputStateOptions = {}
-): NumberInputState {
-  const value = resolveFiniteNumber(options.value);
-  const disabled = Boolean(options.disabled);
-  const readOnly = Boolean(options.readOnly);
-  const variant: NumberInputVariant =
-    options.variant === 'flat' ? 'flat' : 'default';
-
-  return {
-    value,
-    inputValue: formatNumberInputValue(value),
-    min: resolveFiniteNumber(options.min),
-    max: resolveFiniteNumber(options.max),
-    step: resolveStep(options.step),
-    stepBase: resolveFiniteNumber(options.stepBase),
-    disabled,
-    readOnly,
-    buttonsDisabled: disabled || readOnly || options.step === 'any',
-    variant,
-    id: options.id,
-    name: options.name,
-    ariaLabel: options.ariaLabel,
-    ariaLabelledBy: options.ariaLabelledBy,
-    ariaDescribedBy: options.ariaDescribedBy,
-    incrementLabel:
-      options.incrementLabel ?? NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
-    decrementLabel:
-      options.decrementLabel ?? NUMBER_INPUT_DEFAULT_DECREMENT_LABEL
-  };
 }
 
 export function getNumberInputRootAttributes(
