@@ -23,6 +23,7 @@ import {
   getTabsListAttributes,
   handleTabKeyDown,
   isTabDisabled,
+  preserveTabFocus,
   type ResolvedTab,
   type TabAttributeOptions,
   type TabAttributes,
@@ -498,6 +499,20 @@ export const Tab = defineComponent({
               return;
             }
             invokeAttrListener(onClick, event);
+            const tabEl =
+              event.currentTarget instanceof HTMLElement
+                ? event.currentTarget
+                : event.target instanceof HTMLElement
+                  ? event.target.closest<HTMLElement>('[role="tab"]')
+                  : null;
+            if (tabEl && tabEl.ownerDocument.activeElement === tabEl) {
+              const list = tabEl.closest<HTMLElement>(
+                '[role="tablist"][data-multi-row="true"]'
+              );
+              if (list) {
+                preserveTabFocus(list, tabEl, event);
+              }
+            }
             emit('select', props.value, event);
           }
         },

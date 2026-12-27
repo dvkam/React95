@@ -269,6 +269,92 @@ describe('Vue Tabs adapter (react95/tabs/vue)', () => {
 
     spy.mockRestore();
     unmount();
+
+    // Three keyed rows A/B/C with C selected: focusing A and clicking it moves
+    // row 0 to the bottom (B/C/A); focus must survive the DOM move so the next
+    // arrow key still navigates inside the tablist.
+    const threeRowMount = mountVue(
+      defineComponent({
+        setup() {
+          const value = ref('c');
+          return () =>
+            h(
+              Tabs,
+              {
+                modelValue: value.value,
+                'onUpdate:modelValue': (next: unknown) => {
+                  value.value = String(next);
+                },
+                rows: 3,
+                idPrefix: 'three-row'
+              },
+              {
+                default: () => [
+                  h(Tab, { value: 'a', key: 'a' }, () => 'A'),
+                  h(Tab, { value: 'b', key: 'b' }, () => 'B'),
+                  h(Tab, { value: 'c', key: 'c' }, () => 'C')
+                ]
+              }
+            );
+        }
+      })
+    );
+
+    const threeList = requireEl(threeRowMount.container, '[role="tablist"]');
+    const originalThreeInsertBefore = threeList.insertBefore.bind(threeList);
+    const threeSpy = vi.spyOn(threeList, 'insertBefore').mockImplementation(((
+      node: Node,
+      child: Node | null
+    ) => {
+      const active = document.activeElement;
+      const result = originalThreeInsertBefore(node, child);
+      if (active instanceof HTMLElement && node.contains(active)) {
+        active.blur();
+      }
+      return result;
+    }) as typeof threeList.insertBefore);
+
+    const rowTabA = requireEl(threeRowMount.container, '#three-row-tab-0');
+    const rowTabB = requireEl(threeRowMount.container, '#three-row-tab-1');
+    const rowTabC = requireEl(threeRowMount.container, '#three-row-tab-2');
+
+    expect(rowTabC).toHaveAttribute('aria-selected', 'true');
+    expect(
+      Array.from(threeList.children).map(row =>
+        row.getAttribute('data-row-index')
+      )
+    ).toEqual(['0', '1', '2']);
+
+    rowTabA.focus();
+    rowTabA.click();
+    await nextTick();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(rowTabA).toHaveAttribute('aria-selected', 'true');
+    expect(rowTabA).toHaveFocus();
+    expect(
+      Array.from(threeList.children).map(row =>
+        row.getAttribute('data-row-index')
+      )
+    ).toEqual(['1', '2', '0']);
+
+    // Subsequent arrow key must continue navigating inside the tablist.
+    (document.activeElement as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+    );
+    await nextTick();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(rowTabB).toHaveAttribute('aria-selected', 'true');
+    expect(rowTabB).toHaveFocus();
+    expect(
+      Array.from(threeList.children).map(row =>
+        row.getAttribute('data-row-index')
+      )
+    ).toEqual(['0', '2', '1']);
+
+    threeSpy.mockRestore();
+    threeRowMount.unmount();
   });
 
   it('supports headless mode (styled: false), non-button tabs, idPrefix, and Fragment/Comment slot children', async () => {
