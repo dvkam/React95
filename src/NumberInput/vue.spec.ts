@@ -578,4 +578,33 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
 
     unmount();
   });
+
+  it('restores the bound DOM value when a parent rejects a controlled edit', async () => {
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              modelValue: 4,
+              'aria-label': 'Locked quantity'
+            })
+          ]);
+        }
+      })
+    );
+
+    const form = requireEl<HTMLFormElement>(container, 'form');
+    const input = requireEl<HTMLInputElement>(container, 'input');
+    input.focus();
+
+    input.value = '99';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+
+    expect(input.value).toBe('4');
+    expect(new FormData(form).get('qty')).toBe('4');
+
+    unmount();
+  });
 });

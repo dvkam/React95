@@ -2,6 +2,7 @@ import {
   computed,
   defineComponent,
   h,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -482,6 +483,21 @@ export const NumberInput = defineComponent({
           internalValue.value = parsed;
         }
         emit('update:modelValue', parsed);
+        if (isControlled.value) {
+          void nextTick(() => {
+            if (isUnmounted || !inputEl || inputEl.validity?.badInput) {
+              return;
+            }
+            const domParsed = parseNumberInputValue(inputEl.value);
+            const boundValue = currentValue.value;
+            const bothNaN =
+              Number.isNaN(domParsed) &&
+              (boundValue === undefined || Number.isNaN(boundValue));
+            if (!bothNaN && domParsed !== boundValue) {
+              inputEl.value = formatNumberInputValue(boundValue);
+            }
+          });
+        }
       };
 
       const handleFocus = (event: FocusEvent) => {
