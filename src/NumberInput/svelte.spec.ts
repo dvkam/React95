@@ -2140,5 +2140,162 @@ describe('NumberInput Svelte adapter', () => {
       expect(new FormData(form).get('crpCount')).toBe('9');
       detach();
     });
+
+    it('preserves parent 5 without flushing stale 9 on microtask action.update or synchronous FormData/submit after late-canceled reset (both input and Increment origins)', async () => {
+      document.body.innerHTML = `
+        <form id="late-cancel-microtask-form">
+          <div id="lcm-root" data-variant="default">
+            <input id="lcm-input" name="lcmCount" type="number" value="2" />
+            <button id="lcm-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="lcm-out" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireForm(document, '#late-cancel-microtask-form');
+      const root = requireEl(document, '#lcm-root');
+      const input = requireInput(document, '#lcm-input');
+      const inc = requireButton(document, '#lcm-inc');
+      const out = requireButton(document, '#lcm-out');
+
+      for (const origin of ['input', 'increment'] as const) {
+        // 1. Action: microtask update after late-canceled reset does not flush stale 9 via getValue().
+        const actionChanges: number[] = [];
+        let actionParent = 9;
+        const onActionChange = (v: number) => {
+          actionChanges.push(v);
+          actionParent = v;
+        };
+        const action = svelteNumberInput(root, {
+          value: actionParent,
+          onChange: onActionChange
+        });
+        input.focus();
+        if (origin === 'increment') {
+          inc.focus();
+        }
+        const moveOutAndSchedule = () => {
+          out.focus();
+          actionParent = 5;
+          queueMicrotask(() => {
+            action.update({ value: actionParent, onChange: onActionChange });
+          });
+        };
+        const cancelReset = (e: Event) => {
+          e.preventDefault();
+        };
+        form.addEventListener('reset', moveOutAndSchedule);
+        form.addEventListener('reset', cancelReset);
+        form.reset();
+        form.removeEventListener('reset', moveOutAndSchedule);
+        form.removeEventListener('reset', cancelReset);
+
+        // Synchronous FormData read right after canceled reset must not overwrite parent 5 with stale 9.
+        new FormData(form);
+
+        await new Promise(resolve => {
+          setTimeout(resolve, 10);
+        });
+        expect(actionChanges).toEqual([]);
+        expect(actionParent).toBe(5);
+        expect(input.value).toBe('5');
+        expect(new FormData(form).get('lcmCount')).toBe('5');
+        action.destroy();
+
+        // 2. Attachment: synchronous FormData read before microtask re-attach does not overwrite parent 5 with stale 9.
+        const attachChanges: number[] = [];
+        let attachParent = 9;
+        const onAttachChange = (v: number) => {
+          attachChanges.push(v);
+          attachParent = v;
+        };
+        let detach = attachSvelteNumberInput({
+          value: attachParent,
+          onChange: onAttachChange
+        })(root);
+        input.focus();
+        if (origin === 'increment') {
+          inc.focus();
+        }
+        const moveOutAndReattach = () => {
+          out.focus();
+          attachParent = 5;
+          queueMicrotask(() => {
+            detach();
+            detach = attachSvelteNumberInput({
+              value: attachParent,
+              onChange: onAttachChange
+            })(root);
+          });
+        };
+        form.addEventListener('reset', moveOutAndReattach);
+        form.addEventListener('reset', cancelReset);
+        form.reset();
+        form.removeEventListener('reset', moveOutAndReattach);
+        form.removeEventListener('reset', cancelReset);
+
+        new FormData(form);
+
+        await new Promise(resolve => {
+          setTimeout(resolve, 10);
+        });
+        expect(attachChanges).toEqual([]);
+        expect(attachParent).toBe(5);
+        expect(input.value).toBe('5');
+        expect(new FormData(form).get('lcmCount')).toBe('5');
+        detach();
+      }
+
+      // 3. Accepted reset with synchronous FormData read + outside.focus() before microtask update keeps parent 5 (never commits native default 2).
+      for (const api of ['action', 'attach'] as const) {
+        const changes: number[] = [];
+        let parent = 9;
+        const onChange = (v: number) => {
+          changes.push(v);
+          parent = v;
+        };
+        let actionHandle: ReturnType<typeof svelteNumberInput> | undefined;
+        let detachAttach: (() => void) | undefined;
+        if (api === 'action') {
+          actionHandle = svelteNumberInput(root, { value: parent, onChange });
+        } else {
+          detachAttach = attachSvelteNumberInput({ value: parent, onChange })(
+            root
+          );
+        }
+        input.focus();
+
+        const setParentFive = () => {
+          parent = 5;
+          queueMicrotask(() => {
+            if (api === 'action') {
+              actionHandle?.update({ value: parent, onChange });
+            } else {
+              detachAttach?.();
+              detachAttach = attachSvelteNumberInput({
+                value: parent,
+                onChange
+              })(root);
+            }
+          });
+        };
+        form.addEventListener('reset', setParentFive);
+        form.reset();
+        form.removeEventListener('reset', setParentFive);
+
+        new FormData(form);
+        out.focus();
+
+        await new Promise(resolve => {
+          setTimeout(resolve, 10);
+        });
+        expect(changes).toEqual([]);
+        expect(parent).toBe(5);
+        expect(input.value).toBe('5');
+        expect(new FormData(form).get('lcmCount')).toBe('5');
+        actionHandle?.destroy();
+        detachAttach?.();
+      }
+    });
   });
 });
