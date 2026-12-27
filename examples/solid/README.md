@@ -1,6 +1,6 @@
 # Solid example for Kit95 Tabs and NumberInput
 
-This example uses Solid 2 (`solid-js` and `@solidjs/web`), Vite 8, and TypeScript 7.1 with the `kit95/tabs/solid` and `kit95/number-input/solid` adapters. It does not install `react`, `react-dom`, or `styled-components`.
+This example uses Solid 2 (`solid-js` and `@solidjs/web`), Vite 8, and TypeScript 7.1 with the `kit95/tabs/solid` and `kit95/number-input/solid` adapters. It runs without React.
 
 ## Included exports
 

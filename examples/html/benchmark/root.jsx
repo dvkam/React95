@@ -1,7 +1,4 @@
-import original from 'kit95/themes/original';
-import { ThemeProvider } from 'styled-components';
-
-import './store.css';
+import './controls.css';
 
 export {
   Checkbox,
@@ -14,7 +11,4 @@ export {
   WindowContent,
   WindowHeader
 } from 'kit95';
-
-export function Provider({ children }) {
-  return <ThemeProvider theme={original}>{children}</ThemeProvider>;
-}
+export { Fragment as Provider } from 'react';

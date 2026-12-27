@@ -1552,7 +1552,6 @@ packages:
       react: ^19.0.0
       react-dom: ^19.0.0
       solid-js: ^2.0.0
-      styled-components: '>= 5.3.3'
       svelte: ^5.0.0
       vue: ^3.5.0
     peerDependenciesMeta:
@@ -1563,8 +1562,6 @@ packages:
       react-dom:
         optional: true
       solid-js:
-        optional: true
-      styled-components:
         optional: true
       svelte:
         optional: true

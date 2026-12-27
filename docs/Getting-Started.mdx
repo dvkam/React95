@@ -6,7 +6,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 Kit95 is not published to npm. The [react95](https://www.npmjs.com/package/react95) package on npm belongs to the upstream project.
 
-Build the tarball in the [dvkam/React95](https://github.com/dvkam/React95) checkout with Node 26:
+Build the tarball in the [dvkam/React95](https://github.com/dvkam/React95) checkout with Node 26.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -14,7 +14,7 @@ pnpm run build
 pnpm pack
 ```
 
-Copy the tarball into your app and run:
+Copy the tarball into your app and install it.
 
 ```sh
 pnpm add ./kit95-0.1.0.tgz
@@ -22,31 +22,25 @@ pnpm add ./kit95-0.1.0.tgz
 
 If you used an earlier build of this fork, replace the local `react95` dependency and change the package name in imports, including CSS and asset URLs. For example, use `kit95/tabs/core` instead of `react95/tabs/core`. Rename `.react95-*` classes, `--react95-*` custom properties and `data-react95-theme` attributes to `.kit95-*`, `--kit95-*` and `data-kit95-theme`.
 
-The Tabs core and CSS need no framework. The root React entry requires `pnpm add react@19 react-dom@19 styled-components@5.3.11`.
+For a React 19 app, also run `pnpm add react@19 react-dom@19`. The headless APIs and static stylesheets work without React.
 
 ## Framework-neutral CSS themes
 
-Non-React apps (Vue, Angular, or plain HTML) can install `kit95` without `react`, `react-dom`, or `styled-components` and import static theme CSS directly:
-
-```js
-import 'kit95/themes/original.css';
-// Or load all 59 themes and switch via data-kit95-theme="<name>":
-import 'kit95/themes/all.css';
-```
-
-Each stylesheet exposes all 30 `--kit95-*` custom properties (such as `var(--kit95-material)` and `var(--kit95-material-text)`).
-
-To apply the same global CSS reset without React or `styled-components`, import the opt-in reset stylesheet before your component styles:
+For a single theme, import its stylesheet before the component styles. The optional reset goes first.
 
 ```js
 import 'kit95/reset.css';
+import 'kit95/themes/original.css';
+import 'kit95/button.css';
 ```
 
-In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
+For runtime theme switching, replace `kit95/themes/original.css` with `kit95/themes/all.css` and set `data-kit95-theme="tokyoDark"` on an ancestor. Each of the 59 themes defines 30 CSS custom properties, including `--kit95-material` and `--kit95-material-text`.
+
+In plain HTML, link the CSS files from the package's `dist` directory in the same order.
 
 ## Standalone styles in Vue and other frameworks
 
-Vue 3 apps can import the Tabs adapter and standalone styles without installing `react`, `react-dom`, or `styled-components`:
+Vue 3 apps can import the Tabs adapter and the styles for the controls they use.
 
 ```js
 import 'kit95/reset.css'; // optional
@@ -63,7 +57,7 @@ Set `data-kit95-theme="<name>"` on an ancestor element to switch themes at runti
 
 ## Angular standalone CSS example
 
-Angular 22 apps can import the opt-in reset, themes, standalone component stylesheets, fonts, and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
+In Angular 22, import the theme and control stylesheets from the global stylesheet.
 
 ```css
 @import 'kit95/reset.css'; /* optional */
@@ -77,54 +71,51 @@ Angular 22 apps can import the opt-in reset, themes, standalone component styles
 
 Bind `[attr.data-kit95-theme]="theme()"` on a container element to switch themes at runtime. The Angular 22 app in `examples/angular` uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
 
-## Usage
+## React
 
-Apply style reset, wrap your app content with ThemeProvider with theme of your
-choice... and you are ready to go! 🚀
+Import the components from `kit95` or `kit95/react`. Import the CSS separately. The example uses only the Window and Button stylesheets.
 
 ```jsx
-import { MenuList, MenuListItem, Separator, styleReset } from 'kit95';
-import { createGlobalStyle, ThemeProvider } from 'styled-components';
+import { Button, Window, WindowContent, WindowHeader } from 'kit95';
+import 'kit95/reset.css';
+import 'kit95/themes/original.css';
+import 'kit95/window.css';
+import 'kit95/button.css';
 
-/* Pick a theme of your choice */
-import original from 'kit95/dist/themes/original';
+export default function App() {
+  return (
+    <Window>
+      <WindowHeader>Order</WindowHeader>
+      <WindowContent>
+        <Button type='button' onClick={() => window.print()}>
+          Print receipt
+        </Button>
+      </WindowContent>
+    </Window>
+  );
+}
+```
 
-/* Original Windows95 font (optional) */
-import ms_sans_serif from 'kit95/dist/fonts/ms_sans_serif.woff2';
-import ms_sans_serif_bold from 'kit95/dist/fonts/ms_sans_serif_bold.woff2';
+For all controls, replace the Window and Button stylesheets with `import 'kit95/controls.css'`. Keep the theme import. To load the bundled fonts, add these rules to your app stylesheet after the reset. Vite resolves the package URLs.
 
-const GlobalStyles = createGlobalStyle`
-  ${styleReset}
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('${ms_sans_serif}') format('woff2');
-    font-weight: 400;
-    font-style: normal
-  }
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('${ms_sans_serif_bold}') format('woff2');
-    font-weight: bold;
-    font-style: normal
-  }
-  body, input, select, textarea {
-    font-family: 'ms_sans_serif';
-  }
-`;
+```css
+@font-face {
+  font-family: 'MS Sans Serif';
+  src: url('kit95/fonts/ms_sans_serif.woff2') format('woff2');
+  font-display: swap;
+}
 
-const App = () => (
-  <div>
-    <GlobalStyles />
-    <ThemeProvider theme={original}>
-      <MenuList>
-        <MenuListItem>🎤 Sing</MenuListItem>
-        <MenuListItem>💃🏻 Dance</MenuListItem>
-        <Separator />
-        <MenuListItem disabled>😴 Sleep</MenuListItem>
-      </MenuList>
-    </ThemeProvider>
-  </div>
-);
+@font-face {
+  font-family: 'MS Sans Serif';
+  src: url('kit95/fonts/ms_sans_serif_bold.woff2') format('woff2');
+  font-weight: bold;
+  font-display: swap;
+}
 
-export default App;
+body,
+input,
+select,
+textarea {
+  font-family: 'MS Sans Serif', 'Segoe UI', sans-serif;
+}
 ```
