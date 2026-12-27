@@ -1145,4 +1145,118 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     form.removeEventListener('reset', cancelLater);
     unmount();
   });
+
+  it('stays silent on spinner exit when an accepted reset listener updates a controlled parent value while preserving canceled exits', async () => {
+    const model = ref(9);
+    const changes: number[] = [];
+
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              modelValue: model.value,
+              'onUpdate:modelValue': (v: number) => {
+                model.value = v;
+              },
+              onChange: (v: number) => {
+                changes.push(v);
+              },
+              'aria-label': 'Controlled quantity'
+            }),
+            h('button', { type: 'button', id: 'ctrl-rst-out' }, 'Out'),
+            h('button', { type: 'reset', id: 'ctrl-rst-btn' }, 'Reset')
+          ]);
+        }
+      })
+    );
+
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const inc = requireButton(
+      container,
+      '[data-number-input-action="increment"]'
+    );
+    const outside = requireButton(container, '#ctrl-rst-out');
+    const resetBtn = requireButton(container, '#ctrl-rst-btn');
+
+    const updateParentTo5 = () => {
+      model.value = 5;
+    };
+    const cancelReset = (event: Event) => {
+      event.preventDefault();
+    };
+    form.addEventListener('reset', updateParentTo5);
+
+    const moveInputToSpinner = async () => {
+      model.value = 9;
+      await nextTick();
+      changes.length = 0;
+      input.focus();
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+      inc.focus();
+    };
+
+    // 1. Accepted form.reset() -> exit BEFORE timer settles
+    await moveInputToSpinner();
+    form.reset();
+    await nextTick();
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([]);
+    expect(new FormData(form).get('qty')).toBe('5');
+
+    // Untouched spinner revisit emits nothing
+    inc.focus();
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([]);
+
+    // 2. Accepted form.reset() -> exit AFTER timer settles
+    await moveInputToSpinner();
+    form.reset();
+    await flushMacrotask();
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([]);
+    expect(new FormData(form).get('qty')).toBe('5');
+
+    // 3. Accepted Reset button click -> exit BEFORE and AFTER timer settles
+    await moveInputToSpinner();
+    resetBtn.click();
+    await nextTick();
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([]);
+    expect(new FormData(form).get('qty')).toBe('5');
+
+    await moveInputToSpinner();
+    resetBtn.click();
+    await flushMacrotask();
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([]);
+    expect(new FormData(form).get('qty')).toBe('5');
+
+    // 4. Canceled reset with same parent update -> preserves ordinary spinner exit notification once
+    form.addEventListener('reset', cancelReset);
+    await moveInputToSpinner();
+    form.reset();
+    await flushMacrotask();
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([5]);
+    expect(new FormData(form).get('qty')).toBe('5');
+
+    // Revisit after canceled exit emits nothing
+    inc.focus();
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([5]);
+
+    form.removeEventListener('reset', cancelReset);
+    form.removeEventListener('reset', updateParentTo5);
+    unmount();
+  });
 });

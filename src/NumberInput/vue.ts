@@ -309,6 +309,7 @@ export const NumberInput = defineComponent({
     let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
     let pendingResetEvent: Event | null = null;
     let deferredResetBlurEvent: FocusEvent | null = null;
+    let resetSupersededByControlledUpdate = false;
     let resetInvalidationSeq = 0;
 
     const isControlled = computed(
@@ -332,6 +333,7 @@ export const NumberInput = defineComponent({
       }
       pendingResetEvent = null;
       deferredResetBlurEvent = null;
+      resetSupersededByControlledUpdate = false;
     };
 
     const invalidatePendingReset = () => {
@@ -342,8 +344,16 @@ export const NumberInput = defineComponent({
     watch(
       () => [props.modelValue, props.value],
       () => {
-        if (isControlled.value) {
-          invalidatePendingReset();
+        if (isControlled.value && pendingResetEvent !== null) {
+          if (
+            pendingResetEvent.eventPhase === Event.NONE &&
+            !pendingResetEvent.defaultPrevented
+          ) {
+            pendingBlurCommit = false;
+            clearPendingReset();
+          } else {
+            resetSupersededByControlledUpdate = true;
+          }
         }
       },
       { flush: 'sync' }
@@ -361,7 +371,7 @@ export const NumberInput = defineComponent({
       }
     };
 
-    const flushCompletedResetIfNeeded = (): boolean => {
+    const flushCompletedResetIfNeeded = (forInputBlur = false): boolean => {
       const resetEvent = pendingResetEvent;
       if (!resetEvent) {
         return false;
@@ -371,9 +381,10 @@ export const NumberInput = defineComponent({
         return false;
       }
       if (resetEvent.eventPhase === Event.NONE) {
+        const superseded = resetSupersededByControlledUpdate;
         clearPendingReset();
         applyFormReset();
-        return true;
+        return forInputBlur ? !superseded : true;
       }
       return false;
     };
@@ -388,6 +399,7 @@ export const NumberInput = defineComponent({
         if (pendingResetEvent === event) {
           pendingResetEvent = null;
           deferredResetBlurEvent = null;
+          resetSupersededByControlledUpdate = false;
         }
         if (isUnmounted || seq !== resetInvalidationSeq) {
           return;
@@ -612,7 +624,7 @@ export const NumberInput = defineComponent({
 
       const handleBlur = (event: FocusEvent) => {
         invokeAttrListener(attrOnBlur, event);
-        if (flushCompletedResetIfNeeded()) {
+        if (flushCompletedResetIfNeeded(true)) {
           return;
         }
         if (
