@@ -1,12 +1,27 @@
 import { forwardRef, useCallback, useRef } from 'react';
-import type { ChangeEvent, CSSProperties, ElementType } from 'react';
+import type {
+  ChangeEvent,
+  CSSProperties,
+  ElementType,
+  FocusEvent
+} from 'react';
 
 import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
+import {
+  NUMBER_INPUT_CLASS_NAME,
+  NUMBER_INPUT_CLASS_NAMES,
+  NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
+  NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
+  parseNumberInputValue,
+  stepNumberInputElement,
+  type NumberInputStepDirection,
+  type NumberInputVariant
+} from './step';
 
-export const NUMBER_INPUT_CLASS_NAME = 'kit95-number-input';
+export { NUMBER_INPUT_CLASS_NAME };
 
 type NumberInputProps = {
   'aria-describedby'?: string;
@@ -24,7 +39,7 @@ type NumberInputProps = {
   onChange?: (value: number) => void;
   style?: CSSProperties;
   value?: number;
-  variant?: 'default' | 'flat';
+  variant?: NumberInputVariant;
   width?: string | number;
 } & CommonStyledProps;
 
@@ -61,6 +76,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     });
 
     const inputRef = useRef<HTMLInputElement>(null);
+    const buttonsRef = useRef<HTMLDivElement>(null);
     const mergedRef = useCallback(
       (node: HTMLInputElement | null) => {
         inputRef.current = node;
@@ -89,35 +105,21 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleInputChange = useCallback(
       (e: ChangeEvent<HTMLInputElement>) => {
-        const newValue = parseFloat(e.target.value);
+        const newValue = parseNumberInputValue(e.target.value);
         setValueState(newValue);
       },
       [setValueState]
     );
 
     const handleStep = useCallback(
-      (direction: 'up' | 'down') => {
+      (direction: NumberInputStepDirection) => {
         const input = inputRef.current;
         if (!input) {
           return;
         }
 
-        const previousValue = input.value;
-        let nextValue = Number.NaN;
-        try {
-          if (direction === 'up') {
-            input.stepUp();
-          } else {
-            input.stepDown();
-          }
-          nextValue = input.valueAsNumber;
-        } catch {
-          return;
-        } finally {
-          input.value = previousValue;
-        }
-
-        if (Number.isNaN(nextValue)) {
+        const nextValue = stepNumberInputElement(input, direction);
+        if (nextValue === undefined) {
           return;
         }
 
@@ -127,11 +129,20 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       [onChange, setValueState]
     );
 
-    const onBlur = useCallback(() => {
-      if (valueDerived !== undefined) {
-        onChange?.(valueDerived);
-      }
-    }, [onChange, valueDerived]);
+    const onBlur = useCallback(
+      (e: FocusEvent<HTMLInputElement>) => {
+        if (
+          e.relatedTarget instanceof Node &&
+          buttonsRef.current?.contains(e.relatedTarget)
+        ) {
+          return;
+        }
+        if (valueDerived !== undefined) {
+          onChange?.(valueDerived);
+        }
+      },
+      [onChange, valueDerived]
+    );
 
     const stepUp = useCallback(() => {
       handleStep('up');
@@ -167,14 +178,14 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         {...otherProps}
       >
         <div
-          className={`${NUMBER_INPUT_CLASS_NAME}__field`}
+          className={NUMBER_INPUT_CLASS_NAMES.field}
           data-testid={variant === 'flat' ? 'variant-flat' : 'variant-default'}
         >
           <input
             aria-describedby={ariaDescribedBy}
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
-            className={`${NUMBER_INPUT_CLASS_NAME}__input`}
+            className={NUMBER_INPUT_CLASS_NAMES.input}
             disabled={disabled}
             id={id}
             max={max}
@@ -189,10 +200,11 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             value={inputValue}
           />
         </div>
-        <div className={`${NUMBER_INPUT_CLASS_NAME}__buttons`}>
+        <div className={NUMBER_INPUT_CLASS_NAMES.buttons} ref={buttonsRef}>
           <Button
-            aria-label='Increment'
-            className={`${NUMBER_INPUT_CLASS_NAME}__button`}
+            aria-label={NUMBER_INPUT_DEFAULT_INCREMENT_LABEL}
+            className={NUMBER_INPUT_CLASS_NAMES.button}
+            data-number-input-action='increment'
             data-testid='increment'
             type='button'
             variant={buttonVariant}
@@ -200,13 +212,14 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             onClick={stepUp}
           >
             <span
-              className={`${NUMBER_INPUT_CLASS_NAME}__icon ${NUMBER_INPUT_CLASS_NAME}__icon--up`}
+              className={`${NUMBER_INPUT_CLASS_NAMES.icon} ${NUMBER_INPUT_CLASS_NAMES.iconUp}`}
               aria-hidden='true'
             />
           </Button>
           <Button
-            aria-label='Decrement'
-            className={`${NUMBER_INPUT_CLASS_NAME}__button`}
+            aria-label={NUMBER_INPUT_DEFAULT_DECREMENT_LABEL}
+            className={NUMBER_INPUT_CLASS_NAMES.button}
+            data-number-input-action='decrement'
             data-testid='decrement'
             type='button'
             variant={buttonVariant}
@@ -214,7 +227,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             onClick={stepDown}
           >
             <span
-              className={`${NUMBER_INPUT_CLASS_NAME}__icon ${NUMBER_INPUT_CLASS_NAME}__icon--down`}
+              className={`${NUMBER_INPUT_CLASS_NAMES.icon} ${NUMBER_INPUT_CLASS_NAMES.iconDown}`}
               aria-hidden='true'
             />
           </Button>

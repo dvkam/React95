@@ -1,0 +1,439 @@
+import {
+  NUMBER_INPUT_CLASS_NAME,
+  NUMBER_INPUT_CLASS_NAMES,
+  createNumberInputController,
+  createNumberInputState,
+  formatNumberInputValue,
+  getNumberInputButtonAttributes,
+  getNumberInputFieldAttributes,
+  getNumberInputInputAttributes,
+  getNumberInputRootAttributes,
+  parseNumberInputValue,
+  stepNumberInputElement,
+  stepNumberValue
+} from './core';
+
+function requireEl<T extends HTMLElement = HTMLElement>(
+  parent: ParentNode,
+  selector: string
+): T {
+  const el = parent.querySelector<T>(selector);
+  if (!el) {
+    throw new Error(`Expected element matching ${selector}`);
+  }
+  return el;
+}
+
+describe('NumberInput headless core', () => {
+  describe('parseNumberInputValue and formatNumberInputValue', () => {
+    it('parses finite numeric strings and normalizes -0', () => {
+      expect(parseNumberInputValue('42')).toBe(42);
+      expect(parseNumberInputValue(' 0.001 ')).toBe(0.001);
+      expect(parseNumberInputValue('-0')).toBe(0);
+      expect(Object.is(parseNumberInputValue('-0'), -0)).toBe(false);
+      expect(Number.isNaN(parseNumberInputValue(''))).toBe(true);
+      expect(Number.isNaN(parseNumberInputValue('   '))).toBe(true);
+      expect(Number.isNaN(parseNumberInputValue('abc'))).toBe(true);
+    });
+
+    it('formats finite numbers and returns empty string for undefined or NaN', () => {
+      expect(formatNumberInputValue(0)).toBe('0');
+      expect(formatNumberInputValue(-0)).toBe('0');
+      expect(formatNumberInputValue(0.001)).toBe('0.001');
+      expect(formatNumberInputValue(undefined)).toBe('');
+      expect(formatNumberInputValue(Number.NaN)).toBe('');
+      expect(formatNumberInputValue(Number.POSITIVE_INFINITY)).toBe('');
+    });
+  });
+
+  describe('stepNumberValue', () => {
+    it('stops at 4 when min is 0, max is 5, and step is 2', () => {
+      const constraints = { min: 0, max: 5, step: 2 };
+      expect(stepNumberValue(0, 'up', constraints)).toBe(2);
+      expect(stepNumberValue(2, 'up', constraints)).toBe(4);
+      expect(stepNumberValue(4, 'up', constraints)).toBe(4);
+      expect(stepNumberValue(4, 'down', constraints)).toBe(2);
+      expect(stepNumberValue(0, 'down', constraints)).toBe(0);
+      // Off-grid values snap to the step grid without exceeding max.
+      expect(stepNumberValue(3, 'up', constraints)).toBe(4);
+      expect(stepNumberValue(3, 'down', constraints)).toBe(2);
+    });
+
+    it('advances accurately with step 0.001 without floating-point drift', () => {
+      const constraints = { step: 0.001 };
+      let current: number | undefined = 0;
+      const upSequence: Array<number | undefined> = [];
+      for (let i = 0; i < 5; i += 1) {
+        current = stepNumberValue(current, 'up', constraints);
+        upSequence.push(current);
+      }
+      expect(upSequence).toEqual([0.001, 0.002, 0.003, 0.004, 0.005]);
+
+      current = stepNumberValue(0.002, 'down', constraints);
+      expect(current).toBe(0.001);
+      current = stepNumberValue(current, 'down', constraints);
+      expect(current).toBe(0);
+    });
+
+    it('handles negative bounds, multi-step counts, empty values, and step="any"', () => {
+      expect(stepNumberValue(8, 'up', { min: -10, max: 10, step: 3 })).toBe(8);
+      expect(stepNumberValue(2, 'up', { min: 0, max: 10, step: 2 }, 3)).toBe(8);
+      expect(stepNumberValue(6, 'up', { min: 0, max: 10, step: 2 }, -1)).toBe(
+        4
+      );
+      expect(stepNumberValue(4, 'up', { min: 0, max: 10, step: 2 }, 0)).toBe(4);
+      expect(stepNumberValue(undefined, 'up', { min: 10, step: 5 })).toBe(10);
+      expect(stepNumberValue(undefined, 'down', { max: -5, step: 2 })).toBe(-6);
+      expect(stepNumberValue(1, 'up', { step: 'any' })).toBeUndefined();
+    });
+  });
+
+  describe('createNumberInputState and attribute builders', () => {
+    it('omits styling classes by default and adds them when styled is true', () => {
+      const state = createNumberInputState({
+        value: 3,
+        min: 0,
+        max: 6,
+        step: 1.5,
+        id: 'qty',
+        name: 'quantity',
+        ariaLabel: 'Quantity',
+        ariaDescribedBy: 'qty-help',
+        variant: 'flat'
+      });
+
+      expect(getNumberInputRootAttributes(state)).toEqual({
+        'data-variant': 'flat'
+      });
+      expect(
+        getNumberInputRootAttributes(state, {
+          styled: true,
+          className: 'custom-root'
+        })
+      ).toEqual({
+        'data-variant': 'flat',
+        class: `${NUMBER_INPUT_CLASS_NAME} custom-root`
+      });
+
+      expect(getNumberInputFieldAttributes()).toEqual({});
+      expect(getNumberInputFieldAttributes({ styled: true })).toEqual({
+        class: NUMBER_INPUT_CLASS_NAMES.field
+      });
+
+      expect(getNumberInputInputAttributes(state)).toEqual({
+        type: 'number',
+        value: '3',
+        step: 1.5,
+        min: 0,
+        max: 6,
+        id: 'qty',
+        name: 'quantity',
+        'aria-label': 'Quantity',
+        'aria-describedby': 'qty-help'
+      });
+      expect(getNumberInputInputAttributes(state, { styled: true }).class).toBe(
+        NUMBER_INPUT_CLASS_NAMES.input
+      );
+
+      expect(getNumberInputButtonAttributes(state, 'up')).toEqual({
+        type: 'button',
+        'aria-label': 'Increment',
+        'data-number-input-action': 'increment'
+      });
+      expect(
+        getNumberInputButtonAttributes(state, 'down', { styled: true })
+      ).toEqual({
+        type: 'button',
+        'aria-label': 'Decrement',
+        'data-number-input-action': 'decrement',
+        class: NUMBER_INPUT_CLASS_NAMES.button
+      });
+    });
+
+    it('disables buttons when readOnly or disabled is set', () => {
+      const readOnlyState = createNumberInputState({
+        value: 10,
+        readOnly: true
+      });
+      expect(readOnlyState.buttonsDisabled).toBe(true);
+      expect(getNumberInputRootAttributes(readOnlyState)).toEqual({
+        'data-variant': 'default',
+        'data-readonly': ''
+      });
+      expect(getNumberInputInputAttributes(readOnlyState).readonly).toBe(true);
+      expect(
+        getNumberInputInputAttributes(readOnlyState).disabled
+      ).toBeUndefined();
+      expect(getNumberInputButtonAttributes(readOnlyState, 'up').disabled).toBe(
+        true
+      );
+      expect(
+        getNumberInputButtonAttributes(readOnlyState, 'down').disabled
+      ).toBe(true);
+    });
+  });
+
+  describe('stepNumberInputElement', () => {
+    it('computes native step non-destructively by default and commits when requested', () => {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = '0';
+      input.max = '5';
+      input.step = '2';
+      input.value = '2';
+
+      expect(stepNumberInputElement(input, 'up')).toBe(4);
+      expect(input.value).toBe('2');
+
+      expect(stepNumberInputElement(input, 'up', 1, { commit: true })).toBe(4);
+      expect(input.value).toBe('4');
+      expect(stepNumberInputElement(input, 'up', 1, { commit: true })).toBe(4);
+      expect(input.value).toBe('4');
+      expect(input.validity.valid).toBe(true);
+      expect(input.validity.stepMismatch).toBe(false);
+
+      input.readOnly = true;
+      expect(stepNumberInputElement(input, 'down', 1, { commit: true })).toBe(
+        undefined
+      );
+      expect(input.value).toBe('4');
+
+      input.readOnly = false;
+      input.step = 'any';
+      expect(stepNumberInputElement(input, 'up')).toBeUndefined();
+    });
+  });
+
+  describe('createNumberInputController (plain HTML)', () => {
+    it('handles David stepping cases (max 5 step 2 stops at 4, step 0.001 precision) in unstyled plain HTML', () => {
+      const container = document.createElement('div');
+      container.innerHTML = `
+        <div id="off-grid">
+          <input type="number" min="0" max="5" step="2" value="4" aria-label="Even count" />
+          <button type="button" data-number-input-action="increment"></button>
+          <button type="button" data-number-input-action="decrement"></button>
+        </div>
+        <div id="precision">
+          <input type="number" step="0.001" value="0" aria-label="Precision" />
+          <button data-number-input-action="increment"></button>
+          <button data-number-input-action="decrement"></button>
+        </div>
+      `;
+      document.body.appendChild(container);
+      try {
+        const offGridRoot = requireEl(container, '#off-grid');
+        const offGridInput = requireEl<HTMLInputElement>(offGridRoot, 'input');
+        const offGridInc = requireEl<HTMLButtonElement>(
+          offGridRoot,
+          '[data-number-input-action="increment"]'
+        );
+        const offGridDec = requireEl<HTMLButtonElement>(
+          offGridRoot,
+          '[data-number-input-action="decrement"]'
+        );
+        const offGridChange = vi.fn();
+        const offGridCtrl = createNumberInputController(offGridRoot, {
+          onChange: offGridChange
+        });
+
+        // Unstyled by default: no Kit95 CSS classes added.
+        expect(offGridRoot.classList.contains(NUMBER_INPUT_CLASS_NAME)).toBe(
+          false
+        );
+        // Accessible names applied to empty icon-only buttons.
+        expect(offGridInc).toHaveAttribute('aria-label', 'Increment');
+        expect(offGridDec).toHaveAttribute('aria-label', 'Decrement');
+
+        offGridInc.click();
+        expect(offGridInput.value).toBe('4');
+        expect(offGridInput.validity.valid).toBe(true);
+        expect(offGridInput.validity.stepMismatch).toBe(false);
+        expect(offGridCtrl.getValue()).toBe(4);
+        expect(offGridChange).toHaveBeenLastCalledWith(4, expect.any(Event));
+
+        offGridDec.click();
+        expect(offGridInput.value).toBe('2');
+        expect(offGridInput.validity.valid).toBe(true);
+        expect(offGridCtrl.getValue()).toBe(2);
+        expect(offGridChange).toHaveBeenLastCalledWith(2, expect.any(Event));
+        offGridCtrl.destroy();
+
+        const precisionRoot = requireEl(container, '#precision');
+        const precisionInput = requireEl<HTMLInputElement>(
+          precisionRoot,
+          'input'
+        );
+        const precisionInc = requireEl<HTMLButtonElement>(
+          precisionRoot,
+          '[data-number-input-action="increment"]'
+        );
+        const precisionDec = requireEl<HTMLButtonElement>(
+          precisionRoot,
+          '[data-number-input-action="decrement"]'
+        );
+        const precisionChange = vi.fn();
+        const precisionCtrl = createNumberInputController(precisionRoot, {
+          onChange: precisionChange
+        });
+
+        precisionInc.click();
+        expect(precisionInput.value).toBe('0.001');
+        expect(precisionInput.validity.valid).toBe(true);
+        expect(precisionChange).toHaveBeenLastCalledWith(
+          0.001,
+          expect.any(Event)
+        );
+
+        precisionInc.click();
+        expect(precisionInput.value).toBe('0.002');
+        expect(precisionInput.validity.valid).toBe(true);
+        expect(precisionChange).toHaveBeenLastCalledWith(
+          0.002,
+          expect.any(Event)
+        );
+
+        precisionDec.click();
+        expect(precisionInput.value).toBe('0.001');
+        expect(precisionInput.validity.valid).toBe(true);
+        expect(precisionChange).toHaveBeenLastCalledWith(
+          0.001,
+          expect.any(Event)
+        );
+        precisionCtrl.destroy();
+      } finally {
+        container.remove();
+      }
+    });
+
+    it('preserves native form submission, FormData, reset, and avoids duplicate blur on spin click', async () => {
+      const form = document.createElement('form');
+      form.innerHTML = `
+        <div id="form-qty">
+          <input name="qty" type="number" min="0" max="10" step="2" value="2" aria-label="Quantity" />
+          <button>+</button>
+          <button>-</button>
+        </div>
+      `;
+      document.body.appendChild(form);
+      try {
+        const root = requireEl(form, '#form-qty');
+        const input = requireEl<HTMLInputElement>(root, 'input');
+        const buttons = root.querySelectorAll<HTMLButtonElement>('button');
+        const inc = buttons[0];
+        const dec = buttons[1];
+        if (!inc || !dec) {
+          throw new Error('Expected two buttons');
+        }
+
+        const onSubmit = vi.fn((event: Event) => {
+          event.preventDefault();
+        });
+        form.addEventListener('submit', onSubmit);
+
+        const onChange = vi.fn();
+        const inputEvents: string[] = [];
+        input.addEventListener('input', () => inputEvents.push('input'));
+        input.addEventListener('change', () => inputEvents.push('change'));
+
+        const ctrl = createNumberInputController(root, { onChange });
+
+        // Buttons get type="button" so clicking does not submit the form.
+        expect(inc.getAttribute('type')).toBe('button');
+        expect(dec.getAttribute('type')).toBe('button');
+        // Visible text buttons keep their own accessible name without overriding aria-label.
+        expect(inc.hasAttribute('aria-label')).toBe(false);
+
+        input.focus();
+        input.dispatchEvent(
+          new FocusEvent('blur', { relatedTarget: inc, bubbles: false })
+        );
+        expect(onChange).not.toHaveBeenCalled();
+
+        inc.click();
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(input.value).toBe('4');
+        expect(inputEvents).toEqual(['input', 'change']);
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(4, expect.any(Event));
+        expect(new FormData(form).get('qty')).toBe('4');
+        expect(form.checkValidity()).toBe(true);
+
+        // Typing and blurring to outside fires onChange once.
+        input.value = '6';
+        input.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }));
+        expect(onChange).toHaveBeenCalledTimes(2);
+        expect(onChange).toHaveBeenLastCalledWith(6, expect.any(Event));
+
+        // Form reset restores defaultValue and syncs controller state.
+        form.reset();
+        await Promise.resolve();
+        expect(input.value).toBe('2');
+        expect(ctrl.getValue()).toBe(2);
+
+        ctrl.destroy();
+      } finally {
+        form.remove();
+      }
+    });
+
+    it('syncs disabled/readOnly state, supports optional styling, and cleans up on destroy', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <input type="number" value="5" aria-label="Amount" />
+        <button></button>
+        <button></button>
+      `;
+      document.body.appendChild(root);
+      try {
+        const input = requireEl<HTMLInputElement>(root, 'input');
+        const buttons = root.querySelectorAll<HTMLButtonElement>('button');
+        const inc = buttons[0];
+        const dec = buttons[1];
+        if (!inc || !dec) {
+          throw new Error('Expected two buttons');
+        }
+
+        const ctrl = createNumberInputController(root, {
+          styled: true,
+          variant: 'flat'
+        });
+
+        expect(root).toHaveClass(NUMBER_INPUT_CLASS_NAME);
+        expect(root).toHaveAttribute('data-variant', 'flat');
+        expect(input).toHaveClass(NUMBER_INPUT_CLASS_NAMES.input);
+        expect(inc).toHaveClass(NUMBER_INPUT_CLASS_NAMES.button);
+        expect(dec).toHaveClass(NUMBER_INPUT_CLASS_NAMES.button);
+
+        input.readOnly = true;
+        ctrl.sync();
+        expect(root).toHaveAttribute('data-readonly', '');
+        expect(inc.disabled).toBe(true);
+        expect(dec.disabled).toBe(true);
+        expect(ctrl.stepUp()).toBeUndefined();
+
+        input.readOnly = false;
+        input.disabled = true;
+        ctrl.sync();
+        expect(root).not.toHaveAttribute('data-readonly');
+        expect(root).toHaveAttribute('data-disabled', '');
+        expect(inc.disabled).toBe(true);
+        expect(dec.disabled).toBe(true);
+
+        input.disabled = false;
+        ctrl.sync();
+        expect(root).not.toHaveAttribute('data-disabled');
+        expect(inc.disabled).toBe(false);
+        expect(ctrl.stepUp()).toBe(6);
+        expect(input.value).toBe('6');
+
+        ctrl.destroy();
+        expect(root.hasAttribute('data-variant')).toBe(false);
+        expect(inc.hasAttribute('aria-label')).toBe(false);
+        inc.click();
+        expect(input.value).toBe('6');
+      } finally {
+        root.remove();
+      }
+    });
+  });
+});

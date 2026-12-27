@@ -52,7 +52,6 @@ describe('<NumberInput />', () => {
     expect(handleChange).toHaveBeenCalledWith(777);
   });
 
-  // TODO: this test passes even tho it fails in real-life
   it('should not call onChange on blur, when clicked element is one of the spin buttons', () => {
     const handleChange = vi.fn();
 
@@ -63,11 +62,41 @@ describe('<NumberInput />', () => {
     const incrementButton = getByTestId('increment');
 
     input.focus();
-    fireEvent.keyDown(document.activeElement as HTMLInputElement, {
-      key: '2'
-    });
+    fireEvent.blur(input, { relatedTarget: incrementButton });
+    expect(handleChange).not.toHaveBeenCalled();
+
     incrementButton.click();
     expect(handleChange).toHaveBeenCalledTimes(1);
+    expect(handleChange).toHaveBeenCalledWith(1);
+  });
+
+  it('keeps form submission and FormData intact when stepping inside a form', () => {
+    const onSubmit = vi.fn((event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+    });
+    const { container, getByTestId } = render(
+      <form onSubmit={onSubmit}>
+        <NumberInput
+          aria-label='Quantity'
+          name='qty'
+          defaultValue={2}
+          min={0}
+          max={5}
+          step={2}
+        />
+      </form>
+    );
+    const form = container.querySelector('form') as HTMLFormElement;
+    const incrementButton = getByTestId('increment');
+
+    fireEvent.click(incrementButton);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(new FormData(form).get('qty')).toBe('4');
+    expect(form.checkValidity()).toBe(true);
+
+    fireEvent.click(incrementButton);
+    expect(new FormData(form).get('qty')).toBe('4');
+    expect(form.checkValidity()).toBe(true);
   });
 
   it('should give correct result after user changes input value and then clicks increment button', () => {

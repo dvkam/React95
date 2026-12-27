@@ -83,6 +83,10 @@
       "types": "./dist/NumberInput/NumberInput.d.ts",
       "import": "./dist/NumberInput/NumberInput.js"
     },
+    "./number-input/core": {
+      "types": "./dist/NumberInput/core.d.ts",
+      "import": "./dist/NumberInput/core.js"
+    },
     "./number-input.css": "./dist/NumberInput/NumberInput.css",
     "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
