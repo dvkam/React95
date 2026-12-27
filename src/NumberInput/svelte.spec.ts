@@ -1,0 +1,386 @@
+import {
+  NUMBER_INPUT_CLASS_NAMES,
+  attachSvelteNumberInput,
+  createSvelteNumberInput,
+  svelteNumberInput
+} from './svelte';
+
+function requireEl<T extends HTMLElement = HTMLElement>(
+  parent: ParentNode,
+  selector: string
+): T {
+  const el = parent.querySelector<T>(selector);
+  if (!el) {
+    throw new Error(`Expected element matching ${selector}`);
+  }
+  return el;
+}
+
+describe('NumberInput Svelte adapter', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  describe('createSvelteNumberInput', () => {
+    it('builds headless and styled attributes for root, field, input, buttons, and icons', () => {
+      const headless = createSvelteNumberInput({
+        value: 4,
+        min: 0,
+        max: 5,
+        step: 2,
+        id: 'qty',
+        name: 'quantity',
+        ariaLabel: 'Quantity',
+        ariaDescribedBy: 'qty-help',
+        variant: 'flat'
+      });
+
+      expect(headless.value).toBe(4);
+      expect(headless.inputValue).toBe('4');
+      expect(headless.rootProps).toEqual({ 'data-variant': 'flat' });
+      expect(headless.fieldProps).toEqual({});
+      expect(headless.buttonsProps).toEqual({});
+      expect(headless.inputProps).toMatchObject({
+        type: 'number',
+        value: '4',
+        min: 0,
+        max: 5,
+        step: 2,
+        id: 'qty',
+        name: 'quantity',
+        'aria-label': 'Quantity',
+        'aria-describedby': 'qty-help'
+      });
+      expect(headless.inputProps.class).toBeUndefined();
+      expect(headless.incrementButtonProps).toMatchObject({
+        type: 'button',
+        'aria-label': 'Increment',
+        'data-number-input-action': 'increment'
+      });
+      expect(headless.decrementButtonProps).toMatchObject({
+        type: 'button',
+        'aria-label': 'Decrement',
+        'data-number-input-action': 'decrement'
+      });
+      expect(headless.getIconProps('up')).toEqual({ 'aria-hidden': 'true' });
+      expect(headless.getIconProps('down')).toEqual({ 'aria-hidden': 'true' });
+
+      const styled = createSvelteNumberInput({
+        value: 4,
+        styled: true,
+        className: 'custom-root'
+      });
+      expect(styled.rootProps.class).toBe(
+        `${NUMBER_INPUT_CLASS_NAMES.root} custom-root`
+      );
+      expect(styled.fieldProps.class).toBe(NUMBER_INPUT_CLASS_NAMES.field);
+      expect(styled.inputProps.class).toBe(NUMBER_INPUT_CLASS_NAMES.input);
+      expect(styled.buttonsProps.class).toBe(NUMBER_INPUT_CLASS_NAMES.buttons);
+      expect(styled.incrementButtonProps.class).toBe(
+        NUMBER_INPUT_CLASS_NAMES.button
+      );
+      expect(styled.decrementButtonProps.class).toBe(
+        NUMBER_INPUT_CLASS_NAMES.button
+      );
+      expect(styled.getIconProps('up')).toEqual({
+        'aria-hidden': 'true',
+        class: `${NUMBER_INPUT_CLASS_NAMES.icon} ${NUMBER_INPUT_CLASS_NAMES.iconUp}`
+      });
+      expect(styled.getIconProps('down')).toEqual({
+        'aria-hidden': 'true',
+        class: `${NUMBER_INPUT_CLASS_NAMES.icon} ${NUMBER_INPUT_CLASS_NAMES.iconDown}`
+      });
+    });
+
+    it('stops at 4 for min=0, max=5, step=2 and steps 0.001 without floating-point drift', () => {
+      const onChange = vi.fn();
+      const bounded = createSvelteNumberInput({
+        value: 4,
+        min: 0,
+        max: 5,
+        step: 2,
+        onChange
+      });
+
+      expect(bounded.stepValue('up')).toBe(4);
+      expect(bounded.stepUp()).toBe(4);
+      expect(onChange).toHaveBeenLastCalledWith(4, undefined);
+
+      expect(bounded.stepDown()).toBe(2);
+      expect(onChange).toHaveBeenLastCalledWith(2, undefined);
+
+      const fineChanges: number[] = [];
+      let fineValue = 0;
+      for (let i = 0; i < 3; i += 1) {
+        const fine = createSvelteNumberInput({
+          value: fineValue,
+          step: 0.001,
+          onChange: next => {
+            fineValue = next;
+            fineChanges.push(next);
+          }
+        });
+        fine.stepUp();
+      }
+      expect(fineChanges).toEqual([0.001, 0.002, 0.003]);
+    });
+
+    it('handles DOM button clicks, input typing, and skips duplicate blur onChange when moving focus to spin buttons', () => {
+      document.body.innerHTML = `
+        <div id="root" data-variant="default">
+          <div>
+            <input id="num" type="number" min="0" max="5" step="2" value="4" />
+          </div>
+          <div>
+            <button id="inc" type="button" data-number-input-action="increment">Up</button>
+            <button id="dec" type="button" data-number-input-action="decrement">Down</button>
+          </div>
+        </div>
+        <button id="outside" type="button">Outside</button>
+      `;
+
+      const input = requireEl<HTMLInputElement>(document, '#num');
+      const inc = requireEl<HTMLButtonElement>(document, '#inc');
+      const dec = requireEl<HTMLButtonElement>(document, '#dec');
+      const outside = requireEl<HTMLButtonElement>(document, '#outside');
+
+      const onChange = vi.fn();
+      const onInput = vi.fn();
+      const onBlur = vi.fn();
+      const onButtonClick = vi.fn();
+
+      const ni = createSvelteNumberInput({
+        value: 4,
+        min: 0,
+        max: 5,
+        step: 2,
+        onChange,
+        onInput,
+        onBlur
+      });
+
+      const incProps = ni.getButtonProps('up', { onClick: onButtonClick });
+      const decProps = ni.getButtonProps('down', { onClick: onButtonClick });
+
+      // Blur moving to spin button skips duplicate onChange.
+      const blurToInc = new FocusEvent('blur', { relatedTarget: inc });
+      Object.defineProperty(blurToInc, 'currentTarget', { value: input });
+      ni.inputProps.onblur(blurToInc);
+      expect(onBlur).toHaveBeenCalledTimes(1);
+      expect(onChange).not.toHaveBeenCalled();
+
+      // Clicking increment at 4 (min 0, max 5, step 2) stays at 4 without mutating input.value.
+      const incClick = new MouseEvent('click', { cancelable: true });
+      Object.defineProperty(incClick, 'currentTarget', { value: inc });
+      incProps.onclick(incClick);
+      expect(onButtonClick).toHaveBeenLastCalledWith(4, incClick);
+      expect(onChange).toHaveBeenLastCalledWith(4, incClick);
+      expect(input.value).toBe('4');
+
+      // Clicking decrement steps to 2.
+      const decClick = new MouseEvent('click', { cancelable: true });
+      Object.defineProperty(decClick, 'currentTarget', { value: dec });
+      decProps.onclick(decClick);
+      expect(onButtonClick).toHaveBeenLastCalledWith(2, decClick);
+      expect(onChange).toHaveBeenLastCalledWith(2, decClick);
+
+      // Typing fires onInput and onChange.
+      input.value = '2';
+      const inputEvent = new Event('input', { bubbles: true });
+      Object.defineProperty(inputEvent, 'currentTarget', { value: input });
+      ni.inputProps.oninput(inputEvent);
+      expect(onInput).toHaveBeenCalledWith(2, inputEvent);
+      expect(onChange).toHaveBeenLastCalledWith(2, inputEvent);
+
+      // Blur moving outside commits current value.
+      onChange.mockClear();
+      const blurOutside = new FocusEvent('blur', { relatedTarget: outside });
+      Object.defineProperty(blurOutside, 'currentTarget', { value: input });
+      ni.inputProps.onblur(blurOutside);
+      expect(onChange).toHaveBeenCalledWith(2, blurOutside);
+    });
+
+    it('guards disabled and readOnly interactions', () => {
+      const onChange = vi.fn();
+      const readOnly = createSvelteNumberInput({
+        value: 4,
+        readOnly: true,
+        onChange
+      });
+
+      expect(readOnly.buttonsDisabled).toBe(true);
+      expect(readOnly.rootProps['data-readonly']).toBe('');
+      expect(readOnly.inputProps.readonly).toBe(true);
+      expect(readOnly.incrementButtonProps.disabled).toBe(true);
+      expect(readOnly.decrementButtonProps.disabled).toBe(true);
+      expect(readOnly.stepUp()).toBeUndefined();
+      expect(readOnly.stepDown()).toBeUndefined();
+
+      const clickEvent = new MouseEvent('click', { cancelable: true });
+      readOnly.incrementButtonProps.onclick(clickEvent);
+      expect(clickEvent.defaultPrevented).toBe(true);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('attachSvelteNumberInput and svelteNumberInput action', () => {
+    function mountMarkup(): {
+      root: HTMLElement;
+      field: HTMLElement;
+      input: HTMLInputElement;
+      buttons: HTMLElement;
+      inc: HTMLButtonElement;
+      dec: HTMLButtonElement;
+      incIcon: HTMLElement;
+      decIcon: HTMLElement;
+    } {
+      document.body.innerHTML = `
+        <form id="demo-form">
+          <div id="ni-root" class="author-root">
+            <div id="ni-field" class="author-field">
+              <input id="ni-input" class="author-input" name="count" type="number" min="0" max="5" step="2" value="4" />
+            </div>
+            <div id="ni-buttons" class="author-buttons">
+              <button id="ni-inc" class="author-btn"><span id="ni-inc-icon" aria-hidden="true"></span></button>
+              <button id="ni-dec" class="author-btn kit95-number-input__button"><span id="ni-dec-icon" aria-hidden="true"></span></button>
+            </div>
+          </div>
+        </form>
+      `;
+
+      return {
+        root: requireEl(document, '#ni-root'),
+        field: requireEl(document, '#ni-field'),
+        input: requireEl<HTMLInputElement>(document, '#ni-input'),
+        buttons: requireEl(document, '#ni-buttons'),
+        inc: requireEl<HTMLButtonElement>(document, '#ni-inc'),
+        dec: requireEl<HTMLButtonElement>(document, '#ni-dec'),
+        incIcon: requireEl(document, '#ni-inc-icon'),
+        decIcon: requireEl(document, '#ni-dec-icon')
+      };
+    }
+
+    it('wires stepping, form safety, controlled updates, and removes only generated classes on mode toggle and destroy', () => {
+      const els = mountMarkup();
+      const onChange = vi.fn();
+
+      const action = svelteNumberInput(els.root, {
+        value: 4,
+        styled: true,
+        onChange
+      });
+
+      expect(els.root.classList.contains(NUMBER_INPUT_CLASS_NAMES.root)).toBe(
+        true
+      );
+      expect(els.field.classList.contains(NUMBER_INPUT_CLASS_NAMES.field)).toBe(
+        true
+      );
+      expect(els.input.classList.contains(NUMBER_INPUT_CLASS_NAMES.input)).toBe(
+        true
+      );
+      expect(
+        els.buttons.classList.contains(NUMBER_INPUT_CLASS_NAMES.buttons)
+      ).toBe(true);
+      expect(els.inc.classList.contains(NUMBER_INPUT_CLASS_NAMES.button)).toBe(
+        true
+      );
+      expect(
+        els.incIcon.classList.contains(NUMBER_INPUT_CLASS_NAMES.icon)
+      ).toBe(true);
+      expect(
+        els.incIcon.classList.contains(NUMBER_INPUT_CLASS_NAMES.iconUp)
+      ).toBe(true);
+      expect(
+        els.decIcon.classList.contains(NUMBER_INPUT_CLASS_NAMES.iconDown)
+      ).toBe(true);
+      expect(els.inc.getAttribute('type')).toBe('button');
+      expect(els.inc.getAttribute('aria-label')).toBe('Increment');
+      expect(els.dec.getAttribute('aria-label')).toBe('Decrement');
+
+      const form = requireEl<HTMLFormElement>(document, '#demo-form');
+      const onSubmit = vi.fn((event: Event) => event.preventDefault());
+      form.addEventListener('submit', onSubmit);
+
+      // Increment at 4 with max 5 step 2 stays at 4 and does not submit the form.
+      els.inc.click();
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(els.input.value).toBe('4');
+      expect(els.input.validity.valid).toBe(true);
+      expect(els.input.validity.stepMismatch).toBe(false);
+      expect(onChange).toHaveBeenLastCalledWith(4, expect.any(MouseEvent));
+
+      // Decrement goes to 2.
+      els.dec.click();
+      expect(els.input.value).toBe('2');
+      expect(onChange).toHaveBeenLastCalledWith(2, expect.any(MouseEvent));
+
+      // Controlled update does not echo onChange.
+      onChange.mockClear();
+      action.update({ value: 4, styled: true, onChange });
+      expect(els.input.value).toBe('4');
+      expect(onChange).not.toHaveBeenCalled();
+
+      // Toggling styled off removes only generated classes and preserves author classes.
+      action.update({ value: 4, styled: false, onChange });
+      expect(els.root.classList.contains(NUMBER_INPUT_CLASS_NAMES.root)).toBe(
+        false
+      );
+      expect(els.root.classList.contains('author-root')).toBe(true);
+      expect(els.field.classList.contains(NUMBER_INPUT_CLASS_NAMES.field)).toBe(
+        false
+      );
+      expect(els.inc.classList.contains(NUMBER_INPUT_CLASS_NAMES.button)).toBe(
+        false
+      );
+      // Author-provided kit95 class on decrement button is preserved.
+      expect(els.dec.classList.contains(NUMBER_INPUT_CLASS_NAMES.button)).toBe(
+        true
+      );
+      expect(
+        els.incIcon.classList.contains(NUMBER_INPUT_CLASS_NAMES.icon)
+      ).toBe(false);
+
+      action.destroy();
+      onChange.mockClear();
+      els.dec.type = 'button';
+      els.dec.click();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('supports Svelte 5 {@attach} via attachSvelteNumberInput and cleans up completely', () => {
+      const els = mountMarkup();
+      const onChange = vi.fn();
+
+      const cleanup = attachSvelteNumberInput({
+        value: 0,
+        min: 0,
+        max: 1,
+        step: 0.001,
+        styled: true,
+        readOnly: false,
+        onChange
+      })(els.root);
+
+      els.inc.click();
+      expect(els.input.value).toBe('0.001');
+      els.inc.click();
+      expect(els.input.value).toBe('0.002');
+      expect(onChange).toHaveBeenLastCalledWith(0.002, expect.any(MouseEvent));
+
+      cleanup();
+      expect(els.root.classList.contains(NUMBER_INPUT_CLASS_NAMES.root)).toBe(
+        false
+      );
+      expect(els.root.classList.contains('author-root')).toBe(true);
+      expect(els.dec.classList.contains(NUMBER_INPUT_CLASS_NAMES.button)).toBe(
+        true
+      );
+
+      onChange.mockClear();
+      els.inc.type = 'button';
+      els.inc.click();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+});

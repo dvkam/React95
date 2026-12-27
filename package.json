@@ -87,6 +87,10 @@
       "types": "./dist/NumberInput/core.d.ts",
       "import": "./dist/NumberInput/core.js"
     },
+    "./number-input/svelte": {
+      "types": "./dist/NumberInput/svelte.d.ts",
+      "import": "./dist/NumberInput/svelte.js"
+    },
     "./number-input.css": "./dist/NumberInput/NumberInput.css",
     "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
