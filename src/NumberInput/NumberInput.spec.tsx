@@ -157,12 +157,25 @@ describe('<NumberInput />', () => {
 
     await act(async () => {
       form.reset();
-      await Promise.resolve();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
     });
     expect(input.value).toBe('2');
     expect(new FormData(form).get('qty')).toBe('2');
 
-    // Canceled reset preserves edited value
+    // Rapid edit right after form.reset() before the macrotask fires is not clobbered
+    await act(async () => {
+      form.reset();
+      fireEvent.change(input, { target: { value: '9' } });
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(input.value).toBe('9');
+    expect(new FormData(form).get('qty')).toBe('9');
+
+    // Canceled reset preserves edited value (both React onReset and later native listener)
     const canceled = renderWithTheme(
       <form
         onReset={e => {
@@ -184,10 +197,196 @@ describe('<NumberInput />', () => {
 
     await act(async () => {
       canceledForm.reset();
-      await Promise.resolve();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
     });
     expect(canceledInput.value).toBe('7');
     expect(new FormData(canceledForm).get('canceled')).toBe('7');
+    canceled.unmount();
+
+    const nativeCanceled = renderWithTheme(
+      <form>
+        <NumberInput
+          aria-label='Native canceled'
+          name='nativeCanceled'
+          defaultValue={4}
+        />
+      </form>
+    );
+    const nativeForm = nativeCanceled.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const nativeInput = nativeCanceled.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const cancelNativeReset = (event: Event) => {
+      event.preventDefault();
+    };
+    nativeForm.addEventListener('reset', cancelNativeReset);
+
+    fireEvent.change(nativeInput, { target: { value: '8' } });
+    await act(async () => {
+      nativeForm.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(nativeInput.value).toBe('8');
+    expect(new FormData(nativeForm).get('nativeCanceled')).toBe('8');
+    nativeForm.removeEventListener('reset', cancelNativeReset);
+  });
+
+  it('clears pending blur commit on successful React form.reset() and preserves it on canceled reset', async () => {
+    const handleChange = vi.fn();
+    const { container, getByTestId, getByText, unmount } = renderWithTheme(
+      <form>
+        <NumberInput
+          aria-label='Quantity'
+          name='qty'
+          defaultValue={2}
+          onChange={handleChange}
+        />
+        <button type='button'>Next</button>
+      </form>
+    );
+    const form = container.querySelector('form') as HTMLFormElement;
+    const input = container.querySelector('input') as HTMLInputElement;
+    const incrementButton = getByTestId('increment');
+    const nextButton = getByText('Next');
+
+    fireEvent.change(input, { target: { value: '7' } });
+    fireEvent.blur(input, { relatedTarget: incrementButton });
+    await act(async () => {
+      form.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(input.value).toBe('2');
+    fireEvent.blur(incrementButton, { relatedTarget: nextButton });
+    expect(handleChange).not.toHaveBeenCalled();
+    unmount();
+
+    // Canceled reset keeps pending blur commit and emits 7 on exit
+    const canceledChange = vi.fn();
+    const canceled = renderWithTheme(
+      <form
+        onReset={e => {
+          e.preventDefault();
+        }}
+      >
+        <NumberInput
+          aria-label='Canceled'
+          name='canceled'
+          defaultValue={2}
+          onChange={canceledChange}
+        />
+        <button type='button'>Outside</button>
+      </form>
+    );
+    const canceledForm = canceled.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const canceledInput = canceled.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const canceledInc = canceled.getByTestId('increment');
+    const outsideButton = canceled.getByText('Outside');
+
+    fireEvent.change(canceledInput, { target: { value: '7' } });
+    fireEvent.blur(canceledInput, { relatedTarget: canceledInc });
+    await act(async () => {
+      canceledForm.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(canceledInput.value).toBe('7');
+    fireEvent.blur(canceledInc, { relatedTarget: outsideButton });
+    expect(canceledChange).toHaveBeenCalledTimes(1);
+    expect(canceledChange).toHaveBeenCalledWith(7);
+  });
+
+  it('resets uncontrolled React NumberInput without defaultValue to empty without controlled/uncontrolled warnings', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const handleChange = vi.fn();
+      const { container, getByTestId, getByText, unmount } = renderWithTheme(
+        <form>
+          <NumberInput
+            aria-label='Optional quantity'
+            name='qty'
+            onChange={handleChange}
+          />
+          <button type='button'>Next</button>
+        </form>
+      );
+      const form = container.querySelector('form') as HTMLFormElement;
+      const input = container.querySelector('input') as HTMLInputElement;
+      const incrementButton = getByTestId('increment');
+      const nextButton = getByText('Next');
+
+      fireEvent.change(input, { target: { value: '5' } });
+      fireEvent.blur(input, { relatedTarget: incrementButton });
+      await act(async () => {
+        form.reset();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+      });
+      expect(input.value).toBe('');
+      expect(new FormData(form).get('qty')).toBe('');
+      fireEvent.blur(incrementButton, { relatedTarget: nextButton });
+      expect(handleChange).not.toHaveBeenCalled();
+      unmount();
+
+      // Canceled reset keeps 5 and commits once on exit
+      const canceledChange = vi.fn();
+      const canceled = renderWithTheme(
+        <form
+          onReset={e => {
+            e.preventDefault();
+          }}
+        >
+          <NumberInput
+            aria-label='Optional canceled'
+            name='canceled'
+            onChange={canceledChange}
+          />
+          <button type='button'>Outside</button>
+        </form>
+      );
+      const canceledForm = canceled.container.querySelector(
+        'form'
+      ) as HTMLFormElement;
+      const canceledInput = canceled.container.querySelector(
+        'input'
+      ) as HTMLInputElement;
+      const canceledInc = canceled.getByTestId('increment');
+      const outsideButton = canceled.getByText('Outside');
+
+      fireEvent.change(canceledInput, { target: { value: '5' } });
+      fireEvent.blur(canceledInput, { relatedTarget: canceledInc });
+      await act(async () => {
+        canceledForm.reset();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+      });
+      expect(canceledInput.value).toBe('5');
+      expect(new FormData(canceledForm).get('canceled')).toBe('5');
+      fireEvent.blur(canceledInc, { relatedTarget: outsideButton });
+      expect(canceledChange).toHaveBeenCalledTimes(1);
+      expect(canceledChange).toHaveBeenCalledWith(5);
+
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(warnSpy).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+      warnSpy.mockRestore();
+    }
   });
 
   it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {

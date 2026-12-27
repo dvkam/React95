@@ -558,7 +558,9 @@ describe('NumberInput headless core', () => {
         // Reset immediately followed by synchronous destroy
         form.reset();
         ctrl.destroy();
-        await Promise.resolve();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
 
         // Pre-existing classes survive; controller-added classes and attributes are removed
         expect(root).toHaveClass('custom-root');
@@ -632,7 +634,9 @@ describe('NumberInput headless core', () => {
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
         form.reset();
-        await Promise.resolve();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
         expect(input.value).toBe('');
         inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
         expect(onChange).not.toHaveBeenCalled();
@@ -640,6 +644,16 @@ describe('NumberInput headless core', () => {
         // Subsequent blur on the restored empty input stays silent
         input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
         expect(onChange).not.toHaveBeenCalled();
+
+        // Rapid edit right after reset before macrotask fires preserves edited state
+        form.reset();
+        input.value = '9';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('9');
+        expect(ctrl.getValue()).toBe(9);
 
         // Canceled reset preserves pending blur commit and edited value
         const cancelReset = (event: Event) => {
@@ -650,7 +664,9 @@ describe('NumberInput headless core', () => {
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
         form.reset();
-        await Promise.resolve();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
         expect(input.value).toBe('7');
         inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
         expect(onChange).toHaveBeenCalledTimes(1);

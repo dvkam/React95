@@ -749,6 +749,27 @@ export function createNumberInputController(
 
   let pendingBlurCommit = false;
   let hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
+  let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
+  let pendingResetEvent: Event | null = null;
+
+  const cancelPendingReset = () => {
+    if (pendingResetTimer !== undefined) {
+      clearTimeout(pendingResetTimer);
+      pendingResetTimer = undefined;
+    }
+    pendingResetEvent = null;
+  };
+
+  const applyPendingReset = () => {
+    const resetEvent = pendingResetEvent;
+    cancelPendingReset();
+    if (disposed || !resetEvent || resetEvent.defaultPrevented) {
+      return;
+    }
+    pendingBlurCommit = false;
+    hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
+    sync();
+  };
 
   const isSpinButtonTarget = (target: EventTarget | null): boolean =>
     target instanceof Node &&
@@ -762,6 +783,7 @@ export function createNumberInputController(
     count = 1,
     event?: Event
   ): number | undefined => {
+    cancelPendingReset();
     pendingBlurCommit = false;
     const previousValue = input.value;
     const nextValue = stepNumberInputElement(input, direction, count, {
@@ -790,6 +812,7 @@ export function createNumberInputController(
   };
 
   const onInputBlur = (event: FocusEvent) => {
+    applyPendingReset();
     if (isSpinButtonTarget(event.relatedTarget)) {
       pendingBlurCommit = true;
       return;
@@ -803,6 +826,7 @@ export function createNumberInputController(
   };
 
   const onButtonBlur = (event: FocusEvent) => {
+    applyPendingReset();
     if (!pendingBlurCommit) {
       return;
     }
@@ -823,20 +847,16 @@ export function createNumberInputController(
   };
 
   const onInputEvent = () => {
+    cancelPendingReset();
     hasValueOrEdited = true;
     sync();
   };
 
   const boundForm = input.form;
   const onFormReset = (event: Event) => {
-    queueMicrotask(() => {
-      if (disposed || event.defaultPrevented) {
-        return;
-      }
-      pendingBlurCommit = false;
-      hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
-      sync();
-    });
+    cancelPendingReset();
+    pendingResetEvent = event;
+    pendingResetTimer = setTimeout(applyPendingReset, 0);
   };
 
   incrementButton?.addEventListener('click', onIncrementClick);
@@ -859,6 +879,7 @@ export function createNumberInputController(
       return currentState;
     },
     setValue: value => {
+      cancelPendingReset();
       hasValueOrEdited = value !== undefined && !Number.isNaN(value);
       input.value = formatNumberInputValue(value);
       sync();
@@ -868,6 +889,7 @@ export function createNumberInputController(
     sync,
     destroy: () => {
       disposed = true;
+      cancelPendingReset();
       incrementButton?.removeEventListener('click', onIncrementClick);
       decrementButton?.removeEventListener('click', onDecrementClick);
       incrementButton?.removeEventListener('blur', onButtonBlur);
