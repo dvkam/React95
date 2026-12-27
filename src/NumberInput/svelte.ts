@@ -111,6 +111,7 @@ export type SvelteNumberInput = {
   readonly min: number | undefined;
   readonly max: number | undefined;
   readonly step: NumberInputStep;
+  readonly stepBase: number | undefined;
   readonly disabled: boolean;
   readonly readOnly: boolean;
   readonly buttonsDisabled: boolean;
@@ -178,7 +179,10 @@ function findOwnedInput(button: Element | null): HTMLInputElement | null {
   if (!root) {
     return null;
   }
-  return root.querySelector<HTMLInputElement>('input[type="number"], input');
+  return (
+    root.querySelector<HTMLInputElement>('input[type="number"]') ??
+    root.querySelector<HTMLInputElement>('input')
+  );
 }
 
 export function createSvelteNumberInput(
@@ -200,7 +204,8 @@ export function createSvelteNumberInput(
       {
         min: state.min,
         max: state.max,
-        step: state.step
+        step: state.step,
+        stepBase: state.stepBase
       },
       count
     );
@@ -366,6 +371,7 @@ export function createSvelteNumberInput(
     min: state.min,
     max: state.max,
     step: state.step,
+    stepBase: state.stepBase,
     disabled: state.disabled,
     readOnly: state.readOnly,
     buttonsDisabled: state.buttonsDisabled,
@@ -402,11 +408,24 @@ function collectNumberInputElements(
 } {
   const input =
     options.input ??
-    root.querySelector<HTMLInputElement>('input[type="number"], input');
+    root.querySelector<HTMLInputElement>('input[type="number"]') ??
+    root.querySelector<HTMLInputElement>('input');
   const field =
     input?.parentElement && input.parentElement !== root
       ? input.parentElement
       : null;
+
+  const hasExplicitAction = Boolean(
+    root.querySelector('button[data-number-input-action]')
+  );
+  const positionalButtons = hasExplicitAction
+    ? []
+    : Array.from(root.querySelectorAll<HTMLButtonElement>('button')).filter(
+        button => {
+          const typeAttr = button.getAttribute('type')?.toLowerCase();
+          return typeAttr !== 'submit' && typeAttr !== 'reset';
+        }
+      );
 
   const incrementButton =
     options.incrementButton ??
@@ -414,8 +433,7 @@ function collectNumberInputElements(
       'button[data-number-input-action="increment"]'
     ) ??
     root.querySelector<HTMLButtonElement>('button[data-testid="increment"]') ??
-    Array.from(root.querySelectorAll<HTMLButtonElement>('button'))[0] ??
-    null;
+    (positionalButtons.length >= 2 ? (positionalButtons[0] ?? null) : null);
 
   const decrementButton =
     options.decrementButton ??
@@ -423,8 +441,7 @@ function collectNumberInputElements(
       'button[data-number-input-action="decrement"]'
     ) ??
     root.querySelector<HTMLButtonElement>('button[data-testid="decrement"]') ??
-    Array.from(root.querySelectorAll<HTMLButtonElement>('button'))[1] ??
-    null;
+    (positionalButtons.length >= 2 ? (positionalButtons[1] ?? null) : null);
 
   const buttonsParent =
     incrementButton?.parentElement && incrementButton.parentElement !== root
@@ -477,11 +494,6 @@ function createManagedNumberInputController(
     set.add(cls);
   };
 
-  const previousDisabled = elements.input?.disabled;
-  const previousReadOnly = elements.input?.readOnly;
-  const previousIncDisabled = elements.incrementButton?.disabled;
-  const previousDecDisabled = elements.decrementButton?.disabled;
-
   if (options.styled) {
     addGeneratedClass(node, NUMBER_INPUT_CLASS_NAME);
     addGeneratedClass(elements.field, NUMBER_INPUT_FIELD_CLASS_NAME);
@@ -512,26 +524,6 @@ function createManagedNumberInputController(
     sync: () => controller.sync(),
     destroy: () => {
       controller.destroy();
-      if (
-        options.disabled !== undefined &&
-        elements.input &&
-        previousDisabled !== undefined
-      ) {
-        elements.input.disabled = previousDisabled;
-      }
-      if (
-        options.readOnly !== undefined &&
-        elements.input &&
-        previousReadOnly !== undefined
-      ) {
-        elements.input.readOnly = previousReadOnly;
-      }
-      if (elements.incrementButton && previousIncDisabled !== undefined) {
-        elements.incrementButton.disabled = previousIncDisabled;
-      }
-      if (elements.decrementButton && previousDecDisabled !== undefined) {
-        elements.decrementButton.disabled = previousDecDisabled;
-      }
       for (const [el, classes] of generatedClasses) {
         for (const cls of classes) {
           el.classList.remove(cls);
