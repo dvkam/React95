@@ -1,11 +1,11 @@
 declare module '*.png' {
   const value: string;
-  export = value;
+  export default value;
 }
 
 declare module '*.woff2' {
   const value: string;
-  export = value;
+  export default value;
 }
 
 declare module '*.css?raw' {

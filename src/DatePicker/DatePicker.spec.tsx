@@ -1,7 +1,7 @@
 import { fireEvent } from '@testing-library/react';
 
 import { renderWithTheme } from '../../test/utils';
-import { DatePicker__UNSTABLE as DatePicker } from './DatePicker';
+import { DatePicker } from './DatePickerStandalone';
 
 it('keeps a valid year when the year input is cleared', () => {
   const onAccept = vi.fn();

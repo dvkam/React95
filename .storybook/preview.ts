@@ -1,19 +1,17 @@
 import type { Preview } from '@storybook/react-vite';
 
-import '../src/Anchor/Anchor.css';
-import '../src/NumberInput/NumberInput.css';
-import '../src/Button/Button.css';
-import '../src/Window/Window.css';
-import '../src/Checkbox/Checkbox.css';
-import '../src/ScrollView/ScrollView.css';
-import { withGlobalStyle } from './decorators/withGlobalStyle';
-import { withThemesProvider } from './theme-picker/ThemeProvider';
+import '../src/common/reset.css';
+import '../src/controls.css';
+import './preview.css';
+
+import { DEFAULT_THEME_NAME } from './theme-picker/constants';
+import { withTheme } from './theme-picker/withTheme';
 
 const preview: Preview = {
   tags: ['autodocs'],
-  decorators: [withGlobalStyle, withThemesProvider],
+  decorators: [withTheme],
   initialGlobals: {
-    theme: 'original'
+    theme: DEFAULT_THEME_NAME
   },
   parameters: {
     layout: 'fullscreen'

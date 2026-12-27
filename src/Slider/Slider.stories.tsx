@@ -1,58 +1,11 @@
 import type { Meta } from '@storybook/react-vite';
 import { ScrollView, Slider, type SliderOnChangeHandler } from 'kit95';
 import React from 'react';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  background: ${({ theme }) => theme.material};
-  padding: 5rem;
-
-  .col {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-  .col:first-child {
-    width: 300px;
-  }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2rem 5rem;
-  }
-  @media (max-width: 600px) {
-    .col:first-child {
-      width: 100%;
-      padding: 0 15px;
-    }
-    .row {
-      gap: 2rem;
-    }
-  }
-  #cutout {
-    width: 100%;
-    max-width: 400px;
-    box-sizing: border-box;
-  }
-  #cutout > div {
-    background: ${({ theme }) => theme.canvas};
-    padding: 1rem;
-
-    & > * {
-      margin-bottom: 2rem;
-    }
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-`;
 
 export default {
   title: 'Controls/Slider',
   component: Slider,
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'material', example: 'slider' }
 } as Meta<typeof Slider>;
 
 export function Default() {
@@ -140,7 +93,7 @@ Default.story = {
 
 export function Flat() {
   return (
-    <ScrollView id='cutout'>
+    <ScrollView className='example-cutout'>
       <p>Use the flat variant on light backgrounds.</p>
       <Slider
         aria-label='Flat temperature'

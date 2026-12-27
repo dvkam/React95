@@ -319,7 +319,7 @@ export function ExamplesView({
                   kind: 'modal',
                   title: 'Theme export',
                   heading: 'Copy active theme import',
-                  body: 'You can import any built-in theme from kit95/dist/themes/<name> and pass it to ThemeProvider.',
+                  body: 'Import kit95/themes/<name>.css to apply a built-in theme.',
                   confirmLabel: 'Done'
                 })
               }

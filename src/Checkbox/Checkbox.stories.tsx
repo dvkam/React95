@@ -1,28 +1,11 @@
 import type { Meta } from '@storybook/react-vite';
 import { Checkbox, GroupBox, ScrollView } from 'kit95';
 import React, { useState } from 'react';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  background: ${({ theme }) => theme.material};
-  padding: 5rem;
-
-  #cutout {
-    background: ${({ theme }) => theme.canvas};
-    padding: 1rem;
-    width: 100%;
-    max-width: 250px;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-  }
-`;
 
 export default {
   title: 'Controls/Checkbox',
   component: Checkbox,
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'material', example: 'checkbox' }
 } as Meta<typeof Checkbox>;
 
 export function Default() {
@@ -171,7 +154,7 @@ export function Flat() {
   };
 
   return (
-    <ScrollView id='cutout'>
+    <ScrollView className='example-cutout'>
       <div style={{ maxWidth: '250px' }}>
         <GroupBox variant='flat' label='Pizza toppings'>
           <Checkbox

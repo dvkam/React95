@@ -31,7 +31,6 @@ type PolymorphicButtonProps<C extends React.ElementType = 'button'> =
   ButtonOwnProps & {
     /**
      * "as" polymorphic prop allows to render a different HTML element or React component
-     * @see {@link https://styled-components.com/docs/api#as-polymorphic-prop}
      */
     as?: C;
   } & Omit<React.ComponentPropsWithRef<C>, keyof ButtonOwnProps | 'as'>;

@@ -1,54 +1,33 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import { fireEvent, render } from '@testing-library/react';
 import { createRef, forwardRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
-import { renderWithTheme, theme } from '../../test/utils';
-import { ColorInput } from '../ColorInput/ColorInputCompat';
-import styled from '../common/styled';
+import { injectStyle } from '../../test/injectStyle';
+import { renderWithTheme } from '../../test/utils';
+import { ColorInput } from '../ColorInput/ColorInput';
 import { blockSizes } from '../common/system';
 import themes from '../common/themes';
-import { cssVarTheme, themeToCss, themesToCss } from '../common/themes/css';
-import { DatePicker__UNSTABLE as DatePicker } from '../DatePicker/DatePicker';
-import { NumberInput } from '../NumberInput/NumberInputCompat';
-import { Select } from '../Select/Select';
-import { WindowHeader } from '../Window/WindowCompat';
+import { themeToCss, themesToCss } from '../common/themes/css';
+import { DatePicker } from '../DatePicker/DatePickerStandalone';
+import { NumberInput } from '../NumberInput/NumberInput';
+import { Select } from '../Select/SelectStandalone';
+import { WindowHeader } from '../Window/Window';
 import { BUTTON_CLASS_NAME, Button, StyledButton } from './Button';
-import {
-  Button as RootButton,
-  StyledButton as RootStyledButton
-} from './StyledButton';
 
-const currentDir = dirname(fileURLToPath(import.meta.url));
-const buttonCss = readFileSync(resolve(currentDir, 'Button.css'), 'utf8');
+import colorInputCss from '../ColorInput/ColorInput.css?raw';
+import numberInputCss from '../NumberInput/NumberInput.css?raw';
+import selectCss from '../Select/Select.css?raw';
+import windowCss from '../Window/Window.css?raw';
+import buttonCss from './Button.css?raw';
 
 const defaultProps = {
   children: 'click me'
 };
 
-const injectStyle = (cssText: string) => {
-  const styleEl = document.createElement('style');
-  styleEl.textContent = cssText;
-  document.head.appendChild(styleEl);
-  return () => {
-    styleEl.remove();
-  };
-};
-
 describe('<Button />', () => {
-  let removeButtonStyle: (() => void) | undefined;
-
-  beforeAll(() => {
-    removeButtonStyle = injectStyle(buttonCss);
-  });
-
-  afterAll(() => {
-    removeButtonStyle?.();
-  });
+  beforeAll(() =>
+    injectStyle([buttonCss, windowCss, colorInputCss].join('\n'))
+  );
 
   it('renders a native button with default attributes and children', () => {
     const { getByRole } = render(<Button {...defaultProps} />);
@@ -322,28 +301,6 @@ describe('<Button />', () => {
         '--kit95-material: #c6c6c6;'
       );
     });
-
-    it('renders inside styled-components ThemeProvider with object and cssVarTheme', () => {
-      const { getByRole, rerender } = render(
-        <ThemeProvider theme={theme}>
-          <Button>Themed</Button>
-        </ThemeProvider>
-      );
-
-      expect(getByRole('button', { name: 'Themed' })).toHaveClass(
-        BUTTON_CLASS_NAME
-      );
-
-      rerender(
-        <ThemeProvider theme={cssVarTheme}>
-          <Button>Themed</Button>
-        </ThemeProvider>
-      );
-
-      expect(getByRole('button', { name: 'Themed' })).toHaveClass(
-        BUTTON_CLASS_NAME
-      );
-    });
   });
 
   describe('SSR', () => {
@@ -400,17 +357,13 @@ describe('<Button />', () => {
       fireEvent.click(dec);
       expect(onChange).toHaveBeenCalledWith(5);
 
-      rerender(
-        <ThemeProvider theme={theme}>
-          <NumberInput defaultValue={5} variant='flat' disabled />
-        </ThemeProvider>
-      );
+      rerender(<NumberInput defaultValue={5} variant='flat' disabled />);
 
       expect(getByTestId('increment')).toHaveAttribute('data-variant', 'flat');
       expect(getByTestId('increment')).toBeDisabled();
     });
 
-    it('renders Select dropdown button as a styled div without leaking native prop', () => {
+    it('renders the Select trigger as a div without forwarding the native prop', () => {
       const { getByTestId, rerender } = renderWithTheme(
         <Select
           options={[{ value: 'a', label: 'A' }]}
@@ -426,14 +379,12 @@ describe('<Button />', () => {
       expect(trigger).not.toHaveAttribute('native');
 
       rerender(
-        <ThemeProvider theme={theme}>
-          <Select
-            options={[{ value: 'a', label: 'A' }]}
-            defaultValue='a'
-            variant='flat'
-            disabled
-          />
-        </ThemeProvider>
+        <Select
+          options={[{ value: 'a', label: 'A' }]}
+          defaultValue='a'
+          variant='flat'
+          disabled
+        />
       );
       const flatTrigger = getByTestId('select-button');
       expect(flatTrigger).toHaveAttribute('data-variant', 'flat');
@@ -453,11 +404,7 @@ describe('<Button />', () => {
         'relative'
       );
 
-      rerender(
-        <ThemeProvider theme={theme}>
-          <ColorInput defaultValue='#008080' variant='flat' disabled />
-        </ThemeProvider>
-      );
+      rerender(<ColorInput defaultValue='#008080' variant='flat' disabled />);
       const flatTrigger = container.querySelector(`.${BUTTON_CLASS_NAME}`);
       expect(flatTrigger).toHaveAttribute('data-variant', 'flat');
       expect(flatTrigger).toHaveAttribute('data-disabled', '');
@@ -507,73 +454,16 @@ describe('<Button />', () => {
       expect(onAccept).toHaveBeenCalledWith('2026-12-25');
     });
   });
-});
-
-describe('root styled-components compatibility', () => {
-  it('styles root Button with ThemeProvider tokens without a separate Button.css import', () => {
-    const { getByRole } = render(
-      <ThemeProvider theme={themes.tokyoDark}>
-        <RootButton>Tokyo</RootButton>
-      </ThemeProvider>
-    );
-    const button = getByRole('button', { name: 'Tokyo' });
-    const style = getComputedStyle(button);
-
-    expect(button).toHaveClass(BUTTON_CLASS_NAME);
-    expect(style.getPropertyValue('--kit95-material').trim()).toBe(
-      themes.tokyoDark.material
-    );
-    expect(style.getPropertyValue('--kit95-material-text').trim()).toBe(
-      themes.tokyoDark.materialText
-    );
-    expect(style.height).toBe('36px');
-  });
-
-  it('supports StyledButton selector interpolation and styled(StyledButton) with as="div"', () => {
-    const Container = styled.div`
-      ${RootStyledButton} {
-        margin-left: 4px;
-      }
-    `;
-    const CustomTrigger = styled(RootStyledButton)`
-      padding-left: 8px;
-    `;
-
-    const { getByTestId } = render(
-      <ThemeProvider theme={themes.tokyoDark}>
-        <Container>
-          <RootButton data-testid='interpolated'>Target</RootButton>
-          <CustomTrigger
-            as='div'
-            data-testid='custom-div'
-            variant='flat'
-            disabled
-          >
-            Div trigger
-          </CustomTrigger>
-        </Container>
-      </ThemeProvider>
-    );
-
-    const interpolated = getByTestId('interpolated');
-    const customDiv = getByTestId('custom-div');
-
-    expect(getComputedStyle(interpolated).marginLeft).toBe('4px');
-    expect(customDiv.tagName).toBe('DIV');
-    expect(customDiv).toHaveClass(BUTTON_CLASS_NAME);
-    expect(customDiv).toHaveAttribute('data-variant', 'flat');
-    expect(customDiv).toHaveAttribute('data-disabled', '');
-    expect(getComputedStyle(customDiv).paddingLeft).toBe('8px');
-  });
-
   it('keeps NumberInput and Select button heights when Button.css is loaded last', () => {
     const { getAllByRole, getByTestId } = render(
-      <ThemeProvider theme={themes.tokyoDark}>
+      <>
         <NumberInput defaultValue={5} />
         <Select options={[{ value: 1, label: 'One' }]} defaultValue={1} />
-      </ThemeProvider>
+      </>
     );
-    const cleanup = injectStyle(buttonCss);
+    const cleanup = injectStyle(
+      [numberInputCss, selectCss, buttonCss].join('\n')
+    );
 
     try {
       const [upButton, downButton] = getAllByRole('button');
@@ -615,24 +505,6 @@ describe('polymorphic Button activation and default type parity', () => {
     </a>
   ));
   CustomAnchor.displayName = 'CustomAnchor';
-
-  const renderEntryPoint = (
-    entry: 'standalone' | 'root',
-    ui: React.ReactElement
-  ) =>
-    entry === 'root'
-      ? render(<ThemeProvider theme={themes.original}>{ui}</ThemeProvider>)
-      : render(ui);
-
-  const wrapEntryPoint = (
-    entry: 'standalone' | 'root',
-    ui: React.ReactElement
-  ) =>
-    entry === 'root' ? (
-      <ThemeProvider theme={themes.original}>{ui}</ThemeProvider>
-    ) : (
-      ui
-    );
 
   const expectDisabledAnchor = (
     anchor: HTMLElement,
@@ -685,8 +557,7 @@ describe('polymorphic Button activation and default type parity', () => {
       const onSubmit = vi.fn((event: React.FormEvent) =>
         event.preventDefault()
       );
-      const { getByRole, getByDisplayValue } = renderEntryPoint(
-        'standalone',
+      const { getByRole, getByDisplayValue } = render(
         <form onSubmit={onSubmit}>
           <input defaultValue='initial' />
           <Button>Default</Button>
@@ -723,8 +594,7 @@ describe('polymorphic Button activation and default type parity', () => {
     it('suppresses click, exposes aria-disabled, and avoids leaking button attributes on as="div"', () => {
       const onClick = vi.fn();
       const ref = createRef<HTMLDivElement>();
-      const { getByTestId, rerender } = renderEntryPoint(
-        'standalone',
+      const { getByTestId, rerender } = render(
         <Button
           as='div'
           className='custom-div-class'
@@ -785,8 +655,7 @@ describe('polymorphic Button activation and default type parity', () => {
     it('omits href while disabled and restores it when re-enabled for as="a" with anchor ref', () => {
       const onClick = vi.fn();
       const ref = createRef<HTMLAnchorElement>();
-      const { getByTestId, rerender } = renderEntryPoint(
-        'standalone',
+      const { getByTestId, rerender } = render(
         <Button
           as='a'
           data-testid='poly-anchor'
@@ -826,8 +695,7 @@ describe('polymorphic Button activation and default type parity', () => {
     it('omits href while disabled and restores it when re-enabled for custom anchor wrapper', () => {
       const onClick = vi.fn();
       const ref = createRef<HTMLAnchorElement>();
-      const { getByTestId, rerender } = renderEntryPoint(
-        'standalone',
+      const { getByTestId, rerender } = render(
         <Button
           as={CustomAnchor}
           data-testid='custom-anchor'
@@ -868,8 +736,7 @@ describe('polymorphic Button activation and default type parity', () => {
       );
       const onClick = vi.fn();
       const ref = createRef<HTMLButtonElement>();
-      const { getByRole } = renderEntryPoint(
-        'standalone',
+      const { getByRole } = render(
         <form onSubmit={onSubmit}>
           <Button as={CustomNativeButton} ref={ref}>
             Custom default
@@ -912,8 +779,7 @@ describe('polymorphic Button activation and default type parity', () => {
 
     it('suppresses click and exposes aria-disabled for custom component wrapping a non-button element', () => {
       const onClick = vi.fn();
-      const { getByTestId } = renderEntryPoint(
-        'standalone',
+      const { getByTestId } = render(
         <Button
           as={CustomDivTarget}
           data-testid='custom-div-wrapper'
@@ -934,437 +800,40 @@ describe('polymorphic Button activation and default type parity', () => {
     });
   });
 
-  describe('root Button', () => {
-    it('defaults to type="button" and preserves submit and reset for native button targets', () => {
-      const onSubmit = vi.fn((event: React.FormEvent) =>
-        event.preventDefault()
-      );
-      const { getByRole, getByDisplayValue } = renderEntryPoint(
-        'root',
-        <form onSubmit={onSubmit}>
-          <input defaultValue='initial' />
-          <RootButton>Default</RootButton>
-          <RootButton as='button'>Explicit button</RootButton>
-          <RootButton type='submit'>Submit</RootButton>
-          <RootButton type='reset'>Reset</RootButton>
-        </form>
-      );
-
-      const defaultBtn = getByRole('button', { name: 'Default' });
-      const explicitBtn = getByRole('button', { name: 'Explicit button' });
-      const submitBtn = getByRole('button', { name: 'Submit' });
-      const resetBtn = getByRole('button', { name: 'Reset' });
-
-      expect(defaultBtn).toHaveAttribute('type', 'button');
-      expect(explicitBtn).toHaveAttribute('type', 'button');
-      expect(submitBtn).toHaveAttribute('type', 'submit');
-      expect(resetBtn).toHaveAttribute('type', 'reset');
-
-      fireEvent.click(defaultBtn);
-      fireEvent.click(explicitBtn);
-      expect(onSubmit).not.toHaveBeenCalled();
-
-      fireEvent.click(submitBtn);
-      expect(onSubmit).toHaveBeenCalledTimes(1);
-
-      const input = getByDisplayValue('initial') as HTMLInputElement;
-      fireEvent.change(input, { target: { value: 'changed' } });
-      expect(input.value).toBe('changed');
-      fireEvent.click(resetBtn);
-      expect(input.value).toBe('initial');
-    });
-
-    it('suppresses click, exposes aria-disabled, and avoids leaking button attributes on as="div"', () => {
-      const onClick = vi.fn();
-      const ref = createRef<HTMLDivElement>();
-      const { getByTestId, rerender } = renderEntryPoint(
-        'root',
-        <RootButton
-          as='div'
-          className='custom-div-class'
-          data-custom='yes'
-          data-testid='poly-div'
-          disabled
-          fullWidth
-          onClick={onClick}
-          primary
-          active
-          ref={ref}
-          size='sm'
-          square
-          style={{ marginTop: 4 }}
-          variant='raised'
-        >
-          Div target
-        </RootButton>
-      );
-
-      const el = getByTestId('poly-div');
-      expect(el.tagName).toBe('DIV');
-      expect(ref.current).toBe(el);
-      expect(el).toHaveClass(BUTTON_CLASS_NAME, 'custom-div-class');
-      expect(el).toHaveStyle({ marginTop: '4px' });
-      expect(el).toHaveAttribute('data-custom', 'yes');
-      expect(el).toHaveAttribute('data-variant', 'raised');
-      expect(el).toHaveAttribute('data-size', 'sm');
-      expect(el).toHaveAttribute('data-disabled', '');
-      expect(el).toHaveAttribute('data-active', '');
-      expect(el).toHaveAttribute('data-primary', '');
-      expect(el).toHaveAttribute('data-square', '');
-      expect(el).toHaveAttribute('data-full-width', '');
-      expect(el).toHaveAttribute('aria-disabled', 'true');
-      expect(el).not.toHaveAttribute('disabled');
-      expect(el).not.toHaveAttribute('type');
-      expect(el).not.toHaveAttribute('size');
-
-      fireEvent.click(el);
-      expect(onClick).not.toHaveBeenCalled();
-
-      rerender(
-        wrapEntryPoint(
-          'root',
-          <RootButton
-            as='div'
-            data-testid='poly-div'
-            onClick={onClick}
-            aria-disabled='true'
-          >
-            Enabled div with explicit aria-disabled
-          </RootButton>
-        )
-      );
-      const enabledEl = getByTestId('poly-div');
-      expect(enabledEl).toHaveAttribute('aria-disabled', 'true');
-      fireEvent.click(enabledEl);
-      expect(onClick).toHaveBeenCalledTimes(1);
-    });
-
-    it('omits href while disabled and restores it when re-enabled for as="a" with anchor ref', () => {
-      const onClick = vi.fn();
-      const ref = createRef<HTMLAnchorElement>();
-      const { getByTestId, rerender } = renderEntryPoint(
-        'root',
-        <RootButton
-          as='a'
-          data-testid='poly-anchor'
-          disabled
-          href='#destination'
-          onClick={onClick}
-          ref={ref}
-        >
-          Disabled link
-        </RootButton>
-      );
-
-      const anchor = getByTestId('poly-anchor');
-      expect(anchor).not.toHaveAttribute('href');
-      expectDisabledAnchor(anchor, onClick, ref);
-
-      rerender(
-        wrapEntryPoint(
-          'root',
-          <RootButton
-            as='a'
-            data-testid='poly-anchor'
-            href='#destination'
-            onClick={onClick}
-            ref={ref}
-            type='text/html'
-          >
-            Enabled link
-          </RootButton>
-        )
-      );
-      expectReEnabledAnchor(
-        getByTestId('poly-anchor'),
-        onClick,
-        '#destination',
-        'text/html'
-      );
-    });
-
-    it('omits href while disabled and restores it when re-enabled for custom anchor wrapper', () => {
-      const onClick = vi.fn();
-      const ref = createRef<HTMLAnchorElement>();
-      const { getByTestId, rerender } = renderEntryPoint(
-        'root',
-        <RootButton
-          as={CustomAnchor}
-          data-testid='custom-anchor'
-          disabled
-          href='#custom-dest'
-          onClick={onClick}
-          ref={ref}
-        >
-          Custom disabled link
-        </RootButton>
-      );
-
-      const customAnchor = getByTestId('custom-anchor');
-      expect(customAnchor).not.toHaveAttribute('href');
-      expectDisabledAnchor(customAnchor, onClick, ref);
-
-      rerender(
-        wrapEntryPoint(
-          'root',
-          <RootButton
-            as={CustomAnchor}
-            data-testid='custom-anchor'
-            href='#custom-dest'
-            onClick={onClick}
-            ref={ref}
-          >
-            Custom enabled link
-          </RootButton>
-        )
-      );
-      expectReEnabledAnchor(
-        getByTestId('custom-anchor'),
-        onClick,
-        '#custom-dest'
-      );
-    });
-
-    it('defaults to type="button" and preserves submit for custom forwardRef native button wrapper', () => {
-      const onSubmit = vi.fn((event: React.FormEvent) =>
-        event.preventDefault()
-      );
-      const onClick = vi.fn();
-      const ref = createRef<HTMLButtonElement>();
-      const { getByRole } = renderEntryPoint(
-        'root',
-        <form onSubmit={onSubmit}>
-          <RootButton as={CustomNativeButton} ref={ref}>
-            Custom default
-          </RootButton>
-          <RootButton as={CustomNativeButton} type='submit'>
-            Custom submit
-          </RootButton>
-          <RootButton
-            as={CustomNativeButton}
-            disabled
-            onClick={onClick}
-            type='submit'
-          >
-            Custom disabled submit
-          </RootButton>
-        </form>
-      );
-
-      const customDefault = getByRole('button', { name: 'Custom default' });
-      const customSubmit = getByRole('button', { name: 'Custom submit' });
-      const customDisabled = getByRole('button', {
-        name: 'Custom disabled submit'
-      });
-
-      expect(ref.current).toBe(customDefault);
-      expect(customDefault).toHaveAttribute('type', 'button');
-      expect(customSubmit).toHaveAttribute('type', 'submit');
-      expect(customDisabled).toBeDisabled();
-
-      fireEvent.click(customDefault);
-      expect(onSubmit).not.toHaveBeenCalled();
-
-      fireEvent.click(customDisabled);
-      expect(onClick).not.toHaveBeenCalled();
-      expect(onSubmit).not.toHaveBeenCalled();
-
-      fireEvent.click(customSubmit);
-      expect(onSubmit).toHaveBeenCalledTimes(1);
-    });
-
-    it('suppresses click and exposes aria-disabled for custom component wrapping a non-button element', () => {
-      const onClick = vi.fn();
-      const { getByTestId } = renderEntryPoint(
-        'root',
-        <RootButton
-          as={CustomDivTarget}
-          data-testid='custom-div-wrapper'
-          disabled
-          onClick={onClick}
-        >
-          Custom div
-        </RootButton>
-      );
-
-      const el = getByTestId('custom-div-wrapper');
-      expect(el.tagName).toBe('DIV');
-      expect(el).toHaveAttribute('data-disabled', '');
-      expect(el).toHaveAttribute('aria-disabled', 'true');
-
-      fireEvent.click(el);
-      expect(onClick).not.toHaveBeenCalled();
-    });
-  });
-
-  it('preserves polymorphic activation, disabled/re-enabled href, and default type for styled(Button), styled(StyledButton), and forwardedAs', () => {
-    const ExtendedFromButton = styled(RootButton)`
-      padding-left: 12px;
-    `;
-    const ExtendedFromStyledButton = styled(RootStyledButton)`
-      padding-right: 14px;
-    `;
-
-    const onDivClick = vi.fn();
-    const onLinkClick = vi.fn();
-    const onCustomLinkClick = vi.fn();
-    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
-    const forwardedRef = createRef<HTMLDivElement>();
-
-    const renderStyled = (disabled: boolean) => (
-      <ThemeProvider theme={themes.tokyoDark}>
-        <form onSubmit={onSubmit}>
-          <ExtendedFromButton
-            as='div'
-            data-testid='styled-button-div'
-            disabled={disabled}
-            onClick={onDivClick}
-            ref={forwardedRef}
-          >
-            Styled div
-          </ExtendedFromButton>
-          <ExtendedFromStyledButton
-            as='a'
-            data-testid='styled-alias-anchor'
-            disabled={disabled}
-            href='#blocked'
-            onClick={onLinkClick}
-          >
-            Styled anchor
-          </ExtendedFromStyledButton>
-          <ExtendedFromButton
-            as={CustomAnchor}
-            data-testid='styled-custom-anchor'
-            disabled={disabled}
-            href='#styled-custom'
-            onClick={onCustomLinkClick}
-          >
-            Styled custom anchor
-          </ExtendedFromButton>
-          <ExtendedFromButton as={CustomNativeButton}>
-            Styled custom native
-          </ExtendedFromButton>
-          <RootButton
-            forwardedAs='div'
-            data-testid='root-forwarded-div'
-            disabled={disabled}
-            onClick={onDivClick}
-          >
-            Forwarded div
-          </RootButton>
-          <ExtendedFromStyledButton
-            forwardedAs={CustomNativeButton}
-            type='submit'
-          >
-            Forwarded submit
-          </ExtendedFromStyledButton>
-        </form>
-      </ThemeProvider>
+  it('renders disabled and enabled attributes for polymorphic buttons on the server', () => {
+    const disabledHtml = renderToStaticMarkup(
+      <div>
+        <Button as='div' disabled>
+          SSR div
+        </Button>
+        <Button as='a' disabled href='#ssr-disabled'>
+          SSR link
+        </Button>
+        <Button as={CustomAnchor} disabled href='#ssr-custom'>
+          SSR custom anchor
+        </Button>
+        <Button as={CustomNativeButton}>SSR custom</Button>
+      </div>
     );
-
-    const { getByRole, getByTestId, rerender } = render(renderStyled(true));
-
-    const styledDiv = getByTestId('styled-button-div');
-    expect(styledDiv.tagName).toBe('DIV');
-    expect(forwardedRef.current).toBe(styledDiv);
-    expect(styledDiv).toHaveAttribute('aria-disabled', 'true');
-    expect(styledDiv).not.toHaveAttribute('disabled');
-    expect(getComputedStyle(styledDiv).paddingLeft).toBe('12px');
-    fireEvent.click(styledDiv);
-    expect(onDivClick).not.toHaveBeenCalled();
-
-    const styledAnchor = getByTestId('styled-alias-anchor');
-    expect(getComputedStyle(styledAnchor).paddingRight).toBe('14px');
-    expectDisabledAnchor(styledAnchor, onLinkClick);
-
-    const styledCustomAnchor = getByTestId('styled-custom-anchor');
-    expect(getComputedStyle(styledCustomAnchor).paddingLeft).toBe('12px');
-    expectDisabledAnchor(styledCustomAnchor, onCustomLinkClick);
-
-    const styledCustomNative = getByRole('button', {
-      name: 'Styled custom native'
-    });
-    expect(styledCustomNative).toHaveAttribute('type', 'button');
-    fireEvent.click(styledCustomNative);
-    expect(onSubmit).not.toHaveBeenCalled();
-
-    const forwardedDiv = getByTestId('root-forwarded-div');
-    expect(forwardedDiv.tagName).toBe('DIV');
-    expect(forwardedDiv).toHaveAttribute('aria-disabled', 'true');
-    expect(forwardedDiv).not.toHaveAttribute('disabled');
-    fireEvent.click(forwardedDiv);
-    expect(onDivClick).not.toHaveBeenCalled();
-
-    const forwardedSubmit = getByRole('button', { name: 'Forwarded submit' });
-    expect(forwardedSubmit).toHaveAttribute('type', 'submit');
-    fireEvent.click(forwardedSubmit);
-    expect(onSubmit).toHaveBeenCalledTimes(1);
-
-    rerender(renderStyled(false));
-    expectReEnabledAnchor(
-      getByTestId('styled-alias-anchor'),
-      onLinkClick,
-      '#blocked'
+    const enabledHtml = renderToStaticMarkup(
+      <div>
+        <Button as='a' href='#ssr-enabled'>
+          SSR enabled link
+        </Button>
+        <Button as={CustomAnchor} href='#ssr-custom-enabled'>
+          SSR enabled custom anchor
+        </Button>
+      </div>
     );
-    expectReEnabledAnchor(
-      getByTestId('styled-custom-anchor'),
-      onCustomLinkClick,
-      '#styled-custom'
-    );
-  });
-
-  it('collects ServerStyleSheet styles and emits disabled/enabled polymorphic attributes during SSR', () => {
-    const CustomStyled = styled(RootButton)`
-      padding-left: 16px;
-    `;
-    const sheet = new ServerStyleSheet();
-    try {
-      const disabledHtml = renderToStaticMarkup(
-        sheet.collectStyles(
-          <ThemeProvider theme={themes.tokyoDark}>
-            <div>
-              <RootButton as='div' disabled>
-                SSR div
-              </RootButton>
-              <RootButton as='a' disabled href='#ssr-disabled'>
-                SSR link
-              </RootButton>
-              <CustomStyled as={CustomAnchor} disabled href='#ssr-custom'>
-                SSR custom anchor
-              </CustomStyled>
-              <CustomStyled as={CustomNativeButton}>SSR custom</CustomStyled>
-            </div>
-          </ThemeProvider>
-        )
-      );
-      const enabledHtml = renderToStaticMarkup(
-        <ThemeProvider theme={themes.tokyoDark}>
-          <div>
-            <RootButton as='a' href='#ssr-enabled'>
-              SSR enabled link
-            </RootButton>
-            <CustomStyled as={CustomAnchor} href='#ssr-custom-enabled'>
-              SSR enabled custom anchor
-            </CustomStyled>
-          </div>
-        </ThemeProvider>
-      );
-      const styles = sheet.getStyleTags();
-
-      expect(disabledHtml).toContain('aria-disabled="true"');
-      expect(disabledHtml).toContain('data-disabled=""');
-      expect(disabledHtml).not.toContain('href="#ssr-disabled"');
-      expect(disabledHtml).not.toContain('href="#ssr-custom"');
-      expect(disabledHtml).not.toContain('<div disabled=""');
-      expect(disabledHtml).not.toContain('<a disabled=""');
-      expect(disabledHtml).toContain('type="button"');
-      expect(enabledHtml).toContain('href="#ssr-enabled"');
-      expect(enabledHtml).toContain('href="#ssr-custom-enabled"');
-      expect(enabledHtml).not.toContain('aria-disabled="true"');
-      expect(styles).toContain('--kit95-material:#465051');
-      expect(styles).toContain('padding-left:16px');
-    } finally {
-      sheet.seal();
-    }
+    expect(disabledHtml).toContain('aria-disabled="true"');
+    expect(disabledHtml).toContain('data-disabled=""');
+    expect(disabledHtml).not.toContain('href="#ssr-disabled"');
+    expect(disabledHtml).not.toContain('href="#ssr-custom"');
+    expect(disabledHtml).not.toContain('<div disabled=""');
+    expect(disabledHtml).not.toContain('<a disabled=""');
+    expect(disabledHtml).toContain('type="button"');
+    expect(enabledHtml).toContain('href="#ssr-enabled"');
+    expect(enabledHtml).toContain('href="#ssr-custom-enabled"');
+    expect(enabledHtml).not.toContain('aria-disabled="true"');
   });
 });

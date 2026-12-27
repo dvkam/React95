@@ -1,8 +1,7 @@
 import { render } from '@testing-library/react';
-import { ThemeProvider } from 'styled-components';
 
+import { injectStyle } from '../../../test/injectStyle';
 import { Button } from '../../Button/Button';
-import { ScrollView } from '../../ScrollView/ScrollViewCompat';
 import {
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
@@ -16,6 +15,9 @@ import {
 } from './css';
 import themes from './index';
 import type { Theme } from './types';
+
+import buttonCss from '../../Button/Button.css?raw';
+import scrollViewCss from '../../ScrollView/ScrollView.css?raw';
 
 const parseCssBlocks = (cssText: string): Map<string, Map<string, string>> => {
   const blocks = new Map<string, Map<string, string>>();
@@ -164,36 +166,27 @@ describe('framework neutral CSS themes', () => {
     expect(noDefaultCss.includes(':where(:root)')).toBe(false);
   });
 
-  it('preserves existing styled-components ThemeProvider usage alongside cssVarTheme', () => {
-    const { getByRole, rerender } = render(
-      <ThemeProvider theme={themes.original}>
-        <Button>Click</Button>
-      </ThemeProvider>
-    );
-
-    expect(getByRole('button', { name: 'Click' })).toBeInTheDocument();
-
-    rerender(
-      <ThemeProvider theme={cssVarTheme}>
-        <Button>Click</Button>
-      </ThemeProvider>
-    );
-
-    expect(getByRole('button', { name: 'Click' })).toBeInTheDocument();
+  it('recolors a mounted button when its theme changes', () => {
+    const remove = injectStyle(themesToCss(themes) + buttonCss);
+    try {
+      const view = (name: string) => (
+        <div data-kit95-theme={name}>
+          <Button>Click</Button>
+        </div>
+      );
+      const { getByRole, rerender } = render(view('original'));
+      const button = getByRole('button', { name: 'Click' });
+      expect(button).toHaveStyle({ color: themes.original.materialText });
+      rerender(view('tokyoDark'));
+      expect(button).toHaveStyle({ color: themes.tokyoDark.materialText });
+    } finally {
+      remove();
+    }
   });
 
-  it('renders scrollbar arrow gradients with CSS custom properties instead of SVG data URIs', () => {
-    render(
-      <ThemeProvider theme={cssVarTheme}>
-        <ScrollView>Content</ScrollView>
-      </ThemeProvider>
-    );
-
-    const injectedStyles = Array.from(document.querySelectorAll('style'))
-      .map(el => el.textContent)
-      .join('\n');
-
-    expect(injectedStyles).toMatch(/var\(--kit95-material-text\b/);
-    expect(injectedStyles).not.toContain('data:image/svg+xml');
+  it('colors scrollbar arrow gradients with CSS custom properties', () => {
+    expect(scrollViewCss).toContain('linear-gradient(');
+    expect(scrollViewCss).toMatch(/var\(--kit95-material-text\b/);
+    expect(scrollViewCss).not.toContain('data:image/svg+xml');
   });
 });

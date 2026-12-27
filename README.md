@@ -1,6 +1,8 @@
 # Kit95
 
-Windows 95 UI components with optional styles. Tabs has a headless TypeScript core that works without React. The package also includes the original React components.
+Kit95 includes 30 Windows 95 control families and 59 themes. Use the CSS with plain HTML, import the React components, or connect Tabs and NumberInput to Vue, Angular, Svelte or Solid.
+
+Run `pnpm run playground` for interactive examples, code snippets and a theme picker. Run `pnpm start` for Storybook. The [example apps](./examples/README.md) install the same package your app will use.
 
 Kit95 is a fork of [React95](https://github.com/react95-io/React95), originally created by [Artur Bień](https://github.com/arturbien) and its contributors. [CI](https://github.com/dvkam/React95/actions/workflows/ci.yml)
 
@@ -26,7 +28,7 @@ If you used an earlier build of this fork, replace the local `react95` dependenc
 
 ### React with static CSS
 
-Install `react` and `react-dom` and load a theme once in your app. Put its name on a common ancestor of the controls.
+Install `react@19` and `react-dom@19` and load a theme once in your app. Put its name on a common ancestor of the controls.
 
 ```tsx
 import { Button } from 'kit95/react';
@@ -43,13 +45,38 @@ export function Save() {
 }
 ```
 
-You can also import the same Button from `kit95/button/react` or `kit95/button`. Each of the 30 control families has its own stylesheet. For an app that uses most of them, replace the individual control stylesheets with one import of `kit95/controls.css`. Themes and the optional reset stay separate.
+You can also import the same Button from `kit95`, `kit95/button/react` or `kit95/button`. Each of the 30 control families has its own stylesheet. For an app that uses most of them, replace the individual control stylesheets with one import of `kit95/controls.css`. Themes and the optional reset stay separate.
 
-The older root import from `kit95` still needs `styled-components@5.3.11` in this build. To migrate, use `kit95/react`, replace `ThemeProvider` with the theme attribute above and import the styles you use.
+### Migrating from the styled-components build
+
+**The root import now requires explicit CSS.** Apps that keep their imports unchanged will render unstyled controls until they load the stylesheets. Follow the Button example above, or import `kit95/controls.css` and a theme once in your entry file.
+
+1. Replace `ThemeProvider` with `data-kit95-theme` on an ancestor. For portals, place the attribute on a shared ancestor such as `html`. For a custom theme, import `themeToCssVariables` from `kit95/themes/css` and apply its result to a parent element's `style`.
+2. Load `kit95/reset.css` first if you used the global reset. Import your own overrides after the Kit95 styles and pass a `className` to the control. On the server, include the stylesheets in the page head. Kit95 no longer inserts style tags at render time.
+3. Replace deprecated names and their corresponding props types. Remove the styling dependency from your app once nothing else uses it.
+
+| Old import                                         | Replacement                                                                                                                      |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `Bar`                                              | `Handle`                                                                                                                         |
+| `Cutout`, `StyledScrollView`                       | `ScrollView`                                                                                                                     |
+| `Desktop`                                          | `Monitor`                                                                                                                        |
+| `Divider`                                          | `Separator`                                                                                                                      |
+| `Fieldset`                                         | `GroupBox`                                                                                                                       |
+| `List`                                             | `MenuList`                                                                                                                       |
+| `ListItem`, `StyledListItem`, `StyledMenuListItem` | `MenuListItem`                                                                                                                   |
+| `NumberField`                                      | `NumberInput`                                                                                                                    |
+| `Panel`                                            | `Frame`                                                                                                                          |
+| `Progress`                                         | `ProgressBar`                                                                                                                    |
+| `StyledColorInput`                                 | `ColorInput` for the whole picker or a native `<input type="color">` for the field alone                                         |
+| `TextField`                                        | `TextInput`                                                                                                                      |
+| `Tree`                                             | `TreeView`                                                                                                                       |
+| `createScrollbars`                                 | Import `kit95/common.css` and add `kit95-scrollbars` to the scrolling element. Add `kit95-scrollbars-flat` for the flat variant. |
+
+`StyledButton` remains an alias of `Button`. The root entry exports both `DatePicker` and its earlier name `DatePicker__UNSTABLE`.
 
 ### Framework-neutral CSS themes
 
-Non-React consumers (Vue, Angular, or plain HTML) can install only `kit95` without `react`, `react-dom`, or `styled-components` and import the static theme stylesheets directly:
+For a single theme, import its stylesheet. If users can switch themes, choose the combined file instead.
 
 ```js
 import 'kit95/themes/original.css';
@@ -59,7 +86,7 @@ import 'kit95/themes/all.css';
 
 Every theme defines 30 `--kit95-*` custom properties (for example `var(--kit95-material)` and `var(--kit95-material-text)`).
 
-To apply the same global CSS reset without React or `styled-components`, import the opt-in reset stylesheet before your component styles:
+To reset browser defaults, import the optional reset before your component styles.
 
 ```js
 import 'kit95/reset.css';
@@ -73,7 +100,7 @@ The [HTML store](./examples/html/README.md) uses native form controls, Kit95 sty
 
 ### Vue example and standalone styles
 
-Vue 3 apps can import the Tabs adapter and standalone styles without installing `react`, `react-dom`, or `styled-components`:
+Vue 3 apps can import the Tabs adapter and standalone styles without installing React.
 
 ```js
 import 'kit95/reset.css'; // optional
@@ -90,7 +117,7 @@ See [`examples/vue`](./examples/vue/README.md) for a working Vue 3.5 and Vite 8 
 
 ### Angular standalone CSS example
 
-Angular 22 apps can import the opt-in reset, themes, standalone component stylesheets, fonts, and the Tabs keyboard helper without installing `react`, `react-dom`, or `styled-components`:
+Angular 22 apps can import the opt-in reset, themes, standalone component stylesheets, fonts, and the Tabs keyboard helper without installing React.
 
 ```css
 @import 'kit95/reset.css'; /* optional */
@@ -127,9 +154,7 @@ If a reset listener changes the quantity and you submit right after the reset, c
 
 Use `kit95/tabs/core` for framework-free behavior. For framework examples, see [Vue](./examples/vue/README.md), [Angular](./examples/angular/README.md), [Solid](./examples/solid/README.md), [Svelte](./examples/svelte/README.md) and the React example below.
 
-The root React components in `kit95` still use `ThemeProvider`. React 19 adds the shared stylesheet once, so these consumers need no CSS imports.
-
-To use Tabs without styled-components, import from `kit95/tabs` and load both stylesheets. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.
+Import Tabs from `kit95/tabs` and load both stylesheets. For a custom theme, apply `themeToCssVariables(theme)` to a parent element's `style` instead of importing a theme stylesheet.
 
 ```jsx
 import { Tab, TabBody, Tabs } from 'kit95/tabs';
@@ -347,7 +372,7 @@ Applications with their own rendering code can import `getSelectState`, `getSele
 
 ### Text, color and radio inputs
 
-Each React 19 import has a matching stylesheet. The color picker includes its own button and separator styles. You can use these imports without `styled-components` or `ThemeProvider`.
+Each React 19 import has a matching stylesheet. The color picker includes its own button and separator styles.
 
 ```jsx
 import { ColorInput } from 'kit95/color-input';
@@ -378,8 +403,6 @@ function Preferences() {
 ```
 
 All three controls forward refs to the native input. With `multiline`, the ref points to a textarea. Use a six-digit hex color for `ColorInput`. Radios with the same `name` form a group. Arrow keys move the selection, and a form reset restores `defaultChecked`.
-
-The root `kit95` import still uses `ThemeProvider` and includes `TextField` and `StyledColorInput`.
 
 ### GroupBox in this fork
 
@@ -413,7 +436,7 @@ import 'kit95/frame.css';
 </header>
 ```
 
-Use the same stylesheets with these React 19 imports. They work without `ThemeProvider` or `styled-components`.
+Use the same stylesheets with these React 19 imports.
 
 ```jsx
 import { AppBar } from 'kit95/app-bar';
@@ -443,7 +466,7 @@ function FileBar() {
 
 ### Avatar, Counter, Hourglass and Monitor
 
-Each control has a standalone stylesheet. React 19 apps can import the matching components without `styled-components`.
+Each control has a standalone stylesheet.
 
 ```jsx
 import 'kit95/themes/original.css';
@@ -527,7 +550,7 @@ export function CopyStatus({ percent }) {
 }
 ```
 
-Values outside 0 to 100 stop at the nearest endpoint. Omit `value` when the total is unknown. The bar stays empty and omits `aria-valuenow`. The `hideValue` prop hides the text and keeps the percentage available to assistive technology. The root import and the `Progress` alias still use your React theme.
+Values outside 0 to 100 stop at the nearest endpoint. Omit `value` when the total is unknown. The bar stays empty and omits `aria-valuenow`. The `hideValue` prop hides the text and keeps the percentage available to assistive technology.
 
 ### Sortable tables
 
@@ -772,59 +795,33 @@ const tree = createTreeViewController(document.getElementById('files'));
 // Call tree.sync() after changing the markup and tree.destroy() on removal.
 ```
 
-### Other React components
+### Optional fonts
 
-Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀
+Load the original fonts from the package in your app stylesheet.
 
-```jsx
-import { MenuList, MenuListItem, Separator, styleReset } from 'kit95';
-// original Windows95 font (optionally)
-import ms_sans_serif from 'kit95/dist/fonts/ms_sans_serif.woff2';
-import ms_sans_serif_bold from 'kit95/dist/fonts/ms_sans_serif_bold.woff2';
-// pick a theme of your choice
-import original from 'kit95/dist/themes/original';
-import React from 'react';
-import { createGlobalStyle, ThemeProvider } from 'styled-components';
+```css
+@font-face {
+  font-family: 'MS Sans Serif';
+  src: url('kit95/fonts/ms_sans_serif.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
 
-const GlobalStyles = createGlobalStyle`
-  ${styleReset}
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('${ms_sans_serif}') format('woff2');
-    font-weight: 400;
-    font-style: normal
-  }
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('${ms_sans_serif_bold}') format('woff2');
-    font-weight: bold;
-    font-style: normal
-  }
-  body {
-    font-family: 'ms_sans_serif';
-  }
-`;
+@font-face {
+  font-family: 'MS Sans Serif';
+  src: url('kit95/fonts/ms_sans_serif_bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 
-const App = () => (
-  <div>
-    <GlobalStyles />
-    <ThemeProvider theme={original}>
-      <MenuList>
-        <MenuListItem>🎤 Sing</MenuListItem>
-        <MenuListItem>💃🏻 Dance</MenuListItem>
-        <Separator />
-        <MenuListItem disabled>😴 Sleep</MenuListItem>
-      </MenuList>
-    </ThemeProvider>
-  </div>
-);
-
-export default App;
+body {
+  font-family: 'MS Sans Serif', sans-serif;
+}
 ```
 
 ### Contributing
 
-Any help from UI / UX designers would be EXTREMELY appreciated. The challenge is to come up with new component designs / layouts that are broadly used in modern UIs, that weren't present back in 95.
+We welcome designs for modern tasks such as comparing versions, filtering a list or managing a file transfer. Show how the design works with a keyboard and at a width of 320 pixels. Include empty, pending and error states where they apply.
 
 If you want to help with this fork, [open a pull request](https://github.com/dvkam/React95/pulls). The GitHub issue tracker is disabled on this fork repository.
 

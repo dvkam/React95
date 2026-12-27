@@ -1,0 +1,270 @@
+@font-face {
+  font-family: 'ms_sans_serif';
+  src: url('../src/assets/fonts/dist/ms_sans_serif.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'ms_sans_serif';
+  src: url('../src/assets/fonts/dist/ms_sans_serif_bold.woff2') format('woff2');
+  font-weight: bold;
+  font-style: normal;
+}
+
+html,
+body,
+#storybook-root {
+  height: 100%;
+}
+
+body {
+  font-family: 'ms_sans_serif', sans-serif;
+}
+
+#storybook-root > .kit95-example {
+  min-height: 100%;
+}
+
+.kit95-example {
+  box-sizing: border-box;
+  background: var(--kit95-canvas);
+  color: var(--kit95-canvas-text);
+}
+
+.kit95-example[data-surface] {
+  padding: 5rem;
+  background: var(--kit95-material);
+  color: var(--kit95-material-text);
+}
+
+.kit95-example[data-surface='desktop'] {
+  background: var(--kit95-desktop-background);
+}
+
+.kit95-example .example-cutout {
+  background: var(--kit95-canvas);
+  color: var(--kit95-canvas-text);
+  padding: 1rem;
+  width: 100%;
+  max-width: 300px;
+  box-sizing: border-box;
+}
+
+.kit95-example[data-example='avatar'] > div > * {
+  margin-right: 1rem;
+}
+
+.kit95-example .example-buttons button {
+  margin: 0 1rem 1rem 0;
+}
+
+.kit95-example[data-example='checkbox'] .example-cutout {
+  max-width: 250px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.kit95-example[data-example='color-input'] {
+  & > span {
+    margin: 0 0.5rem 0 1rem;
+  }
+  .example-cutout {
+    width: auto;
+    padding: 0;
+    display: inline-block;
+  }
+  .content {
+    padding: 1rem;
+  }
+  .content > div {
+    margin: 1rem 0;
+  }
+  .content > div > span {
+    margin-right: 0.5rem;
+  }
+}
+
+.kit95-example[data-example='counter'] {
+  .counter-wrapper {
+    display: flex;
+    margin-top: 1rem;
+  }
+  .counter-wrapper button {
+    margin-left: 0.5rem;
+    height: 51px;
+  }
+  .wrapper {
+    padding: 1rem;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+.kit95-example[data-example='number-input'] {
+  & > *,
+  .example-cutout > div > * {
+    margin-bottom: 1rem;
+  }
+  .example-cutout {
+    padding: 2rem;
+  }
+}
+
+.kit95-example[data-example='radio'] .example-cutout p,
+.kit95-example[data-example='select'] .example-cutout p {
+  margin-bottom: 2rem;
+}
+
+.kit95-example[data-example='select'] {
+  fieldset {
+    margin-bottom: 2rem;
+  }
+  legend + * {
+    margin-bottom: 1rem;
+  }
+  .example-selects {
+    width: 200px;
+  }
+  .example-cutout {
+    max-width: 250px;
+  }
+}
+
+.kit95-example[data-example='slider'] {
+  .col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .col:first-child {
+    width: 300px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem 5rem;
+  }
+  .example-cutout > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .example-cutout > div > * {
+    margin-bottom: 2rem;
+  }
+}
+
+.kit95-example:is([data-example='slider'], [data-example='text-input'])
+  .example-cutout {
+  max-width: 400px;
+}
+
+.kit95-example .tree-actions {
+  padding: 2rem;
+}
+
+.kit95-example[data-example='window'] {
+  .window-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .close-icon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: -1px 0 0 -1px;
+    transform: rotate(45deg);
+    position: relative;
+  }
+  .close-icon::before,
+  .close-icon::after {
+    content: '';
+    position: absolute;
+    background: var(--kit95-material-text);
+  }
+  .close-icon::before {
+    height: 100%;
+    width: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .close-icon::after {
+    height: 3px;
+    width: 100%;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .window {
+    width: 100%;
+    max-width: 400px;
+    min-height: 200px;
+  }
+  .resize-example {
+    resize: both;
+    overflow: auto;
+    min-width: min(230px, 100%);
+    max-width: 100%;
+    width: min(400px, 100%);
+  }
+  .window:nth-child(2) {
+    margin: 2rem;
+  }
+  .footer {
+    display: block;
+    margin: 0.25rem;
+    min-height: 31px;
+    line-height: 31px;
+    padding-left: 0.25rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .sbdocs-content {
+    min-width: 0;
+  }
+
+  .sbdocs div:has(> table.docblock-argstable),
+  .sbdocs div:has(> button.tabbutton) {
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 640px) {
+  .kit95-example .long-counter {
+    --kit95-counter-pixel: 1px;
+  }
+}
+
+@media (max-width: 600px) {
+  .kit95-example,
+  .kit95-example[data-surface] {
+    padding: 1rem;
+  }
+  .kit95-example[data-example='date-picker'] > * {
+    margin: 0 !important;
+    max-width: 100%;
+  }
+  .kit95-example[data-example='slider'] {
+    .col:first-child {
+      width: 100%;
+      padding: 0 15px;
+    }
+    .row {
+      gap: 2rem;
+    }
+  }
+  .kit95-example[data-example='window'] .window:nth-child(2) {
+    margin: 1.5rem 0 0;
+  }
+  .sbdocs.sbdocs-wrapper {
+    padding: 1.5rem 1rem;
+  }
+}

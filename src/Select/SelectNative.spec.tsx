@@ -3,8 +3,8 @@
 import { fireEvent, screen } from '@testing-library/react';
 
 import { renderWithTheme } from '../../test/utils';
-import { SelectNative } from './Select';
 import type { SelectOption } from './Select.types';
+import { SelectNative } from './SelectStandalone';
 
 const options: SelectOption<string>[] = [
   { label: 'ten', value: '10' },

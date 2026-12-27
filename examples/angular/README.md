@@ -1,6 +1,6 @@
 # Angular 22 adapters and standalone CSS example
 
-This example uses the `kit95/tabs/angular` and `kit95/number-input/angular` signal adapters over the headless cores and static Kit95 stylesheets in an Angular 22 zoneless standalone app without installing `react`, `react-dom`, or `styled-components`.
+This example uses the `kit95/tabs/angular` and `kit95/number-input/angular` signal adapters over the headless cores and static Kit95 stylesheets in an Angular 22 zoneless standalone app without React.
 
 ## What it uses from `kit95`
 

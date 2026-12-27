@@ -1,13 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as kit95 from 'kit95';
 import { FileDropField, TransferQueue } from 'kit95';
 import React from 'react';
-import { ThemeProvider } from 'styled-components';
 
 import {
   createTransferQueue,
   type TransferItem
 } from '../../../src/TransferQueue/core';
+import { PlaygroundTheme } from '../PlaygroundTheme';
 import { getContrastRatio, getThemeByKey, THEME_ENTRIES } from '../themes';
 import {
   DEFAULT_ACCEPT,
@@ -28,7 +31,7 @@ function renderWithTheme(
   themeKey: 'original' | 'tokyoDark' | 'highContrast' = 'original'
 ) {
   const theme = getThemeByKey(themeKey);
-  return render(<ThemeProvider theme={theme}>{ui}</ThemeProvider>);
+  return render(<PlaygroundTheme theme={theme}>{ui}</PlaygroundTheme>);
 }
 
 describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
@@ -334,9 +337,9 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     vi.useFakeTimers();
     const theme = getThemeByKey('original');
     render(
-      <ThemeProvider theme={theme}>
+      <PlaygroundTheme theme={theme}>
         <TransferDesk theme={theme} themeKey='original' stepDelayMs={100} />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
 
     // Initial state: 2 uploaded, 1 failed
@@ -376,9 +379,9 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     const theme = getThemeByKey('original');
     render(
       <React.StrictMode>
-        <ThemeProvider theme={theme}>
+        <PlaygroundTheme theme={theme}>
           <TransferDesk theme={theme} themeKey='original' stepDelayMs={100} />
-        </ThemeProvider>
+        </PlaygroundTheme>
       </React.StrictMode>
     );
 
@@ -443,13 +446,13 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     const onSelectTheme = vi.fn();
     const theme = getThemeByKey('original');
     render(
-      <ThemeProvider theme={theme}>
+      <PlaygroundTheme theme={theme}>
         <TransferDesk
           theme={theme}
           themeKey='original'
           onSelectTheme={onSelectTheme}
         />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
 
     const frame = document.querySelector('.td-viewport-frame');
@@ -463,9 +466,10 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '200% text' }));
     expect(frame).toHaveAttribute('data-text-zoom', '200');
-    const allStyles = Array.from(document.querySelectorAll('style'))
-      .map(el => el.textContent)
-      .join('\n');
+    const allStyles = readFileSync(
+      join(import.meta.dirname, 'transferDesk.css'),
+      'utf8'
+    );
     expect(allStyles).toContain(
       ".td-viewport-frame[data-text-zoom='200'] .td-window button"
     );

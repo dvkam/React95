@@ -1,41 +1,16 @@
 import { fireEvent, render, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
-import themes from '../common/themes';
-import { DatePicker__UNSTABLE as RootDatePicker } from '../index';
 import { DatePicker } from './DatePickerStandalone';
 
 describe('DatePicker', () => {
-  it('renders the standalone calendar without styled-components and keeps the root theme', () => {
-    const sheet = new ServerStyleSheet();
-    try {
-      const html = renderToString(
-        sheet.collectStyles(<DatePicker date='1995-08-24' />)
-      );
-      expect(html).toContain('Thursday, August 24, 1995');
-      expect(sheet.getStyleTags()).toBe('');
-      const WidePicker = styled(RootDatePicker)`
-        width: 290px;
-      `;
-      renderToString(
-        sheet.collectStyles(
-          <ThemeProvider theme={themes.tokyoDark}>
-            <WidePicker date='1995-08-24' />
-          </ThemeProvider>
-        )
-      );
-      const css = sheet.getStyleTags();
-      expect(css).toContain(
-        `--kit95-material-dark:${themes.tokyoDark.materialDark}`
-      );
-      expect(css).toContain('width:234px;');
-      expect(css).toContain('width:290px;');
-      expect(css).not.toContain('@import');
-    } finally {
-      sheet.seal();
-    }
+  it('renders the selected day on the server', () => {
+    const picker = <DatePicker date='1995-08-24' />;
+    const html = renderToString(picker);
+    expect(renderToString(picker)).toBe(html);
+    expect(html).toContain('Thursday, August 24, 1995');
+    expect(html).not.toContain('<style');
   });
 
   it('returns the visible day when the next month is shorter', () => {

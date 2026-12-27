@@ -1,12 +1,16 @@
 import { fireEvent, render, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
+import { injectStyle } from '../../test/injectStyle';
 import themes from '../common/themes';
+import { themesToCss } from '../common/themes/css';
 import * as root from '../index';
 import * as standalone from './Table';
 
+import tableCss from './Table.css?raw';
+
+beforeAll(() => injectStyle([themesToCss(themes), tableCss].join('\n')));
 describe.each([
   ['root', root],
   ['standalone', standalone]
@@ -91,48 +95,32 @@ describe.each([
   }
 );
 
-it('collects table CSS for server rendering and respects nested themes and custom styles', () => {
-  const Heading = styled(root.TableHeadCell)`
-    padding: 20px;
-  `;
-  const sheet = new ServerStyleSheet();
-  try {
-    const tree = (
-      <ThemeProvider theme={themes.original}>
-        <root.Table>
-          <root.TableHead>
-            <root.TableRow>
-              <Heading onSort={() => {}}>Name</Heading>
-            </root.TableRow>
-          </root.TableHead>
-          <ThemeProvider theme={themes.matrix}>
-            <root.TableBody>
-              <root.TableRow>
-                <root.TableDataCell>Readme</root.TableDataCell>
-              </root.TableRow>
-            </root.TableBody>
-          </ThemeProvider>
-        </root.Table>
-      </ThemeProvider>
-    );
-    const html = renderToString(sheet.collectStyles(tree));
-    const css = sheet.getStyleTags();
-    expect(html).not.toContain('<style');
-    expect(css).toContain('border-collapse:collapse');
-    expect(css).toContain('display:table-row-group');
-    expect(css).toContain('display:table-header-group');
-    expect(css).toContain('display:table-row;');
-    expect(css).toContain('outline-offset:-6px');
-    expect(css).toContain(`--kit95-canvas:${themes.matrix.canvas}`);
-    const { getByRole } = render(tree);
-    expect(getByRole('columnheader')).toHaveStyle({
-      padding: '20px',
-      backgroundColor: themes.original.material
-    });
-    expect(getByRole('cell').parentElement).toHaveStyle({
-      color: themes.matrix.canvasText
-    });
-  } finally {
-    sheet.seal();
-  }
+it('keeps nested theme colors and custom header styles', () => {
+  const tree = (
+    <root.Table data-kit95-theme='original'>
+      <root.TableHead>
+        <root.TableRow>
+          <root.TableHeadCell style={{ padding: 20 }} onSort={() => {}}>
+            Name
+          </root.TableHeadCell>
+        </root.TableRow>
+      </root.TableHead>
+      <root.TableBody data-kit95-theme='matrix'>
+        <root.TableRow>
+          <root.TableDataCell>Readme</root.TableDataCell>
+        </root.TableRow>
+      </root.TableBody>
+    </root.Table>
+  );
+  const html = renderToString(tree);
+  expect(html).not.toContain('<style');
+  expect(html).toContain('data-kit95-theme="matrix"');
+  const { getByRole } = render(tree);
+  expect(getByRole('columnheader')).toHaveStyle({
+    padding: '20px',
+    backgroundColor: themes.original.material
+  });
+  expect(getByRole('cell').parentElement).toHaveStyle({
+    color: themes.matrix.canvasText
+  });
 });

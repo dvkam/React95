@@ -1,19 +1,10 @@
 import type { Meta } from '@storybook/react-vite';
 import { Avatar } from 'kit95';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.material};
-  & > div > * {
-    margin-right: 1rem;
-  }
-`;
 
 export default {
   title: 'Other/Avatar',
   component: Avatar,
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'material', example: 'avatar' }
 } as Meta<typeof Avatar>;
 
 export function Default() {

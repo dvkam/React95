@@ -1,9 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
-import original from '../common/themes/original';
 import { Tooltip as Root } from '../index';
 import { createTooltipController, getTooltipPlacement } from './core';
 import { Tooltip } from './Tooltip';
@@ -157,25 +155,14 @@ describe('tooltip interactions', () => {
   });
 });
 
-it('ships the hidden description in server markup and styles the themed wrapper', () => {
-  const sheet = new ServerStyleSheet();
-  try {
-    const html = renderToString(
-      sheet.collectStyles(
-        <ThemeProvider theme={original}>
-          <Root text='Save'>
-            <button type='button'>Copy</button>
-          </Root>
-        </ThemeProvider>
-      )
-    );
-    expect(html).toContain('role="tooltip"');
-    expect(html).toContain('hidden=""');
-    const rules = sheet.getStyleTags();
-    expect(rules).toContain('position:relative');
-    expect(rules).toContain('position:absolute');
-    expect(rules).toContain('--kit95-tooltip:#fefbcc');
-  } finally {
-    sheet.seal();
-  }
+it('renders the hidden description on the server', () => {
+  const html = renderToString(
+    <Root text='Save'>
+      <button type='button'>Copy</button>
+    </Root>
+  );
+  expect(html).toContain('role="tooltip"');
+  expect(html).toContain('hidden=""');
+  expect(html).toContain('Save');
+  expect(html).not.toContain('<style');
 });

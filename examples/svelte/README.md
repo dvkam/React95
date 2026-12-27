@@ -1,6 +1,6 @@
 # Svelte 5 example for Kit95
 
-This example uses Svelte 5, Vite 8, and TypeScript 7.1 with `kit95/tabs/svelte`, `kit95/number-input/svelte`, and optional Windows 95 CSS from Kit95. It does not install `react`, `react-dom`, or `styled-components`.
+This example uses Svelte 5, Vite 8, and TypeScript 7.1 with `kit95/tabs/svelte`, `kit95/number-input/svelte`, and optional Windows 95 CSS from Kit95. It runs without React.
 
 ## Included exports
 

@@ -1,11 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
 import { AppBar, Button, Handle, Toolbar } from 'kit95';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.desktopBackground};
-`;
 
 export default {
   title: 'Controls/Handle',
@@ -20,7 +14,7 @@ export default {
       }
     }
   },
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'desktop' }
 } as Meta<typeof Handle>;
 
 export function Default() {

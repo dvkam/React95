@@ -12,18 +12,12 @@ import {
   WindowHeader
 } from 'kit95';
 import React, { useId, useState, useSyncExternalStore } from 'react';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.desktopBackground};
-`;
 
 export default {
   title: 'Controls/Tabs',
   component: Tabs,
   subcomponents: { Tab, TabBody },
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'desktop' }
 } as Meta<typeof Tabs>;
 
 export function Default() {
@@ -47,7 +41,7 @@ export function Default() {
       <WindowContent>
         <Tabs value={activeTab} onChange={handleChange}>
           <Tab value={0}>Shoes</Tab>
-          <Tab value={1}>Accesories</Tab>
+          <Tab value={1}>Accessories</Tab>
           <Tab value={2}>Clothing</Tab>
         </Tabs>
         <TabBody style={{ height: 300 }}>
@@ -79,7 +73,7 @@ export function Default() {
           )}
           {activeTab === 1 && (
             <div>
-              <div>Accesories stuff here</div>
+              <div>Accessories stuff here</div>
             </div>
           )}
           {activeTab === 2 && (
@@ -140,7 +134,7 @@ export function MultiRow() {
       <WindowContent>
         <Tabs rows={isNarrow ? 3 : 2} value={activeTab} onChange={handleChange}>
           <Tab value='Shoes'>Shoes</Tab>
-          <Tab value='Accesories'>Accesories</Tab>
+          <Tab value='Accessories'>Accessories</Tab>
           <Tab value='Clothing'>Clothing</Tab>
           <Tab value='Cars'>Cars</Tab>
           <Tab value='Electronics'>Electronics</Tab>

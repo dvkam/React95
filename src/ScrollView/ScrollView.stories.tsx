@@ -1,16 +1,10 @@
 import type { Meta } from '@storybook/react-vite';
 import { ScrollView, Window, WindowContent } from 'kit95';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.desktopBackground};
-`;
 
 export default {
   title: 'Layout/ScrollView',
   component: ScrollView,
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'desktop' }
 } as Meta<typeof ScrollView>;
 
 export function Default() {
@@ -25,19 +19,37 @@ export function Default() {
             boxSizing: 'border-box'
           }}
         >
-          <div>
-            <p style={{ width: 400 }}>
-              Scroll through the Kit95 component list.
-            </p>
-            <p>Scroll through the Kit95 component list.</p>
-            <p>Scroll through the Kit95 component list.</p>
-            <p>Scroll through the Kit95 component list.</p>
-            <p>Scroll through the Kit95 component list.</p>
-            <p>Scroll through the Kit95 component list.</p>
-            <p>Scroll through the Kit95 component list.</p>
-            <p>Scroll through the Kit95 component list.</p>
-            <p>Scroll through the Kit95 component list.</p>
-          </div>
+          <ul aria-label='Components' style={{ width: 400 }}>
+            {[
+              'AppBar',
+              'Avatar',
+              'Button',
+              'Checkbox',
+              'ColorInput',
+              'Counter',
+              'DatePicker',
+              'Frame',
+              'GroupBox',
+              'Handle',
+              'Hourglass',
+              'MenuList',
+              'Monitor',
+              'NumberInput',
+              'ProgressBar',
+              'Radio',
+              'Select',
+              'Slider',
+              'Table',
+              'Tabs',
+              'TextInput',
+              'Toolbar',
+              'Tooltip',
+              'TreeView',
+              'Window'
+            ].map(name => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
         </ScrollView>
       </WindowContent>
     </Window>

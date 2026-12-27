@@ -1,40 +1,32 @@
 import type { Meta } from '@storybook/react-vite';
 import { ScrollView, NumberInput } from 'kit95';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  background: ${({ theme }) => theme.material};
-  padding: 5rem;
-  & > * {
-    margin-bottom: 1rem;
-  }
-
-  #cutout {
-    background: ${({ theme }) => theme.canvas};
-    padding: 2rem;
-    width: 100%;
-    max-width: 300px;
-    box-sizing: border-box;
-    & > div > * {
-      margin-bottom: 1rem;
-    }
-  }
-`;
 
 export default {
   title: 'Controls/NumberInput',
   component: NumberInput,
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'material', example: 'number-input' }
 } as Meta<typeof NumberInput>;
 
 export function Default() {
   return (
     <>
-      <NumberInput defaultValue={3} step={1.5} min={1.5} max={9} width={130} />
+      <NumberInput
+        aria-label='Quantity'
+        defaultValue={3}
+        step={1.5}
+        min={1.5}
+        max={9}
+        width={130}
+      />
       <br />
-      <NumberInput defaultValue={1995} width={130} />
+      <NumberInput aria-label='Year' defaultValue={1995} width={130} />
       <br />
-      <NumberInput disabled defaultValue={2020} width={130} />
+      <NumberInput
+        disabled
+        aria-label='Disabled year'
+        defaultValue={2020}
+        width={130}
+      />
     </>
   );
 }
@@ -45,22 +37,31 @@ Default.story = {
 
 export function Flat() {
   return (
-    <ScrollView id='cutout'>
-      <p>
-        When you want to use NumberInput on a light background (like scrollable
-        content), just use the flat variant:
-      </p>
+    <ScrollView className='example-cutout'>
+      <p>Use the flat variant on light backgrounds.</p>
       <NumberInput
         variant='flat'
+        aria-label='Quantity'
         defaultValue={1.5}
         min={0}
         max={9}
         width='130px'
       />
       <br />
-      <NumberInput variant='flat' defaultValue={1995} width='130px' />
+      <NumberInput
+        variant='flat'
+        aria-label='Year'
+        defaultValue={1995}
+        width='130px'
+      />
       <br />
-      <NumberInput variant='flat' disabled defaultValue={2020} width='130px' />
+      <NumberInput
+        variant='flat'
+        disabled
+        aria-label='Disabled year'
+        defaultValue={2020}
+        width='130px'
+      />
     </ScrollView>
   );
 }

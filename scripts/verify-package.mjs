@@ -77,10 +77,8 @@ function buildStandaloneRuntimeChecksSource(controls) {
       assertions.push(`assert.equal(${ns}.${alias}, ${ns}.${target});`);
       assertions.push(`assert.equal(kit95.${alias}, kit95.${target});`);
     }
-    for (const component of control.distinctFromRoot ?? []) {
-      assertions.push(
-        `assert.notEqual(kit95.${component}, ${ns}.${component});`
-      );
+    for (const component of control.components) {
+      assertions.push(`assert.equal(kit95.${component}, ${ns}.${component});`);
     }
   }
 
@@ -376,6 +374,15 @@ try {
     readFileSync(join(pkgDir, 'package.json'), 'utf8')
   );
   assert.equal(packedPackageJson.name, 'kit95');
+  assert.ok(!JSON.stringify(packedPackageJson).includes('styled-components'));
+  for (const file of walk(join(pkgDir, 'dist'))) {
+    if (/\.(?:js|ts|css|map)$/.test(file)) {
+      assert.ok(
+        !readFileSync(file, 'utf8').includes('styled-components'),
+        file
+      );
+    }
+  }
   const staticExportTargets = collectStaticExportTargets(
     packedPackageJson.exports
   );
@@ -396,7 +403,6 @@ try {
     'react',
     'react-dom',
     'solid-js',
-    'styled-components',
     'typescript',
     'vite',
     'vue'
@@ -441,6 +447,7 @@ try {
   const runtimeAssets = [
     'kit95/reset.css',
     'kit95/dist/reset.css',
+    'kit95/controls.css',
     'kit95/common.css',
     'kit95/dist/common.css',
     ...standaloneCssAssetSpecifiers,
@@ -457,7 +464,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import styledModule, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import * as kit95 from 'kit95';
 ${standaloneRuntime.imports}
 import themes from 'kit95/themes';
@@ -477,63 +483,12 @@ import originalJs from 'kit95/themes/original.js';
 import originalDist from 'kit95/dist/themes/original';
 import originalDistJs from 'kit95/dist/themes/original.js';
 
-const styled =
-  typeof styledModule === 'function' ? styledModule : styledModule.default;
 const tabsTree = components => React.createElement(
   components.Tabs, { value: 1 },
   React.createElement(components.Tab, { value: 1 }, 'Settings')
 );
-const CustomTabs = styled(kit95.Tabs)\`margin-top:24px;\`;
-const CustomTab = styled(kit95.Tab)\`padding:12px 24px;\`;
-const CustomTabBody = styled(kit95.TabBody)\`padding:32px;\`;
-const tabsSheet = new ServerStyleSheet();
-try {
-  const rootTabs = renderToStaticMarkup(
-    tabsSheet.collectStyles(
-      React.createElement(
-        'div',
-        null,
-        React.createElement(
-          ThemeProvider,
-          { theme: original },
-          React.createElement(
-            CustomTabs,
-            { value: 1 },
-            React.createElement(CustomTab, { value: 1 }, 'Settings')
-          ),
-          React.createElement(CustomTabBody, null, 'Panel')
-        ),
-        React.createElement(
-          ThemeProvider,
-          { theme: themes.blue },
-          tabsTree(kit95),
-          React.createElement(kit95.TabBody, null, 'Blue panel')
-        )
-      )
-    )
-  );
-  const tabsStyleTags = tabsSheet.getStyleTags();
-  assert.ok(!rootTabs.includes('<style'));
-  assert.ok(tabsStyleTags.includes('.kit95-tab-row'));
-  assert.ok(tabsStyleTags.includes('--kit95-material:' + original.material));
-  assert.equal((tabsStyleTags.match(/padding-block:\\s*4px 6px/g) ?? []).length, 1);
-  assert.ok(
-    tabsStyleTags.indexOf('padding-block:4px 6px') <
-      tabsStyleTags.indexOf('margin-top:24px')
-  );
-  assert.ok(
-    tabsStyleTags.indexOf('padding:8px 16px') <
-      tabsStyleTags.indexOf('padding:12px 24px')
-  );
-  assert.ok(
-    tabsStyleTags.indexOf('padding:16px') <
-      tabsStyleTags.indexOf('padding:32px')
-  );
-  assert.equal((tabsStyleTags.match(/\\[hidden\\]\\{display:none;\\}/g) ?? []).length, 2);
-} finally {
-  tabsSheet.seal();
-}
 const standaloneTabs = renderToStaticMarkup(tabsTree({ Tab: standalone_tabs.Tab, Tabs: standalone_tabs.Tabs }));
+assert.equal(renderToStaticMarkup(tabsTree(kit95)), standaloneTabs);
 assert.ok(standaloneTabs.includes('aria-selected="true"'));
 assert.ok(!standaloneTabs.includes('<style'));
 assert.ok(renderToStaticMarkup(React.createElement(standalone_tabs.TabBody)).includes('kit95-tab-body'));
@@ -553,98 +508,56 @@ assert.deepEqual(originalDistJs, themes.original);
 
 ${standaloneRuntime.assertions}
 
+for (const name of [
+  'Bar', 'Cutout', 'Desktop', 'Divider', 'Fieldset', 'List', 'ListItem', 'NumberField',
+  'Panel', 'Progress', 'TextField', 'Tree', 'createScrollbars', 'StyledListItem',
+  'StyledMenuListItem', 'StyledScrollView', 'StyledColorInput'
+]) {
+  assert.ok(!(name in kit95), 'Found obsolete export ' + name);
+}
 assert.ok(kit95.DatePicker__UNSTABLE);
-assert.notEqual(kit95.DatePicker__UNSTABLE, standalone_date_picker.DatePicker);
+assert.equal(kit95.DatePicker__UNSTABLE, standalone_date_picker.DatePicker);
 
-const tableSheet = new ServerStyleSheet();
-try {
-  const h = React.createElement;
-  const html = renderToStaticMarkup(tableSheet.collectStyles(
-    h(ThemeProvider, { theme: original },
-      h(kit95.Table, null,
-        h(kit95.TableHead, null, h(kit95.TableRow, null,
-          h(kit95.TableHeadCell, { sort: 'asc', onSort() {} }, 'Name'))),
-        h(kit95.TableBody, null, h(kit95.TableRow, null,
-          h(kit95.TableDataCell, null, 'Notes')))))
-  ));
-  assert.ok(html.includes('aria-sort="ascending"') && html.includes('type="button"'), html);
-  const css = tableSheet.getStyleTags();
-  for (const rule of ['border-collapse:collapse', 'display:table-header-group', 'display:table-row-group',
-    'display:table-row;', 'padding:0 8px', 'outline-offset:-6px']) {
-    assert.ok(css.includes(rule), 'Missing packed table style ' + rule);
-  }
-} finally {
-  tableSheet.seal();
+const h = React.createElement;
+const table = renderToStaticMarkup(
+  h(kit95.Table, null,
+    h(kit95.TableHead, null, h(kit95.TableRow, null,
+      h(kit95.TableHeadCell, { sort: 'asc', onSort() {} }, 'Name'))),
+    h(kit95.TableBody, null, h(kit95.TableRow, null,
+      h(kit95.TableDataCell, null, 'Notes'))))
+);
+assert.ok(table.includes('aria-sort="ascending"') && table.includes('type="button"'), table);
+const tableCss = readFileSync(new URL(import.meta.resolve('kit95/table.css')), 'utf8').replace(/\\s+/g, ' ');
+for (const rule of ['border-collapse: collapse', 'display: table-header-group', 'display: table-row-group',
+  'display: table-row;', 'padding: 0 8px', 'outline-offset: -6px']) {
+  assert.ok(tableCss.includes(rule), 'Missing packed table style ' + rule);
 }
 
-const numberInputSheet = new ServerStyleSheet();
-try {
-  const CustomNumberInput = styled(kit95.NumberInput)\`
-    display: flex;
-    align-items: flex-start;
-    margin-top: 12px;
-  \`;
-  const customTheme = {
-    ...themes.tokyoDark,
-    material: 'var(--kit95-material-dark)',
-    borderDark: 'var(--kit95-border-darkest)'
-  };
-  const rootNumberInputHtml = renderToStaticMarkup(
-    numberInputSheet.collectStyles(
-      React.createElement(
-        'div',
-        null,
-        React.createElement(
-          ThemeProvider,
-          { theme: original },
-          React.createElement(CustomNumberInput, {
-            'aria-label': 'Quantity',
-            defaultValue: 3,
-            id: 'root-qty',
-            min: 0,
-            max: 6,
-            step: 1.5,
-            width: 130
-          })
-        ),
-        React.createElement(
-          ThemeProvider,
-          { theme: themes.tokyoDark },
-          React.createElement(kit95.NumberInput, { defaultValue: 4, width: 130 })
-        ),
-        React.createElement(
-          ThemeProvider,
-          { theme: customTheme },
-          React.createElement(kit95.NumberInput, { defaultValue: 5, width: 130 })
-        )
-      )
-    )
-  );
-  assert.ok(rootNumberInputHtml.includes('kit95-number-input'));
-  assert.ok(rootNumberInputHtml.includes('aria-label="Increment"'));
-  assert.ok(rootNumberInputHtml.includes('aria-label="Decrement"'));
-  assert.ok(
-    /<input[^>]*aria-label="Quantity"[^>]*id="root-qty"|<input[^>]*id="root-qty"[^>]*aria-label="Quantity"/.test(
-      rootNumberInputHtml
-    )
-  );
-  assert.ok(
-    rootNumberInputHtml.includes('min="0"') &&
-      rootNumberInputHtml.includes('max="6"') &&
-      rootNumberInputHtml.includes('step="1.5"')
-  );
-  assert.ok(!rootNumberInputHtml.includes('<style'));
-  const styleTags = numberInputSheet.getStyleTags();
-  assert.equal((styleTags.match(/min-height:\\s*36px/g) ?? []).length, 1);
-  assert.ok(styleTags.includes(themes.tokyoDark.material));
-  assert.ok(styleTags.includes('var(--kit95-material-dark)'));
-  assert.ok(styleTags.includes('var(--kit95-border-darkest)'));
-  assert.ok(
-    styleTags.indexOf('display:flex') > styleTags.indexOf('display:inline-flex')
-  );
-} finally {
-  numberInputSheet.seal();
-}
+const rootNumberInputHtml = renderToStaticMarkup(
+  h(kit95.NumberInput, {
+    'aria-label': 'Quantity',
+    defaultValue: 3,
+    id: 'root-qty',
+    min: 0,
+    max: 6,
+    step: 1.5,
+    width: 130
+  })
+);
+assert.ok(rootNumberInputHtml.includes('kit95-number-input'));
+assert.ok(rootNumberInputHtml.includes('aria-label="Increment"'));
+assert.ok(rootNumberInputHtml.includes('aria-label="Decrement"'));
+assert.ok(
+  /<input[^>]*aria-label="Quantity"[^>]*id="root-qty"|<input[^>]*id="root-qty"[^>]*aria-label="Quantity"/.test(
+    rootNumberInputHtml
+  )
+);
+assert.ok(
+  rootNumberInputHtml.includes('min="0"') &&
+    rootNumberInputHtml.includes('max="6"') &&
+    rootNumberInputHtml.includes('step="1.5"')
+);
+assert.ok(!rootNumberInputHtml.includes('<style'));
 
 for (const asset of ${JSON.stringify(runtimeAssets, null, 2)}) {
   assert.ok(existsSync(fileURLToPath(import.meta.resolve(asset))), asset);
@@ -693,8 +606,8 @@ assert.equal(verifiedStylesheets.size, 60);
 
 const html = renderToStaticMarkup(
   React.createElement(
-    ThemeProvider,
-    { theme: original },
+    'div',
+    { 'data-kit95-theme': 'original' },
     React.createElement(
       kit95.Window,
       null,
@@ -729,8 +642,8 @@ assert.ok(
 
 const rootDisabledDivHtml = renderToStaticMarkup(
   React.createElement(
-    ThemeProvider,
-    { theme: original },
+    React.Fragment,
+    null,
     React.createElement(
       kit95.Button,
       { as: 'div', disabled: true },
@@ -746,149 +659,21 @@ assert.ok(
   rootDisabledDivHtml
 );
 
-const StyledOverrideWindow = styled(kit95.Window)\`
-  padding: 20px;
-  border: 6px solid rgb(1, 2, 3);
-  background: rgb(10, 20, 30);
-  box-shadow: none;
-\`;
-const StyledOverrideWindowHeader = styled(kit95.WindowHeader)\`
-  height: 42px;
-  background: rgb(40, 50, 60);
-  color: rgb(250, 251, 252);
-\`;
-const StyledOverrideWindowContent = styled(kit95.WindowContent)\`
-  padding: 32px;
-\`;
-const windowSheet = new ServerStyleSheet();
-try {
-  const windowSsrHtml = renderToStaticMarkup(
-    windowSheet.collectStyles(
-      React.createElement(
-        'div',
-        null,
-        React.createElement(
-          ThemeProvider,
-          { theme: original },
-          React.createElement(
-            kit95.Window,
-            null,
-            React.createElement(kit95.WindowHeader, null, 'Light'),
-            React.createElement(kit95.WindowContent, null, 'Body A')
-          )
-        ),
-        React.createElement(
-          ThemeProvider,
-          { theme: themes.tokyoDark },
-          React.createElement(
-            StyledOverrideWindow,
-            null,
-            React.createElement(StyledOverrideWindowHeader, null, 'Dark'),
-            React.createElement(StyledOverrideWindowContent, null, 'Body B')
-          )
-        )
-      )
-    )
-  );
-  assert.ok(!windowSsrHtml.includes('<style'));
-  const windowStyleTags = windowSheet.getStyleTags();
-  assert.equal((windowStyleTags.match(/padding:4px;/g) ?? []).length, 1);
-  assert.equal((windowStyleTags.match(/line-height:33px;/g) ?? []).length, 1);
-  assert.equal((windowStyleTags.match(/padding:16px;/g) ?? []).length, 1);
-  assert.ok(
-    windowStyleTags.indexOf('padding:20px;') >
-      windowStyleTags.indexOf('padding:4px;')
-  );
-  assert.ok(
-    windowStyleTags.indexOf('height:42px;') >
-      windowStyleTags.indexOf('line-height:33px;')
-  );
-  assert.ok(
-    windowStyleTags.indexOf('padding:32px;') >
-      windowStyleTags.indexOf('padding:16px;')
-  );
-} finally {
-  windowSheet.seal();
-}
+const scrollViewHtml = renderToStaticMarkup(
+  h(kit95.ScrollView, { as: 'article', shadow: false }, 'Packed View')
+);
+assert.ok(
+  scrollViewHtml.includes('<article ') &&
+  scrollViewHtml.includes('data-shadow="false"') &&
+  scrollViewHtml.includes('Packed View') &&
+  !scrollViewHtml.includes(' as='),
+  scrollViewHtml
+);
 
-const groupBoxSheet = new ServerStyleSheet();
-try {
-  const customTheme = {
-    ...themes.tokyoDark,
-    material: 'var(--kit95-material-dark)',
-    borderDark: 'var(--kit95-border-darkest)'
-  };
-  renderToStaticMarkup(
-    groupBoxSheet.collectStyles(
-      React.createElement(
-        'div',
-        null,
-        React.createElement(
-          ThemeProvider,
-          { theme: original },
-          React.createElement(kit95.GroupBox, { label: 'Light' }, 'A')
-        ),
-        React.createElement(
-          ThemeProvider,
-          { theme: themes.tokyoDark },
-          React.createElement(kit95.GroupBox, { label: 'Dark' }, 'B')
-        ),
-        React.createElement(
-          ThemeProvider,
-          { theme: customTheme },
-          React.createElement(kit95.GroupBox, { label: 'Custom' }, 'C')
-        )
-      )
-    )
-  );
-  const styleTags = groupBoxSheet.getStyleTags();
-  assert.equal((styleTags.match(/margin-top:\\s*8px/g) ?? []).length, 1);
-  assert.ok(styleTags.includes(themes.tokyoDark.material));
-  assert.ok(styleTags.includes('var(--kit95-material-dark)'));
-  assert.ok(styleTags.includes('var(--kit95-border-darkest)'));
-  assert.ok(!styleTags.includes('box-sizing:border-box'));
-} finally {
-  groupBoxSheet.seal();
-}
-
-const scrollViewSheet = new ServerStyleSheet();
-try {
-  const scrollViewHtml = renderToStaticMarkup(
-    scrollViewSheet.collectStyles(
-      React.createElement(
-        ThemeProvider,
-        { theme: themes.tokyoDark },
-        React.createElement(
-          kit95.StyledScrollView,
-          { as: 'section', shadow: true },
-          'Packed Frame'
-        ),
-        React.createElement(
-          kit95.ScrollView,
-          { as: 'article', shadow: false },
-          'Packed View'
-        )
-      )
-    )
-  );
-  assert.ok(
-    scrollViewHtml.includes('<section ') &&
-      scrollViewHtml.includes('Packed Frame') &&
-      scrollViewHtml.includes('<article ') &&
-      scrollViewHtml.includes('data-shadow="false"') &&
-      scrollViewHtml.includes('Packed View') &&
-      !scrollViewHtml.includes(' as='),
-    scrollViewHtml
-  );
-  const scrollViewStyles = scrollViewSheet.getStyleTags();
-  assert.ok(
-    scrollViewStyles.includes('var(--kit95-border-dark,#848584)') &&
-      scrollViewStyles.includes(themes.tokyoDark.borderDark),
-    scrollViewStyles
-  );
-} finally {
-  scrollViewSheet.seal();
-}
+const group = renderToStaticMarkup(
+  h(kit95.GroupBox, { label: 'Options', disabled: true }, 'Nested')
+);
+assert.ok(group.startsWith('<fieldset ') && group.includes(' disabled=') && group.includes('<legend '), group);
 `
   );
 
@@ -952,52 +737,6 @@ try {
     }
   }
 
-  // Verify raw CSS modules are minified and scoped compat entries stay pure
-  for (const rawCssModule of [
-    'dist/Anchor/Anchor.css.js',
-    'dist/Button/Button.css.js',
-    'dist/Checkbox/Checkbox.css.js',
-    'dist/ColorInput/ColorInput.css.js',
-    'dist/DatePicker/DatePicker.css.js',
-    'dist/GroupBox/GroupBox.css.js',
-    'dist/NumberInput/NumberInput.css.js',
-    'dist/Radio/Radio.css.js',
-    'dist/ScrollView/ScrollView.css.js',
-    'dist/Select/Select.css.js',
-    'dist/TextInput/TextInput.css.js',
-    'dist/TreeView/TreeView.css.js',
-    'dist/Window/Window.css.js'
-  ]) {
-    const content = readFileSync(join(pkgDir, rawCssModule), 'utf8');
-    assert.ok(
-      !content.includes('\\n'),
-      `Expected minified CSS string in ${rawCssModule}`
-    );
-  }
-  for (const compatModule of [
-    'dist/Anchor/AnchorCompat.js',
-    'dist/Checkbox/CheckboxCompat.js',
-    'dist/ColorInput/ColorInputCompat.js',
-    'dist/DatePicker/DatePicker.js',
-    'dist/GroupBox/GroupBox.js',
-    'dist/NumberInput/NumberInputCompat.js',
-    'dist/Radio/RadioCompat.js',
-    'dist/ScrollView/ScrollViewCompat.js',
-    'dist/Select/Select.js',
-    'dist/TextInput/TextInputCompat.js',
-    'dist/Window/WindowCompat.js'
-  ]) {
-    const content = readFileSync(join(pkgDir, compatModule), 'utf8');
-    assert.ok(
-      content.includes('/* @__PURE__ */ createScopedCompat('),
-      `Expected pure createScopedCompat call in ${compatModule}`
-    );
-    assert.ok(
-      !/^\w+\.displayName =/m.test(content),
-      `Unexpected top-level displayName assignment in ${compatModule}`
-    );
-  }
-
   // Verify unused Anchor CSS is tree-shaken from a packed Tabs store consumer
   const treeshakeDir = join(workDir, 'consumer-treeshake');
   mkdirSync(join(treeshakeDir, 'src'), { recursive: true });
@@ -1010,8 +749,12 @@ try {
     join(treeshakeDir, 'src/tabs-store-entry.js'),
     `import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { ThemeProvider } from 'styled-components';
-import original from 'kit95/themes/original';
+import 'kit95/themes/original.css';
+import 'kit95/tabs.css';
+import 'kit95/window.css';
+import 'kit95/groupbox.css';
+import 'kit95/checkbox.css';
+import 'kit95/number-input.css';
 import {
   Checkbox,
   GroupBox,
@@ -1026,8 +769,8 @@ import {
 
 createRoot(document.getElementById('root')).render(
   React.createElement(
-    ThemeProvider,
-    { theme: original },
+    'div',
+    { 'data-kit95-theme': 'original' },
     React.createElement(
       Window,
       null,
@@ -1061,14 +804,23 @@ createRoot(document.getElementById('root')).render(
     stdio: 'inherit'
   });
   const treeshakeAssetsDir = join(treeshakeDir, 'dist', 'assets');
+  const treeshakeCss = readdirSync(treeshakeAssetsDir)
+    .filter(file => file.endsWith('.css'))
+    .map(file => readFileSync(join(treeshakeAssetsDir, file), 'utf8'))
+    .join('\n');
+  assert.ok(
+    treeshakeCss.includes('.kit95-tab-row') &&
+      !treeshakeCss.includes('.kit95-anchor')
+  );
   const treeshakeJs = readdirSync(treeshakeAssetsDir)
     .filter(file => file.endsWith('.js'))
     .map(file => readFileSync(join(treeshakeAssetsDir, file), 'utf8'))
     .join('\n');
   assert.ok(
-    !treeshakeJs.includes('.kit95-anchor') &&
+    !treeshakeJs.includes('kit95-anchor') &&
+      !/[.]kit95-tab-row\s*[{]/.test(treeshakeJs) &&
       !treeshakeJs.includes('data-underline'),
-    'Unused Anchor styles leaked into packed Tabs store bundle'
+    'The store JS contains an unused Anchor or embedded Tabs CSS'
   );
 
   // Standalone controls consumer (React + react-dom only, NO styled-components)
@@ -1641,7 +1393,6 @@ assert.ok(!html.includes('<style'), html);
   writeFileSync(
     join(consumerDir, 'src/types-check.tsx'),
     `import React from 'react';
-import { ThemeProvider } from 'styled-components';
 import {
   ANCHOR_CLASS_NAME,
   Anchor,
@@ -1652,8 +1403,6 @@ import {
   CHECKBOX_CLASS_NAME,
   Checkbox,
   type CheckboxProps,
-  Cutout,
-  Fieldset,
   GROUP_BOX_CLASS_NAME,
   GROUP_BOX_LEGEND_CLASS_NAME,
   GroupBox,
@@ -1666,7 +1415,6 @@ import {
   ScrollView,
   type ScrollViewProps,
   StyledButton,
-  StyledScrollView,
   styleReset,
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
@@ -1969,7 +1717,7 @@ const explicitStandaloneAnchorButtonProps: Standalone_button_ButtonProps<'a'> = 
 
 export function App() {
   return (
-    <ThemeProvider theme={t1 || t2 || t3 || t4}>
+    <div data-kit95-theme={t1.name} data-other={t2.name + t3.name + t4.name}>
       <Window
         {...windowProps}
         data-anchor-class={anchorClass}
@@ -2042,19 +1790,16 @@ export function App() {
             </Standalone_window_WindowContent>
           </Standalone_window_Window>
           <GroupBox {...groupBoxProps}>Root Box</GroupBox>
-          <Fieldset label='Legacy'>Legacy Box</Fieldset>
           <Standalone_groupbox_GroupBox {...standaloneGroupBoxProps}>
             Standalone Box
           </Standalone_groupbox_GroupBox>
           <ScrollView {...scrollViewProps}>Root Scroll</ScrollView>
-          <StyledScrollView shadow>Root Frame</StyledScrollView>
-          <Cutout>Legacy Cutout</Cutout>
           <Standalone_scrollview_ScrollView {...standaloneScrollViewProps}>
             Standalone Scroll
           </Standalone_scrollview_ScrollView>
         </WindowContent>
       </Window>
-    </ThemeProvider>
+    </div>
   );
 }
 `

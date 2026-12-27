@@ -1,6 +1,6 @@
 # Vue example for Kit95 standalone styles
 
-This example uses Vue 3.5, Vite 8, and TypeScript 7.1 with the Vue Tabs (`kit95/tabs/vue`) and NumberInput (`kit95/number-input/vue`) adapters plus standalone CSS exports from Kit95. It does not install `react`, `react-dom`, or `styled-components`.
+This example uses Vue 3.5, Vite 8, and TypeScript 7.1 with the Vue Tabs (`kit95/tabs/vue`) and NumberInput (`kit95/number-input/vue`) adapters plus standalone CSS exports from Kit95. It runs without React.
 
 ## Included standalone exports
 

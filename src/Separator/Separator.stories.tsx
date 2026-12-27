@@ -1,11 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
 import { MenuList, MenuListItem, Separator } from 'kit95';
-import styled from 'styled-components';
-
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.desktopBackground};
-`;
 
 export default {
   title: 'Layout/Separator',
@@ -30,7 +24,7 @@ export default {
       }
     }
   },
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
+  parameters: { exampleSurface: 'desktop' }
 } as Meta<typeof Separator>;
 
 export function Default() {

@@ -52,9 +52,7 @@ async function bundle(root, archive, name, prepare) {
     const controls = name === 'root' ? 'root.jsx' : 'standalone.jsx';
     copyFileSync(join(benchmark, controls), join(root, 'controls.jsx'));
     copyFileSync(join(benchmark, 'store.jsx'), join(root, 'store.jsx'));
-    const peers = ['react', 'react-dom'];
-    if (name === 'root') peers.push('styled-components');
-    for (const peer of peers) {
+    for (const peer of ['react', 'react-dom']) {
       linkDirectory(join(repo, 'node_modules', peer), join(modules, peer));
     }
     if (name === 'server') {
@@ -115,7 +113,7 @@ export async function buildStores(includeFrameworks = false) {
       for (const [url, data] of stores.html) {
         const shared =
           url.endsWith('.woff2') ||
-          (name !== 'root' && url.endsWith('.css')) ||
+          url.endsWith('.css') ||
           (name === 'server' && url.endsWith('.js'));
         if (shared)
           assert.ok(

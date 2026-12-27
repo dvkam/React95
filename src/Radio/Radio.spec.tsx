@@ -1,12 +1,9 @@
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
-import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
 import { renderWithTheme } from '../../test/utils';
-import themes from '../common/themes';
-import { cssVarTheme } from '../common/themes/css';
 import { MenuList, MenuListItem } from '../MenuList/MenuList';
-import { Radio } from './RadioCompat';
+import { Radio } from './Radio';
 
 describe('<Radio />', () => {
   describe('label', () => {
@@ -58,26 +55,22 @@ describe('<Radio />', () => {
         <Radio checked={false} readOnly />
       );
 
+      const input = getByRole('radio', { checked: false });
       rerender(<Radio checked readOnly />);
-      const checkbox = getByRole('radio') as HTMLInputElement;
-
-      expect(checkbox.checked).toBe(true);
-      expect(getByRole('radio')).toHaveAttribute('checked');
+      expect(getByRole('radio', { checked: true })).toBe(input);
       expect(getByRole('presentation').firstChild).toHaveAttribute(
         'data-testid',
         'checkmarkIcon'
       );
     });
 
-    it('should uncheck the checkbox', () => {
+    it('should uncheck the radio', () => {
       const { getByRole, rerender } = renderWithTheme(
         <Radio checked readOnly />
       );
+      const input = getByRole('radio', { checked: true });
       rerender(<Radio checked={false} readOnly />);
-      const checkbox = getByRole('radio') as HTMLInputElement;
-
-      expect(checkbox.checked).toBe(false);
-      expect(getByRole('radio')).not.toHaveAttribute('checked');
+      expect(getByRole('radio', { checked: false })).toBe(input);
       expect(getByRole('presentation').firstChild).toBeNull();
     });
   });
@@ -125,41 +118,14 @@ describe('<Radio />', () => {
       expect(radioEl).not.toHaveAttribute('as');
     });
 
-    it('bridges ThemeProvider tokens, skips cssVarTheme overrides, and lets styled(Radio) win in SSR', () => {
-      const CustomRadio = styled(Radio)`
-        margin: 24px;
-        color: #ff00ff;
-      `;
-
-      const sheet = new ServerStyleSheet();
-      try {
-        renderToString(
-          sheet.collectStyles(
-            <>
-              <ThemeProvider theme={themes.tokyoDark}>
-                <CustomRadio label='Dark' />
-              </ThemeProvider>
-              <ThemeProvider theme={cssVarTheme}>
-                <Radio label='CssVars' />
-              </ThemeProvider>
-            </>
-          )
-        );
-
-        const styles = sheet.getStyleTags();
-        expect(styles).toContain(
-          `--kit95-material-text:${themes.tokyoDark.materialText}`
-        );
-        expect(styles).not.toContain(
-          '--kit95-material-text:var(--kit95-material-text)'
-        );
-        expect(styles.match(/margin:8px 0;/g)).toHaveLength(1);
-        expect(styles.indexOf('margin:8px 0;')).toBeLessThan(
-          styles.indexOf('margin:24px;')
-        );
-      } finally {
-        sheet.seal();
-      }
+    it('renders the checked control and its label on the server', () => {
+      const html = renderToString(
+        <Radio defaultChecked label='Pear' name='fruit' />
+      );
+      expect(html).toContain('type="radio"');
+      expect(html).toContain('checked=""');
+      expect(html).toContain('Pear');
+      expect(html).not.toContain('<style');
     });
   });
 });
