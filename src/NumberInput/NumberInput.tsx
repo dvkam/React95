@@ -209,6 +209,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           if (cancelled || event.defaultPrevented) {
             return;
           }
+          pendingBlurCommitRef.current = false;
           setValueState(defaultValue);
         });
       };

@@ -190,6 +190,73 @@ describe('<NumberInput />', () => {
     expect(new FormData(canceledForm).get('canceled')).toBe('7');
   });
 
+  it('clears pending blur commit on successful React form.reset() and preserves it on canceled reset', async () => {
+    const handleChange = vi.fn();
+    const { container, getByTestId, getByText, unmount } = renderWithTheme(
+      <form>
+        <NumberInput
+          aria-label='Quantity'
+          name='qty'
+          defaultValue={2}
+          onChange={handleChange}
+        />
+        <button type='button'>Next</button>
+      </form>
+    );
+    const form = container.querySelector('form') as HTMLFormElement;
+    const input = container.querySelector('input') as HTMLInputElement;
+    const incrementButton = getByTestId('increment');
+    const nextButton = getByText('Next');
+
+    fireEvent.change(input, { target: { value: '7' } });
+    fireEvent.blur(input, { relatedTarget: incrementButton });
+    await act(async () => {
+      form.reset();
+      await Promise.resolve();
+    });
+    expect(input.value).toBe('2');
+    fireEvent.blur(incrementButton, { relatedTarget: nextButton });
+    expect(handleChange).not.toHaveBeenCalled();
+    unmount();
+
+    // Canceled reset keeps pending blur commit and emits 7 on exit
+    const canceledChange = vi.fn();
+    const canceled = renderWithTheme(
+      <form
+        onReset={e => {
+          e.preventDefault();
+        }}
+      >
+        <NumberInput
+          aria-label='Canceled'
+          name='canceled'
+          defaultValue={2}
+          onChange={canceledChange}
+        />
+        <button type='button'>Outside</button>
+      </form>
+    );
+    const canceledForm = canceled.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const canceledInput = canceled.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const canceledInc = canceled.getByTestId('increment');
+    const outsideButton = canceled.getByText('Outside');
+
+    fireEvent.change(canceledInput, { target: { value: '7' } });
+    fireEvent.blur(canceledInput, { relatedTarget: canceledInc });
+    await act(async () => {
+      canceledForm.reset();
+      await Promise.resolve();
+    });
+    expect(canceledInput.value).toBe('7');
+    fireEvent.blur(canceledInc, { relatedTarget: outsideButton });
+    expect(canceledChange).toHaveBeenCalledTimes(1);
+    expect(canceledChange).toHaveBeenCalledWith(7);
+  });
+
   it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {
     const handleChange = vi.fn();
     const { container } = renderWithTheme(
