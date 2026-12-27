@@ -1,19 +1,21 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as kit95 from 'kit95';
+import { FileDropField, TransferQueue } from 'kit95';
 import React from 'react';
 import { ThemeProvider } from 'styled-components';
 
-import { getContrastRatio, getThemeByKey, THEME_ENTRIES } from '../themes';
-import { FileDropField } from './FileDropField';
 import {
-  applyTransferEvent,
-  createInitialTransferItems,
-  getTransferThemeTokens,
-  retryTransferItem,
+  createTransferQueue,
   type TransferItem
+} from '../../../src/TransferQueue/core';
+import { getContrastRatio, getThemeByKey, THEME_ENTRIES } from '../themes';
+import {
+  DEFAULT_ACCEPT,
+  DEFAULT_MAX_BYTES,
+  createInitialTransferItems,
+  getTransferThemeTokens
 } from './transferCore';
 import { TransferDesk } from './TransferDesk';
-import { TransferQueue } from './TransferQueue';
 
 function makeFile(name: string, size: number, type: string): File {
   const file = new File(['data'], name, { type });
@@ -34,9 +36,9 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     vi.useRealTimers();
   });
 
-  it('keeps Transfer Desk components out of the Kit95 root exports', () => {
-    expect('FileDropField' in kit95).toBe(false);
-    expect('TransferQueue' in kit95).toBe(false);
+  it('exports both controls but leaves the layout in the playground', () => {
+    expect(kit95.FileDropField).toBe(FileDropField);
+    expect(kit95.TransferQueue).toBe(TransferQueue);
     expect('TransferDesk' in kit95).toBe(false);
   });
 
@@ -57,6 +59,8 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
 
     const { unmount } = renderWithTheme(
       <FileDropField
+        accept={DEFAULT_ACCEPT}
+        maxBytes={DEFAULT_MAX_BYTES}
         onPick={res =>
           pickerResults.push({
             accepted: res.accepted.map(f => f.name),
@@ -97,6 +101,8 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     // Now test the exact same batch through drag-and-drop
     renderWithTheme(
       <FileDropField
+        accept={DEFAULT_ACCEPT}
+        maxBytes={DEFAULT_MAX_BYTES}
         onPick={res =>
           dropResults.push({
             accepted: res.accepted.map(f => f.name),
@@ -111,7 +117,7 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     );
 
     const dropText = screen.getByText('Drop files here');
-    const dropWell = dropText.closest('.td-dropwell');
+    const dropWell = dropText.closest('.kit95-file-drop-field__well');
     expect(dropWell).not.toBeNull();
 
     // Ignore dragged text/links
@@ -152,7 +158,13 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
       makeFile('notes.txt', 1024, 'text/plain')
     ];
 
-    renderWithTheme(<FileDropField onPick={() => {}} />);
+    renderWithTheme(
+      <FileDropField
+        accept={DEFAULT_ACCEPT}
+        maxBytes={DEFAULT_MAX_BYTES}
+        onPick={() => {}}
+      />
+    );
 
     const input = screen.getByLabelText<HTMLInputElement>(
       /Files to upload.*Browse files/i
@@ -178,49 +190,24 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
   });
 
   it('starts only one new attempt on rapid double Retry and ignores stale failure events', () => {
-    const initial = createInitialTransferItems();
-
-    // Rapid double retry
-    const first = retryTransferItem(initial, 'tx-map');
-    expect(first.retried).not.toBeNull();
-    expect(first.retried?.attemptId).toBe(2);
-    expect(first.retried?.phase).toBe('sending');
-    expect(first.retried).not.toHaveProperty('error');
-
-    const second = retryTransferItem(first.items, 'tx-map');
-    expect(second.retried).toBeNull();
-    expect(second.items.find(i => i.id === 'tx-map')?.attemptId).toBe(2);
-
-    // Complete attempt 2
-    const completed = applyTransferEvent(second.items, {
-      type: 'complete',
-      id: 'tx-map',
-      attemptId: 2
-    });
-    expect(completed.applied).toBe(true);
-    expect(completed.items.find(i => i.id === 'tx-map')?.phase).toBe(
-      'complete'
+    const queue = createTransferQueue(createInitialTransferItems());
+    const first = queue.start('tx-map');
+    expect(first?.item).toMatchObject({ attemptId: 2, phase: 'sending' });
+    expect(first?.item).not.toHaveProperty('error');
+    expect(queue.start('tx-map')).toBeNull();
+    expect(first?.report({ type: 'failed', error: 'Offline' })).toBe(true);
+    const second = queue.start('tx-map');
+    expect(second?.report({ type: 'complete' })).toBe(true);
+    expect(first?.report({ type: 'failed', error: 'Late timeout' })).toBe(
+      false
     );
-
-    // Delayed failure from old attempt 1 must be ignored
-    const staleFailure = applyTransferEvent(completed.items, {
-      type: 'failed',
-      id: 'tx-map',
-      attemptId: 1,
-      error: 'Late timeout from attempt 1'
-    });
-    expect(staleFailure.applied).toBe(false);
-    expect(staleFailure.items.find(i => i.id === 'tx-map')?.phase).toBe(
-      'complete'
-    );
-
-    // Existing successful rows were never resubmitted
-    expect(staleFailure.items.find(i => i.id === 'tx-cover')?.attemptId).toBe(
-      1
-    );
-    expect(staleFailure.items.find(i => i.id === 'tx-proof')?.attemptId).toBe(
-      1
-    );
+    expect(
+      queue.getSnapshot().map(({ phase, attemptId }) => [phase, attemptId])
+    ).toEqual([
+      ['complete', 1],
+      ['complete', 1],
+      ['complete', 3]
+    ]);
   });
 
   it('omits value on native progress when total is unknown and hides ornamental meter', () => {
@@ -255,7 +242,7 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     expect(knownProgress.getAttribute('value')).toBe('38');
     expect(screen.getByText('38% sent')).toBeInTheDocument();
 
-    const meters = document.querySelectorAll('.td-meter');
+    const meters = document.querySelectorAll('.kit95-transfer-queue__meter');
     expect(meters.length).toBe(2);
     meters.forEach(meter => {
       expect(meter.getAttribute('aria-hidden')).toBe('true');
@@ -329,7 +316,7 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Finish r3 bytes' }));
     });
     expect(document.activeElement).toBe(
-      screen.getByText('third.png').closest('.td-row-name-static')
+      screen.getByText('third.png').closest('[data-name]')
     );
 
     // 3. Remove last remaining removable row (second.png) -> no row actions left -> focus moves to Browse
@@ -374,7 +361,7 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
     // Close window hides Transfers while host retains queue
     fireEvent.click(screen.getByRole('button', { name: 'Close transfers' }));
     expect(
-      screen.getByText(/Transfers hidden — queue retained/i)
+      screen.getByText(/Transfers hidden\. Queue retained/i)
     ).toBeInTheDocument();
 
     // Reopen restores exact completed queue
@@ -483,7 +470,7 @@ describe('Transfer Desk core, FileDropField, and TransferQueue', () => {
       ".td-viewport-frame[data-text-zoom='200'] .td-window button"
     );
     expect(allStyles).toContain('height: auto;');
-    expect(allStyles).toContain('@container transfer-desk (max-width: 40rem)');
+    expect(allStyles).toContain('@container transfer-desk (max-width: 30rem)');
 
     fireEvent.click(screen.getByRole('button', { name: 'Tokyo Dark' }));
     expect(onSelectTheme).toHaveBeenCalledWith('tokyoDark');

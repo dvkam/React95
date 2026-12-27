@@ -28,6 +28,7 @@ export * from './Checkbox/CheckboxCompat';
 export * from './ColorInput/ColorInputCompat';
 export * from './Counter/CounterCompat';
 export * from './DatePicker/DatePicker';
+export * from './FileDropField/FileDropFieldCompat';
 export * from './Frame/FrameCompat';
 export * from './GroupBox/GroupBox';
 export * from './Handle/HandleCompat';
@@ -46,6 +47,7 @@ export * from './Tabs/ThemedTabs';
 export * from './TextInput/TextInputCompat';
 export * from './Toolbar/ToolbarCompat';
 export * from './Tooltip/TooltipCompat';
+export * from './TransferQueue/TransferQueueCompat';
 export * from './TreeView/TreeViewCompat';
 export * from './Window/WindowCompat';
 

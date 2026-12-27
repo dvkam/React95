@@ -1,0 +1,48 @@
+@import 'kit95/reset.css';
+@import 'kit95/themes/original.css';
+@import 'kit95/window.css';
+@import 'kit95/file-drop-field.css';
+@import 'kit95/transfer-queue.css';
+
+@font-face {
+  font-family: 'MS Sans Serif';
+  src: url('kit95/fonts/ms_sans_serif.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'MS Sans Serif';
+  src: url('kit95/fonts/ms_sans_serif_bold.woff2') format('woff2');
+  font-weight: bold;
+}
+
+body {
+  box-sizing: border-box;
+  padding: clamp(6px, 3vw, 48px);
+  background: var(--kit95-desktop-background);
+  color: var(--kit95-material-text);
+  font-family: 'MS Sans Serif', sans-serif;
+}
+
+main.kit95-window {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+main .kit95-window-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+}
+
+input[type='file'] {
+  max-width: 100%;
+}
+
+#status:not(:empty) {
+  border: 1px inset var(--kit95-border-light);
+  padding: 6px;
+  overflow-wrap: anywhere;
+}

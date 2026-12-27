@@ -242,6 +242,38 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'file-drop-field',
+    source: 'FileDropField/FileDropField.tsx',
+    css: { kind: 'static', source: 'FileDropField/FileDropField.css' },
+    extraEntries: [
+      {
+        exportPath: './file-drop-field/core',
+        source: 'FileDropField/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'attachFileDropField',
+          'getFileHint',
+          'validateFiles',
+          'formatByteSize'
+        ]
+      }
+    ],
+    components: ['FileDropField'],
+    distinctFromRoot: ['FileDropField'],
+    classNames: { FILE_DROP_FIELD_CLASS_NAME: 'kit95-file-drop-field' },
+    propTypes: [
+      'FileDropFieldProps',
+      'FilePickResult',
+      'FileRejection',
+      'FileValidationOptions'
+    ],
+    cssMarkers: ['.kit95-file-drop-field'],
+    smokeCheck: {
+      component: 'FileDropField',
+      expectedHtml: ['type="file"', 'Files to upload', 'Browse files']
+    }
+  },
+  {
     slug: 'frame',
     source: 'Frame/Frame.tsx',
     css: { kind: 'static', source: 'Frame/Frame.css' },
@@ -773,6 +805,45 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'role="tooltip"',
         'Save the document',
         'hidden'
+      ]
+    }
+  },
+  {
+    slug: 'transfer-queue',
+    source: 'TransferQueue/TransferQueue.tsx',
+    css: { kind: 'static', source: 'TransferQueue/TransferQueue.css' },
+    extraEntries: [
+      {
+        exportPath: './transfer-queue/core',
+        source: 'TransferQueue/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'createTransferQueue',
+          'getBatchSummary',
+          'getAvailableActions',
+          'getPercent',
+          'getPhaseStatusText',
+          'coalesceBatchAnnouncement'
+        ]
+      }
+    ],
+    components: ['TransferQueue'],
+    distinctFromRoot: ['TransferQueue'],
+    classNames: { TRANSFER_QUEUE_CLASS_NAME: 'kit95-transfer-queue' },
+    propTypes: [
+      'TransferQueueProps',
+      'TransferItem',
+      'TransferAction',
+      'TransferAttempt',
+      'TransferAttemptEvent',
+      'TransferPhase'
+    ],
+    cssMarkers: ['.kit95-transfer-queue'],
+    smokeCheck: {
+      component: 'TransferQueue',
+      expectedHtml: [
+        'aria-label="Transfer queue"',
+        'No files in the transfer queue yet.'
       ]
     }
   },
