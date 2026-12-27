@@ -183,6 +183,17 @@
     "./scrollview.css": "./dist/ScrollView/ScrollView.css",
     "./ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
     "./dist/ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
+    "./select": {
+      "types": "./dist/Select/SelectStandalone.d.ts",
+      "import": "./dist/Select/SelectStandalone.js"
+    },
+    "./select/core": {
+      "types": "./dist/Select/core.d.ts",
+      "import": "./dist/Select/core.js"
+    },
+    "./select.css": "./dist/Select/Select.css",
+    "./Select/Select.css": "./dist/Select/Select.css",
+    "./dist/Select/Select.css": "./dist/Select/Select.css",
     "./separator": {
       "types": "./dist/Separator/Separator.d.ts",
       "import": "./dist/Separator/Separator.js"

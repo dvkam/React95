@@ -1,6 +1,9 @@
-import React from 'react';
+import type React from 'react';
 
-import type { HTMLDataAttributes } from '../types';
+import type { CommonStyledProps, HTMLDataAttributes } from '../types';
+import type { SelectOption } from './core';
+
+export type { SelectOption } from './core';
 
 type SelectChangeEventTargetValue<T> = { value: T; name: string | undefined };
 
@@ -16,11 +19,6 @@ export type SelectChangeEvent<T> =
       target: Omit<React.MouseEvent['target'], 'name' | 'value'> &
         SelectChangeEventTargetValue<T>;
     });
-
-export type SelectOption<T> = {
-  label?: string;
-  value: T;
-};
 
 export type SelectRef = Pick<HTMLInputElement, 'value' | 'focus'> & {
   node: HTMLInputElement | null;
@@ -38,6 +36,7 @@ export type SelectCommonProps<T> = {
   className?: string;
   defaultValue?: T;
   disabled?: boolean;
+  form?: string;
   name?: string;
   onChange?: (
     selectedOption: SelectOption<T>,
@@ -72,3 +71,16 @@ export type SelectInnerProps<T> = {
 export type ForwardedSelectProps<T, Keys extends keyof SelectInnerProps<T>> = {
   [Key in Keys]: SelectInnerProps<T>[Key];
 };
+
+export type SelectProps<T = string> = SelectInnerProps<T> &
+  Omit<
+    React.HTMLAttributes<HTMLDivElement>,
+    'defaultValue' | 'name' | 'onChange' | 'onFocus' | 'style' | 'value'
+  > &
+  CommonStyledProps;
+
+export type SelectNativeProps = SelectCommonProps<string> &
+  Omit<
+    React.SelectHTMLAttributes<HTMLSelectElement>,
+    'defaultValue' | 'name' | 'onChange' | 'style' | 'value'
+  >;

@@ -65,6 +65,7 @@ export function Default() {
     <div id='default-selects'>
       <GroupBox label='default'>
         <Select
+          aria-label='Choice'
           defaultValue={2}
           options={options}
           menuMaxHeight={160}
@@ -76,6 +77,7 @@ export function Default() {
           onFocus={e => console.log('focus', e)}
         />
         <Select
+          aria-label='Choice'
           disabled
           onChange={onChange}
           defaultValue={2}
@@ -86,6 +88,7 @@ export function Default() {
       </GroupBox>
       <GroupBox label='default native'>
         <SelectNative
+          aria-label='Native choice'
           onChange={onChange}
           defaultValue='2'
           options={nativeOptions}
@@ -94,6 +97,7 @@ export function Default() {
           onFocus={() => console.log('native focus')}
         />
         <SelectNative
+          aria-label='Native choice'
           disabled
           onChange={onChange}
           width={160}
@@ -120,6 +124,7 @@ export function Flat() {
           </p>
           <GroupBox label='flat' variant='flat'>
             <Select
+              aria-label='Choice'
               variant='flat'
               onChange={onChange}
               options={options}
@@ -127,6 +132,7 @@ export function Flat() {
               menuMaxHeight={160}
             />
             <Select
+              aria-label='Choice'
               variant='flat'
               disabled
               onChange={onChange}
@@ -136,12 +142,14 @@ export function Flat() {
           </GroupBox>
           <GroupBox label='flat native' variant='flat'>
             <SelectNative
+              aria-label='Native choice'
               variant='flat'
               onChange={onChange}
               options={nativeOptions}
               width='100%'
             />
             <SelectNative
+              aria-label='Native choice'
               variant='flat'
               disabled
               onChange={onChange}
@@ -162,6 +170,7 @@ Flat.story = {
 export function CustomDisplayFormatting() {
   return (
     <Select
+      aria-label='Choice'
       formatDisplay={opt => `${opt.label?.toUpperCase()} 👍 👍`}
       onChange={onChange}
       options={options}
