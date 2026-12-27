@@ -63,6 +63,11 @@ async function checkNumbers(page, name) {
   await control.getByRole('button', { name: 'Decrement' }).click();
   await checkValue(input, html ? '0' : '2');
   await input.press('ArrowUp');
+  assert.equal(
+    await input.evaluate(field => getComputedStyle(field).outlineStyle),
+    'dotted',
+    'NumberInput needs a visible keyboard focus indicator'
+  );
   await checkValue(input, html ? '1' : '4');
   if (html) {
     await input.evaluate(field => field.form.reset());

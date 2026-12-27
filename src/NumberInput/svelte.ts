@@ -693,10 +693,12 @@ function collectNumberInputElements(
     options.input ??
     root.querySelector<HTMLInputElement>('input[type="number"]') ??
     root.querySelector<HTMLInputElement>('input');
-  const field =
-    input?.parentElement && input.parentElement !== root
-      ? input.parentElement
-      : null;
+  // The caller can supply controls outside the host. Their parents belong
+  // to the application, even when the controls use Kit95 classes.
+  function wrapper(element: HTMLElement | null) {
+    const parent = element?.parentElement;
+    return parent && parent !== root && root.contains(parent) ? parent : null;
+  }
 
   const hasExplicitAction = Boolean(
     root.querySelector('button[data-number-input-action]')
@@ -726,13 +728,6 @@ function collectNumberInputElements(
     root.querySelector<HTMLButtonElement>('button[data-testid="decrement"]') ??
     (positionalButtons.length >= 2 ? (positionalButtons[1] ?? null) : null);
 
-  const buttonsParent =
-    incrementButton?.parentElement && incrementButton.parentElement !== root
-      ? incrementButton.parentElement
-      : decrementButton?.parentElement && decrementButton.parentElement !== root
-        ? decrementButton.parentElement
-        : null;
-
   const findIcon = (button: HTMLButtonElement | null): HTMLElement | null => {
     if (!button) return null;
     const ariaHidden = button.querySelector<HTMLElement>(
@@ -747,8 +742,8 @@ function collectNumberInputElements(
 
   return {
     input,
-    field,
-    buttons: buttonsParent,
+    field: wrapper(input),
+    buttons: wrapper(incrementButton) ?? wrapper(decrementButton),
     incrementButton,
     decrementButton,
     incrementIcon: findIcon(incrementButton),

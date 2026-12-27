@@ -76,7 +76,6 @@
   min-height: 27px;
   padding: 0 8px;
   margin: 0;
-  outline: none;
   border: none;
   background: none;
   font-size: 1rem;
@@ -84,6 +83,17 @@
   color: var(--kit95-canvas-text, #0a0a0a);
   appearance: textfield;
   -moz-appearance: textfield;
+}
+
+.kit95-number-input__input:focus-visible {
+  outline: 2px dotted currentColor;
+  outline-offset: -3px;
+}
+
+@media (forced-colors: active) {
+  .kit95-number-input__input:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }
 
 .kit95-number-input__input::-webkit-outer-spin-button,
