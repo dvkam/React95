@@ -1044,12 +1044,8 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
               },
               {
                 default: () => [
-                  h(
-                    Tab,
-                    { ref: tabRef, value: 'controls' as TabId },
-                    () => 'Controls'
-                  ),
-                  h(Tab, { value: 'variants' as TabId }, () => 'Variants')
+                  h(Tab, { ref: tabRef, value: 'controls' }, () => 'Controls'),
+                  h(Tab, { value: 'variants' }, () => 'Variants')
                 ]
               }
             );
