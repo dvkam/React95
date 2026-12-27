@@ -1,3 +1,4 @@
+import { expectTypeOf } from 'vitest';
 import {
   Fragment,
   createCommentVNode,
@@ -1001,5 +1002,56 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+
+  it('infers narrow selection types for Tabs and Tab events', () => {
+    type TabId = 'controls' | 'variants' | 'themes' | 'printer';
+
+    const verifyTemplateTypes = (
+      selected: TabId,
+      maybeSelected: TabId | undefined
+    ) => {
+      Tabs({
+        modelValue: selected,
+        'onUpdate:modelValue': next => {
+          expectTypeOf(next).toEqualTypeOf<TabId>();
+        },
+        onChange: (next, event) => {
+          expectTypeOf(next).toEqualTypeOf<TabId>();
+          expectTypeOf(event).toEqualTypeOf<MouseEvent>();
+        }
+      });
+
+      Tabs({
+        value: selected,
+        onChange: (next, event) => {
+          expectTypeOf(next).toEqualTypeOf<TabId>();
+          expectTypeOf(event).toEqualTypeOf<MouseEvent>();
+        }
+      });
+
+      Tabs({
+        modelValue: maybeSelected,
+        'onUpdate:modelValue': next => {
+          expectTypeOf(next).toEqualTypeOf<TabId | undefined>();
+        }
+      });
+
+      Tab({
+        value: selected,
+        onSelect: (next, event) => {
+          expectTypeOf(next).toEqualTypeOf<TabId>();
+          expectTypeOf(event).toEqualTypeOf<MouseEvent>();
+        }
+      });
+    };
+
+    expect(typeof verifyTemplateTypes).toBe('function');
+
+    const app = createApp({});
+    app.component('Kit95Tabs', Tabs);
+    app.component('Kit95Tab', Tab);
+    expect(app.component('Kit95Tabs')).toBe(Tabs);
+    expect(app.component('Kit95Tab')).toBe(Tab);
   });
 });

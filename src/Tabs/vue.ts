@@ -15,6 +15,7 @@ import {
   type InjectionKey,
   type MaybeRefOrGetter,
   type PropType,
+  type PublicProps,
   type VNode
 } from 'vue';
 
@@ -41,29 +42,87 @@ import {
   type TabsState
 } from './core';
 
-export type VueTabsProps = {
-  readonly modelValue?: unknown;
-  readonly value?: unknown;
+export type VueTabsProps<T = unknown> = {
+  readonly modelValue?: T;
+  readonly value?: T;
   readonly rows?: number;
   readonly orientation?: TabsOrientation;
   readonly styled?: boolean;
   readonly as?: string;
-  readonly idPrefix?: string;
+  readonly idPrefix?: string | undefined;
 };
 
-export type VueTabProps = {
-  readonly value?: unknown;
+export type VueTabsSlots = {
+  readonly default?: () => VNode[];
+};
+
+export type VueTabsEmits<T = unknown> = {
+  (event: 'update:modelValue', value: T): void;
+  (event: 'change', value: T, mouseEvent: MouseEvent): void;
+};
+
+export type VueTabsComponentProps<T = unknown> = VueTabsProps<T> & {
+  readonly 'onUpdate:modelValue'?: (value: T) => void;
+  readonly onChange?: (value: T, event: MouseEvent) => void;
+} & PublicProps;
+
+export type VueTabsComponent = <T = unknown>(
+  props: VueTabsComponentProps<T>,
+  ctx?: {
+    readonly attrs?: Record<string, unknown>;
+    readonly slots?: VueTabsSlots;
+    readonly emit?: VueTabsEmits<T>;
+  }
+) => VNode & {
+  readonly __ctx?: {
+    readonly attrs?: Record<string, unknown>;
+    readonly slots?: VueTabsSlots;
+    readonly emit?: VueTabsEmits<T>;
+    readonly props?: VueTabsComponentProps<T>;
+  };
+};
+
+export type VueTabProps<T = unknown> = {
+  readonly value?: T;
   readonly selected?: boolean;
   readonly disabled?: boolean;
-  readonly ariaDisabled?: boolean | 'true' | 'false';
+  readonly ariaDisabled?: boolean | 'true' | 'false' | undefined;
   readonly hidden?: boolean;
-  readonly href?: string;
-  readonly type?: string;
+  readonly href?: string | undefined;
+  readonly type?: string | undefined;
   readonly as?: string;
   readonly styled?: boolean;
-  readonly id?: string;
-  readonly panelId?: string;
-  readonly tabindex?: number;
+  readonly id?: string | undefined;
+  readonly panelId?: string | undefined;
+  readonly tabindex?: number | undefined;
+};
+
+export type VueTabSlots = {
+  readonly default?: () => VNode[];
+};
+
+export type VueTabEmits<T = unknown> = {
+  (event: 'select', value: T, mouseEvent: MouseEvent): void;
+};
+
+export type VueTabComponentProps<T = unknown> = VueTabProps<T> & {
+  readonly onSelect?: (value: T, event: MouseEvent) => void;
+} & PublicProps;
+
+export type VueTabComponent = <T = unknown>(
+  props: VueTabComponentProps<T>,
+  ctx?: {
+    readonly attrs?: Record<string, unknown>;
+    readonly slots?: VueTabSlots;
+    readonly emit?: VueTabEmits<T>;
+  }
+) => VNode & {
+  readonly __ctx?: {
+    readonly attrs?: Record<string, unknown>;
+    readonly slots?: VueTabSlots;
+    readonly emit?: VueTabEmits<T>;
+    readonly props?: VueTabComponentProps<T>;
+  };
 };
 
 export type VueTabBodyProps = {
@@ -265,7 +324,7 @@ export function useTabs<
 
 const TABS_CONTEXT_KEY: InjectionKey<boolean> = Symbol('Kit95Tabs');
 
-export const Tabs = defineComponent({
+const TabsImpl = defineComponent({
   name: 'Kit95Tabs',
   inheritAttrs: false,
   props: {
@@ -415,7 +474,9 @@ export const Tabs = defineComponent({
   }
 });
 
-export const Tab = defineComponent({
+export const Tabs: VueTabsComponent = TabsImpl as unknown as VueTabsComponent;
+
+const TabImpl = defineComponent({
   name: 'Kit95Tab',
   inheritAttrs: false,
   props: {
@@ -579,6 +640,8 @@ export const Tab = defineComponent({
     };
   }
 });
+
+export const Tab: VueTabComponent = TabImpl as unknown as VueTabComponent;
 
 export const TabBody = defineComponent({
   name: 'Kit95TabBody',
