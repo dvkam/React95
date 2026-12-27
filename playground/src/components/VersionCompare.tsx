@@ -289,7 +289,10 @@ export function VersionCompare({
                 ref={frameRef}
                 className='pg-vc-stage'
                 data-drag-disabled={disablePreviewDrag ? 'true' : 'false'}
-                style={{ aspectRatio: `${before.width} / ${before.height}` }}
+                style={{
+                  aspectRatio: `${before.width} / ${before.height}`,
+                  maxWidth: `${Math.round((320 * before.width) / Math.max(1, before.height))}px`
+                }}
                 onPointerDown={handlePointerDown}
               >
                 <img

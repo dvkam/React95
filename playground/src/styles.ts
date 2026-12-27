@@ -1142,6 +1142,7 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     position: relative;
     width: 100%;
     max-height: 320px;
+    margin-inline: auto;
     background: ${({ theme }) => theme.canvas};
     overflow: hidden;
     user-select: none;
