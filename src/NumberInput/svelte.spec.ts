@@ -528,5 +528,56 @@ describe('NumberInput Svelte adapter', () => {
       expect(Number.isNaN(onChange.mock.calls[0]?.[0])).toBe(true);
       expect(model).toBeUndefined();
     });
+
+    it('preserves edited value on canceled form.reset() and never commits stale edits on blur after successful reset', async () => {
+      document.body.innerHTML = `
+        <form id="reset-form">
+          <div id="reset-root">
+            <input id="reset-input" name="qty" type="number" />
+            <button id="reset-inc" data-number-input-action="increment">+</button>
+            <button id="reset-dec" data-number-input-action="decrement">-</button>
+          </div>
+          <button id="outside-btn" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireEl<HTMLFormElement>(document, '#reset-form');
+      const root = requireEl(document, '#reset-root');
+      const input = requireEl<HTMLInputElement>(document, '#reset-input');
+      const inc = requireEl<HTMLButtonElement>(document, '#reset-inc');
+      const outside = requireEl<HTMLButtonElement>(document, '#outside-btn');
+      const onChange = vi.fn();
+
+      const cleanup = attachSvelteNumberInput({ onChange })(root);
+
+      // Edit empty input, blur to spin button, succeed reset, then blur outside -> no stale edit/NaN commit.
+      input.value = '5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+      form.reset();
+      await Promise.resolve();
+      expect(input.value).toBe('');
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      expect(onChange).not.toHaveBeenCalled();
+
+      // Canceled reset leaves current value unchanged and preserves pending blur commit.
+      const cancelReset = (event: Event) => {
+        event.preventDefault();
+      };
+      form.addEventListener('reset', cancelReset);
+      input.value = '7';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+      form.reset();
+      await Promise.resolve();
+      expect(input.value).toBe('7');
+      inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(7, expect.any(FocusEvent));
+
+      form.removeEventListener('reset', cancelReset);
+      cleanup();
+    });
   });
 });
