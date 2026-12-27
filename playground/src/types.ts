@@ -38,7 +38,10 @@ export type DrawerState =
   | { open: true; mode: 'inspector'; focusComponent?: string }
   | { open: true; mode: 'mobile-nav' };
 
+export type ExampleId = 'sync';
+
 export type CatalogItem = {
+  example?: ExampleId;
   name: string;
   group: 'Inputs' | 'Navigation' | 'Layout' | 'Feedback' | 'Data';
   keyProps: string;

@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "typecheck:templates": "tsc --noEmit --runExternalCode -p tsconfig.mapper.json"
+    "typecheck:templates": "tsc --noEmit --runExternalCode -p tsconfig.mapper.json",
+    "build:controls": "vite build controls --outDir ../dist/controls --emptyOutDir --config vite.config.ts"
   },
   "dependencies": {
     "kit95": "file:../..",

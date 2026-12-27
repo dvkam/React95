@@ -24,6 +24,7 @@ import {
 } from '../themes';
 import type {
   AlertKind,
+  ExampleId,
   StressMode,
   ViewId,
   WorkbenchComponentId
@@ -961,9 +962,9 @@ const PLAYGROUND_PAGES: CommandPage[] = [
   },
   {
     id: 'components',
-    title: 'Catalog (18)',
+    title: `Catalog (${CATALOG_ITEMS.length})`,
     pathSegment: 'Components',
-    placeholder: 'Filter 18 Kit95 components...'
+    placeholder: `Filter ${CATALOG_ITEMS.length} Kit95 components...`
   },
   {
     id: 'workbench',
@@ -987,6 +988,7 @@ export function CommandPalette({
   onClose,
   onNavigate,
   onSelectComponent,
+  onOpenExample,
   onInspectComponent,
   onSelectTheme,
   onFireAlert,
@@ -1011,6 +1013,7 @@ export function CommandPalette({
   onClose: () => void;
   onNavigate: (view: ViewId) => void;
   onSelectComponent: (comp: WorkbenchComponentId) => void;
+  onOpenExample: (id: ExampleId) => void;
   onInspectComponent: (name: string) => void;
   onSelectTheme: (key: ThemeKey) => void;
   onFireAlert: (kind: AlertKind) => void;
@@ -1052,7 +1055,7 @@ export function CommandPalette({
         id: 'nav-catalog',
         label: 'Open Component catalog',
         group: 'Views',
-        description: 'Sortable table of 18 exported components',
+        description: `Sortable table of ${CATALOG_ITEMS.length} exported components`,
         keywords: ['table', 'list', 'api', 'keyboard'],
         run: () => onNavigate('catalog')
       },
@@ -1085,9 +1088,9 @@ export function CommandPalette({
       },
       {
         id: 'dir-components',
-        label: 'Browse all 18 catalog components',
+        label: `Browse all ${CATALOG_ITEMS.length} catalog components`,
         group: 'Directories',
-        hint: '18 components',
+        hint: `${CATALOG_ITEMS.length} components`,
         keywords: ['catalog', 'component', 'inputs', 'layout'],
         targetPageId: 'components'
       },
@@ -1129,10 +1132,12 @@ export function CommandPalette({
       pageId: 'components',
       showOnRoot: false,
       description: entry.keyProps,
-      hint: entry.workbenchId ? 'Workbench' : 'Inspector',
+      hint: entry.example ? 'Example' : entry.workbenchId ? 'Workbench' : 'Inspector',
       keywords: [entry.group.toLowerCase(), entry.keyboardModel.toLowerCase()],
       run: () => {
-        if (entry.workbenchId) {
+        if (entry.example) {
+          onOpenExample(entry.example);
+        } else if (entry.workbenchId) {
           onSelectComponent(entry.workbenchId);
           onNavigate('workbench');
         } else {
@@ -1298,7 +1303,8 @@ export function CommandPalette({
     activeThemeKey,
     onChangeStress,
     onFireAlert,
-    onInspectComponent,
+    onOpenExample,
+  onInspectComponent,
     onNavigate,
     onOpenInspector,
     onReset,

@@ -10,9 +10,23 @@ import {
 } from 'kit95';
 import { useMemo, useState } from 'react';
 
-import type { CatalogItem, WorkbenchComponentId } from '../types';
+import type { CatalogItem, ExampleId, WorkbenchComponentId } from '../types';
 
 export const CATALOG_ITEMS: CatalogItem[] = [
+  {
+    name: 'FilterBar',
+    group: 'Inputs',
+    keyProps: 'filters, resultCount, onRemove, onClear',
+    keyboardModel: 'Enter applies a filter, Escape discards the draft',
+    example: 'sync'
+  },
+  {
+    name: 'VersionCompare',
+    group: 'Data',
+    keyProps: 'before, after, description, reveal',
+    keyboardModel: 'Arrow keys adjust the split, Home and End show each version',
+    example: 'sync'
+  },
   {
     name: 'Button',
     group: 'Inputs',
@@ -133,10 +147,12 @@ export const CATALOG_ITEMS: CatalogItem[] = [
 type SortKey = 'name' | 'group' | 'keyboardModel';
 
 export function CatalogView({
+  onOpenExample,
   onOpenWorkbench,
   onInspectComponent,
   onOpenCmdk
 }: {
+  onOpenExample: (id: ExampleId) => void;
   onOpenWorkbench: (id: WorkbenchComponentId) => void;
   onInspectComponent: (name: string) => void;
   onOpenCmdk: () => void;
@@ -182,7 +198,7 @@ export function CatalogView({
           <h1>Component catalog</h1>
           <p>
             Sort by component, group or keyboard. Select a row to open the
-            workbench or inspector.
+            workbench, example or inspector.
           </p>
         </div>
         <Button primary onClick={onOpenCmdk}>
@@ -206,7 +222,9 @@ export function CatalogView({
                 <TableRow
                   key={item.name}
                   onClick={event => {
-                    if (item.workbenchId) {
+                    if (item.example) {
+                      onOpenExample(item.example);
+                    } else if (item.workbenchId) {
                       onOpenWorkbench(item.workbenchId);
                     } else {
                       // Clicking any cell should give the drawer a return target.
@@ -221,7 +239,7 @@ export function CatalogView({
                     <button
                       type='button'
                       aria-label={
-                        item.workbenchId
+                        item.example ? `Open ${item.name} example` : item.workbenchId
                           ? `Open ${item.name} in workbench`
                           : `Inspect ${item.name}`
                       }

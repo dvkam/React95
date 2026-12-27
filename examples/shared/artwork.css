@@ -1,0 +1,37 @@
+body {
+  margin: 0;
+  background: var(--kit95-desktop-background);
+  color: var(--kit95-material-text);
+  font:
+    1rem/1.4 Arial,
+    sans-serif;
+}
+
+main {
+  max-width: 44rem;
+  margin: 1rem auto;
+  padding: 12px;
+  background: var(--kit95-material);
+  border: 2px outset var(--kit95-border-light);
+}
+
+h1 {
+  margin: 0 0 12px;
+  padding: 4px 8px;
+  font-size: 1.125rem;
+  background: var(--kit95-header-background);
+  color: var(--kit95-header-text);
+}
+
+h2 {
+  margin: 16px 0 8px;
+  font-size: 1rem;
+}
+
+.files {
+  margin: 8px 0;
+  padding: 4px 8px;
+  background: var(--kit95-canvas);
+  color: var(--kit95-canvas-text);
+  border: 2px inset var(--kit95-border-light);
+}

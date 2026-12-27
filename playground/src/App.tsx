@@ -37,6 +37,7 @@ import {
 import type {
   AlertKind,
   DrawerState,
+  ExampleId,
   ModalConfig,
   PlaygroundStatus,
   StressMode,
@@ -92,6 +93,11 @@ const ALERT_MESSAGES: Record<AlertKind, { title: string; body: string }> = {
 export function App() {
   const [themeKey, setThemeKey] = useState<ThemeKey>('original');
   const [activeView, setActiveView] = useState<ViewId>('workbench');
+  const [example, setExample] = useState<ExampleId | null>(null);
+  const openExample = useCallback((id: ExampleId) => {
+    setExample(id);
+    setActiveView('examples');
+  }, []);
   const [activeComponent, setActiveComponent] =
     useState<WorkbenchComponentId>('button');
   const [workbenchStress, setWorkbenchStress] = useState<StressMode>('demo');
@@ -193,6 +199,7 @@ export function App() {
   }, []);
 
   const handleNavigate = useCallback((view: ViewId) => {
+    setExample(null);
     setActiveView(view);
     setStartOpen(false);
     setStatusText(`Viewing ${view}.`);
@@ -239,6 +246,7 @@ export function App() {
 
   const handleReset = useCallback(() => {
     setThemeKey('original');
+    setExample(null);
     setActiveView('workbench');
     setActiveComponent('button');
     setWorkbenchStress('demo');
@@ -307,6 +315,7 @@ export function App() {
     if (id.startsWith('comp:')) {
       const compId = id.slice(5) as WorkbenchComponentId;
       setActiveComponent(compId);
+      setExample(null);
       setActiveView('workbench');
       setStatusText(`Workbench switched to ${componentLabels[compId]}.`);
       return;
@@ -318,6 +327,7 @@ export function App() {
       id === 'themes' ||
       id === 'docs'
     ) {
+      setExample(null);
       setActiveView(id);
       setStatusText(`Viewing ${viewLabels[id]}.`);
     }
@@ -567,6 +577,8 @@ export function App() {
 
                   <Suspense fallback={<p role='status'>Loading examples...</p>}>
                     <ExamplesView
+                      example={example}
+                      onExampleFocused={setExample}
                       theme={activeTheme}
                       themeKey={themeKey}
                       onSelectTheme={handleSelectTheme}
@@ -587,8 +599,10 @@ export function App() {
                   onOpenWorkbench={id => {
                     focusWorkbench.current = true;
                     setActiveComponent(id);
+                    setExample(null);
                     setActiveView('workbench');
                   }}
+                  onOpenExample={openExample}
                   onInspectComponent={name =>
                     setDrawer({
                       open: true,
@@ -719,7 +733,8 @@ export function App() {
         onClose={() => setCmdkOpen(false)}
         onNavigate={handleNavigate}
         onSelectComponent={setActiveComponent}
-        onInspectComponent={name =>
+        onOpenExample={openExample}
+                  onInspectComponent={name =>
           setDrawer({
             open: true,
             mode: 'inspector',

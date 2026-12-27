@@ -36,9 +36,9 @@ function renderStudy(
 }
 
 describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
-  it('enforces the proposal public API gate (example only, no root exports)', () => {
-    expect('FilterBar' in kit95).toBe(false);
-    expect('VersionCompare' in kit95).toBe(false);
+  it('uses the public filter and comparison controls', () => {
+    expect(kit95.FilterBar).toBeDefined();
+    expect(kit95.VersionCompare).toBe(VersionCompare);
   });
 
   it('keeps selected row colors above 4.5:1 across original, tokyoDark, and highContrast', () => {
@@ -729,7 +729,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'RTL' }));
 
     const shell = container.querySelector('.pg-sc-window-shell');
-    const vc = container.querySelector('.pg-vc');
+    const vc = container.querySelector('.kit95-version-compare');
     expect(shell).toHaveAttribute('dir', 'rtl');
     expect(vc).toHaveAttribute('dir', 'rtl');
 
@@ -758,7 +758,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     const failedLine = screen.getByText(/Failed to load/i);
     expect(failedLine.tagName).toBe('BDI');
     expect(failedLine).toHaveAttribute('dir', 'ltr');
-    expect(container.querySelector('.pg-vc')).toHaveAttribute('dir', 'rtl');
+    expect(container.querySelector('.kit95-version-compare')).toHaveAttribute('dir', 'rtl');
 
     // Mismatched-aspect failed preview under RTL isolates the full sentence
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
@@ -767,7 +767,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     const mismatchErr = screen.getByText('Preview unavailable for My copy.');
     expect(mismatchErr.tagName).toBe('BDI');
     expect(mismatchErr).toHaveAttribute('dir', 'ltr');
-    expect(container.querySelector('.pg-vc')).toHaveAttribute('dir', 'rtl');
+    expect(container.querySelector('.kit95-version-compare')).toHaveAttribute('dir', 'rtl');
 
     // Zero-match empty state under RTL isolates both English sentences while keeping layout dir="rtl"
     fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));

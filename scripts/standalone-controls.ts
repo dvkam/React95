@@ -52,6 +52,21 @@ export type StandaloneControl = {
   readonly smokeCheck?: StandaloneSmokeCheck;
 };
 
+function controlAdapters(slug: string, name: string): StandaloneExtraEntry[] {
+  return [
+    { framework: 'dom', binding: 'mount' + name },
+    { framework: 'angular', binding: 'connect' + name },
+    { framework: 'solid', binding: 'create' + name },
+    { framework: 'svelte', binding: 'attach' + name },
+    { framework: 'vue', binding: name }
+  ].map(({framework, binding}) => ({
+    exportPath: `./${slug}/${framework}`,
+    source: `${name}/${framework}.ts`,
+    frameworkNeutral: framework === 'dom',
+    namedExports: [binding]
+  }));
+}
+
 // Keep entries sorted alphabetically by slug so parallel migrations touch
 // distinct positions in this inventory instead of appending to shared lists.
 export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
@@ -263,6 +278,15 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       component: 'FileDropField',
       expectedHtml: ['type="file"', 'Files to upload', 'Browse files']
     }
+  },
+  {
+    slug: 'filter-bar',
+    source: 'FilterBar/FilterBar.tsx',
+    css: { kind: 'static', source: 'FilterBar/FilterBar.css' },
+    extraEntries: controlAdapters('filter-bar', 'FilterBar'),
+    components: ['FilterBar'],
+    propTypes: ['FilterBarProps'],
+    cssMarkers: ['.kit95-filter-bar']
   },
   {
     slug: 'frame',
@@ -850,6 +874,15 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'Letter.txt'
       ]
     }
+  },
+  {
+    slug: 'version-compare',
+    source: 'VersionCompare/VersionCompare.tsx',
+    css: { kind: 'static', source: 'VersionCompare/VersionCompare.css' },
+    extraEntries: controlAdapters('version-compare', 'VersionCompare'),
+    components: ['VersionCompare'],
+    propTypes: ['VersionCompareProps'],
+    cssMarkers: ['.kit95-version-compare']
   },
   {
     slug: 'window',
