@@ -751,6 +751,7 @@ export function createNumberInputController(
   let hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
   let earlyResetTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastResetClickEvent: Event | null = null;
   let pendingResetEvent: Event | null = null;
   let deferredBlurEvent: FocusEvent | null = null;
   let pendingResetOverride: { formatted: string; hasValue: boolean } | null =
@@ -764,6 +765,7 @@ export function createNumberInputController(
       clearTimeout(earlyResetTimer);
       earlyResetTimer = undefined;
     }
+    lastResetClickEvent = null;
   };
 
   const clearPendingResetState = () => {
@@ -928,9 +930,20 @@ export function createNumberInputController(
   const resetTarget: EventTarget | null = boundForm
     ? (input.ownerDocument.defaultView ?? input.ownerDocument)
     : null;
+  const resetTargets: EventTarget[] = [];
+  if (resetTarget) {
+    resetTargets.push(resetTarget);
+  }
+  if (boundForm && boundForm !== resetTarget) {
+    resetTargets.push(boundForm);
+  }
 
   const onResetTriggerClick = (event: Event) => {
-    if (!boundForm || !(event.target instanceof Element)) {
+    if (
+      !boundForm ||
+      event === lastResetClickEvent ||
+      !(event.target instanceof Element)
+    ) {
       return;
     }
     const resetControl = event.target.closest<
@@ -945,11 +958,12 @@ export function createNumberInputController(
       return;
     }
     clearEarlyResetTimer();
+    lastResetClickEvent = event;
     earlyResetTimer = setTimeout(applyPendingReset, 0);
   };
 
   const onFormReset = (event: Event) => {
-    if (event.target !== boundForm) {
+    if (event.target !== boundForm || event === pendingResetEvent) {
       return;
     }
     clearPendingResetState();
@@ -957,25 +971,38 @@ export function createNumberInputController(
     pendingResetTimer = setTimeout(applyPendingReset, 0);
   };
 
+  const flushAcceptedResetOverride = (): boolean => {
+    if (
+      pendingResetEvent?.eventPhase !== 0 ||
+      pendingResetEvent.defaultPrevented ||
+      pendingResetOverride === null
+    ) {
+      return false;
+    }
+    return applyPendingReset();
+  };
+
   const onFormSubmit = (event: Event) => {
     if (event.target !== boundForm) {
       return;
     }
-    applyPendingReset();
+    flushAcceptedResetOverride();
   };
 
   const onFormData = (event: Event) => {
     if (!boundForm || event.target !== boundForm || !('formData' in event)) {
       return;
     }
-    const hadOverride =
-      pendingResetEvent?.eventPhase === 0 &&
-      !pendingResetEvent.defaultPrevented &&
-      pendingResetOverride !== null;
-    if (applyPendingReset() && hadOverride && input.name && !input.disabled) {
+    if (
+      flushAcceptedResetOverride() &&
+      input.name &&
+      !input.disabled &&
+      !input.matches(':disabled')
+    ) {
       const named = boundForm.elements.namedItem(input.name);
-      if (named === input) {
-        (event as FormDataEvent).formData.set(input.name, input.value);
+      const { formData } = event as FormDataEvent;
+      if (named === input && formData.has(input.name)) {
+        formData.set(input.name, input.value);
       }
     }
   };
@@ -986,21 +1013,23 @@ export function createNumberInputController(
   decrementButton?.addEventListener('blur', onButtonBlur);
   input.addEventListener('blur', onInputBlur);
   input.addEventListener('input', onInputEvent);
-  resetTarget?.addEventListener('click', onResetTriggerClick, true);
-  resetTarget?.addEventListener('reset', onFormReset, true);
-  resetTarget?.addEventListener('submit', onFormSubmit, true);
-  resetTarget?.addEventListener('formdata', onFormData, true);
+  for (const target of resetTargets) {
+    target.addEventListener('click', onResetTriggerClick, true);
+    target.addEventListener('reset', onFormReset, true);
+    target.addEventListener('submit', onFormSubmit, true);
+    target.addEventListener('formdata', onFormData, true);
+  }
 
   sync();
 
   return {
     getValue: () => {
-      applyPendingReset();
+      flushAcceptedResetOverride();
       const parsed = parseNumberInputValue(input.value);
       return Number.isNaN(parsed) ? undefined : parsed;
     },
     getState: () => {
-      applyPendingReset();
+      flushAcceptedResetOverride();
       currentState = readState();
       return currentState;
     },
@@ -1027,10 +1056,12 @@ export function createNumberInputController(
       decrementButton?.removeEventListener('blur', onButtonBlur);
       input.removeEventListener('blur', onInputBlur);
       input.removeEventListener('input', onInputEvent);
-      resetTarget?.removeEventListener('click', onResetTriggerClick, true);
-      resetTarget?.removeEventListener('reset', onFormReset, true);
-      resetTarget?.removeEventListener('submit', onFormSubmit, true);
-      resetTarget?.removeEventListener('formdata', onFormData, true);
+      for (const target of resetTargets) {
+        target.removeEventListener('click', onResetTriggerClick, true);
+        target.removeEventListener('reset', onFormReset, true);
+        target.removeEventListener('submit', onFormSubmit, true);
+        target.removeEventListener('formdata', onFormData, true);
+      }
       for (const { el, token } of addedClasses) {
         el.classList.remove(token);
       }
