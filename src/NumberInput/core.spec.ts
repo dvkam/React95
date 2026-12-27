@@ -1227,6 +1227,42 @@ describe('NumberInput headless core', () => {
       } finally {
         accForm.remove();
       }
+
+      // 6. Repeated field names (including a disabled sibling): immediate FormData reconciles matching entry in order
+      const multiForm = document.createElement('form');
+      multiForm.innerHTML = `
+        <input name="qty" type="number" value="99" disabled />
+        <div id="multi-first">
+          <input name="qty" type="number" value="2" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+        <div id="multi-second">
+          <input name="qty" type="number" value="3" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+      `;
+      document.body.appendChild(multiForm);
+      try {
+        const firstRoot = requireEl(multiForm, '#multi-first');
+        const secondRoot = requireEl(multiForm, '#multi-second');
+        const firstCtrl = createNumberInputController(firstRoot);
+        const secondCtrl = createNumberInputController(secondRoot);
+        multiForm.addEventListener('reset', () => {
+          firstCtrl.setValue(5);
+        });
+        multiForm.reset();
+        const fd = new FormData(multiForm);
+        const fdEvent = new Event('formdata', { bubbles: true });
+        Object.defineProperty(fdEvent, 'formData', { value: fd });
+        multiForm.dispatchEvent(fdEvent);
+        expect(fd.getAll('qty')).toEqual(['5', '3']);
+        firstCtrl.destroy();
+        secondCtrl.destroy();
+      } finally {
+        multiForm.remove();
+      }
     });
   });
 });
