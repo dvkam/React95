@@ -9,7 +9,9 @@ export type FilterBarItem = {
 export type FilterBarAddConfig = {
   fields: ReadonlyArray<{ value: string; label: string }>;
   operators: ReadonlyArray<{ value: string; label: string }>;
-  getValueOptions: (field: string) => ReadonlyArray<{ value: string; label: string }>;
+  getValueOptions: (
+    field: string
+  ) => ReadonlyArray<{ value: string; label: string }>;
   onApply: (draft: { field: string; operator: string; value: string }) => void;
 };
 
@@ -82,6 +84,9 @@ export function rememberFocus(list: HTMLUListElement, element: Element) {
   return () => {
     const doc = list.ownerDocument;
     if (element.isConnected || doc.activeElement !== doc.body) return;
-    focusTarget(list, index < 0 ? null : (list.children[index] ?? list.lastElementChild));
+    focusTarget(
+      list,
+      index < 0 ? null : (list.children[index] ?? list.lastElementChild)
+    );
   };
 }

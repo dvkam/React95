@@ -31,14 +31,14 @@ Call `bar.destroy()` when the page releases the host. For a working editor and p
 
 For each control, use its package path and the suffix in the table. For example, import `connectVersionCompare` from `kit95/version-compare/angular` and load `kit95/version-compare.css`.
 
-| App | FilterBar import | How to render it |
-| --- | --- | --- |
-| [Plain HTML](html) | `kit95/filter-bar/dom` | `mountFilterBar(element, options)` returns `update` and `destroy`. |
-| [React 19](react) | `kit95/filter-bar/react` | `<FilterBar {...options} />` renders on the server and hydrates in the browser. |
-| [Vue 3.5](vue) | `kit95/filter-bar/vue` | `<FilterBar :options="options" />` watches for a new options object. |
-| [Angular 22](angular) | `kit95/filter-bar/angular` | Call `connectFilterBar(host, () => options())` in the constructor. Use a `viewChild<ElementRef<HTMLElement>>('host')` signal for `<div #host></div>`. |
-| [Solid 2](solid) | `kit95/filter-bar/solid` | Set `const filters = createFilterBar(() => options())` and render `<div ref={filters} />`. |
-| [Svelte 5.32+](svelte) | `kit95/filter-bar/svelte` | Use `<div {@attach attachFilterBar(() => options)}></div>`. |
+| App                    | FilterBar import           | How to render it                                                                                                                                      |
+| ---------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Plain HTML](html)     | `kit95/filter-bar/dom`     | `mountFilterBar(element, options)` returns `update` and `destroy`.                                                                                    |
+| [React 19](react)      | `kit95/filter-bar/react`   | `<FilterBar {...options} />` renders on the server and hydrates in the browser.                                                                       |
+| [Vue 3.5](vue)         | `kit95/filter-bar/vue`     | `<FilterBar :options="options" />` watches for a new options object.                                                                                  |
+| [Angular 22](angular)  | `kit95/filter-bar/angular` | Call `connectFilterBar(host, () => options())` in the constructor. Use a `viewChild<ElementRef<HTMLElement>>('host')` signal for `<div #host></div>`. |
+| [Solid 2](solid)       | `kit95/filter-bar/solid`   | Set `const filters = createFilterBar(() => options())` and render `<div ref={filters} />`.                                                            |
+| [Svelte 5.32+](svelte) | `kit95/filter-bar/svelte`  | Use `<div {@attach attachFilterBar(() => options)}></div>`.                                                                                           |
 
 The Vue, Angular, Solid and Svelte adapters mount the DOM control in the browser and handle cleanup. Give them a fresh options object when state changes. Earlier Svelte 5 apps can use the DOM mount as an action.
 

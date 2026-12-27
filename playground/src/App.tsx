@@ -734,7 +734,7 @@ export function App() {
         onNavigate={handleNavigate}
         onSelectComponent={setActiveComponent}
         onOpenExample={openExample}
-                  onInspectComponent={name =>
+        onInspectComponent={name =>
           setDrawer({
             open: true,
             mode: 'inspector',

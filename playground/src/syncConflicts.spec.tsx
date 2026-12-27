@@ -758,7 +758,10 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     const failedLine = screen.getByText(/Failed to load/i);
     expect(failedLine.tagName).toBe('BDI');
     expect(failedLine).toHaveAttribute('dir', 'ltr');
-    expect(container.querySelector('.kit95-version-compare')).toHaveAttribute('dir', 'rtl');
+    expect(container.querySelector('.kit95-version-compare')).toHaveAttribute(
+      'dir',
+      'rtl'
+    );
 
     // Mismatched-aspect failed preview under RTL isolates the full sentence
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
@@ -767,7 +770,10 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     const mismatchErr = screen.getByText('Preview unavailable for My copy.');
     expect(mismatchErr.tagName).toBe('BDI');
     expect(mismatchErr).toHaveAttribute('dir', 'ltr');
-    expect(container.querySelector('.kit95-version-compare')).toHaveAttribute('dir', 'rtl');
+    expect(container.querySelector('.kit95-version-compare')).toHaveAttribute(
+      'dir',
+      'rtl'
+    );
 
     // Zero-match empty state under RTL isolates both English sentences while keeping layout dir="rtl"
     fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));

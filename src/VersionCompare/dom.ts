@@ -182,7 +182,14 @@ export function mountVersionCompare(
       )
     )
       describe.focus();
-    for (const node of [endpoints, slider, divider, decrease, increase, readout])
+    for (const node of [
+      endpoints,
+      slider,
+      divider,
+      decrease,
+      increase,
+      readout
+    ])
       node.hidden = fitted;
     mismatch.hidden = !view.mismatch;
     failed.hidden = !view.failed.length;

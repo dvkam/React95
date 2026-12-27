@@ -59,7 +59,7 @@ function controlAdapters(slug: string, name: string): StandaloneExtraEntry[] {
     { framework: 'solid', binding: 'create' + name },
     { framework: 'svelte', binding: 'attach' + name },
     { framework: 'vue', binding: name }
-  ].map(({framework, binding}) => ({
+  ].map(({ framework, binding }) => ({
     exportPath: `./${slug}/${framework}`,
     source: `${name}/${framework}.ts`,
     frameworkNeutral: framework === 'dom',

@@ -1132,7 +1132,11 @@ export function CommandPalette({
       pageId: 'components',
       showOnRoot: false,
       description: entry.keyProps,
-      hint: entry.example ? 'Example' : entry.workbenchId ? 'Workbench' : 'Inspector',
+      hint: entry.example
+        ? 'Example'
+        : entry.workbenchId
+          ? 'Workbench'
+          : 'Inspector',
       keywords: [entry.group.toLowerCase(), entry.keyboardModel.toLowerCase()],
       run: () => {
         if (entry.example) {
@@ -1304,7 +1308,7 @@ export function CommandPalette({
     onChangeStress,
     onFireAlert,
     onOpenExample,
-  onInspectComponent,
+    onInspectComponent,
     onNavigate,
     onOpenInspector,
     onReset,
