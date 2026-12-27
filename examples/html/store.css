@@ -58,6 +58,7 @@ label[for='amount'] {
   }
 }
 
-main [inert] {
+main [inert],
+main [inert] ~ .kit95-tab-body .kit95-number-input__buttons {
   visibility: hidden;
 }

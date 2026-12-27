@@ -1,11 +1,9 @@
 import { useLayoutEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
 
 import {
   Checkbox,
   GroupBox,
   NumberInput,
-  Provider,
   Tab,
   TabBody,
   Tabs,
@@ -14,7 +12,7 @@ import {
   WindowHeader
 } from './controls.jsx';
 
-function Store() {
+export function Store() {
   const [selected, select] = useState('shoes');
   useLayoutEffect(() => {
     requestAnimationFrame(() => performance.mark('store-ready'));
@@ -24,7 +22,12 @@ function Store() {
     <Window>
       <WindowHeader as='h1'>store.exe</WindowHeader>
       <WindowContent>
-        <Tabs aria-label='Departments' value={selected} onChange={select}>
+        <Tabs
+          inert={import.meta.env.SSR}
+          aria-label='Departments'
+          value={selected}
+          onChange={select}
+        >
           <Tab id='shoes' value='shoes' aria-controls='order'>
             Shoes
           </Tab>
@@ -82,9 +85,3 @@ function Store() {
     </Window>
   );
 }
-
-createRoot(document.querySelector('main')).render(
-  <Provider>
-    <Store />
-  </Provider>
-);
