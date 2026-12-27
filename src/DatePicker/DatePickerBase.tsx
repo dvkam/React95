@@ -98,7 +98,14 @@ function Calendar({
 
   const onKeyDown: React.KeyboardEventHandler<HTMLButtonElement> = event => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const next = moveDatePickerDate(date, event.key, event.shiftKey);
+    let key = event.key;
+    if (
+      (key === 'ArrowLeft' || key === 'ArrowRight') &&
+      getComputedStyle(event.currentTarget).direction === 'rtl'
+    ) {
+      key = key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+    }
+    const next = moveDatePickerDate(date, key, event.shiftKey);
     if (!next) return;
     event.preventDefault();
     if (next === date) return;
@@ -187,18 +194,7 @@ export function createDatePicker({
             Date
           </WindowHeader>
           <WindowContent>
-            <Toolbar
-              noPadding
-              onChangeCapture={event => {
-                // Earlier controlled NumberInput versions only reported steps.
-                const input = event.target;
-                if (
-                  input instanceof HTMLInputElement &&
-                  input.type === 'number'
-                )
-                  changeYear(input.valueAsNumber);
-              }}
-            >
+            <Toolbar noPadding>
               <Select
                 aria-label='Month'
                 options={months}

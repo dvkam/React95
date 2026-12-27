@@ -61,3 +61,23 @@
   outline: 2px dotted var(--kit95-canvas-text, #0a0a0a);
   outline-offset: -2px;
 }
+
+@supports (color: contrast-color(white)) {
+  .kit95-date-picker__weekdays {
+    color: contrast-color(var(--kit95-material-dark, #9a9e9c));
+  }
+
+  .kit95-date-picker__cell:where([aria-selected='true'])
+    .kit95-date-picker__day
+    span {
+    color: contrast-color(var(--kit95-hover-background, #060084));
+  }
+}
+
+@media (forced-colors: active) {
+  .kit95-date-picker__cell:where([aria-selected='true'])
+    .kit95-date-picker__day
+    span {
+    outline: 1px solid Highlight;
+  }
+}

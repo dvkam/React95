@@ -87,6 +87,17 @@ describe('DatePicker', () => {
     expect(getByRole('button', { name: 'Cancel' })).toBeDisabled();
   });
 
+  it('moves to the next day on ArrowLeft in a right-to-left calendar', () => {
+    const { getByRole } = render(<DatePicker date='2024-02-29' />);
+    const day = getByRole('button', { name: 'Thursday, February 29, 2024' });
+    day.style.direction = 'rtl';
+    day.focus();
+    fireEvent.keyDown(day, { key: 'ArrowLeft' });
+    expect(
+      getByRole('button', { name: 'Friday, March 1, 2024' })
+    ).toHaveFocus();
+  });
+
   it('forwards the window ref, selects dates and cancels without submitting a parent form', () => {
     const onCancel = vi.fn();
     const onAccept = vi.fn();
