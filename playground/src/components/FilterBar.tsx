@@ -217,7 +217,7 @@ export function FilterBar({
               }
             }}
           >
-            Add filter…
+            <bdi dir='ltr'>Add filter…</bdi>
           </Button>
         ) : (
           addTriggerSlot
@@ -313,8 +313,12 @@ export function FilterBar({
         </div>
 
         <div className='pg-filterbar-count pg-tabular'>
-          {busy && <span className='pg-filterbar-updating'>Updating… · </span>}
-          <span>{countText}</span>
+          {busy && (
+            <bdi dir='ltr' className='pg-filterbar-updating'>
+              Updating… ·{' '}
+            </bdi>
+          )}
+          <bdi dir='ltr'>{countText}</bdi>
         </div>
       </div>
 

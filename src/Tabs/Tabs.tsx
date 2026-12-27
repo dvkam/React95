@@ -39,13 +39,20 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
     const tabRows = useMemo(() => {
       const items: ReactTabDescriptor[] = React.Children.toArray(children)
         .filter(React.isValidElement<TabProps>)
-        .map(element => ({
-          element,
-          value: element.props.value,
-          disabled: element.props.disabled,
-          ariaDisabled: element.props['aria-disabled'],
-          hidden: element.props.hidden
-        }));
+        .map(element => {
+          const {
+            disabled,
+            hidden,
+            'aria-disabled': ariaDisabled
+          } = element.props;
+          return {
+            element,
+            value: element.props.value,
+            disabled: disabled ?? false,
+            ...(ariaDisabled !== undefined && { ariaDisabled }),
+            hidden: hidden ?? false
+          };
+        });
 
       return mapTabRows(
         items,

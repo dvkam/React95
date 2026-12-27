@@ -105,7 +105,7 @@ const TextInput = forwardRef<
     {
       className,
       disabled = false,
-      fullWidth,
+      fullWidth = false,
       onChange = noOp,
       shadow = true,
       style,

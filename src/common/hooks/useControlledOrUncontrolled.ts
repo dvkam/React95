@@ -9,10 +9,9 @@ export default function useControlledOrUncontrolled<T>({
   valuePropName = 'value'
 }: {
   defaultValue: T;
-  // oxlint-disable-next-line typescript/no-explicit-any
-  onChange?: (...args: any[]) => void;
+  onChange: ((...args: never[]) => void) | undefined;
   onChangePropName?: string;
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
   value: T | undefined;
   valuePropName?: string;
 }): [T, (newValue: React.SetStateAction<T>) => void] {

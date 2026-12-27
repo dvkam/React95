@@ -52,7 +52,7 @@ export function KeyboardMenu({
   ariaLabel: string;
   items: KeyboardMenuEntry[];
   onClose: () => void;
-  position?: { left: number; top: number };
+  position?: { left: number; top: number } | undefined;
   className?: string;
   minWidth?: number;
 }) {

@@ -5,6 +5,7 @@
     "declarationMap": true,
     "emitDeclarationOnly": true,
     "noEmit": false,
+    "skipLibCheck": false,
     "outDir": "./dist/themes",
     "rootDir": "./src/common/themes"
   },

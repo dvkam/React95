@@ -52,7 +52,7 @@ const WhiteBar = styled.div`
   color: ${({ theme }) => theme.materialText};
 `;
 
-const BlueBar = styled.div<Pick<ProgressBarProps, 'value'>>`
+const BlueBar = styled.div<{ value: ProgressBarProps['value'] }>`
   position: absolute;
   top: 2px;
   left: 2px;

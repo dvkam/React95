@@ -35,7 +35,12 @@ const Tab = forwardRef<HTMLButtonElement, TabProps>(
     },
     ref
   ) => {
-    const item = { disabled, ariaDisabled, type, href };
+    const item = {
+      disabled: disabled ?? false,
+      ...(ariaDisabled !== undefined && { ariaDisabled }),
+      type,
+      href
+    };
     const isDisabled = isTabDisabled(item);
     const nativeButton = Component === 'button';
     const attrs = getTabControlAttributes(
