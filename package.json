@@ -299,6 +299,17 @@
     "./tooltip.css": "./dist/Tooltip/Tooltip.css",
     "./Tooltip/Tooltip.css": "./dist/Tooltip/Tooltip.css",
     "./dist/Tooltip/Tooltip.css": "./dist/Tooltip/Tooltip.css",
+    "./tree-view": {
+      "types": "./dist/TreeView/TreeView.d.ts",
+      "import": "./dist/TreeView/TreeView.js"
+    },
+    "./tree-view/core": {
+      "types": "./dist/TreeView/core.d.ts",
+      "import": "./dist/TreeView/core.js"
+    },
+    "./tree-view.css": "./dist/TreeView/TreeView.css",
+    "./TreeView/TreeView.css": "./dist/TreeView/TreeView.css",
+    "./dist/TreeView/TreeView.css": "./dist/TreeView/TreeView.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
       "import": "./dist/Window/Window.js"

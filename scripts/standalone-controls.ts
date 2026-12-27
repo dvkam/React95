@@ -24,9 +24,17 @@ export type StandaloneCssSpec =
       readonly distPath: string;
     };
 
+type SmokeCheckValue =
+  | boolean
+  | number
+  | string
+  | null
+  | readonly SmokeCheckValue[]
+  | { readonly [key: string]: SmokeCheckValue };
+
 export type StandaloneSmokeCheck = {
   readonly component: string;
-  readonly props?: Readonly<Record<string, boolean | number | string>>;
+  readonly props?: Readonly<Record<string, SmokeCheckValue>>;
   readonly children?: string;
   readonly expectedHtml: readonly string[];
 };
@@ -765,6 +773,46 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'role="tooltip"',
         'Save the document',
         'hidden'
+      ]
+    }
+  },
+  {
+    slug: 'tree-view',
+    source: 'TreeView/TreeView.tsx',
+    css: { kind: 'static', source: 'TreeView/TreeView.css' },
+    extraEntries: [
+      {
+        exportPath: './tree-view/core',
+        source: 'TreeView/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'createTreeViewController',
+          'getTreeViewTabStop',
+          'toggleTreeNode'
+        ]
+      }
+    ],
+    components: ['TreeView'],
+    distinctFromRoot: ['TreeView'],
+    classNames: { TREE_VIEW_CLASS_NAME: 'kit95-tree-view' },
+    propTypes: ['TreeViewProps', 'TreeLeaf'],
+    cssMarkers: ['.kit95-tree-view', '.kit95-tree-item'],
+    smokeCheck: {
+      component: 'TreeView',
+      props: {
+        tree: [
+          { id: 1, label: 'Files', items: [{ id: 2, label: 'Letter.txt' }] }
+        ],
+        defaultExpanded: [1],
+        defaultSelected: 2
+      },
+      expectedHtml: [
+        'class="kit95-tree-view"',
+        'role="tree"',
+        'aria-expanded="true"',
+        'role="group"',
+        'aria-selected="true"',
+        'Letter.txt'
       ]
     }
   },

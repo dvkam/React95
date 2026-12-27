@@ -1,0 +1,222 @@
+export function itemFrom(target: EventTarget | null, root: HTMLElement) {
+  if (!target || !('closest' in target)) return undefined;
+  const item = (target as Element).closest<HTMLElement>('[role="treeitem"]');
+  return item?.closest('[role="tree"]') === root ? item : undefined;
+}
+
+export function triggerFor(item: HTMLElement) {
+  return item.querySelector<HTMLElement>(
+    ':scope > details > summary, :scope > button'
+  );
+}
+
+export function isDisabled(item: HTMLElement) {
+  return Boolean(
+    item.closest('[aria-disabled="true"]') ??
+    triggerFor(item)?.matches(':disabled')
+  );
+}
+
+function parentItem(item: HTMLElement) {
+  return item.parentElement?.closest<HTMLElement>('[role="treeitem"]');
+}
+
+// The treeitem owns keyboard focus. A click on its summary or button also
+// moves focus here so keyboard and pointer users share a single tab stop.
+export function bindTreeNavigation(root: HTMLElement) {
+  const doc = root.ownerDocument;
+  const events = new AbortController();
+  const { signal } = events;
+  let path: HTMLElement[] = [];
+  let toggleOnly = false;
+  let query = '';
+  let lastTyped = 0;
+
+  function activeElement() {
+    const scope = root.getRootNode();
+    return scope instanceof ShadowRoot
+      ? scope.activeElement
+      : doc.activeElement;
+  }
+
+  function visible() {
+    return Array.from(
+      root.querySelectorAll<HTMLElement>('[role="treeitem"]')
+    ).filter(item => {
+      if (item.closest('[role="tree"]') !== root || isDisabled(item))
+        return false;
+      // A tree can mount in a hidden tab or a collapsed panel.
+      const hidden = item.closest(
+        'details:not([open]),[hidden],[inert],[aria-hidden="true"]'
+      );
+      return !hidden || hidden === root || !root.contains(hidden);
+    });
+  }
+
+  function remember(item: HTMLElement) {
+    path = [item];
+    for (
+      let parent = parentItem(item);
+      parent && root.contains(parent);
+      parent = parentItem(parent)
+    ) {
+      path.push(parent);
+    }
+    const previous = root.querySelector<HTMLElement>(
+      '[role="treeitem"][tabindex="0"]'
+    );
+    if (previous && previous !== item) previous.tabIndex = -1;
+    item.setAttribute('tabindex', '0');
+  }
+
+  function sync() {
+    const items = visible();
+    const active = activeElement();
+    const focused = itemFrom(active, root);
+    const target =
+      (focused && items.includes(focused) ? focused : undefined) ??
+      path.find(item => items.includes(item)) ??
+      items.find(item => item.getAttribute('aria-selected') === 'true') ??
+      items[0];
+    for (const item of root.querySelectorAll<HTMLElement>(
+      '[role="treeitem"]'
+    )) {
+      if (item.closest('[role="tree"]') !== root) continue;
+      const index = target === item ? '0' : '-1';
+      if (item.getAttribute('tabindex') !== index)
+        item.setAttribute('tabindex', index);
+      const trigger = triggerFor(item);
+      if (trigger && trigger.tabIndex !== -1) trigger.tabIndex = -1;
+    }
+    // A controlled collapse can remove the active element before this runs.
+    if (
+      path.length &&
+      target !== focused &&
+      (focused || !active || active === doc.body)
+    ) {
+      if (target) target.focus();
+      else focused?.blur();
+    }
+  }
+
+  function keyDown(event: KeyboardEvent) {
+    if (
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.isComposing
+    )
+      return;
+    const item = itemFrom(event.target, root);
+    if (!item || isDisabled(item)) return;
+    const items = visible();
+    const index = items.indexOf(item);
+    if (index < 0) return;
+    const trigger = triggerFor(item);
+    const branch = trigger?.tagName === 'SUMMARY';
+    const expanded = branch && trigger.parentElement?.hasAttribute('open');
+    let next: HTMLElement | undefined;
+    let activate = false;
+
+    if (event.key.length !== 1 || event.key === ' ') query = '';
+    switch (event.key) {
+      case 'ArrowDown':
+        next = items[index + 1];
+        break;
+      case 'ArrowUp':
+        next = items[index - 1];
+        break;
+      case 'Home':
+        next = items[0];
+        break;
+      case 'End':
+        next = items.at(-1);
+        break;
+      case 'ArrowRight':
+      case 'ArrowLeft': {
+        const rtl = doc.defaultView?.getComputedStyle(root).direction === 'rtl';
+        const open = (event.key === 'ArrowRight') !== rtl;
+        if (open) {
+          if (expanded) {
+            const child = items[index + 1];
+            if (child && item.contains(child)) next = child;
+          } else activate = branch;
+        } else if (expanded) activate = true;
+        else {
+          const parent = parentItem(item);
+          if (parent && root.contains(parent)) next = parent;
+        }
+        break;
+      }
+      case 'Enter':
+      case ' ':
+        activate = true;
+        break;
+      default: {
+        if (event.key.length !== 1) return;
+        const letter = event.key.toLocaleLowerCase();
+        if (event.timeStamp - lastTyped > 600 || query === letter) query = '';
+        query += letter;
+        lastTyped = event.timeStamp;
+        const start = query.length === 1 ? index + 1 : index;
+        next = [...items.slice(start), ...items.slice(0, start)].find(
+          candidate => {
+            const name =
+              candidate.getAttribute('aria-label') ??
+              triggerFor(candidate)?.textContent;
+            return name?.trim().toLocaleLowerCase().startsWith(query);
+          }
+        );
+      }
+    }
+
+    event.preventDefault();
+    if (activate && trigger) {
+      // Use the normal click path so adapters receive their native click event.
+      toggleOnly = event.key === 'ArrowRight' || event.key === 'ArrowLeft';
+      try {
+        trigger.click();
+      } finally {
+        toggleOnly = false;
+      }
+    } else next?.focus();
+  }
+
+  root.addEventListener(
+    'mousedown',
+    event => {
+      if (event.button !== 0 || event.defaultPrevented) return;
+      const item = itemFrom(event.target, root);
+      if (!item) return;
+      // Keep focus on the treeitem rather than its inner disclosure or button.
+      event.preventDefault();
+      if (!isDisabled(item)) item.focus({ preventScroll: true });
+    },
+    { signal }
+  );
+  root.addEventListener(
+    'focusin',
+    event => {
+      const item = itemFrom(event.target, root);
+      if (item && !isDisabled(item)) remember(item);
+    },
+    { signal }
+  );
+  root.addEventListener(
+    'focusout',
+    () => {
+      queueMicrotask(() => {
+        if (!root.contains(activeElement())) path = [];
+      });
+    },
+    { signal }
+  );
+  sync();
+  return {
+    sync,
+    keyDown,
+    isToggleOnly: () => toggleOnly,
+    destroy: () => events.abort()
+  };
+}
