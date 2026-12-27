@@ -1,8 +1,8 @@
 # Kit95
 
-Kit95 gives your app Windows 95 controls with beveled edges, inset fields and 59 themes. It ships 32 control families as static CSS and React components.
+Kit95 gives your app Windows 95 controls with beveled edges, inset fields and 59 themes. It ships 34 control families as static CSS and React components.
 
-Use [FilterBar and VersionCompare](./examples/controls.md) in plain HTML, React, Vue, Angular, Svelte or Solid. Each integration renders the controls and uses the same stylesheets. Tabs and NumberInput also have framework adapters.
+Use [FilterBar, VersionCompare, TokenField and PresenceGroup](./examples/controls.md) in plain HTML, React, Vue, Angular, Svelte or Solid. Each integration renders the controls and uses the same stylesheets. Tabs and NumberInput also have framework adapters.
 
 Run `pnpm run playground` for interactive examples, code snippets and a theme picker. Run `pnpm start` for Storybook. The [example apps](./examples/README.md) install the same package your app will use.
 

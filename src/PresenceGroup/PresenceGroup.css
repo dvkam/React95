@@ -1,0 +1,139 @@
+@import '../Button/Button.css';
+
+.kit95-presence-group {
+  --_shell: var(--kit95-material, #c6c6c6);
+  --_ink: var(--kit95-material-text, #0a0a0a);
+  --_well: var(--kit95-canvas, white);
+  --_well-ink: var(--kit95-canvas-text, #0a0a0a);
+  --_dark: var(--kit95-border-dark, #848584);
+  --_shine: var(--kit95-border-lightest, #fefefe);
+  display: flex;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 2px solid;
+  border-color: var(--_dark) var(--_shine) var(--_shine) var(--_dark);
+  background: var(--_shell);
+  color: var(--_ink);
+  overflow-wrap: anywhere;
+}
+
+@supports (color: contrast-color(white)) {
+  .kit95-presence-group {
+    --_ink: contrast-color(var(--_shell));
+    --_well-ink: contrast-color(var(--_well));
+  }
+}
+
+.kit95-presence-group:focus {
+  outline: 2px dotted currentColor;
+  outline-offset: -4px;
+}
+
+.kit95-presence-group [hidden] {
+  display: none;
+}
+
+.kit95-presence-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.kit95-presence-group ul[data-expanded] {
+  flex-basis: 100%;
+  flex-direction: column;
+}
+
+.kit95-presence-group li {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kit95-presence-group bdi {
+  font-weight: bold;
+}
+
+.kit95-presence-group__avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.2em;
+  height: 2.2em;
+  min-width: 28px;
+  min-height: 28px;
+  font-size: 0.875em;
+  font-weight: bold;
+  border: 1px solid var(--_dark);
+  color: var(--_well-ink);
+  background: var(--_well);
+  overflow: hidden;
+}
+
+.kit95-presence-group__avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kit95-presence-group[data-measuring] li {
+  display: inline-flex;
+  flex: none;
+  width: max-content;
+  max-width: none;
+}
+
+.kit95-presence-group button {
+  font: inherit;
+  color: inherit;
+  height: auto;
+  min-height: 28px;
+  max-width: 100%;
+  padding-block: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.kit95-presence-group button:focus::after {
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
+
+.kit95-presence-group button[data-refresh] {
+  margin-inline-start: auto;
+}
+
+.kit95-presence-group [role='status'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+@media (pointer: coarse) {
+  .kit95-presence-group button {
+    min-height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit95-presence-group,
+  .kit95-presence-group__avatar {
+    border-color: CanvasText;
+  }
+}

@@ -1,0 +1,232 @@
+import { act, fireEvent, render, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+
+import { mountTokenField, type TokenFieldOptions } from './dom';
+import { TokenField } from './TokenField';
+
+const ada = {
+  id: 'a',
+  name: 'Ada Perez',
+  email: 'ada@example.org',
+  team: 'Art'
+};
+const sam = {
+  id: 's',
+  name: 'Sam Lee',
+  email: 'sam@example.org',
+  team: 'Design'
+};
+const second = { ...sam, id: 's 2', email: 'lee@example.org' };
+const suggestions = [ada, sam, second];
+
+function setup(
+  renderer: 'React' | 'DOM',
+  props: Partial<TokenFieldOptions> = {}
+) {
+  const onChange = vi.fn();
+  const onQueryChange = vi.fn();
+  let options: TokenFieldOptions = {
+    value: [],
+    query: '',
+    suggestions,
+    onChange,
+    onQueryChange,
+    ...props
+  };
+  const { container, rerender } = render(
+    renderer === 'React' ? <TokenField {...options} /> : null
+  );
+  const control =
+    renderer === 'DOM' ? mountTokenField(container, options) : null;
+  const update = (patch: Partial<TokenFieldOptions>) => {
+    options = { ...options, ...patch };
+    if (control) control.update(options);
+    else rerender(<TokenField {...options} />);
+  };
+  const view = within(container);
+  const input = view.getByRole('combobox', { name: 'Find a person' });
+  const press = (key: string, repeat = false) =>
+    fireEvent.keyDown(input, { key, repeat });
+  act(() => input.focus());
+  return { input, view, press, update, onChange, onQueryChange, container };
+}
+
+describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
+  it('keeps focus when the host removes a token or clears an error', () => {
+    const { view, input, update } = setup(renderer, { value: [ada, sam] });
+    const button = (name: string) => view.getByRole('button', { name });
+    act(() => button('Remove Ada Perez').focus());
+    update({ value: [sam] });
+    expect(button('Remove Sam Lee')).toHaveFocus();
+    update({ error: 'Offline', onRetry: vi.fn() });
+    act(() => button('Retry').focus());
+    update({ error: null });
+    expect(input).toHaveFocus();
+  });
+
+  it('only commits an active result, once, and leaves focus on the input', () => {
+    const { view, input, press, onChange, onQueryChange } = setup(renderer);
+    press('Enter');
+    expect(onChange).not.toHaveBeenCalled();
+    press('ArrowUp');
+    const active = view.getByRole('option', { selected: true });
+    expect(active).toHaveTextContent(second.email);
+    expect(input).toHaveAttribute('aria-activedescendant', active.id);
+    expect(input).toHaveAttribute(
+      'aria-controls',
+      view.getByRole('listbox').id
+    );
+    fireEvent.compositionStart(input);
+    press('Enter');
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(input);
+    press('Enter');
+    press('Enter', true);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([second]);
+    expect(onQueryChange).toHaveBeenCalledExactlyOnceWith('');
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(view.getByRole('status')).toHaveTextContent('1 person to add');
+  });
+
+  it('clears stale options on request changes and separates retry from the listbox', () => {
+    const onRetry = vi.fn();
+    const { input, view, press, update, onChange } = setup(renderer, {
+      onRetry,
+      query: 'sa'
+    });
+    press('ArrowDown');
+    update({ query: 'sam', busy: true });
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    expect(view.queryByRole('listbox')).toBeNull();
+    update({ busy: false });
+    press('Enter');
+    expect(onChange).not.toHaveBeenCalled();
+    press('ArrowDown');
+    update({ suggestions: [second] });
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    update({ suggestions: [] });
+    expect(view.getByRole('status')).toHaveTextContent('No matches');
+    update({ error: 'Try later.' });
+    expect(view.getByRole('status')).toHaveTextContent('Directory unavailable');
+    expect(view.queryByRole('listbox')).toBeNull();
+    const retry = view.getByRole('button', { name: 'Retry' });
+    act(() => retry.focus());
+    fireEvent.click(retry);
+    expect(onRetry).toHaveBeenCalledOnce();
+    expect(input).toHaveFocus();
+    update({ error: null, suggestions: [second] });
+    expect(view.getByRole('option')).toHaveTextContent(second.email);
+  });
+
+  it('preserves the draft, caret and input node when callbacks change', () => {
+    const { input, view, press, update, onQueryChange, container } =
+      setup(renderer);
+    const change = vi.fn();
+    update({ onQueryChange: change });
+    fireEvent.input(input, { target: { value: 'sam' } });
+    expect(change).toHaveBeenCalledExactlyOnceWith('sam');
+    expect(onQueryChange).not.toHaveBeenCalled();
+    update({ query: 'sam' });
+    if (!(input instanceof HTMLInputElement)) throw new Error('Missing input');
+    input.setSelectionRange(1, 2);
+    update({ value: [ada] });
+    expect(view.getByRole('combobox')).toBe(input);
+    expect(input).toHaveFocus();
+    expect(input.selectionStart).toBe(1);
+    expect(input.selectionEnd).toBe(2);
+    const parentKeyDown = vi.fn();
+    container.ownerDocument.addEventListener('keydown', parentKeyDown, {
+      once: true
+    });
+    press('Escape');
+    expect(parentKeyDown).not.toHaveBeenCalled();
+    expect(input).toHaveValue('sam');
+    press('Escape');
+    expect(parentKeyDown).toHaveBeenCalledOnce();
+  });
+
+  it('keeps duplicates out and disambiguates names in the same team', () => {
+    const { input, view, press, update, onChange } = setup(renderer, {
+      value: [sam, second],
+      existingIds: new Set([ada.id])
+    });
+    const duplicate = view.getByRole('option', { name: /Ada Perez/ });
+    expect(duplicate).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(duplicate);
+    expect(view.getByRole('status')).toHaveTextContent('Already added');
+    expect(onChange).not.toHaveBeenCalled();
+    press('Backspace');
+    const remove = view.getByRole('button', { name: /Remove Sam Lee \(lee@/ });
+    expect(remove).toHaveFocus();
+    update({ errorById: { [second.id]: 'Address invalid.' } });
+    expect(view.getByRole('note')).toHaveTextContent('Address invalid.');
+    expect(remove).toHaveFocus();
+    fireEvent.click(remove);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([sam]);
+    update({ value: [sam] });
+    const last = view.getByRole('button', { name: 'Remove Sam Lee' });
+    expect(last).toHaveFocus();
+    fireEvent.click(last);
+    update({ value: [] });
+    expect(input).toHaveFocus();
+  });
+});
+
+it('renders labels and names before hydration without inserting HTML', () => {
+  const html = renderToString(
+    <TokenField
+      value={[{ ...ada, name: '<img>' }]}
+      query=''
+      suggestions={[]}
+      onChange={vi.fn()}
+      onQueryChange={vi.fn()}
+    />
+  );
+  expect(html).toContain('Find a person');
+  expect(html).toContain('Remove &lt;img&gt;');
+});
+
+it('preserves the current directory query on a host form reset', () => {
+  const host = document.createElement('form');
+  const options = {
+    value: [],
+    query: 'Ad',
+    suggestions,
+    onChange: vi.fn(),
+    onQueryChange: vi.fn()
+  };
+  const field = mountTokenField(host, options);
+  field.update({ ...options, query: 'Sam' });
+  host.reset();
+  expect(within(host).getByRole('combobox')).toHaveValue('Sam');
+  field.destroy();
+});
+
+it('mounts independent fields, escapes names and detaches event handlers', () => {
+  const host = document.createElement('div');
+  host.append('Keep me');
+  const onQueryChange = vi.fn();
+  const options = {
+    value: [{ ...ada, name: '<img>' }],
+    query: '',
+    suggestions,
+    onChange: vi.fn(),
+    onQueryChange
+  };
+  const first = mountTokenField(host, options);
+  const other = mountTokenField(host, options);
+  const [a, b] = within(host).getAllByRole('combobox');
+  if (!a || !b) throw new Error('Missing input');
+  expect(a.id).not.toBe(b.id);
+  expect(host.querySelector('img')).toBeNull();
+  first.destroy();
+  first.update(options);
+  fireEvent.input(a, { target: { value: 'abc' } });
+  expect(onQueryChange).not.toHaveBeenCalled();
+  expect(within(host).getByRole('combobox')).toBe(b);
+  other.destroy();
+  expect(host.innerHTML).toBe('Keep me');
+});

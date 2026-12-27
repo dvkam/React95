@@ -412,6 +412,32 @@ describe('Kit95 Playground regressions', () => {
       expect(panel).toHaveFocus();
     });
 
+    it('opens the TokenField example and moves focus to it', async () => {
+      const table = openCatalog();
+      fireEvent.click(
+        within(table).getByRole('button', { name: 'Open TokenField example' })
+      );
+      const panel = await screen.findByRole('group', {
+        name: /Share access with TokenField/
+      });
+      await act(flushRaf);
+      expect(panel).toHaveFocus();
+    });
+
+    it('opens the PresenceGroup example and moves focus to it', async () => {
+      const table = openCatalog();
+      fireEvent.click(
+        within(table).getByRole('button', {
+          name: 'Open PresenceGroup example'
+        })
+      );
+      const panel = await screen.findByRole('group', {
+        name: /Share access with TokenField/
+      });
+      await act(flushRaf);
+      expect(panel).toHaveFocus();
+    });
+
     it('uses native sort buttons and exposes only the active sort direction', () => {
       const table = openCatalog();
       const catalog = within(table);

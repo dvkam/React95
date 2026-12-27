@@ -33,10 +33,12 @@ function flushRaf() {
   });
 }
 
-const STYLES_SOURCE = readFileSync(
-  resolve(import.meta.dirname, 'styles.css'),
-  'utf8'
-);
+const STYLES_SOURCE =
+  readFileSync(resolve(import.meta.dirname, 'styles.css'), 'utf8') +
+  readFileSync(
+    resolve(import.meta.dirname, '../../src/TokenField/TokenField.css'),
+    'utf8'
+  );
 
 function getDeclaredRuleProperty(
   selector: string,
@@ -66,7 +68,7 @@ function getOverlayZIndex(element: Element, selector: string): number {
   return declared ? Number(declared) : Number.NaN;
 }
 
-describe('Share access study (TokenField and PresenceGroup, example only)', () => {
+describe('Share access study (TokenField and PresenceGroup)', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn<() => void>();
   });
@@ -429,7 +431,7 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     expect(changeLegalBtn).toBeInTheDocument();
 
     // Opening permission editor moves focus to the new permission selector
-    changeDesignBtn.focus();
+    act(() => changeDesignBtn.focus());
     fireEvent.click(changeDesignBtn);
     await act(async () => {
       await flushRaf();
@@ -582,12 +584,12 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
   });
 
   it('overlays suggestions without shifting layout on blur and restores focus + Escape after Send invite disables', async () => {
-    expect(getDeclaredRuleProperty('.pg-token-listbox', 'position')).toBe(
-      'absolute'
-    );
-    expect(getDeclaredRuleProperty('.pg-token-feedback', 'position')).toBe(
-      'absolute'
-    );
+    expect(
+      getDeclaredRuleProperty('.kit95-token-field__listbox', 'position')
+    ).toBe('absolute');
+    expect(
+      getDeclaredRuleProperty('.kit95-token-field__feedback', 'position')
+    ).toBe('absolute');
 
     renderWithTheme(<ShareAccessStudy />);
 
@@ -615,7 +617,7 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     const sendBtn = within(dialog).getByRole('button', { name: 'Send invite' });
     fireEvent.mouseDown(sendBtn);
     fireEvent.blur(input, { relatedTarget: sendBtn });
-    sendBtn.focus();
+    act(() => sendBtn.focus());
     fireEvent.mouseUp(sendBtn);
     fireEvent.click(sendBtn);
     await act(async () => {
@@ -653,12 +655,14 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     );
 
     // Broken avatar on Jo Lin falls back to initials JL (decorative aria-hidden)
-    const img = document.querySelector<HTMLImageElement>('img.pg-presence-img');
+    const img = document.querySelector<HTMLImageElement>(
+      '.kit95-presence-group img'
+    );
     expect(img).not.toBeNull();
     if (img) {
       fireEvent.error(img);
     }
-    expect(document.querySelector('img.pg-presence-img')).toBeNull();
+    expect(document.querySelector('.kit95-presence-group img')).toBeNull();
 
     // Expand disclosure ("3 more" -> "Show fewer")
     const disclosureBtn = screen.getByRole('button', { name: '3 more' });
@@ -777,9 +781,9 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     }
   });
 
-  it('respects the public API gate by keeping TokenField and PresenceGroup example-only', () => {
-    expect('TokenField' in kit95).toBe(false);
-    expect('PresenceGroup' in kit95).toBe(false);
+  it('uses the public directory and presence controls', () => {
+    expect(kit95.TokenField).toBeDefined();
+    expect(kit95.PresenceGroup).toBe(PresenceGroup);
   });
 
   it('keeps DIRECTORY_PEOPLE IDs unique', () => {

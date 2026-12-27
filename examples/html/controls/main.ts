@@ -1,13 +1,18 @@
 import { mountFilterBar } from 'kit95/filter-bar/dom';
+import { mountPresenceGroup } from 'kit95/presence-group/dom';
+import { mountTokenField } from 'kit95/token-field/dom';
 import { mountVersionCompare } from 'kit95/version-compare/dom';
 
 import 'kit95/themes/original.css';
 import 'kit95/button.css';
 import 'kit95/filter-bar.css';
 import 'kit95/version-compare.css';
+import 'kit95/presence-group.css';
+import 'kit95/token-field.css';
 import '../../shared/artwork.css';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
+import { type Person, roster, search } from '../../shared/people';
 
 function element(id: string) {
   const target = document.getElementById(id);
@@ -20,6 +25,9 @@ const panel = element('panel');
 const files = element('files');
 let owner = 'Me';
 let reveal = 50;
+let alone = false;
+let people: Person[] = [];
+let query = '';
 
 function showControls() {
   const filters = mountFilterBar(
@@ -31,6 +39,33 @@ function showControls() {
     reveal,
     onRevealChange
   });
+
+  const presence = mountPresenceGroup(
+    element('presence'),
+    roster(alone, setAlone)
+  );
+  const tokens = mountTokenField(element('tokens'), tokenOptions());
+
+  function setAlone(next: boolean) {
+    alone = next;
+    presence.update(roster(alone, setAlone));
+  }
+
+  function tokenOptions() {
+    return {
+      value: people,
+      query,
+      suggestions: search(query),
+      onChange(next: Person[]) {
+        people = next;
+        tokens.update(tokenOptions());
+      },
+      onQueryChange(next: string) {
+        query = next;
+        tokens.update(tokenOptions());
+      }
+    };
+  }
 
   function showFiles() {
     files.textContent = fileNames(owner);
@@ -51,6 +86,8 @@ function showControls() {
   return () => {
     filters.destroy();
     preview.destroy();
+    presence.destroy();
+    tokens.destroy();
   };
 }
 

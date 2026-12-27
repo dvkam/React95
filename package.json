@@ -294,6 +294,37 @@
     "./number-input.css": "./dist/NumberInput/NumberInput.css",
     "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
+    "./presence-group": {
+      "types": "./dist/PresenceGroup/PresenceGroup.d.ts",
+      "import": "./dist/PresenceGroup/PresenceGroup.js"
+    },
+    "./presence-group/react": {
+      "types": "./dist/PresenceGroup/PresenceGroup.d.ts",
+      "import": "./dist/PresenceGroup/PresenceGroup.js"
+    },
+    "./presence-group/dom": {
+      "types": "./dist/PresenceGroup/dom.d.ts",
+      "import": "./dist/PresenceGroup/dom.js"
+    },
+    "./presence-group/angular": {
+      "types": "./dist/PresenceGroup/angular.d.ts",
+      "import": "./dist/PresenceGroup/angular.js"
+    },
+    "./presence-group/solid": {
+      "types": "./dist/PresenceGroup/solid.d.ts",
+      "import": "./dist/PresenceGroup/solid.js"
+    },
+    "./presence-group/svelte": {
+      "types": "./dist/PresenceGroup/svelte.d.ts",
+      "import": "./dist/PresenceGroup/svelte.js"
+    },
+    "./presence-group/vue": {
+      "types": "./dist/PresenceGroup/vue.d.ts",
+      "import": "./dist/PresenceGroup/vue.js"
+    },
+    "./presence-group.css": "./dist/PresenceGroup/PresenceGroup.css",
+    "./PresenceGroup/PresenceGroup.css": "./dist/PresenceGroup/PresenceGroup.css",
+    "./dist/PresenceGroup/PresenceGroup.css": "./dist/PresenceGroup/PresenceGroup.css",
     "./progress-bar": {
       "types": "./dist/ProgressBar/ProgressBar.d.ts",
       "import": "./dist/ProgressBar/ProgressBar.js"
@@ -427,6 +458,37 @@
     "./text-input.css": "./dist/TextInput/TextInput.css",
     "./TextInput/TextInput.css": "./dist/TextInput/TextInput.css",
     "./dist/TextInput/TextInput.css": "./dist/TextInput/TextInput.css",
+    "./token-field": {
+      "types": "./dist/TokenField/TokenField.d.ts",
+      "import": "./dist/TokenField/TokenField.js"
+    },
+    "./token-field/react": {
+      "types": "./dist/TokenField/TokenField.d.ts",
+      "import": "./dist/TokenField/TokenField.js"
+    },
+    "./token-field/dom": {
+      "types": "./dist/TokenField/dom.d.ts",
+      "import": "./dist/TokenField/dom.js"
+    },
+    "./token-field/angular": {
+      "types": "./dist/TokenField/angular.d.ts",
+      "import": "./dist/TokenField/angular.js"
+    },
+    "./token-field/solid": {
+      "types": "./dist/TokenField/solid.d.ts",
+      "import": "./dist/TokenField/solid.js"
+    },
+    "./token-field/svelte": {
+      "types": "./dist/TokenField/svelte.d.ts",
+      "import": "./dist/TokenField/svelte.js"
+    },
+    "./token-field/vue": {
+      "types": "./dist/TokenField/vue.d.ts",
+      "import": "./dist/TokenField/vue.js"
+    },
+    "./token-field.css": "./dist/TokenField/TokenField.css",
+    "./TokenField/TokenField.css": "./dist/TokenField/TokenField.css",
+    "./dist/TokenField/TokenField.css": "./dist/TokenField/TokenField.css",
     "./toolbar": {
       "types": "./dist/Toolbar/Toolbar.d.ts",
       "import": "./dist/Toolbar/Toolbar.js"

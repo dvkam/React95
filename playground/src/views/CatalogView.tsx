@@ -29,6 +29,20 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     example: 'sync'
   },
   {
+    name: 'TokenField',
+    group: 'Inputs',
+    keyProps: 'value, query, suggestions, onChange',
+    keyboardModel: 'Arrow keys highlight people, Enter adds, Escape closes',
+    example: 'share'
+  },
+  {
+    name: 'PresenceGroup',
+    group: 'Feedback',
+    keyProps: 'people, connection, onRefresh',
+    keyboardModel: 'Enter or Space toggles the full roster',
+    example: 'share'
+  },
+  {
     name: 'Button',
     group: 'Inputs',
     keyProps: 'variant, size, primary, active, disabled, square, fullWidth',

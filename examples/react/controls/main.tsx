@@ -1,20 +1,30 @@
 import { FilterBar } from 'kit95/filter-bar/react';
+import { PresenceGroup } from 'kit95/presence-group/react';
+import { TokenField } from 'kit95/token-field/react';
 import { VersionCompare } from 'kit95/version-compare/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import 'kit95/themes/original.css';
 import 'kit95/button.css';
 import 'kit95/filter-bar.css';
 import 'kit95/version-compare.css';
+import 'kit95/presence-group.css';
+import 'kit95/token-field.css';
 import '../../shared/artwork.css';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
+import { type Person, roster, search } from '../../shared/people';
 
 function Artwork() {
   const [visible, setVisible] = useState(true);
   const [owner, setOwner] = useState('Me');
   const [reveal, setReveal] = useState(50);
+  const [alone, setAlone] = useState(false);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [query, setQuery] = useState('');
+  const suggestions = useMemo(() => search(query), [query]);
+  const presence = useMemo(() => roster(alone, setAlone), [alone]);
 
   return (
     <>
@@ -35,6 +45,15 @@ function Artwork() {
             {...revisions}
             reveal={reveal}
             onRevealChange={setReveal}
+          />
+          <h2>People</h2>
+          <PresenceGroup {...presence} />
+          <TokenField
+            value={people}
+            query={query}
+            suggestions={suggestions}
+            onChange={setPeople}
+            onQueryChange={setQuery}
           />
         </section>
       )}

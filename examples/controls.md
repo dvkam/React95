@@ -54,6 +54,18 @@ Pass `before` and `after` with a label, image URL (`src`), alt text, width and h
 
 Home and End reach those endpoints. The step buttons move five percentage points. Set `disablePreviewDrag` to keep scrolling available over the preview. Different aspect ratios use separate fitted frames. A failed image gets a retry button. Use `onRetryPreview` to refresh its URL or reset an app-supplied `failed` flag.
 
+## TokenField
+
+Load `kit95/token-field.css`. The control keeps the search input separate from the list of selected people. Pass `value`, `query` and `suggestions`. Store the arrays from `onChange` and the draft from `onQueryChange`. Use a stable ID for each person and include their email address so people who share a name are distinguishable.
+
+Arrow keys highlight a suggestion. Enter adds it. Escape closes the list and keeps the query. Backspace in an empty input focuses the last removal button. For a remote directory, supply `busy`, `error` and `onRetry`. Apply only responses for the latest search.
+
+## PresenceGroup
+
+Load `kit95/presence-group.css`. Pass `people`, `connection`, `lastUpdated` and `maxVisible`. The roster shows initials if an avatar fails. The disclosure reveals additional people. Supply `onRefresh` to let users request a new snapshot and update the roster in your app. Keep access permissions separate from presence.
+
+See [the directory and snapshots](shared/people.ts) for example data.
+
 ## Measure the six example apps
 
 Use Node 26 and Chrome. Set `CHROMIUM_PATH` for another Chromium executable. From the repository root, choose a new directory outside the checkout.

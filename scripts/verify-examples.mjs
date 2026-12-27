@@ -90,6 +90,62 @@ async function checkTabs(page) {
   assert.equal(await focused.textContent(), before);
 }
 
+async function checkPeople(page) {
+  const input = page.getByRole('combobox', { name: 'Find a person' });
+  const selected = page.getByRole('option', { selected: true });
+  const focus = page.locator(':focus');
+  await input.fill('Sam');
+  await page.getByRole('option', { name: /Design/ }).waitFor();
+  await input.press('ArrowDown');
+  await selected.waitFor();
+  assert.equal(
+    await selected.getAttribute('id'),
+    await input.getAttribute('aria-activedescendant')
+  );
+
+  // Send an ordinary Enter between composition events, as some IMEs do.
+  await input.dispatchEvent('compositionstart');
+  await page.keyboard.press('Enter');
+  await input.dispatchEvent('compositionend');
+  await selected.filter({ hasText: 'Design' }).waitFor();
+  assert.equal(await input.inputValue(), 'Sam');
+  assert.equal(
+    await page.getByRole('button', { name: /Remove Sam/ }).count(),
+    0
+  );
+  await input.and(focus).waitFor();
+  await page.keyboard.press('Enter');
+  const remove = page.getByRole('button', {
+    name: 'Remove Sam Lee',
+    exact: true
+  });
+  await remove.waitFor();
+
+  // The second person shares a name. Verify identity before and after removal.
+  await input.fill('Sam');
+  await page.getByRole('option', { name: /Legal/ }).waitFor();
+  await input.press('ArrowUp');
+  await selected.filter({ hasText: 'Legal' }).waitFor();
+  await page.keyboard.press('Enter');
+  const legal = page.getByRole('button', {
+    name: /Remove Sam.*s\.lee@example/
+  });
+  await legal.waitFor();
+  await input.press('Backspace');
+  await legal.and(focus).waitFor();
+  await page.keyboard.press('Enter');
+  await remove.and(focus).waitFor();
+
+  const presence = page.getByRole('region', { name: 'Working here' });
+  await presence.getByRole('button', { expanded: false }).press('Enter');
+  await presence.getByText('Alan Park').waitFor();
+  const refresh = presence.getByRole('button', { name: 'Refresh presence' });
+  await refresh.press('Enter');
+  await presence.getByText('Only you are here', { exact: true }).waitFor();
+  await refresh.and(focus).waitFor();
+  await remove.waitFor();
+}
+
 export async function checkControls(page) {
   const button = name => page.getByRole('button', { name });
   const filters = page.locator('.kit95-filter-bar');
@@ -122,14 +178,26 @@ export async function checkControls(page) {
   await button('Describe changes').press('Enter');
   const change = page.getByText(/raises the ticket price/);
   await change.waitFor();
+  await checkPeople(page);
 
-  // Local disclosures close on remount. The app keeps its filter and reveal.
+  // Remounting closes local disclosures and retains the app state.
   await button('Hide controls').press('Enter');
   await filters.waitFor({ state: 'detached' });
+  await page
+    .locator('.kit95-token-field, .kit95-presence-group')
+    .first()
+    .waitFor({ state: 'detached' });
   await page.locator('input[type="range"]').waitFor({ state: 'detached' });
   await button('Show controls').press('Enter');
   await button(/Owner, Ada, remove filter/i).waitFor();
   await end.waitFor();
+  await button('Remove Sam Lee').waitFor();
+  await page.getByText('Only you are here', { exact: true }).waitFor();
+  await button('Refresh presence').press('Enter');
+  await page
+    .getByRole('region', { name: 'Working here' })
+    .getByRole('button', { expanded: false })
+    .waitFor();
   assert.equal(await change.isVisible(), false);
   await slider.press('Home');
   await slider.and(page.locator('[aria-valuetext^="0%"]')).waitFor();

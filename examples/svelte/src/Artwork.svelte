@@ -1,8 +1,11 @@
 <script lang="ts">
   import { attachFilterBar } from 'kit95/filter-bar/svelte';
+  import { attachPresenceGroup } from 'kit95/presence-group/svelte';
+  import { attachTokenField } from 'kit95/token-field/svelte';
   import { attachVersionCompare } from 'kit95/version-compare/svelte';
 
   import { fileFilters, fileNames, revisions } from '../../shared/artwork';
+  import { type Person, roster, search } from '../../shared/people';
 
   let visible = $state(true);
   let owner = $state('Me');
@@ -19,6 +22,26 @@
       reveal = next;
     }
   });
+
+  let alone = $state(false);
+  let people = $state<Person[]>([]);
+  let query = $state('');
+  const presence = $derived(
+    roster(alone, next => {
+      alone = next;
+    })
+  );
+  const tokens = $derived({
+    value: people,
+    query,
+    suggestions: search(query),
+    onChange(next: Person[]) {
+      people = next;
+    },
+    onQueryChange(next: string) {
+      query = next;
+    }
+  });
 </script>
 
 <button class="kit95-button" type="button" onclick={() => (visible = !visible)}>
@@ -31,5 +54,8 @@
     <p class="files">{fileNames(owner)}</p>
     <h2>Pinned preview of ticket.svg</h2>
     <div {@attach attachVersionCompare(() => preview)}></div>
+    <h2>People</h2>
+    <div {@attach attachPresenceGroup(() => presence)}></div>
+    <div {@attach attachTokenField(() => tokens)}></div>
   </section>
 {/if}

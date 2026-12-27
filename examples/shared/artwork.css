@@ -35,3 +35,7 @@ h2 {
   color: var(--kit95-canvas-text);
   border: 2px inset var(--kit95-border-light);
 }
+
+.kit95-presence-group {
+  margin-bottom: 12px;
+}
