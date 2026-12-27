@@ -1,26 +1,12 @@
-import { forwardRef } from 'react';
-
-import styled from '../common/styled';
 import type { CommonStyledProps } from '../types';
+import { tablePart } from './part';
 
-type TableHeadProps = {
-  children?: React.ReactNode;
-} & React.HTMLAttributes<HTMLTableSectionElement> &
+type TableHeadProps = React.HTMLAttributes<HTMLTableSectionElement> &
   CommonStyledProps;
 
-const StyledTableHead = styled.thead`
-  display: table-header-group;
-`;
-const TableHead = forwardRef<HTMLTableSectionElement, TableHeadProps>(
-  function TableHead({ children, ...otherProps }, ref) {
-    return (
-      <StyledTableHead ref={ref} {...otherProps}>
-        {children}
-      </StyledTableHead>
-    );
-  }
-);
-
-TableHead.displayName = 'TableHead';
+const TableHead = /* @__PURE__ */ tablePart<
+  HTMLTableSectionElement,
+  TableHeadProps
+>('thead', 'kit95-table-head', 'TableHead');
 
 export { TableHead, type TableHeadProps };

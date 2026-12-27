@@ -5,80 +5,65 @@ import {
   TableDataCell,
   TableHead,
   TableHeadCell,
-  TableRow,
-  Window,
-  WindowContent,
-  WindowHeader
+  TableRow
 } from 'kit95';
-import styled from 'styled-components';
+import { useState } from 'react';
 
-const Wrapper = styled.div`
-  padding: 5rem;
-  background: ${({ theme }) => theme.desktopBackground};
-`;
+import { nextTableSort, type TableSort } from './core';
 
 export default {
   title: 'Controls/Table',
-  component: Table,
-  subcomponents: {
-    Table,
-    TableBody,
-    TableHead,
-    TableRow,
-    TableHeadCell,
-    TableDataCell
-  },
-  decorators: [story => <Wrapper>{story()}</Wrapper>]
-} as Meta<typeof Table>;
+  component: Table
+} satisfies Meta<typeof Table>;
+
+const files = [
+  { name: 'Budget.csv', size: 31 },
+  { name: 'Readme.txt', size: 8 },
+  { name: 'Sunset.bmp', size: 480 }
+];
 
 export function Default() {
+  const [sort, setSort] = useState<TableSort<'name' | 'size'>>({
+    column: 'name',
+    direction: 'asc'
+  });
+  const sorted = files.toSorted((a, b) => {
+    const order =
+      sort.column === 'size' ? a.size - b.size : a.name.localeCompare(b.name);
+    return sort.direction === 'asc' ? order : -order;
+  });
   return (
-    <Window style={{ width: '100%', maxWidth: 320 }}>
-      <WindowHeader>Pokedex.exe</WindowHeader>
-      <WindowContent>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableHeadCell>Type</TableHeadCell>
-              <TableHeadCell>Name</TableHeadCell>
-              <TableHeadCell disabled>Level</TableHeadCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            <TableRow>
-              <TableDataCell style={{ textAlign: 'center' }}>
-                <span role='img' aria-label='LEAF'>
-                  🌿
-                </span>
-              </TableDataCell>
-              <TableDataCell>Bulbasaur</TableDataCell>
-              <TableDataCell>64</TableDataCell>
-            </TableRow>
-            <TableRow>
-              <TableDataCell style={{ textAlign: 'center' }}>
-                <span role='img' aria-label='fire'>
-                  🔥
-                </span>
-              </TableDataCell>
-              <TableDataCell>Charizard</TableDataCell>
-              <TableDataCell>209</TableDataCell>
-            </TableRow>
-            <TableRow>
-              <TableDataCell style={{ textAlign: 'center' }}>
-                <span role='img' aria-label='lightning'>
-                  ⚡
-                </span>
-              </TableDataCell>
-              <TableDataCell>Pikachu</TableDataCell>
-              <TableDataCell>82</TableDataCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </WindowContent>
-    </Window>
+    <Table aria-label='Files'>
+      <TableHead>
+        <TableRow>
+          <TableHeadCell
+            scope='col'
+            sort={sort.column === 'name' ? sort.direction : null}
+            onSort={() => setSort(current => nextTableSort('name', current))}
+          >
+            Name
+          </TableHeadCell>
+          <TableHeadCell
+            scope='col'
+            sort={sort.column === 'size' ? sort.direction : null}
+            onSort={() => setSort(current => nextTableSort('size', current))}
+          >
+            Size
+          </TableHeadCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {sorted.map(({ name, size }) => (
+          <TableRow key={name}>
+            <TableDataCell>{name}</TableDataCell>
+            <TableDataCell
+              style={{ textAlign: 'end', fontVariantNumeric: 'tabular-nums' }}
+            >
+              {size} KB
+            </TableDataCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
-
-Default.story = {
-  name: 'default'
-};

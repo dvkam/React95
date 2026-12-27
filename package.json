@@ -170,6 +170,17 @@
     "./separator.css": "./dist/Separator/Separator.css",
     "./Separator/Separator.css": "./dist/Separator/Separator.css",
     "./dist/Separator/Separator.css": "./dist/Separator/Separator.css",
+    "./table": {
+      "types": "./dist/Table/Table.d.ts",
+      "import": "./dist/Table/Table.js"
+    },
+    "./table/core": {
+      "types": "./dist/Table/core.d.ts",
+      "import": "./dist/Table/core.js"
+    },
+    "./table.css": "./dist/Table/Table.css",
+    "./Table/Table.css": "./dist/Table/Table.css",
+    "./dist/Table/Table.css": "./dist/Table/Table.css",
     "./tabs": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
