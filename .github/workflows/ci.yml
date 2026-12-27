@@ -124,7 +124,6 @@ jobs:
   vue-template-check:
     name: Vue template check (advisory)
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - name: Git Checkout
         uses: actions/checkout@v7
@@ -153,8 +152,14 @@ jobs:
         run: pnpm run typecheck
 
       - name: Type-check Vue templates (experimental content mapper)
+        id: vue-templates
+        continue-on-error: true
         working-directory: examples/vue
         run: pnpm run typecheck:templates
+
+      - name: Report advisory Vue template check failure
+        if: steps.vue-templates.outcome == 'failure'
+        run: echo "::warning::Vue template check (@vue/content-mapper) reported diagnostics (advisory; non-blocking)"
 
   windows-build:
     runs-on: windows-latest
