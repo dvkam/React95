@@ -38,6 +38,7 @@ import {
   type NumberInputVariant
 } from './core';
 import { setNumberInputDefault } from './resetRead';
+import { numberInputStepKey } from './step';
 
 export {
   NUMBER_INPUT_CLASS_NAME,
@@ -623,21 +624,13 @@ export const NumberInput = defineComponent({
 
       const handleKeyDown = (event: KeyboardEvent) => {
         invokeAttrListener(attrOnKeydown, event);
-        if (
-          event.defaultPrevented ||
-          !isControlled.value ||
-          props.disabled ||
-          props.readOnly
-        ) {
-          return;
-        }
-        if (event.key === 'ArrowUp') {
-          event.preventDefault();
-          performStep('up', event);
-        } else if (event.key === 'ArrowDown') {
-          event.preventDefault();
-          performStep('down', event);
-        }
+        if (event.isComposing || props.disabled || props.readOnly) return;
+        const direction = numberInputStepKey(
+          event,
+          props.step,
+          isControlled.value
+        );
+        if (direction) performStep(direction, event);
       };
 
       const handleBlur = (event: FocusEvent) => {

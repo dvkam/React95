@@ -64,7 +64,10 @@ describe('<NumberInput />', () => {
 
   it('leaves the field editable without spin actions for step="any"', () => {
     const view = render(<NumberInput step='any' />);
-    expect(view.getByRole('spinbutton')).toBeEnabled();
+    const input = view.getByRole('spinbutton');
+    expect(input).toBeEnabled();
+    expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(false);
+    expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(false);
     expect(view.getByRole('button', { name: 'Increment' })).toBeDisabled();
     expect(view.getByRole('button', { name: 'Decrement' })).toBeDisabled();
   });

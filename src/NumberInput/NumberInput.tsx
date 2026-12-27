@@ -28,6 +28,7 @@ import {
   NUMBER_INPUT_CLASS_NAMES,
   NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
   NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
+  numberInputStepKey,
   parseNumberInputValue,
   stepNumberInputElement,
   type NumberInputStepDirection,
@@ -269,18 +270,11 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleInputKeyDown = useCallback(
       (e: KeyboardEvent<HTMLInputElement>) => {
-        if (!isControlled) {
-          return;
-        }
-        if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          handleStep('up');
-        } else if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          handleStep('down');
-        }
+        if (e.nativeEvent.isComposing || readOnly) return;
+        const direction = numberInputStepKey(e, step, isControlled);
+        if (direction) handleStep(direction);
       },
-      [handleStep, isControlled]
+      [handleStep, isControlled, readOnly, step]
     );
 
     useLayoutEffect(() => {

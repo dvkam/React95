@@ -11,6 +11,7 @@ import {
   type NumberInputStateOptions
 } from './core';
 import { setNumberInputDefault } from './resetRead';
+import { numberInputStepKey } from './step';
 
 export type NumberInputOptions = Omit<NumberInputStateOptions, 'stepBase'> & {
   readonly defaultValue?: number | undefined;
@@ -86,19 +87,13 @@ export function mountNumberInput(
   }
 
   function keydown(event: KeyboardEvent) {
-    if (
-      event.defaultPrevented ||
-      event.isComposing ||
-      input.readOnly ||
-      input.matches(':disabled') ||
-      input.step === 'any'
-    )
+    if (event.isComposing || input.readOnly || input.matches(':disabled'))
       return;
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-    event.preventDefault();
+    const direction = numberInputStepKey(event, current.step ?? 1, true);
+    if (!direction) return;
     steppingKey = event;
     try {
-      if (event.key === 'ArrowUp') controller?.stepUp();
+      if (direction === 'up') controller?.stepUp();
       else controller?.stepDown();
     } finally {
       steppingKey = undefined;
@@ -153,7 +148,7 @@ export function mountNumberInput(
     else setNumberInputDefault(input, resetValue);
     if (
       next.value !== undefined &&
-      changed &&
+      (changed || state.disabled || state.readOnly) &&
       (input.validity.badInput || !Object.is(input.valueAsNumber, next.value))
     ) {
       input.value = state.inputValue;

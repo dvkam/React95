@@ -40,6 +40,7 @@ import {
 } from './core';
 import { mountNumberInput } from './dom';
 import { observeNumberInputResetReads } from './resetRead';
+import { numberInputStepKey } from './step';
 
 export type MaybeAccessor<T> = T | Accessor<T>;
 
@@ -498,21 +499,10 @@ export function createNumberInput(
           return;
         }
         propsOptions?.onKeyDown?.(event);
-        if (
-          event.defaultPrevented ||
-          !isControlled ||
-          state().disabled ||
-          state().readOnly
-        ) {
-          return;
-        }
-        if (event.key === 'ArrowUp') {
-          event.preventDefault();
-          performStep('up', 1, event);
-        } else if (event.key === 'ArrowDown') {
-          event.preventDefault();
-          performStep('down', 1, event);
-        }
+        const current = state();
+        if (event.isComposing || current.disabled || current.readOnly) return;
+        const direction = numberInputStepKey(event, current.step, isControlled);
+        if (direction) performStep(direction, 1, event);
       },
       onBlur: (event: FocusEvent) => {
         if (disposed) {

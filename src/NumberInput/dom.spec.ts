@@ -199,7 +199,7 @@ describe('mountNumberInput', () => {
 
   it('disables unavailable steps without dropping a pending controlled edit', () => {
     const onChange = vi.fn();
-    const { input, up, down, type, form, control } = setup({
+    const { input, up, down, type, form, control, arrow } = setup({
       name: 'copies',
       value: 2,
       step: 'any',
@@ -207,6 +207,9 @@ describe('mountNumberInput', () => {
     });
     input.focus();
     type('3');
+    expect(arrow('ArrowUp').defaultPrevented).toBe(true);
+    expect(arrow('ArrowDown').defaultPrevented).toBe(true);
+    expect(input).toHaveValue(3);
     expect(up).toBeDisabled();
     expect(down).toBeDisabled();
     up.click();
@@ -215,6 +218,25 @@ describe('mountNumberInput', () => {
     expect(new FormData(form).get('copies')).toBe('2');
     control.update(copies);
     expect(up).toBeEnabled();
+  });
+
+  it('discards pending controlled edits when the field becomes unavailable', () => {
+    const onChange = vi.fn();
+    const options = { value: 2, name: 'copies', onChange };
+    const { input, type, form, control } = setup(options);
+    input.focus();
+    type('7');
+    control.update({ ...options, readOnly: true });
+    input.blur();
+    expect(new FormData(form).get('copies')).toBe('2');
+    control.update(options);
+    input.focus();
+    type('8');
+    control.update({ ...options, disabled: true });
+    expect(new FormData(form).has('copies')).toBe(false);
+    control.update(options);
+    expect(new FormData(form).get('copies')).toBe('2');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('guards disabled and read-only state and rebinds to an external form', () => {

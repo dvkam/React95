@@ -143,6 +143,23 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     unmount();
   });
 
+  it('keeps an unrestricted step editable without arrow or button stepping', () => {
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render: () => h(NumberInput, { defaultValue: 2, step: 'any' })
+      })
+    );
+    const input = requireInput(container, 'input');
+    expect(input).toBeEnabled();
+    expect(requireButton(container, 'button')).toBeDisabled();
+    for (const key of ['ArrowUp', 'ArrowDown']) {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true });
+      input.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    }
+    unmount();
+  });
+
   it('stops at 4 when min is 0, max is 5, and step is 2', async () => {
     const onChange = vi.fn();
     const model = ref(4);
