@@ -1362,4 +1362,106 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       dispose();
     }
   });
+
+  it('skips root/document reset listeners for ownerless instances and removes all capture listeners on owner disposal', async () => {
+    const docAddSpy = vi.spyOn(document, 'addEventListener');
+    const docRemoveSpy = vi.spyOn(document, 'removeEventListener');
+
+    const ownerlessForm = document.createElement('form');
+    const outside = document.createElement('button');
+    outside.type = 'button';
+    document.body.append(ownerlessForm, outside);
+
+    try {
+      const ownerlessOnChange = vi.fn();
+      const ownerless = createNumberInput({
+        defaultValue: 2,
+        step: 1,
+        name: 'ownerlessQty',
+        ariaLabel: 'Ownerless quantity',
+        onChange: ownerlessOnChange
+      });
+      const ownerlessDom = mountNumberInputDom(ownerless, ownerlessForm);
+
+      // Ownerless instance must not install any reset listener on document
+      expect(
+        docAddSpy.mock.calls.filter(([type]) => type === 'reset')
+      ).toHaveLength(0);
+
+      // Form-level capture reset still works for post-mount capture listener while mounted
+      ownerlessForm.addEventListener(
+        'reset',
+        () => {
+          outside.focus();
+        },
+        true
+      );
+      ownerlessDom.input.focus();
+      ownerlessDom.input.value = '9';
+      ownerlessDom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      ownerlessOnChange.mockClear();
+
+      ownerlessForm.reset();
+      expect(ownerlessOnChange).not.toHaveBeenCalled();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(ownerlessOnChange).not.toHaveBeenCalled();
+      expect(ownerless.value()).toBe(2);
+
+      // Removing the form leaves zero document reset listeners attached
+      ownerlessForm.remove();
+      expect(
+        docAddSpy.mock.calls.filter(([type]) => type === 'reset')
+      ).toHaveLength(0);
+
+      // Owned instance attaches capture listeners on both form and document, and removes all on disposal
+      const ownedForm = document.createElement('form');
+      document.body.appendChild(ownedForm);
+      const formAddSpy = vi.spyOn(ownedForm, 'addEventListener');
+      const formRemoveSpy = vi.spyOn(ownedForm, 'removeEventListener');
+
+      docAddSpy.mockClear();
+      docRemoveSpy.mockClear();
+
+      const { result: owned, dispose } = mountInRoot(() =>
+        createNumberInput({
+          defaultValue: 2,
+          step: 1,
+          name: 'ownedQty',
+          ariaLabel: 'Owned quantity'
+        })
+      );
+      mountNumberInputDom(owned, ownedForm);
+
+      const addedDocResets = docAddSpy.mock.calls.filter(
+        ([type, , capture]) => type === 'reset' && capture === true
+      );
+      const addedFormResets = formAddSpy.mock.calls.filter(
+        ([type, , capture]) => type === 'reset' && capture === true
+      );
+      expect(addedDocResets).toHaveLength(1);
+      expect(addedFormResets).toHaveLength(1);
+
+      dispose();
+
+      const removedDocResets = docRemoveSpy.mock.calls.filter(
+        ([type, , capture]) => type === 'reset' && capture === true
+      );
+      const removedFormResets = formRemoveSpy.mock.calls.filter(
+        ([type, , capture]) => type === 'reset' && capture === true
+      );
+      expect(removedDocResets).toHaveLength(1);
+      expect(removedDocResets[0]?.[1]).toBe(addedDocResets[0]?.[1]);
+      expect(removedFormResets).toHaveLength(1);
+      expect(removedFormResets[0]?.[1]).toBe(addedFormResets[0]?.[1]);
+
+      ownedForm.remove();
+      formAddSpy.mockRestore();
+      formRemoveSpy.mockRestore();
+    } finally {
+      ownerlessForm.remove();
+      outside.remove();
+      docAddSpy.mockRestore();
+      docRemoveSpy.mockRestore();
+    }
+  });
 });

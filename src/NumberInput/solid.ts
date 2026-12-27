@@ -294,13 +294,15 @@ export function createNumberInput(
     boundFormDocument = null;
   };
 
+  const hasOwner = Boolean(getOwner());
+
   const syncFormBinding = (expectedInput: HTMLInputElement | null) => {
     if (disposed || !expectedInput || inputEl !== expectedInput) {
       return;
     }
     const nextForm = expectedInput.form;
-    const nextRoot = nextForm ? nextForm.getRootNode() : null;
-    const nextDoc = nextForm ? nextForm.ownerDocument : null;
+    const nextRoot = hasOwner && nextForm ? nextForm.getRootNode() : null;
+    const nextDoc = hasOwner && nextForm ? nextForm.ownerDocument : null;
     const targetRoot = nextRoot && nextRoot !== nextForm ? nextRoot : null;
     const targetDoc = nextDoc && nextDoc !== targetRoot ? nextDoc : null;
     if (
@@ -343,7 +345,7 @@ export function createNumberInput(
     }
   };
 
-  if (getOwner()) {
+  if (hasOwner) {
     onCleanup(() => {
       disposed = true;
       cancelPendingReset();
