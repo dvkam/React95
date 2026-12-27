@@ -1,6 +1,7 @@
 import { render } from '@solidjs/web';
 import { createFilterBar } from 'kit95/filter-bar/solid';
 import { createPresenceGroup } from 'kit95/presence-group/solid';
+import { createTabsRef } from 'kit95/tabs/solid';
 import { createTokenField } from 'kit95/token-field/solid';
 import { createVersionCompare } from 'kit95/version-compare/solid';
 import { createSignal, Show } from 'solid-js';
@@ -11,10 +12,12 @@ import 'kit95/filter-bar.css';
 import 'kit95/version-compare.css';
 import 'kit95/presence-group.css';
 import 'kit95/token-field.css';
+import 'kit95/tabs.css';
 import '../../shared/artwork.css';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
 import { type Person, roster, search } from '../../shared/people';
+import { printSettings } from '../../shared/print';
 
 function Artwork() {
   const [visible, setVisible] = createSignal(true);
@@ -24,6 +27,8 @@ function Artwork() {
   const [people, setPeople] = createSignal<Person[]>([]);
   const [query, setQuery] = createSignal('');
 
+  const [tab, setTab] = createSignal('general');
+  const settings = createTabsRef(() => printSettings(tab(), setTab));
   const filters = createFilterBar(() => fileFilters(owner(), setOwner));
   const preview = createVersionCompare(() => ({
     ...revisions,
@@ -59,6 +64,8 @@ function Artwork() {
           <h2>People</h2>
           <div ref={presence} />
           <div ref={tokens} />
+          <h2>Print settings</h2>
+          <div ref={settings} />
         </section>
       </Show>
     </>

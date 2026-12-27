@@ -1,5 +1,6 @@
 import { mountFilterBar } from 'kit95/filter-bar/dom';
 import { mountPresenceGroup } from 'kit95/presence-group/dom';
+import { mountTabs } from 'kit95/tabs/dom';
 import { mountTokenField } from 'kit95/token-field/dom';
 import { mountVersionCompare } from 'kit95/version-compare/dom';
 
@@ -9,10 +10,12 @@ import 'kit95/filter-bar.css';
 import 'kit95/version-compare.css';
 import 'kit95/presence-group.css';
 import 'kit95/token-field.css';
+import 'kit95/tabs.css';
 import '../../shared/artwork.css';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
 import { type Person, roster, search } from '../../shared/people';
+import { printSettings } from '../../shared/print';
 
 function element(id: string) {
   const target = document.getElementById(id);
@@ -27,6 +30,7 @@ let owner = 'Me';
 let reveal = 50;
 let alone = false;
 let people: Person[] = [];
+let tab = 'general';
 let query = '';
 
 function showControls() {
@@ -45,6 +49,16 @@ function showControls() {
     roster(alone, setAlone)
   );
   const tokens = mountTokenField(element('tokens'), tokenOptions());
+
+  const settings = mountTabs(
+    element('settings'),
+    printSettings(tab, selectTab)
+  );
+
+  function selectTab(next: string) {
+    tab = next;
+    settings.update(printSettings(tab, selectTab));
+  }
 
   function setAlone(next: boolean) {
     alone = next;
@@ -88,6 +102,7 @@ function showControls() {
     preview.destroy();
     presence.destroy();
     tokens.destroy();
+    settings.destroy();
   };
 }
 

@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { FilterBar } from 'kit95/filter-bar/vue';
 import { PresenceGroup } from 'kit95/presence-group/vue';
+import { Tab, TabBody, Tabs } from 'kit95/tabs/vue';
 import { TokenField } from 'kit95/token-field/vue';
 import { VersionCompare } from 'kit95/version-compare/vue';
 import { computed, ref } from 'vue';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
 import { type Person, roster, search } from '../../shared/people';
+import { printTabs } from '../../shared/print';
 
+const tab = ref('general');
 const visible = ref(true);
 const owner = ref('Me');
 const reveal = ref(50);
@@ -58,5 +61,28 @@ const tokens = computed(() => ({
     <h2>People</h2>
     <PresenceGroup :options="presence" />
     <TokenField :options="tokens" />
+    <h2>Print settings</h2>
+    <Tabs v-model="tab" aria-label="Print settings">
+      <Tab
+        v-for="item in printTabs"
+        :key="item.value"
+        :value="item.value"
+        :id="`tab-${item.value}`"
+        :panel-id="`panel-${item.value}`"
+        :disabled="item.disabled"
+      >
+        {{ item.label }}
+      </Tab>
+    </Tabs>
+    <TabBody
+      v-for="item in printTabs"
+      :key="item.value"
+      :id="`panel-${item.value}`"
+      :tab-id="`tab-${item.value}`"
+      :selected="tab === item.value"
+      tabindex="0"
+    >
+      {{ item.panel }}
+    </TabBody>
   </section>
 </template>

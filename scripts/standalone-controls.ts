@@ -697,7 +697,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       {
         exportPath: './tabs/angular',
         source: 'Tabs/angular.ts',
-        namedExports: ['createAngularTabs']
+        namedExports: ['connectTabs', 'createAngularTabs']
       },
       {
         exportPath: './tabs/core',
@@ -724,10 +724,17 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         namedExports: ['handleTabKeyDown']
       },
       {
+        exportPath: './tabs/dom',
+        source: 'Tabs/dom.ts',
+        frameworkNeutral: true,
+        namedExports: ['mountTabs']
+      },
+      {
         exportPath: './tabs/solid',
         source: 'Tabs/solid.ts',
         namedExports: [
           'createTabs',
+          'createTabsRef',
           'handleTabKeyDown',
           'isTabDisabled',
           'isTabEnabled',
@@ -745,6 +752,11 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
           'handleTabKeyDown',
           'svelteTabs'
         ]
+      },
+      {
+        exportPath: './tabs/svelte/attachment',
+        source: 'Tabs/styledSvelte.ts',
+        namedExports: ['attachTabs']
       },
       {
         exportPath: './tabs/vue',
