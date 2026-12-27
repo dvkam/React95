@@ -1,6 +1,6 @@
-import tabsListCss from './Tabs.css?raw';
 import tabRules from './Tab.css?raw';
 import tabBodyRules from './TabBody.css?raw';
+import tabsListCss from './Tabs.css?raw';
 
 export { tabsListCss };
 

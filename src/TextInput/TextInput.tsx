@@ -1,11 +1,12 @@
 import { forwardRef, useMemo } from 'react';
 import { css } from 'styled-components';
-import styled from '../common/styled';
+
 import {
   createDisabledTextStyles,
   createFlatBoxStyles,
   createScrollbars
 } from '../common';
+import styled from '../common/styled';
 import { blockSizes } from '../common/system';
 import { noOp } from '../common/utils';
 import { StyledScrollView } from '../ScrollView/ScrollViewCompat';

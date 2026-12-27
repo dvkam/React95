@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
-import styled from '../common/styled';
+
 import { insetShadow } from '../common';
+import styled from '../common/styled';
 import type { CommonStyledProps } from '../types';
 
 type TableBodyProps = {

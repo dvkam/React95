@@ -9,6 +9,7 @@ import {
   TableHeadCell,
   TableRow
 } from 'react95';
+
 import type { CatalogItem, WorkbenchComponentId } from '../types';
 
 export const CATALOG_ITEMS: CatalogItem[] = [

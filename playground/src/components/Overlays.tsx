@@ -11,6 +11,7 @@ import {
   WindowContent,
   WindowHeader
 } from 'react95';
+
 import type { Theme, ThemeKey } from '../themes';
 import type {
   AlertKind,

@@ -1,7 +1,8 @@
 import { forwardRef } from 'react';
 import { css } from 'styled-components';
-import styled from '../common/styled';
+
 import { createBorderStyles, createBoxStyles } from '../common';
+import styled from '../common/styled';
 import type { CommonStyledProps } from '../types';
 
 type FrameProps = {

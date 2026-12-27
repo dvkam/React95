@@ -3,13 +3,14 @@ import { createRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
+import { renderWithTheme } from '../../test/utils';
 import { BUTTON_CLASS_NAME } from '../Button/Button';
 import themes from '../common/themes';
 import { cssVarTheme, themeToCss } from '../common/themes/css';
-import { renderWithTheme } from '../../test/utils';
-import windowCss from './Window.css?raw';
 import { WindowHeader as RootWindowHeader } from './WindowCompat';
 import { WINDOW_HEADER_CLASS_NAME, WindowHeader } from './WindowHeader';
+
+import windowCss from './Window.css?raw';
 
 describe('<WindowHeader />', () => {
   it('renders WindowHeader without ThemeProvider', () => {

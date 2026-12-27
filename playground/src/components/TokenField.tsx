@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from 'react95';
+
 import {
   addPersonToken,
   type PersonRef,

@@ -1,18 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { fireEvent, render } from '@testing-library/react';
 import { createRef, forwardRef, useState, type HTMLAttributes } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import { fireEvent, render } from '@testing-library/react';
 import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
 import { renderWithTheme } from '../../test/utils';
 import { Checkbox } from '../Checkbox/Checkbox';
-import { TextInput } from '../TextInput/TextInput';
 import themes from '../common/themes';
 import { cssVarTheme, themeToCss, themesToCss } from '../common/themes/css';
 import { Fieldset } from '../legacy/Fieldset';
-
+import { TextInput } from '../TextInput/TextInput';
 import {
   GROUP_BOX_CLASS_NAME,
   GROUP_BOX_LEGEND_CLASS_NAME,

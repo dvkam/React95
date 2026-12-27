@@ -1,7 +1,7 @@
 import { forwardRef, useMemo } from 'react';
-import styled from '../common/styled';
 
 import { createBorderStyles } from '../common';
+import styled from '../common/styled';
 import type { CommonStyledProps, Sizes } from '../types';
 import { Digit } from './Digit';
 

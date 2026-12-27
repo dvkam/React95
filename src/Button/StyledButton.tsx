@@ -1,4 +1,5 @@
 import { css } from 'styled-components';
+
 import { themeToCssVarDeclarations } from '../common/compat';
 import styled from '../common/styled';
 import type { ThemeColorKey } from '../common/themes/css';
@@ -9,6 +10,7 @@ import {
   type ButtonOwnProps,
   type ButtonProps
 } from './Button';
+
 import buttonCss from './Button.css?raw';
 
 const BUTTON_THEME_KEYS: readonly ThemeColorKey[] = [

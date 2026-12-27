@@ -1,5 +1,4 @@
 import { renderWithTheme } from '../../test/utils';
-
 import { Table } from './Table';
 
 describe('<Table />', () => {

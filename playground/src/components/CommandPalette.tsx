@@ -15,6 +15,7 @@ import {
   WindowContent,
   WindowHeader
 } from 'react95';
+
 import {
   getReadableSelectedColors,
   type Theme,

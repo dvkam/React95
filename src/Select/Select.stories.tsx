@@ -9,6 +9,7 @@ import {
   WindowContent
 } from 'react95';
 import styled from 'styled-components';
+
 import { PokemonOptions } from './Select.stories.data';
 import type { SelectOption } from './Select.types';
 

@@ -1,18 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as react95 from 'react95';
 import { ThemeProvider } from 'styled-components';
+
 import original from '../../src/common/themes/original';
 import { App } from './App';
 import { PresenceGroup } from './components/PresenceGroup';
-import { ShareAccessStudy } from './components/ShareAccessStudy';
 import {
   DIRECTORY_PEOPLE,
   filterDirectory,
   INITIAL_PRESENCE_PEOPLE,
   type PersonRef
 } from './components/shareAccessModel';
+import { ShareAccessStudy } from './components/ShareAccessStudy';
 import { PlaygroundGlobalStyles } from './styles';
 import {
   getContrastRatio,

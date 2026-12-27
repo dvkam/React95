@@ -1,7 +1,7 @@
 import React from 'react';
 
-import styled from '../common/styled';
 import { createBorderStyles, createBoxStyles } from '../common';
+import styled from '../common/styled';
 import type { CommonStyledProps } from '../types';
 
 type MenuListProps = React.HTMLAttributes<HTMLUListElement> & {

@@ -1,13 +1,13 @@
 import { createScopedCompat } from '../common/compat';
 import type { ThemeColorKey } from '../common/themes/css';
-
-import groupBoxCss from './GroupBox.css?raw';
 import {
   GROUP_BOX_CLASS_NAME,
   GROUP_BOX_LEGEND_CLASS_NAME,
   GroupBox as StandaloneGroupBox,
   type GroupBoxProps
 } from './GroupBox.standalone';
+
+import groupBoxCss from './GroupBox.css?raw';
 
 const GROUP_BOX_THEME_KEYS: readonly ThemeColorKey[] = [
   'borderLightest',

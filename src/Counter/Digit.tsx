@@ -1,8 +1,8 @@
 import React from 'react';
 import { css } from 'styled-components';
-import styled from '../common/styled';
 
 import { createHatchedBackground } from '../common';
+import styled from '../common/styled';
 import type { CommonStyledProps } from '../types';
 
 type DigitProps = {

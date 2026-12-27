@@ -5,6 +5,7 @@ import {
   NUMBER_INPUT_CLASS_NAME,
   type NumberInputProps
 } from './NumberInput';
+
 import numberInputCss from './NumberInput.css?raw';
 
 const NUMBER_INPUT_THEME_KEYS: readonly ThemeColorKey[] = [
