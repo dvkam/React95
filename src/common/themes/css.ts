@@ -1,7 +1,7 @@
 import type { Color, Theme } from './types';
 
-export const THEME_CSS_VAR_PREFIX = '--react95-';
-export const THEME_ATTRIBUTE = 'data-react95-theme';
+export const THEME_CSS_VAR_PREFIX = '--kit95-';
+export const THEME_ATTRIBUTE = 'data-kit95-theme';
 
 export type ThemeColorKey = Exclude<keyof Theme, 'name'>;
 
@@ -12,7 +12,7 @@ type CamelToKebab<S extends string> = S extends `${infer Head}${infer Tail}`
   : S;
 
 export type ThemeCssVarName<K extends ThemeColorKey = ThemeColorKey> =
-  `--react95-${CamelToKebab<K>}`;
+  `--kit95-${CamelToKebab<K>}`;
 
 export const THEME_COLOR_KEYS: readonly ThemeColorKey[] =
   /* @__PURE__ */ Object.freeze([

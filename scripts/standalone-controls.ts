@@ -54,15 +54,15 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     css: { kind: 'static', source: 'Anchor/Anchor.css' },
     components: ['Anchor'],
     distinctFromRoot: ['Anchor'],
-    classNames: { ANCHOR_CLASS_NAME: 'react95-anchor' },
+    classNames: { ANCHOR_CLASS_NAME: 'kit95-anchor' },
     propTypes: ['AnchorProps'],
-    cssMarkers: ['.react95-anchor'],
+    cssMarkers: ['.kit95-anchor'],
     smokeCheck: {
       component: 'Anchor',
       props: { href: 'https://example.com', underline: false },
       children: 'Standalone link',
       expectedHtml: [
-        'class="react95-anchor"',
+        'class="kit95-anchor"',
         'data-underline="false"',
         'href="https://example.com"',
         'Standalone link'
@@ -76,15 +76,15 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     components: ['Button', 'StyledButton'],
     distinctFromRoot: ['Button'],
     aliases: [['StyledButton', 'Button']],
-    classNames: { BUTTON_CLASS_NAME: 'react95-button' },
+    classNames: { BUTTON_CLASS_NAME: 'kit95-button' },
     propTypes: ['ButtonProps'],
-    cssMarkers: ['.react95-button'],
+    cssMarkers: ['.kit95-button'],
     smokeCheck: {
       component: 'Button',
       props: { active: true, variant: 'raised' },
       children: 'Standalone',
       expectedHtml: [
-        'class="react95-button"',
+        'class="kit95-button"',
         'data-active=""',
         'data-variant="raised"',
         'Standalone'
@@ -97,9 +97,9 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     css: { kind: 'static', source: 'Checkbox/Checkbox.css' },
     components: ['Checkbox'],
     distinctFromRoot: ['Checkbox'],
-    classNames: { CHECKBOX_CLASS_NAME: 'react95-checkbox' },
+    classNames: { CHECKBOX_CLASS_NAME: 'kit95-checkbox' },
     propTypes: ['CheckboxProps'],
-    cssMarkers: ['.react95-checkbox'],
+    cssMarkers: ['.kit95-checkbox'],
     smokeCheck: {
       component: 'Checkbox',
       props: {
@@ -108,7 +108,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         value: 'yes'
       },
       expectedHtml: [
-        'class="react95-checkbox"',
+        'class="kit95-checkbox"',
         'type="checkbox"',
         'checked=""',
         'Standalone check'
@@ -122,11 +122,11 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     components: ['GroupBox'],
     distinctFromRoot: ['GroupBox'],
     classNames: {
-      GROUP_BOX_CLASS_NAME: 'react95-groupbox',
-      GROUP_BOX_LEGEND_CLASS_NAME: 'react95-groupbox-legend'
+      GROUP_BOX_CLASS_NAME: 'kit95-groupbox',
+      GROUP_BOX_LEGEND_CLASS_NAME: 'kit95-groupbox-legend'
     },
     propTypes: ['GroupBoxProps'],
-    cssMarkers: ['.react95-groupbox'],
+    cssMarkers: ['.kit95-groupbox'],
     smokeCheck: {
       component: 'GroupBox',
       props: {
@@ -136,8 +136,8 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       },
       children: 'Body',
       expectedHtml: [
-        'class="react95-groupbox"',
-        'class="react95-groupbox-legend"',
+        'class="kit95-groupbox"',
+        'class="kit95-groupbox-legend"',
         'data-variant="flat"',
         'aria-disabled="true"',
         'Standalone Box',
@@ -151,14 +151,14 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     css: { kind: 'static', source: 'NumberInput/NumberInput.css' },
     components: ['NumberInput'],
     distinctFromRoot: ['NumberInput'],
-    classNames: { NUMBER_INPUT_CLASS_NAME: 'react95-number-input' },
+    classNames: { NUMBER_INPUT_CLASS_NAME: 'kit95-number-input' },
     propTypes: ['NumberInputProps'],
-    cssMarkers: ['.react95-number-input', '.react95-number-input__field'],
+    cssMarkers: ['.kit95-number-input', '.kit95-number-input__field'],
     smokeCheck: {
       component: 'NumberInput',
       props: { defaultValue: 3, width: 130 },
       expectedHtml: [
-        'react95-number-input',
+        'kit95-number-input',
         'aria-label="Increment"',
         'aria-label="Decrement"'
       ]
@@ -171,18 +171,18 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     components: ['ScrollView'],
     distinctFromRoot: ['ScrollView'],
     classNames: {
-      SCROLL_VIEW_CLASS_NAME: 'react95-scrollview',
-      SCROLL_VIEW_CONTENT_CLASS_NAME: 'react95-scrollview-content'
+      SCROLL_VIEW_CLASS_NAME: 'kit95-scrollview',
+      SCROLL_VIEW_CONTENT_CLASS_NAME: 'kit95-scrollview-content'
     },
     propTypes: ['ScrollViewProps'],
-    cssMarkers: ['.react95-scrollview', '.react95-scrollview-content'],
+    cssMarkers: ['.kit95-scrollview', '.kit95-scrollview-content'],
     smokeCheck: {
       component: 'ScrollView',
       props: { shadow: false },
       children: 'Standalone Scroll',
       expectedHtml: [
-        'class="react95-scrollview"',
-        'class="react95-scrollview-content"',
+        'class="kit95-scrollview"',
+        'class="kit95-scrollview-content"',
         'data-shadow="false"',
         'Standalone Scroll'
       ]
@@ -255,14 +255,14 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     distinctFromRoot: ['Tab', 'TabBody', 'Tabs'],
     propTypes: ['TabProps', 'TabBodyProps', 'TabsProps'],
     cssMarkers: [
-      '.react95-tab-body',
-      '.react95-tab[hidden]',
-      '.react95-tab-body[hidden]'
+      '.kit95-tab-body',
+      '.kit95-tab[hidden]',
+      '.kit95-tab-body[hidden]'
     ],
     smokeCheck: {
       component: 'TabBody',
       children: 'Settings',
-      expectedHtml: ['react95-tab-body', 'Settings']
+      expectedHtml: ['kit95-tab-body', 'Settings']
     }
   },
   {
@@ -272,25 +272,25 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     components: ['Window', 'WindowContent', 'WindowHeader'],
     distinctFromRoot: ['Window', 'WindowContent', 'WindowHeader'],
     classNames: {
-      WINDOW_CLASS_NAME: 'react95-window',
-      WINDOW_CONTENT_CLASS_NAME: 'react95-window-content',
-      WINDOW_HEADER_CLASS_NAME: 'react95-window-header',
-      WINDOW_RESIZE_HANDLE_CLASS_NAME: 'react95-window-resize-handle'
+      WINDOW_CLASS_NAME: 'kit95-window',
+      WINDOW_CONTENT_CLASS_NAME: 'kit95-window-content',
+      WINDOW_HEADER_CLASS_NAME: 'kit95-window-header',
+      WINDOW_RESIZE_HANDLE_CLASS_NAME: 'kit95-window-resize-handle'
     },
     propTypes: ['WindowContentProps', 'WindowHeaderProps', 'WindowProps'],
     cssMarkers: [
-      '.react95-window',
-      '.react95-window-header',
-      '.react95-window-content'
+      '.kit95-window',
+      '.kit95-window-header',
+      '.kit95-window-content'
     ],
     smokeCheck: {
       component: 'Window',
       props: { resizable: true, shadow: false },
       children: 'Body',
       expectedHtml: [
-        'class="react95-window"',
+        'class="kit95-window"',
         'data-shadow="false"',
-        'class="react95-window-resize-handle"',
+        'class="kit95-window-resize-handle"',
         'Body'
       ]
     }

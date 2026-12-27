@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 
 import type { CommonStyledProps } from '../types';
 
-export const ANCHOR_CLASS_NAME = 'react95-anchor';
+export const ANCHOR_CLASS_NAME = 'kit95-anchor';
 
 type AnchorProps = {
   children?: React.ReactNode;

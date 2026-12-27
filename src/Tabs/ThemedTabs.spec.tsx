@@ -32,7 +32,7 @@ describe('ThemedTabs', () => {
     const { getByRole, rerender } = render(example(themes.original));
     const tabEl = getByRole('tab', { selected: true });
     expect(tab.current).toBe(tabEl);
-    expect(getComputedStyle(tabEl).getPropertyValue('--react95-material')).toBe(
+    expect(getComputedStyle(tabEl).getPropertyValue('--kit95-material')).toBe(
       themes.original.material
     );
     expect(panel.current?.tagName).toBe('SECTION');
@@ -45,19 +45,19 @@ describe('ThemedTabs', () => {
     const normalize = (value: string) => value.replace(/\s+/g, '');
     expect(
       normalize(
-        getComputedStyle(panel.current).getPropertyValue('--react95-material')
+        getComputedStyle(panel.current).getPropertyValue('--kit95-material')
       )
     ).toBe(normalize(themes.blue.material));
     expect(
       normalize(
         getComputedStyle(getByRole('tablist')).getPropertyValue(
-          '--react95-border-dark'
+          '--kit95-border-dark'
         )
       )
     ).toBe(normalize(themes.blue.borderDark));
 
     rerender(example(cssVarTheme));
-    expect(getComputedStyle(tabEl).getPropertyValue('--react95-material')).toBe(
+    expect(getComputedStyle(tabEl).getPropertyValue('--kit95-material')).toBe(
       ''
     );
   });
@@ -65,9 +65,9 @@ describe('ThemedTabs', () => {
   it('keeps non-self-referencing var() theme tokens and skips self-referencing ones', () => {
     const customTheme = {
       ...themes.original,
-      material: 'var(--react95-material-dark)',
-      borderDark: 'var(--react95-border-darkest)',
-      borderLight: 'var(--react95-border-light, #dfdfdf)'
+      material: 'var(--kit95-material-dark)',
+      borderDark: 'var(--kit95-border-darkest)',
+      borderLight: 'var(--kit95-border-light, #dfdfdf)'
     };
     const sheet = new ServerStyleSheet();
     try {
@@ -83,12 +83,12 @@ describe('ThemedTabs', () => {
       );
       const styleTags = sheet.getStyleTags();
       expect(styleTags).toContain(
-        '--react95-material:var(--react95-material-dark)'
+        '--kit95-material:var(--kit95-material-dark)'
       );
       expect(styleTags).toContain(
-        '--react95-border-dark:var(--react95-border-darkest)'
+        '--kit95-border-dark:var(--kit95-border-darkest)'
       );
-      expect(styleTags).not.toContain('--react95-border-light:var(');
+      expect(styleTags).not.toContain('--kit95-border-light:var(');
     } finally {
       sheet.seal();
     }
@@ -222,12 +222,12 @@ describe('ThemedTabs', () => {
 
   it('keeps plain class base specificity and higher-specificity hidden rules in standalone tabsCss', () => {
     expect(tabsCss).toBe(tabsStyles.all);
-    expect(tabsCss).toContain('.react95-tabs {');
-    expect(tabsCss).toContain('.react95-tab {');
-    expect(tabsCss).toContain('.react95-tab[hidden] {');
-    expect(tabsCss).toContain('.react95-tab-body:where(:not([hidden])) {');
-    expect(tabsCss).toContain('.react95-tab-body[hidden] {');
-    expect(tabsCss).toContain(".react95-tab:where([aria-selected='true']) {");
-    expect(tabsCss).not.toContain(':where(.react95-tab');
+    expect(tabsCss).toContain('.kit95-tabs {');
+    expect(tabsCss).toContain('.kit95-tab {');
+    expect(tabsCss).toContain('.kit95-tab[hidden] {');
+    expect(tabsCss).toContain('.kit95-tab-body:where(:not([hidden])) {');
+    expect(tabsCss).toContain('.kit95-tab-body[hidden] {');
+    expect(tabsCss).toContain(".kit95-tab:where([aria-selected='true']) {");
+    expect(tabsCss).not.toContain(':where(.kit95-tab');
   });
 });

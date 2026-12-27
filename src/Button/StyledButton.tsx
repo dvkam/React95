@@ -35,7 +35,7 @@ const BUTTON_THEME_KEYS: readonly ThemeColorKey[] = [
 const scopedButtonCss =
   typeof buttonCss === 'string'
     ? buttonCss
-        .replaceAll(':where(.react95-button)', '&')
+        .replaceAll(':where(.kit95-button)', '&')
         .replaceAll(':where(', '&:where(')
     : '';
 

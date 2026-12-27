@@ -90,15 +90,15 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
       throw new Error('Expected second tab');
     }
 
-    expect(list).toHaveClass('react95-tabs', 'list');
+    expect(list).toHaveClass('kit95-tabs', 'list');
     expect(list).not.toHaveAttribute('data-multi-row');
-    expect(tabA).toHaveClass('react95-tab', 'item');
+    expect(tabA).toHaveClass('kit95-tab', 'item');
     expect(tabA).toHaveAttribute('aria-selected', 'true');
     expect(tabA).toHaveAttribute('aria-controls', 'panel-a');
     expect(tabA.tabIndex).toBe(0);
     expect(tabA).not.toHaveAttribute('value');
     expect(panel.tagName).toBe('SECTION');
-    expect(panel).toHaveClass('react95-tab-body', 'body');
+    expect(panel).toHaveClass('kit95-tab-body', 'body');
 
     const mousedown = new MouseEvent('mousedown', {
       bubbles: true,

@@ -10,7 +10,7 @@ import type {
 import useForkRef from '../common/hooks/useForkRef';
 import { noOp } from '../common/utils';
 
-export const CHECKBOX_CLASS_NAME = 'react95-checkbox';
+export const CHECKBOX_CLASS_NAME = 'kit95-checkbox';
 
 type CheckboxProps = {
   checked?: boolean;

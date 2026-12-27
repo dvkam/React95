@@ -249,7 +249,7 @@ describe('Tabs headless core', () => {
       }
     });
 
-    it('navigates flat role=tab children without .react95-tab-row wrappers', () => {
+    it('navigates flat role=tab children without .kit95-tab-row wrappers', () => {
       const container = document.createElement('div');
       container.innerHTML = `
         <div role="tablist">
@@ -292,7 +292,7 @@ describe('Tabs headless core', () => {
       container.remove();
     });
 
-    it('navigates headless [data-row-index] rows without .react95-tab-row and isolates nested tablists', () => {
+    it('navigates headless [data-row-index] rows without .kit95-tab-row and isolates nested tablists', () => {
       const container = document.createElement('div');
       container.innerHTML = `
         <div role="tablist" id="outer">

@@ -3,7 +3,7 @@ import { forwardRef } from 'react';
 import { noOp } from '../common/utils';
 import type { CommonStyledProps, Sizes } from '../types';
 
-export const BUTTON_CLASS_NAME = 'react95-button';
+export const BUTTON_CLASS_NAME = 'kit95-button';
 
 const preventDisabledClick: React.MouseEventHandler<HTMLElement> = event => {
   event.preventDefault();

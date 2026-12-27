@@ -2,8 +2,8 @@ import { forwardRef } from 'react';
 
 import type { CommonStyledProps } from '../types';
 
-export const SCROLL_VIEW_CLASS_NAME = 'react95-scrollview';
-export const SCROLL_VIEW_CONTENT_CLASS_NAME = 'react95-scrollview-content';
+export const SCROLL_VIEW_CLASS_NAME = 'kit95-scrollview';
+export const SCROLL_VIEW_CONTENT_CLASS_NAME = 'kit95-scrollview-content';
 
 type ScrollViewProps = {
   children?: React.ReactNode;

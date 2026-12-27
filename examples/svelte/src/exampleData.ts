@@ -31,19 +31,19 @@ export const exampleTabs: readonly ExampleTabItem[] = [
 ];
 
 export const tokenSwatches = [
-  { name: '--react95-material', cssVar: 'var(--react95-material)' },
+  { name: '--kit95-material', cssVar: 'var(--kit95-material)' },
   {
-    name: '--react95-header-background',
-    cssVar: 'var(--react95-header-background)'
+    name: '--kit95-header-background',
+    cssVar: 'var(--kit95-header-background)'
   },
-  { name: '--react95-canvas', cssVar: 'var(--react95-canvas)' },
-  { name: '--react95-anchor', cssVar: 'var(--react95-anchor)' },
+  { name: '--kit95-canvas', cssVar: 'var(--kit95-canvas)' },
+  { name: '--kit95-anchor', cssVar: 'var(--kit95-anchor)' },
   {
-    name: '--react95-desktop-background',
-    cssVar: 'var(--react95-desktop-background)'
+    name: '--kit95-desktop-background',
+    cssVar: 'var(--kit95-desktop-background)'
   },
   {
-    name: '--react95-hover-background',
-    cssVar: 'var(--react95-hover-background)'
+    name: '--kit95-hover-background',
+    cssVar: 'var(--kit95-hover-background)'
   }
 ] as const;

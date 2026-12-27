@@ -7,8 +7,8 @@ import {
 
 import type { CommonStyledProps } from '../types';
 
-export const GROUP_BOX_CLASS_NAME = 'react95-groupbox';
-export const GROUP_BOX_LEGEND_CLASS_NAME = 'react95-groupbox-legend';
+export const GROUP_BOX_CLASS_NAME = 'kit95-groupbox';
+export const GROUP_BOX_LEGEND_CLASS_NAME = 'kit95-groupbox-legend';
 
 type GroupBoxProps = {
   label?: ReactNode;

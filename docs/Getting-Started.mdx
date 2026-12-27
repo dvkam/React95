@@ -20,7 +20,7 @@ Copy the tarball into your app and run:
 pnpm add ./kit95-0.1.0.tgz
 ```
 
-If you used an earlier build of this fork, replace the local `react95` dependency and change the package name in imports, including CSS and asset URLs. For example, use `kit95/tabs/core` instead of `react95/tabs/core`. Keep your `.react95-*` classes, `--react95-*` variables and `data-react95-theme` attributes.
+If you used an earlier build of this fork, replace the local `react95` dependency and change the package name in imports, including CSS and asset URLs. For example, use `kit95/tabs/core` instead of `react95/tabs/core`. Rename `.react95-*` classes, `--react95-*` custom properties and `data-react95-theme` attributes to `.kit95-*`, `--kit95-*` and `data-kit95-theme`.
 
 The Tabs core and CSS need no framework. The root React entry requires `pnpm add react@19 react-dom@19 styled-components@5.3.11`.
 
@@ -30,11 +30,11 @@ Non-React apps (Vue, Angular, or plain HTML) can install `kit95` without `react`
 
 ```js
 import 'kit95/themes/original.css';
-// Or load all 59 themes and switch via data-react95-theme="<name>":
+// Or load all 59 themes and switch via data-kit95-theme="<name>":
 import 'kit95/themes/all.css';
 ```
 
-Each stylesheet exposes all 30 `--react95-*` custom properties (such as `var(--react95-material)` and `var(--react95-material-text)`).
+Each stylesheet exposes all 30 `--kit95-*` custom properties (such as `var(--kit95-material)` and `var(--kit95-material-text)`).
 
 To apply the same global CSS reset without React or `styled-components`, import the opt-in reset stylesheet before your component styles:
 
@@ -59,7 +59,7 @@ import 'kit95/tabs.css';
 import { Tab, TabBody, Tabs } from 'kit95/tabs/vue';
 ```
 
-Set `data-react95-theme="<name>"` on an ancestor element to switch themes at runtime, or import a single file such as `kit95/themes/original.css` when your app only uses one theme. The repository includes a working Vue 3.5 and Vite 8 consumer app under `examples/vue`.
+Set `data-kit95-theme="<name>"` on an ancestor element to switch themes at runtime, or import a single file such as `kit95/themes/original.css` when your app only uses one theme. The repository includes a working Vue 3.5 and Vite 8 consumer app under `examples/vue`.
 
 ## Angular standalone CSS example
 
@@ -75,7 +75,7 @@ Angular 22 apps can import the opt-in reset, themes, standalone component styles
 @import 'kit95/tabs.css';
 ```
 
-Bind `[attr.data-react95-theme]="theme()"` on a container element to switch themes at runtime. The Angular 22 app in `examples/angular` uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
+Bind `[attr.data-kit95-theme]="theme()"` on a container element to switch themes at runtime. The Angular 22 app in `examples/angular` uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
 
 ## Usage
 

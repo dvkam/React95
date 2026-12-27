@@ -1,4 +1,4 @@
-<div class="desktop" [attr.data-react95-theme]="theme()">
+<div class="desktop" [attr.data-kit95-theme]="theme()">
   <main class="panel">
     <header class="title-bar">
       <span>System Properties (Angular 22)</span>
@@ -6,13 +6,13 @@
     </header>
 
     <div class="stack">
-      <fieldset class="react95-groupbox">
+      <fieldset class="kit95-groupbox">
         <legend>Theme</legend>
         <div class="row">
           @for (item of themes; track item.id) {
             <button
               type="button"
-              class="react95-button"
+              class="kit95-button"
               [attr.data-active]="theme() === item.id ? '' : null"
               [attr.aria-pressed]="theme() === item.id"
               (click)="setTheme(item.id)"
@@ -75,12 +75,12 @@
           @switch (activeTab()) {
             @case ('display') {
               <div class="stack">
-                <fieldset class="react95-groupbox">
+                <fieldset class="kit95-groupbox">
                   <legend>Buttons</legend>
                   <div class="row">
                     <button
                       type="button"
-                      class="react95-button"
+                      class="kit95-button"
                       data-primary=""
                       (click)="incrementClicks()"
                     >
@@ -88,7 +88,7 @@
                     </button>
                     <button
                       type="button"
-                      class="react95-button"
+                      class="kit95-button"
                       data-variant="raised"
                       [attr.data-active]="pressed() ? '' : null"
                       [attr.aria-pressed]="pressed()"
@@ -98,33 +98,33 @@
                     </button>
                     <button
                       type="button"
-                      class="react95-button"
+                      class="kit95-button"
                       data-variant="thin"
                     >
                       Toolbar
                     </button>
                     <button
                       type="button"
-                      class="react95-button"
+                      class="kit95-button"
                       data-size="sm"
                       data-square=""
                       aria-label="Help"
                     >
                       ?
                     </button>
-                    <button type="button" class="react95-button" disabled>
+                    <button type="button" class="kit95-button" disabled>
                       Disabled
                     </button>
                   </div>
                 </fieldset>
 
-                <fieldset class="react95-groupbox">
+                <fieldset class="kit95-groupbox">
                   <legend>Checkboxes</legend>
                   <div class="checkbox-list">
-                    <label class="react95-checkbox">
+                    <label class="kit95-checkbox">
                       <input
                         type="checkbox"
-                        class="react95-checkbox__input"
+                        class="kit95-checkbox__input"
                         [checked]="allChecked()"
                         [indeterminate]="someChecked()"
                         [attr.data-indeterminate]="
@@ -133,68 +133,68 @@
                         (change)="toggleAll($event)"
                       />
                       <span
-                        class="react95-checkbox__box"
+                        class="kit95-checkbox__box"
                         aria-hidden="true"
                       ></span>
-                      <span class="react95-checkbox__label">All options</span>
+                      <span class="kit95-checkbox__label">All options</span>
                     </label>
 
-                    <label class="react95-checkbox">
+                    <label class="kit95-checkbox">
                       <input
                         type="checkbox"
-                        class="react95-checkbox__input"
+                        class="kit95-checkbox__input"
                         [checked]="options().grid"
                         (change)="toggleOption('grid', $event)"
                       />
                       <span
-                        class="react95-checkbox__box"
+                        class="kit95-checkbox__box"
                         aria-hidden="true"
                       ></span>
-                      <span class="react95-checkbox__label">Snap to grid</span>
+                      <span class="kit95-checkbox__label">Snap to grid</span>
                     </label>
 
-                    <label class="react95-checkbox">
+                    <label class="kit95-checkbox">
                       <input
                         type="checkbox"
-                        class="react95-checkbox__input"
+                        class="kit95-checkbox__input"
                         [checked]="options().sound"
                         (change)="toggleOption('sound', $event)"
                       />
                       <span
-                        class="react95-checkbox__box"
+                        class="kit95-checkbox__box"
                         aria-hidden="true"
                       ></span>
-                      <span class="react95-checkbox__label"
+                      <span class="kit95-checkbox__label"
                         >Play startup chime</span
                       >
                     </label>
 
-                    <label class="react95-checkbox">
+                    <label class="kit95-checkbox">
                       <input
                         type="checkbox"
-                        class="react95-checkbox__input"
+                        class="kit95-checkbox__input"
                         [checked]="options().tooltips"
                         (change)="toggleOption('tooltips', $event)"
                       />
                       <span
-                        class="react95-checkbox__box"
+                        class="kit95-checkbox__box"
                         aria-hidden="true"
                       ></span>
-                      <span class="react95-checkbox__label">Show tooltips</span>
+                      <span class="kit95-checkbox__label">Show tooltips</span>
                     </label>
 
-                    <label class="react95-checkbox" data-disabled="">
+                    <label class="kit95-checkbox" data-disabled="">
                       <input
                         type="checkbox"
-                        class="react95-checkbox__input"
+                        class="kit95-checkbox__input"
                         checked
                         disabled
                       />
                       <span
-                        class="react95-checkbox__box"
+                        class="kit95-checkbox__box"
                         aria-hidden="true"
                       ></span>
-                      <span class="react95-checkbox__label"
+                      <span class="kit95-checkbox__label"
                         >Read-only setting</span
                       >
                     </label>
@@ -210,12 +210,12 @@
                   tokens.
                 </p>
                 <div class="flat-surface">
-                  <fieldset class="react95-groupbox" data-variant="flat">
+                  <fieldset class="kit95-groupbox" data-variant="flat">
                     <legend>Pointer options</legend>
                     <div class="row">
                       <button
                         type="button"
-                        class="react95-button"
+                        class="kit95-button"
                         data-variant="flat"
                         data-primary=""
                         (click)="incrementClicks()"
@@ -224,24 +224,24 @@
                       </button>
                       <button
                         type="button"
-                        class="react95-button"
+                        class="kit95-button"
                         data-variant="flat"
                         disabled
                       >
                         Locked
                       </button>
-                      <label class="react95-checkbox" data-variant="flat">
+                      <label class="kit95-checkbox" data-variant="flat">
                         <input
                           type="checkbox"
-                          class="react95-checkbox__input"
+                          class="kit95-checkbox__input"
                           [checked]="pointerTrails()"
                           (change)="togglePointerTrails($event)"
                         />
                         <span
-                          class="react95-checkbox__box"
+                          class="kit95-checkbox__box"
                           aria-hidden="true"
                         ></span>
-                        <span class="react95-checkbox__label"
+                        <span class="kit95-checkbox__label"
                           >Pointer trails</span
                         >
                       </label>
@@ -257,7 +257,7 @@
                   Use arrow keys, Home, and End on the tab list to switch tabs
                   across rows with <code>createAngularTabs</code>.
                 </p>
-                <fieldset class="react95-groupbox" disabled>
+                <fieldset class="kit95-groupbox" disabled>
                   <legend>Disabled group</legend>
                   <p>
                     Controls inside a disabled fieldset inherit disabled
@@ -266,7 +266,7 @@
                 </fieldset>
                 <div class="row">
                   <a
-                    class="react95-anchor"
+                    class="kit95-anchor"
                     href="https://github.com/dvkam/React95"
                     target="_blank"
                     rel="noreferrer"
@@ -274,7 +274,7 @@
                     Kit95 fork repository
                   </a>
                   <a
-                    class="react95-anchor"
+                    class="kit95-anchor"
                     data-underline="false"
                     href="https://angular.dev"
                     target="_blank"

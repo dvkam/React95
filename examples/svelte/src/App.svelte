@@ -43,7 +43,7 @@
   }
 </script>
 
-<div class="desktop" data-react95-theme={selectedTheme}>
+<div class="desktop" data-kit95-theme={selectedTheme}>
   <main class="shell">
     <header class="titlebar">
       <h1>Kit95 Headless Tabs (Svelte 5)</h1>
@@ -61,14 +61,14 @@
 
     <section class="content">
       <div class="toolbar">
-        <label class="react95-checkbox">
+        <label class="kit95-checkbox">
           <input
-            class="react95-checkbox__input"
+            class="kit95-checkbox__input"
             type="checkbox"
             bind:checked={useWin95Css}
           />
-          <span class="react95-checkbox__box" aria-hidden="true"></span>
-          <span class="react95-checkbox__label">
+          <span class="kit95-checkbox__box" aria-hidden="true"></span>
+          <span class="kit95-checkbox__label">
             Use optional Windows 95 Tabs CSS
           </span>
         </label>
@@ -94,12 +94,12 @@
         <div {...tabs.getPanelProps(tab)}>
           {#if tab.value === 'controls'}
             <div class="stack">
-              <fieldset class="react95-groupbox">
+              <fieldset class="kit95-groupbox">
                 <legend>Buttons</legend>
                 <div class="row">
                   <button
                     type="button"
-                    class="react95-button"
+                    class="kit95-button"
                     data-primary=""
                     onclick={() => (clickCount += 1)}
                   >
@@ -107,7 +107,7 @@
                   </button>
                   <button
                     type="button"
-                    class="react95-button"
+                    class="kit95-button"
                     data-variant="raised"
                     data-active={toggleActive ? '' : undefined}
                     aria-pressed={toggleActive}
@@ -118,12 +118,12 @@
                 </div>
               </fieldset>
 
-              <fieldset class="react95-groupbox">
+              <fieldset class="kit95-groupbox">
                 <legend>Checkboxes</legend>
                 <div class="checkbox-list">
-                  <label class="react95-checkbox">
+                  <label class="kit95-checkbox">
                     <input
-                      class="react95-checkbox__input"
+                      class="kit95-checkbox__input"
                       type="checkbox"
                       checked={allOptionsChecked}
                       indeterminate={someOptionsChecked}
@@ -132,39 +132,30 @@
                       }
                       onchange={toggleAllOptions}
                     />
-                    <span
-                      class="react95-checkbox__box"
-                      aria-hidden="true"
-                    ></span>
-                    <span class="react95-checkbox__label">
+                    <span class="kit95-checkbox__box" aria-hidden="true"></span>
+                    <span class="kit95-checkbox__label">
                       Enable all desktop options
                     </span>
                   </label>
 
-                  <label class="react95-checkbox">
+                  <label class="kit95-checkbox">
                     <input
-                      class="react95-checkbox__input"
+                      class="kit95-checkbox__input"
                       type="checkbox"
                       bind:checked={soundEffects}
                     />
-                    <span
-                      class="react95-checkbox__box"
-                      aria-hidden="true"
-                    ></span>
-                    <span class="react95-checkbox__label">Sound effects</span>
+                    <span class="kit95-checkbox__box" aria-hidden="true"></span>
+                    <span class="kit95-checkbox__label">Sound effects</span>
                   </label>
 
-                  <label class="react95-checkbox">
+                  <label class="kit95-checkbox">
                     <input
-                      class="react95-checkbox__input"
+                      class="kit95-checkbox__input"
                       type="checkbox"
                       bind:checked={showTooltips}
                     />
-                    <span
-                      class="react95-checkbox__box"
-                      aria-hidden="true"
-                    ></span>
-                    <span class="react95-checkbox__label">Show tooltips</span>
+                    <span class="kit95-checkbox__box" aria-hidden="true"></span>
+                    <span class="kit95-checkbox__label">Show tooltips</span>
                   </label>
                 </div>
               </fieldset>
@@ -228,7 +219,7 @@
             <div class="stack">
               <p class="note">
                 Active theme: <code>{selectedTheme}</code>. Switch themes with
-                <code>data-react95-theme</code> on any ancestor element.
+                <code>data-kit95-theme</code> on any ancestor element.
               </p>
               <div class="token-grid">
                 {#each tokenSwatches as token (token.name)}

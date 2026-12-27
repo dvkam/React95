@@ -89,7 +89,7 @@ describe('<ScrollView />', () => {
     expect(scrollView).toHaveAttribute('title', 'scrollview');
   });
 
-  it('merges className without duplicating react95-scrollview', () => {
+  it('merges className without duplicating kit95-scrollview', () => {
     const { container: merged } = render(
       <ScrollView className='custom-pane'>Merged</ScrollView>
     );
@@ -153,9 +153,9 @@ describe('<ScrollView />', () => {
       expect(getComputedStyle(outer).borderTopStyle).toBe('solid');
       expect(getComputedStyle(inner).padding).toBe('4px');
       expect(getComputedStyle(inner).overflow).toBe('auto');
-      expect(scrollViewCss).toContain('var(--react95-border-dark, #848584)');
-      expect(scrollViewCss).toContain('var(--react95-border-darkest, #0a0a0a)');
-      expect(scrollViewCss).toContain('var(--react95-material-text, #0a0a0a)');
+      expect(scrollViewCss).toContain('var(--kit95-border-dark, #848584)');
+      expect(scrollViewCss).toContain('var(--kit95-border-darkest, #0a0a0a)');
+      expect(scrollViewCss).toContain('var(--kit95-material-text, #0a0a0a)');
     } finally {
       removeTheme();
       removeReset();
@@ -166,7 +166,7 @@ describe('<ScrollView />', () => {
     const removeAllThemes = injectStyle(themesToCss(themes));
     try {
       const { container } = render(
-        <div data-react95-theme='tokyoDark'>
+        <div data-kit95-theme='tokyoDark'>
           <div className={SCROLL_VIEW_CLASS_NAME}>
             <div className={SCROLL_VIEW_CONTENT_CLASS_NAME}>Tokyo Dark</div>
           </div>
@@ -174,12 +174,10 @@ describe('<ScrollView />', () => {
       );
       const wrapper = container.firstElementChild as HTMLElement;
       expect(
-        getComputedStyle(wrapper)
-          .getPropertyValue('--react95-border-dark')
-          .trim()
+        getComputedStyle(wrapper).getPropertyValue('--kit95-border-dark').trim()
       ).toBe(themes.tokyoDark.borderDark);
       expect(
-        getComputedStyle(wrapper).getPropertyValue('--react95-material').trim()
+        getComputedStyle(wrapper).getPropertyValue('--kit95-material').trim()
       ).toBe(themes.tokyoDark.material);
     } finally {
       removeAllThemes();
@@ -294,8 +292,8 @@ describe('<ScrollView />', () => {
           )
         );
         const cssVarOutput = sheet.getStyleTags();
-        expect(cssVarOutput).not.toContain('--react95-border-dark:');
-        expect(cssVarOutput).not.toContain('--react95-material:');
+        expect(cssVarOutput).not.toContain('--kit95-border-dark:');
+        expect(cssVarOutput).not.toContain('--kit95-material:');
       } finally {
         sheet.seal();
       }
@@ -307,8 +305,8 @@ describe('<ScrollView />', () => {
             <ThemeProvider
               theme={{
                 ...themes.original,
-                borderDark: 'var(--react95-border-dark-custom, #123456)',
-                material: 'var(--react95-material-dark)'
+                borderDark: 'var(--kit95-border-dark-custom, #123456)',
+                material: 'var(--kit95-material-dark)'
               }}
             >
               <RootScrollView>Custom var</RootScrollView>
@@ -317,10 +315,10 @@ describe('<ScrollView />', () => {
         );
         const customOutput = customSheet.getStyleTags();
         expect(customOutput).toContain(
-          '--react95-border-dark:var(--react95-border-dark-custom,#123456)'
+          '--kit95-border-dark:var(--kit95-border-dark-custom,#123456)'
         );
         expect(customOutput).toContain(
-          '--react95-material:var(--react95-material-dark)'
+          '--kit95-material:var(--kit95-material-dark)'
         );
       } finally {
         customSheet.seal();
@@ -351,17 +349,17 @@ describe('<ScrollView />', () => {
           )
         );
         const styles = sheet.getStyleTags();
-        expect(html).toContain('react95-scrollview');
-        expect(html).toContain('react95-scrollview-content');
+        expect(html).toContain('kit95-scrollview');
+        expect(html).toContain('kit95-scrollview-content');
         expect(html).not.toContain('<style');
         expect((styles.match(/line-height:1\.5/g) ?? []).length).toBe(2);
-        expect(styles).toContain('var(--react95-border-dark,#848584)');
+        expect(styles).toContain('var(--kit95-border-dark,#848584)');
         expect(styles).toContain(
-          `--react95-border-dark:${themes.tokyoDark.borderDark}`
+          `--kit95-border-dark:${themes.tokyoDark.borderDark}`
         );
-        expect(
-          styles.indexOf('var(--react95-border-dark,#848584)')
-        ).toBeLessThan(styles.indexOf('border-left-color:rgb(220,20,60)'));
+        expect(styles.indexOf('var(--kit95-border-dark,#848584)')).toBeLessThan(
+          styles.indexOf('border-left-color:rgb(220,20,60)')
+        );
         expect(styles.indexOf('padding:2px')).toBeLessThan(
           styles.indexOf('padding:10px')
         );

@@ -150,11 +150,11 @@ describe('<Window />', () => {
       );
       expect(getComputedStyle(windowEl).padding).toBe('12px');
       expect(
-        getComputedStyle(windowEl).getPropertyValue('--react95-material').trim()
+        getComputedStyle(windowEl).getPropertyValue('--kit95-material').trim()
       ).toBe(themes.tokyoDark.material);
       expect(
         getComputedStyle(windowEl)
-          .getPropertyValue('--react95-border-lightest')
+          .getPropertyValue('--kit95-border-lightest')
           .trim()
       ).toBe(themes.tokyoDark.borderLightest);
 
@@ -179,9 +179,9 @@ describe('<Window />', () => {
             <ThemeProvider
               theme={{
                 ...cssVarTheme,
-                borderDark: 'var(--react95-border-darkest)',
-                material: 'var(--react95-material-dark)',
-                borderLight: 'var(--react95-border-light, #dfdfdf)',
+                borderDark: 'var(--kit95-border-darkest)',
+                material: 'var(--kit95-material-dark)',
+                borderLight: 'var(--kit95-border-light, #dfdfdf)',
                 materialText: '#112233'
               }}
             >
@@ -194,18 +194,18 @@ describe('<Window />', () => {
         expect(html).not.toContain('<style');
         expect(styleTags).toContain('padding:4px;');
         expect(styleTags).not.toContain(
-          '--react95-border-light:var(--react95-border-light'
+          '--kit95-border-light:var(--kit95-border-light'
         );
         expect(styleTags).not.toContain(
-          '--react95-border-darkest:var(--react95-border-darkest)'
+          '--kit95-border-darkest:var(--kit95-border-darkest)'
         );
         expect(styleTags).toContain(
-          '--react95-border-dark:var(--react95-border-darkest);'
+          '--kit95-border-dark:var(--kit95-border-darkest);'
         );
         expect(styleTags).toContain(
-          '--react95-material:var(--react95-material-dark);'
+          '--kit95-material:var(--kit95-material-dark);'
         );
-        expect(styleTags).toContain('--react95-material-text:#112233;');
+        expect(styleTags).toContain('--kit95-material-text:#112233;');
       } finally {
         sheet.seal();
       }
@@ -238,10 +238,10 @@ describe('<Window />', () => {
         expect(html).not.toContain('<style');
         expect(styleTags.match(/padding:4px;/g) ?? []).toHaveLength(1);
         expect(styleTags).toContain(
-          `--react95-material:${themes.highContrast.material};`
+          `--kit95-material:${themes.highContrast.material};`
         );
         expect(styleTags).toContain(
-          `--react95-material-text:${themes.highContrast.materialText};`
+          `--kit95-material-text:${themes.highContrast.materialText};`
         );
         expect(styleTags.indexOf('padding:20px;')).toBeGreaterThan(
           styleTags.indexOf('padding:4px;')

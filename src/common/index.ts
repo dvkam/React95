@@ -206,7 +206,7 @@ const createTriangleArrowStyles = (
   color: Color,
   direction: 'down' | 'left' | 'right' | 'up'
 ) => {
-  const arrowOffset = 'var(--react95-scrollbar-arrow-offset, 0px)';
+  const arrowOffset = 'var(--kit95-scrollbar-arrow-offset, 0px)';
 
   switch (direction) {
     case 'up':
@@ -300,7 +300,7 @@ export const createScrollbars = (variant = 'default') => css`
     background-repeat: no-repeat;
   }
   ::-webkit-scrollbar-button:active {
-    --react95-scrollbar-arrow-offset: 1px;
+    --kit95-scrollbar-arrow-offset: 1px;
     ${
       variant === 'default'
         ? createBorderStyles({ style: 'window', invert: true })

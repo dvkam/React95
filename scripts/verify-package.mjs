@@ -146,7 +146,7 @@ const standaloneNumberInputHtml = renderToStaticMarkup(
   })
 );
 assert.ok(
-  standaloneNumberInputHtml.includes('class="react95-number-input"') &&
+  standaloneNumberInputHtml.includes('class="kit95-number-input"') &&
     standaloneNumberInputHtml.includes('data-variant="flat"') &&
     standaloneNumberInputHtml.includes('value="3"') &&
     standaloneNumberInputHtml.includes('min="0"') &&
@@ -169,8 +169,8 @@ const standaloneGroupBoxAriaOnlyHtml = renderToStaticMarkup(
   )
 );
 assert.ok(
-  standaloneGroupBoxAriaOnlyHtml.includes('class="react95-groupbox"') &&
-    standaloneGroupBoxAriaOnlyHtml.includes('class="react95-groupbox-legend"') &&
+  standaloneGroupBoxAriaOnlyHtml.includes('class="kit95-groupbox"') &&
+    standaloneGroupBoxAriaOnlyHtml.includes('class="kit95-groupbox-legend"') &&
     standaloneGroupBoxAriaOnlyHtml.includes('data-variant="flat"') &&
     standaloneGroupBoxAriaOnlyHtml.includes('aria-disabled="true"') &&
     !/<fieldset\\b[^>]*\\sdisabled(?:="")?[\\s>]/.test(
@@ -230,10 +230,10 @@ const standaloneWindowTree = renderToStaticMarkup(
   )
 );
 assert.ok(
-  standaloneWindowTree.includes('class="react95-window"') &&
-    standaloneWindowTree.includes('class="react95-window-header"') &&
-    standaloneWindowTree.includes('class="react95-window-content"') &&
-    standaloneWindowTree.includes('class="react95-window-resize-handle"') &&
+  standaloneWindowTree.includes('class="kit95-window"') &&
+    standaloneWindowTree.includes('class="kit95-window-header"') &&
+    standaloneWindowTree.includes('class="kit95-window-content"') &&
+    standaloneWindowTree.includes('class="kit95-window-resize-handle"') &&
     standaloneWindowTree.includes('data-active="false"') &&
     standaloneWindowTree.includes('data-shadow="false"') &&
     !standaloneWindowTree.includes('<style'),
@@ -494,8 +494,8 @@ try {
   );
   const tabsStyleTags = tabsSheet.getStyleTags();
   assert.ok(!rootTabs.includes('<style'));
-  assert.ok(tabsStyleTags.includes('.react95-tab-row'));
-  assert.ok(tabsStyleTags.includes('--react95-material:' + original.material));
+  assert.ok(tabsStyleTags.includes('.kit95-tab-row'));
+  assert.ok(tabsStyleTags.includes('--kit95-material:' + original.material));
   assert.equal((tabsStyleTags.match(/padding-block:\\s*4px 6px/g) ?? []).length, 1);
   assert.ok(
     tabsStyleTags.indexOf('padding-block:4px 6px') <
@@ -516,12 +516,12 @@ try {
 const standaloneTabs = renderToStaticMarkup(tabsTree({ Tab: standalone_tabs.Tab, Tabs: standalone_tabs.Tabs }));
 assert.ok(standaloneTabs.includes('aria-selected="true"'));
 assert.ok(!standaloneTabs.includes('<style'));
-assert.ok(renderToStaticMarkup(React.createElement(standalone_tabs.TabBody)).includes('react95-tab-body'));
+assert.ok(renderToStaticMarkup(React.createElement(standalone_tabs.TabBody)).includes('kit95-tab-body'));
 const themeNames = Object.keys(themes);
 assert.equal(themeNames.length, 59);
-assert.equal(THEME_ATTRIBUTE, 'data-react95-theme');
-assert.equal(cssVarTheme.material, 'var(--react95-material)');
-assert.equal(themeCssVars.material, '--react95-material');
+assert.equal(THEME_ATTRIBUTE, 'data-kit95-theme');
+assert.equal(cssVarTheme.material, 'var(--kit95-material)');
+assert.equal(themeCssVars.material, '--kit95-material');
 assert.equal(themeToCss, distThemeToCss);
 assert.equal(themesToCss, distThemesToCss);
 assert.equal(kit95.themeToCss, themeToCss);
@@ -542,8 +542,8 @@ try {
   \`;
   const customTheme = {
     ...themes.tokyoDark,
-    material: 'var(--react95-material-dark)',
-    borderDark: 'var(--react95-border-darkest)'
+    material: 'var(--kit95-material-dark)',
+    borderDark: 'var(--kit95-border-darkest)'
   };
   const rootNumberInputHtml = renderToStaticMarkup(
     numberInputSheet.collectStyles(
@@ -576,7 +576,7 @@ try {
       )
     )
   );
-  assert.ok(rootNumberInputHtml.includes('react95-number-input'));
+  assert.ok(rootNumberInputHtml.includes('kit95-number-input'));
   assert.ok(rootNumberInputHtml.includes('aria-label="Increment"'));
   assert.ok(rootNumberInputHtml.includes('aria-label="Decrement"'));
   assert.ok(
@@ -593,8 +593,8 @@ try {
   const styleTags = numberInputSheet.getStyleTags();
   assert.equal((styleTags.match(/min-height:\\s*36px/g) ?? []).length, 1);
   assert.ok(styleTags.includes(themes.tokyoDark.material));
-  assert.ok(styleTags.includes('var(--react95-material-dark)'));
-  assert.ok(styleTags.includes('var(--react95-border-darkest)'));
+  assert.ok(styleTags.includes('var(--kit95-material-dark)'));
+  assert.ok(styleTags.includes('var(--kit95-border-darkest)'));
   assert.ok(
     styleTags.indexOf('display:flex') > styleTags.indexOf('display:inline-flex')
   );
@@ -672,13 +672,13 @@ assert.ok(
   html.includes('Title') &&
     html.includes('Link') &&
     html.includes('Click') &&
-    html.includes('react95-window') &&
-    html.includes('react95-window-header') &&
-    html.includes('react95-window-content') &&
+    html.includes('kit95-window') &&
+    html.includes('kit95-window-header') &&
+    html.includes('kit95-window-content') &&
     !html.includes('<style') &&
-    html.includes('react95-checkbox') &&
-    html.includes('react95-groupbox') &&
-    html.includes('react95-scrollview') &&
+    html.includes('kit95-checkbox') &&
+    html.includes('kit95-groupbox') &&
+    html.includes('kit95-scrollview') &&
     html.includes('Scrolled') &&
     html.includes('Inside')
 );
@@ -771,8 +771,8 @@ const groupBoxSheet = new ServerStyleSheet();
 try {
   const customTheme = {
     ...themes.tokyoDark,
-    material: 'var(--react95-material-dark)',
-    borderDark: 'var(--react95-border-darkest)'
+    material: 'var(--kit95-material-dark)',
+    borderDark: 'var(--kit95-border-darkest)'
   };
   renderToStaticMarkup(
     groupBoxSheet.collectStyles(
@@ -800,8 +800,8 @@ try {
   const styleTags = groupBoxSheet.getStyleTags();
   assert.equal((styleTags.match(/margin-top:\\s*8px/g) ?? []).length, 1);
   assert.ok(styleTags.includes(themes.tokyoDark.material));
-  assert.ok(styleTags.includes('var(--react95-material-dark)'));
-  assert.ok(styleTags.includes('var(--react95-border-darkest)'));
+  assert.ok(styleTags.includes('var(--kit95-material-dark)'));
+  assert.ok(styleTags.includes('var(--kit95-border-darkest)'));
   assert.ok(!styleTags.includes('box-sizing:border-box'));
 } finally {
   groupBoxSheet.seal();
@@ -838,7 +838,7 @@ try {
   );
   const scrollViewStyles = scrollViewSheet.getStyleTags();
   assert.ok(
-    scrollViewStyles.includes('var(--react95-border-dark,#848584)') &&
+    scrollViewStyles.includes('var(--kit95-border-dark,#848584)') &&
       scrollViewStyles.includes(themes.tokyoDark.borderDark),
     scrollViewStyles
   );
@@ -891,13 +891,13 @@ try {
     .join('\n');
   assert.ok(
     bundledCss.includes('border-collapse:collapse') &&
-      bundledCss.includes('react95-border-window') &&
-      bundledCss.includes('react95-disabled-text') &&
-      bundledCss.includes('react95-focus-outline') &&
-      bundledCss.includes('react95-scrollbars') &&
-      bundledCss.includes('--react95-material') &&
-      bundledCss.includes('data-react95-theme'),
-    'Bundled Vite CSS missing expected reset or --react95-* tokens'
+      bundledCss.includes('kit95-border-window') &&
+      bundledCss.includes('kit95-disabled-text') &&
+      bundledCss.includes('kit95-focus-outline') &&
+      bundledCss.includes('kit95-scrollbars') &&
+      bundledCss.includes('--kit95-material') &&
+      bundledCss.includes('data-kit95-theme'),
+    'Bundled Vite CSS missing expected reset or --kit95-* tokens'
   );
   for (const control of STANDALONE_CONTROLS) {
     for (const marker of control.cssMarkers) {
@@ -1012,7 +1012,7 @@ createRoot(document.getElementById('root')).render(
     .map(file => readFileSync(join(treeshakeAssetsDir, file), 'utf8'))
     .join('\n');
   assert.ok(
-    !treeshakeJs.includes('.react95-anchor') &&
+    !treeshakeJs.includes('.kit95-anchor') &&
       !treeshakeJs.includes('data-underline'),
     'Unused Anchor styles leaked into packed Tabs store bundle'
   );
@@ -1145,7 +1145,7 @@ assert.ok(
 import { createRoot } from 'solid-js';
 import { createTabs, TABS_CLASS_NAMES } from 'kit95/tabs/solid';
 
-assert.equal(TABS_CLASS_NAMES.list, 'react95-tabs');
+assert.equal(TABS_CLASS_NAMES.list, 'kit95-tabs');
 let dispose = () => {};
 const tabs = createRoot(cleanup => {
   dispose = cleanup;
@@ -1167,7 +1167,7 @@ assert.deepEqual(
   tabs.orderedRows().map(row => row.index),
   [1, 0]
 );
-assert.equal(tabs.getListProps().class, 'react95-tabs');
+assert.equal(tabs.getListProps().class, 'kit95-tabs');
 dispose();
 `
   );
@@ -1181,7 +1181,7 @@ dispose();
 import { createRoot, flush } from 'solid-js';
 import { createTabs, TABS_CLASS_NAMES } from 'kit95/tabs/solid';
 
-assert.equal(TABS_CLASS_NAMES.list, 'react95-tabs');
+assert.equal(TABS_CLASS_NAMES.list, 'kit95-tabs');
 let dispose = () => {};
 const tabs = createRoot(cleanup => {
   dispose = cleanup;
@@ -1204,7 +1204,7 @@ try {
     tabs.orderedRows().map(row => row.index),
     [1, 0]
   );
-  assert.equal(tabs.getListProps().class, 'react95-tabs');
+  assert.equal(tabs.getListProps().class, 'kit95-tabs');
   assert.equal(tabs.select('c'), true);
   flush();
   assert.equal(tabs.value(), 'c');
@@ -1334,12 +1334,12 @@ const commonCss = readFileSync(
   'utf8'
 );
 assert.ok(
-  commonCss.includes('.react95-border-window') &&
-    commonCss.includes('.react95-disabled-text') &&
-    commonCss.includes('.react95-focus-outline') &&
-    commonCss.includes('.react95-flat-box') &&
-    commonCss.includes('.react95-hatched') &&
-    commonCss.includes('.react95-scrollbars'),
+  commonCss.includes('.kit95-border-window') &&
+    commonCss.includes('.kit95-disabled-text') &&
+    commonCss.includes('.kit95-focus-outline') &&
+    commonCss.includes('.kit95-flat-box') &&
+    commonCss.includes('.kit95-hatched') &&
+    commonCss.includes('.kit95-scrollbars'),
   'kit95/common.css missing expected shared rules'
 );
 assert.equal(
@@ -1371,9 +1371,9 @@ assert.equal(
     .map(file => readFileSync(join(cssOnlyAssetsDir, file), 'utf8'))
     .join('\n');
   assert.ok(
-    cssOnlyBundled.includes('--react95-material') &&
-      cssOnlyBundled.includes('data-react95-theme'),
-    'CSS-only Vite client build missing expected --react95-* tokens'
+    cssOnlyBundled.includes('--kit95-material') &&
+      cssOnlyBundled.includes('data-kit95-theme'),
+    'CSS-only Vite client build missing expected --kit95-* tokens'
   );
   for (const control of STANDALONE_CONTROLS) {
     for (const marker of control.cssMarkers) {
@@ -1476,7 +1476,7 @@ assert.ok(html.includes('data-multi-row="true"'), html);
 assert.ok(html.includes('aria-selected="true"'), html);
 assert.ok(html.includes('aria-controls="ssr-panel-0"'), html);
 assert.ok(html.includes('aria-labelledby="ssr-tab-0"'), html);
-assert.ok(html.includes('react95-tab-body'), html);
+assert.ok(html.includes('kit95-tab-body'), html);
 assert.ok(!html.includes('<style'), html);
 `
   );

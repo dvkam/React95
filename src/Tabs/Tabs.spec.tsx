@@ -44,15 +44,15 @@ describe('<Tabs />', () => {
     );
 
     expect(list.current).toBe(getByRole('tablist'));
-    expect(list.current).toHaveClass('react95-tabs', 'list');
+    expect(list.current).toHaveClass('kit95-tabs', 'list');
     expect(list.current).not.toHaveAttribute('data-multi-row');
     expect(tab.current).toBe(getByRole('tab', { selected: true }));
-    expect(tab.current).toHaveClass('react95-tab', 'item');
+    expect(tab.current).toHaveClass('kit95-tab', 'item');
     expect(tab.current).toHaveAttribute('aria-controls', 'panel');
     expect(tab.current).not.toHaveAttribute('value');
     expect(panel.current).toBe(getByRole('tabpanel', { name: 'Settings' }));
     expect(panel.current?.tagName).toBe('SECTION');
-    expect(panel.current).toHaveClass('react95-tab-body', 'body');
+    expect(panel.current).toHaveClass('kit95-tab-body', 'body');
     getByRole('tab', { name: 'Other' }).click();
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -211,7 +211,7 @@ describe('<Tabs />', () => {
       const { getAllByTestId } = renderWithTheme(tabs);
       const rowElements = getAllByTestId('tab-row');
       expect(rowElements.length).toBe(4);
-      expect(rowElements[0]).toHaveClass('react95-tab-row');
+      expect(rowElements[0]).toHaveClass('kit95-tab-row');
       expect(rowElements[0]?.parentElement).toHaveAttribute(
         'data-multi-row',
         'true'
@@ -548,8 +548,8 @@ describe('<Tabs />', () => {
     it('skips disabled, aria-disabled, data-disabled, and hidden tabs in plain HTML handleTabKeyDown', () => {
       const container = document.createElement('div');
       container.innerHTML = `
-        <div role="tablist" class="react95-tabs">
-          <div class="react95-tab-row" data-row-index="0">
+        <div role="tablist" class="kit95-tabs">
+          <div class="kit95-tab-row" data-row-index="0">
             <button role="tab" tabindex="0">First</button>
             <button role="tab" disabled tabindex="-1">Disabled Button</button>
             <a role="tab" href="#disabled" aria-disabled="true" tabindex="-1">Disabled Anchor</a>

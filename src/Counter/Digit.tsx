@@ -13,9 +13,9 @@ type DigitProps = {
 
 const DigitWrapper = styled.div<Required<Pick<DigitProps, 'pixelSize'>>>`
   position: relative;
-  --react95-digit-primary-color: #ff0102;
-  --react95-digit-secondary-color: #740201;
-  --react95-digit-bg-color: #000000;
+  --kit95-digit-primary-color: #ff0102;
+  --kit95-digit-secondary-color: #740201;
+  --kit95-digit-bg-color: #000000;
 
   ${({ pixelSize }) => css`
     width: ${11 * pixelSize}px;
@@ -32,14 +32,14 @@ const DigitWrapper = styled.div<Required<Pick<DigitProps, 'pixelSize'>>>`
     span.active,
     span.active:before,
     span.active:after {
-      background: var(--react95-digit-primary-color);
+      background: var(--kit95-digit-primary-color);
     }
     span:not(.active),
     span:not(.active):before,
     span:not(.active):after {
       ${createHatchedBackground({
-        mainColor: 'var(--react95-digit-bg-color)',
-        secondaryColor: 'var(--react95-digit-secondary-color)',
+        mainColor: 'var(--kit95-digit-bg-color)',
+        secondaryColor: 'var(--kit95-digit-secondary-color)',
         pixelSize
       })}
     }
@@ -48,15 +48,15 @@ const DigitWrapper = styled.div<Required<Pick<DigitProps, 'pixelSize'>>>`
     span.horizontal:before,
     span.horizontal:after {
       height: ${pixelSize}px;
-      border-left: ${pixelSize}px solid var(--react95-digit-bg-color);
-      border-right: ${pixelSize}px solid var(--react95-digit-bg-color);
+      border-left: ${pixelSize}px solid var(--kit95-digit-bg-color);
+      border-right: ${pixelSize}px solid var(--kit95-digit-bg-color);
     }
     span.horizontal.active,
     span.horizontal.active:before,
     span.horizontal.active:after {
       height: ${pixelSize}px;
-      border-left: ${pixelSize}px solid var(--react95-digit-primary-color);
-      border-right: ${pixelSize}px solid var(--react95-digit-primary-color);
+      border-left: ${pixelSize}px solid var(--kit95-digit-primary-color);
+      border-right: ${pixelSize}px solid var(--kit95-digit-primary-color);
     }
     span.horizontal {
       left: ${pixelSize}px;
@@ -86,14 +86,14 @@ const DigitWrapper = styled.div<Required<Pick<DigitProps, 'pixelSize'>>>`
     span.center:before,
     span.center:after {
       height: ${pixelSize}px;
-      border-left: ${pixelSize}px solid var(--react95-digit-bg-color);
-      border-right: ${pixelSize}px solid var(--react95-digit-bg-color);
+      border-left: ${pixelSize}px solid var(--kit95-digit-bg-color);
+      border-right: ${pixelSize}px solid var(--kit95-digit-bg-color);
     }
     span.center.active,
     span.center.active:before,
     span.center.active:after {
-      border-left: ${pixelSize}px solid var(--react95-digit-primary-color);
-      border-right: ${pixelSize}px solid var(--react95-digit-primary-color);
+      border-left: ${pixelSize}px solid var(--kit95-digit-primary-color);
+      border-right: ${pixelSize}px solid var(--kit95-digit-primary-color);
     }
     span.center {
       top: 50%;
@@ -117,8 +117,8 @@ const DigitWrapper = styled.div<Required<Pick<DigitProps, 'pixelSize'>>>`
     span.vertical:before,
     span.vertical:after {
       width: ${pixelSize}px;
-      border-top: ${pixelSize}px solid var(--react95-digit-bg-color);
-      border-bottom: ${pixelSize}px solid var(--react95-digit-bg-color);
+      border-top: ${pixelSize}px solid var(--kit95-digit-bg-color);
+      border-bottom: ${pixelSize}px solid var(--kit95-digit-bg-color);
     }
     span.vertical {
       height: ${11 * pixelSize}px;

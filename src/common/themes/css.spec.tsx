@@ -50,7 +50,7 @@ const parseCssBlocks = (cssText: string): Map<string, Map<string, string>> => {
 describe('framework neutral CSS themes', () => {
   const themeEntries = Object.entries(themes);
 
-  it('covers every color token on Theme with unique --react95- custom properties', () => {
+  it('covers every color token on Theme with unique --kit95- custom properties', () => {
     const originalKeys = Object.keys(themes.original)
       .filter(key => key !== 'name')
       .sort();
@@ -63,7 +63,7 @@ describe('framework neutral CSS themes', () => {
 
     varNames.forEach(varName => {
       expect(varName.startsWith(THEME_CSS_VAR_PREFIX)).toBe(true);
-      expect(varName).toMatch(/^--react95-[a-z]+(-[a-z]+)*$/);
+      expect(varName).toMatch(/^--kit95-[a-z]+(-[a-z]+)*$/);
     });
 
     THEME_COLOR_KEYS.forEach(key => {
@@ -193,7 +193,7 @@ describe('framework neutral CSS themes', () => {
       .map(el => el.textContent ?? '')
       .join('\n');
 
-    expect(injectedStyles).toMatch(/var\(--react95-material-text\b/);
+    expect(injectedStyles).toMatch(/var\(--kit95-material-text\b/);
     expect(injectedStyles).not.toContain('data:image/svg+xml');
   });
 });

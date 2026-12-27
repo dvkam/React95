@@ -7,7 +7,7 @@ import {
 
 import type { CommonStyledProps } from '../types';
 
-export const WINDOW_HEADER_CLASS_NAME = 'react95-window-header';
+export const WINDOW_HEADER_CLASS_NAME = 'kit95-window-header';
 
 type WindowHeaderProps = {
   children?: ReactNode;

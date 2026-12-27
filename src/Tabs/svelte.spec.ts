@@ -363,17 +363,17 @@ describe('Tabs Svelte adapter', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('removes only generated react95-* classes on mode change and teardown for action and attachment', () => {
+    it('removes only generated kit95-* classes on mode change and teardown for action and attachment', () => {
       document.body.innerHTML = `
         <div id="style-wrap">
           <div id="style-list" class="author-list">
             <button type="button" id="st-one" class="author-tab" role="tab" data-tab-value="one">One</button>
-            <button type="button" id="st-two" class="author-tab react95-tab" role="tab" data-tab-value="two">Two</button>
+            <button type="button" id="st-two" class="author-tab kit95-tab" role="tab" data-tab-value="two">Two</button>
             <button type="button" id="st-three" class="author-tab" role="tab" data-tab-value="three">Three</button>
             <button type="button" id="st-four" class="author-tab" role="tab" data-tab-value="four">Four</button>
           </div>
           <div id="sp-one" class="author-panel" data-tab-panel="one">Panel 1</div>
-          <div id="sp-two" class="author-panel react95-tab-body" data-tab-panel="two">Panel 2</div>
+          <div id="sp-two" class="author-panel kit95-tab-body" data-tab-panel="two">Panel 2</div>
           <div id="sp-three" class="author-panel" data-tab-panel="three">Panel 3</div>
           <div id="sp-four" class="author-panel" data-tab-panel="four">Panel 4</div>
         </div>
@@ -510,15 +510,15 @@ describe('Tabs Svelte adapter', () => {
       expect(panelThree.classList.contains(TABS_CLASS_NAMES.panel)).toBe(false);
     });
 
-    it('preserves author-provided class-only .react95-tab-row containers on action and attachment cleanup', () => {
+    it('preserves author-provided class-only .kit95-tab-row containers on action and attachment cleanup', () => {
       document.body.innerHTML = `
         <div id="row-wrap">
           <div id="row-list" class="author-list">
-            <div id="author-row-0" class="react95-tab-row author-row">
+            <div id="author-row-0" class="kit95-tab-row author-row">
               <button type="button" id="rt-one" role="tab" data-tab-value="one">One</button>
               <button type="button" id="rt-two" role="tab" data-tab-value="two">Two</button>
             </div>
-            <div id="author-row-1" class="react95-tab-row author-row">
+            <div id="author-row-1" class="kit95-tab-row author-row">
               <button type="button" id="rt-three" role="tab" data-tab-value="three">Three</button>
               <button type="button" id="rt-four" role="tab" data-tab-value="four">Four</button>
             </div>
@@ -686,12 +686,12 @@ describe('Tabs Svelte adapter', () => {
           <div id="${prefix}-wrap">
             <div id="${prefix}-list" class="author-list">
               <button type="button" id="${prefix}-a" class="author-tab" role="tab" data-tab-value="a">A</button>
-              <button type="button" id="${prefix}-b" class="author-tab react95-tab" role="tab" data-tab-value="b">B</button>
+              <button type="button" id="${prefix}-b" class="author-tab kit95-tab" role="tab" data-tab-value="b">B</button>
               <button type="button" id="${prefix}-c" class="author-tab" role="tab" data-tab-value="c"><svg viewBox="0 0 10 10"><path id="${prefix}-c-icon" d="M0 0h10v10H0z" /></svg>C</button>
               <button type="button" id="${prefix}-d" class="author-tab" role="tab" data-tab-value="d">D</button>
             </div>
             <div id="${prefix}-pa" class="author-panel" data-tab-panel="a">Panel A</div>
-            <div id="${prefix}-pb" class="author-panel react95-tab-body" data-tab-panel="b">Panel B</div>
+            <div id="${prefix}-pb" class="author-panel kit95-tab-body" data-tab-panel="b">Panel B</div>
             <div id="${prefix}-pc" class="author-panel" data-tab-panel="c">Panel C</div>
             <div id="${prefix}-pd" class="author-panel" data-tab-panel="d">Panel D</div>
           </div>
@@ -718,7 +718,7 @@ describe('Tabs Svelte adapter', () => {
           const tabF = document.createElement('button');
           tabF.type = 'button';
           tabF.id = `${prefix}-f`;
-          tabF.className = 'author-tab react95-tab';
+          tabF.className = 'author-tab kit95-tab';
           tabF.setAttribute('role', 'tab');
           tabF.dataset['tabValue'] = 'f';
           tabF.textContent = 'F';
@@ -726,7 +726,7 @@ describe('Tabs Svelte adapter', () => {
 
           const panelF = document.createElement('div');
           panelF.id = `${prefix}-pf`;
-          panelF.className = 'author-panel react95-tab-body';
+          panelF.className = 'author-panel kit95-tab-body';
           panelF.dataset['tabPanel'] = 'f';
           panelF.textContent = 'Panel F';
           wrap.appendChild(panelF);

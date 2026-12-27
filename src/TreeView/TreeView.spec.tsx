@@ -187,11 +187,11 @@ describe('<TreeView />', () => {
         />
       );
 
-      const branchLabel = getByText('Beverages').closest('.react95-switch');
+      const branchLabel = getByText('Beverages').closest('.kit95-switch');
       expect(branchLabel?.tagName).toBe('LABEL');
       expect(branchLabel).toHaveAttribute('data-disabled', '');
 
-      const leafButton = getByText('Apple juice').closest('.react95-switch');
+      const leafButton = getByText('Apple juice').closest('.kit95-switch');
       expect(leafButton?.tagName).toBe('BUTTON');
       expect(leafButton).toHaveAttribute('data-disabled', '');
       expect(leafButton).not.toHaveAttribute('disabled');
@@ -215,10 +215,10 @@ describe('<TreeView />', () => {
 
         const styles = sheet.getStyleTags();
         expect(styles).toContain(
-          `--react95-material-text:${themes.tokyoDark.materialText}`
+          `--kit95-material-text:${themes.tokyoDark.materialText}`
         );
         expect(styles).not.toContain(
-          '--react95-material-text:var(--react95-material-text)'
+          '--kit95-material-text:var(--kit95-material-text)'
         );
         expect(styles.match(/margin:8px 0;/g)).toHaveLength(1);
         expect(styles.indexOf('margin:8px 0;')).toBeLessThan(

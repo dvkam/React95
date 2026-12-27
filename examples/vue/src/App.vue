@@ -23,7 +23,7 @@ const {
 </script>
 
 <template>
-  <div class="desktop" :data-react95-theme="selectedTheme">
+  <div class="desktop" :data-kit95-theme="selectedTheme">
     <main class="shell">
       <header class="titlebar">
         <h1>Kit95 Standalone Styles (Vue 3)</h1>
@@ -62,12 +62,12 @@ const {
           tabindex="0"
         >
           <div v-if="selectedTab === 'controls'" class="stack">
-            <fieldset class="react95-groupbox">
+            <fieldset class="kit95-groupbox">
               <legend>Buttons</legend>
               <div class="row">
                 <button
                   type="button"
-                  class="react95-button"
+                  class="kit95-button"
                   data-primary=""
                   @click="incrementClickCount"
                 >
@@ -75,7 +75,7 @@ const {
                 </button>
                 <button
                   type="button"
-                  class="react95-button"
+                  class="kit95-button"
                   data-variant="raised"
                   :data-active="toggleActive ? '' : undefined"
                   :aria-pressed="toggleActive"
@@ -83,15 +83,15 @@ const {
                 >
                   Toggle ({{ toggleActive ? 'On' : 'Off' }})
                 </button>
-                <button type="button" class="react95-button" data-size="sm">
+                <button type="button" class="kit95-button" data-size="sm">
                   Small
                 </button>
-                <button type="button" class="react95-button" data-size="lg">
+                <button type="button" class="kit95-button" data-size="lg">
                   Large
                 </button>
                 <button
                   type="button"
-                  class="react95-button"
+                  class="kit95-button"
                   data-square=""
                   aria-label="Square button"
                 >
@@ -100,12 +100,12 @@ const {
               </div>
             </fieldset>
 
-            <fieldset class="react95-groupbox">
+            <fieldset class="kit95-groupbox">
               <legend>Checkboxes</legend>
               <div class="checkbox-list">
-                <label class="react95-checkbox">
+                <label class="kit95-checkbox">
                   <input
-                    class="react95-checkbox__input"
+                    class="kit95-checkbox__input"
                     type="checkbox"
                     :checked="allOptionsChecked"
                     :indeterminate="someOptionsChecked"
@@ -114,39 +114,39 @@ const {
                     "
                     @change="toggleAllOptions"
                   />
-                  <span class="react95-checkbox__box" aria-hidden="true" />
-                  <span class="react95-checkbox__label">
+                  <span class="kit95-checkbox__box" aria-hidden="true" />
+                  <span class="kit95-checkbox__label">
                     Enable all desktop options
                   </span>
                 </label>
 
-                <label class="react95-checkbox">
+                <label class="kit95-checkbox">
                   <input
                     v-model="soundEffects"
-                    class="react95-checkbox__input"
+                    class="kit95-checkbox__input"
                     type="checkbox"
                   />
-                  <span class="react95-checkbox__box" aria-hidden="true" />
-                  <span class="react95-checkbox__label">Sound effects</span>
+                  <span class="kit95-checkbox__box" aria-hidden="true" />
+                  <span class="kit95-checkbox__label">Sound effects</span>
                 </label>
 
-                <label class="react95-checkbox">
+                <label class="kit95-checkbox">
                   <input
                     v-model="showTooltips"
-                    class="react95-checkbox__input"
+                    class="kit95-checkbox__input"
                     type="checkbox"
                   />
-                  <span class="react95-checkbox__box" aria-hidden="true" />
-                  <span class="react95-checkbox__label">Show tooltips</span>
+                  <span class="kit95-checkbox__box" aria-hidden="true" />
+                  <span class="kit95-checkbox__label">Show tooltips</span>
                 </label>
               </div>
             </fieldset>
 
-            <fieldset class="react95-groupbox">
+            <fieldset class="kit95-groupbox">
               <legend>Anchors</legend>
               <div class="row">
                 <a
-                  class="react95-anchor"
+                  class="kit95-anchor"
                   href="https://github.com/dvkam/React95"
                   target="_blank"
                   rel="noreferrer"
@@ -154,7 +154,7 @@ const {
                   Kit95 fork repository
                 </a>
                 <a
-                  class="react95-anchor"
+                  class="kit95-anchor"
                   data-underline="false"
                   href="https://vuejs.org/"
                   target="_blank"
@@ -168,13 +168,13 @@ const {
 
           <div v-else-if="selectedTab === 'variants'" class="stack">
             <div class="flat-surface">
-              <fieldset class="react95-groupbox" data-variant="flat">
+              <fieldset class="kit95-groupbox" data-variant="flat">
                 <legend>Flat controls</legend>
                 <div class="stack">
                   <div class="row">
                     <button
                       type="button"
-                      class="react95-button"
+                      class="kit95-button"
                       data-variant="flat"
                       data-primary=""
                     >
@@ -182,64 +182,54 @@ const {
                     </button>
                     <button
                       type="button"
-                      class="react95-button"
+                      class="kit95-button"
                       data-variant="flat"
                       disabled
                     >
                       Flat disabled
                     </button>
                   </div>
-                  <label class="react95-checkbox" data-variant="flat">
+                  <label class="kit95-checkbox" data-variant="flat">
                     <input
                       v-model="flatChecked"
-                      class="react95-checkbox__input"
+                      class="kit95-checkbox__input"
                       type="checkbox"
                     />
-                    <span class="react95-checkbox__box" aria-hidden="true" />
-                    <span class="react95-checkbox__label">Flat checkbox</span>
+                    <span class="kit95-checkbox__box" aria-hidden="true" />
+                    <span class="kit95-checkbox__label">Flat checkbox</span>
                   </label>
                 </div>
               </fieldset>
             </div>
 
-            <fieldset class="react95-groupbox">
+            <fieldset class="kit95-groupbox">
               <legend>Toolbar and disabled controls</legend>
               <div class="row">
-                <button
-                  type="button"
-                  class="react95-button"
-                  data-variant="thin"
-                >
+                <button type="button" class="kit95-button" data-variant="thin">
                   Thin
                 </button>
-                <button
-                  type="button"
-                  class="react95-button"
-                  data-variant="menu"
-                >
+                <button type="button" class="kit95-button" data-variant="menu">
                   Menu
                 </button>
-                <button type="button" class="react95-button" disabled>
+                <button type="button" class="kit95-button" disabled>
                   Disabled button
                 </button>
               </div>
               <div class="checkbox-list">
-                <label class="react95-checkbox" data-disabled="">
+                <label class="kit95-checkbox" data-disabled="">
                   <input
-                    class="react95-checkbox__input"
+                    class="kit95-checkbox__input"
                     type="checkbox"
                     checked
                     disabled
                   />
-                  <span class="react95-checkbox__box" aria-hidden="true" />
-                  <span class="react95-checkbox__label">
-                    Disabled checked
-                  </span>
+                  <span class="kit95-checkbox__box" aria-hidden="true" />
+                  <span class="kit95-checkbox__label"> Disabled checked </span>
                 </label>
               </div>
             </fieldset>
 
-            <fieldset class="react95-groupbox" disabled>
+            <fieldset class="kit95-groupbox" disabled>
               <legend>Disabled group box</legend>
               <p class="note">
                 Native disabled state dims the fieldset and legend text.
@@ -250,7 +240,7 @@ const {
           <div v-else class="stack">
             <p class="note">
               Active theme: <code>{{ selectedTheme }}</code>. Switch themes with
-              <code>data-react95-theme</code> on any ancestor element.
+              <code>data-kit95-theme</code> on any ancestor element.
             </p>
             <div class="token-grid">
               <div
