@@ -1,0 +1,139 @@
+.kit95-color-input {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 10px 0 8px;
+  font-size: 1rem;
+  color: var(--kit95-material-text, #0a0a0a);
+  background: var(--kit95-material, #c6c6c6);
+  cursor: pointer;
+  user-select: none;
+}
+
+.kit95-color-input:where([data-variant='default'])::before {
+  box-sizing: border-box;
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--kit95-border-darkest, #0a0a0a);
+  border-left-color: var(--kit95-border-lightest, #fefefe);
+  border-top-color: var(--kit95-border-lightest, #fefefe);
+  box-shadow:
+    inset 1px 1px 0 1px var(--kit95-border-light, #dfdfdf),
+    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+}
+
+.kit95-color-input:where([data-variant='flat']) {
+  background: var(--kit95-canvas, #ffffff);
+  border: 2px solid var(--kit95-flat-dark, #9e9e9e);
+  outline: 2px solid transparent;
+  outline-offset: -4px;
+}
+
+.kit95-color-input:where(:active:not([data-disabled], :has(> input:disabled))) {
+  padding-top: 2px;
+}
+
+.kit95-color-input:where(
+    :active:not([data-disabled], :has(> input:disabled))
+  )::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 100%;
+  height: 100%;
+  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline-offset: -8px;
+}
+
+.kit95-color-input:where(
+    [data-variant='flat']:active:not([data-disabled], :has(> input:disabled))
+  )::after {
+  top: 0;
+  outline-offset: -4px;
+}
+
+.kit95-color-input:where(
+    [data-variant='default']:active:not([data-disabled], :has(> input:disabled))
+  )::before {
+  border-color: var(--kit95-border-lightest, #fefefe);
+  border-left-color: var(--kit95-border-darkest, #0a0a0a);
+  border-top-color: var(--kit95-border-darkest, #0a0a0a);
+  box-shadow:
+    inset 1px 1px 0 1px var(--kit95-border-dark, #848584),
+    inset -1px -1px 0 1px var(--kit95-border-light, #dfdfdf);
+}
+
+.kit95-color-input:where([data-disabled], :has(> input:disabled)) {
+  cursor: default;
+  color: var(--kit95-material-text-disabled, #848584);
+  --kit95-color-input-shadow: drop-shadow(
+    1px 1px 0 var(--kit95-material-text-disabled-shadow, #fefefe)
+  );
+}
+
+.kit95-color-input:where([data-variant='flat']):where(
+    [data-disabled],
+    :has(> input:disabled)
+  ) {
+  background: var(--kit95-flat-light, #d8d8d8);
+}
+
+.kit95-color-input :where(.kit95-color-input__input) {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.kit95-color-input :where(.kit95-color-input__input:disabled) {
+  cursor: default;
+}
+
+.kit95-color-input__preview {
+  box-sizing: border-box;
+  display: inline-block;
+  height: 19px;
+  width: 35px;
+  margin-right: 5px;
+  border: 2px solid currentColor;
+  filter: var(--kit95-color-input-shadow, none);
+}
+
+.kit95-color-input__input:focus:not(:active)
+  + .kit95-color-input__preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline-offset: -8px;
+}
+
+.kit95-color-input .kit95-separator {
+  position: relative;
+  top: 0;
+  margin: 0;
+  height: 21px;
+  border-left: 2px solid var(--kit95-border-dark, #848584);
+  border-right: 2px solid var(--kit95-border-lightest, #fefefe);
+}
+
+.kit95-color-input__chevron {
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid currentColor;
+  display: inline-block;
+  margin-left: 6px;
+  filter: var(--kit95-color-input-shadow, none);
+}

@@ -86,6 +86,13 @@
     "./checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./dist/Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
+    "./color-input": {
+      "types": "./dist/ColorInput/ColorInput.d.ts",
+      "import": "./dist/ColorInput/ColorInput.js"
+    },
+    "./color-input.css": "./dist/ColorInput/ColorInput.css",
+    "./ColorInput/ColorInput.css": "./dist/ColorInput/ColorInput.css",
+    "./dist/ColorInput/ColorInput.css": "./dist/ColorInput/ColorInput.css",
     "./counter": {
       "types": "./dist/Counter/Counter.d.ts",
       "import": "./dist/Counter/Counter.js"
@@ -142,6 +149,13 @@
     "./progress-bar.css": "./dist/ProgressBar/ProgressBar.css",
     "./ProgressBar/ProgressBar.css": "./dist/ProgressBar/ProgressBar.css",
     "./dist/ProgressBar/ProgressBar.css": "./dist/ProgressBar/ProgressBar.css",
+    "./radio": {
+      "types": "./dist/Radio/Radio.d.ts",
+      "import": "./dist/Radio/Radio.js"
+    },
+    "./radio.css": "./dist/Radio/Radio.css",
+    "./Radio/Radio.css": "./dist/Radio/Radio.css",
+    "./dist/Radio/Radio.css": "./dist/Radio/Radio.css",
     "./scrollview": {
       "types": "./dist/ScrollView/ScrollView.d.ts",
       "import": "./dist/ScrollView/ScrollView.js"
@@ -185,6 +199,13 @@
       "import": "./dist/Tabs/vue.js"
     },
     "./tabs.css": "./dist/tabs.css",
+    "./text-input": {
+      "types": "./dist/TextInput/TextInput.d.ts",
+      "import": "./dist/TextInput/TextInput.js"
+    },
+    "./text-input.css": "./dist/TextInput/TextInput.css",
+    "./TextInput/TextInput.css": "./dist/TextInput/TextInput.css",
+    "./dist/TextInput/TextInput.css": "./dist/TextInput/TextInput.css",
     "./toolbar": {
       "types": "./dist/Toolbar/Toolbar.d.ts",
       "import": "./dist/Toolbar/Toolbar.js"

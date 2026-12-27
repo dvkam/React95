@@ -158,6 +158,26 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'color-input',
+    source: 'ColorInput/ColorInput.tsx',
+    css: { kind: 'static', source: 'ColorInput/ColorInput.css' },
+    components: ['ColorInput'],
+    distinctFromRoot: ['ColorInput'],
+    classNames: { COLOR_INPUT_CLASS_NAME: 'kit95-color-input' },
+    propTypes: ['ColorInputProps'],
+    cssMarkers: ['.kit95-color-input', '.kit95-color-input__preview'],
+    smokeCheck: {
+      component: 'ColorInput',
+      props: { defaultValue: '#135790', name: 'accent' },
+      expectedHtml: [
+        'kit95-color-input',
+        'type="color"',
+        'value="#135790"',
+        'kit95-separator'
+      ]
+    }
+  },
+  {
     slug: 'counter',
     source: 'Counter/Counter.tsx',
     css: { kind: 'static', source: 'Counter/Counter.css' },
@@ -313,6 +333,27 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'radio',
+    source: 'Radio/Radio.tsx',
+    css: { kind: 'static', source: 'Radio/Radio.css' },
+    components: ['Radio'],
+    distinctFromRoot: ['Radio'],
+    classNames: { RADIO_CLASS_NAME: 'kit95-radio' },
+    propTypes: ['RadioProps'],
+    cssMarkers: ['.kit95-radio', '.kit95-radio__box'],
+    smokeCheck: {
+      component: 'Radio',
+      props: { label: 'Enable', defaultChecked: true, value: false },
+      expectedHtml: [
+        'kit95-radio',
+        'type="radio"',
+        'value="false"',
+        'checked=""',
+        'Enable'
+      ]
+    }
+  },
+  {
     slug: 'scrollview',
     source: 'ScrollView/ScrollView.tsx',
     css: { kind: 'static', source: 'ScrollView/ScrollView.css' },
@@ -430,6 +471,21 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       component: 'TabBody',
       children: 'Settings',
       expectedHtml: ['kit95-tab-body', 'Settings']
+    }
+  },
+  {
+    slug: 'text-input',
+    source: 'TextInput/TextInput.tsx',
+    css: { kind: 'static', source: 'TextInput/TextInput.css' },
+    components: ['TextInput'],
+    distinctFromRoot: ['TextInput'],
+    classNames: { TEXT_INPUT_CLASS_NAME: 'kit95-text-input' },
+    propTypes: ['TextInputProps'],
+    cssMarkers: ['.kit95-text-input', '.kit95-text-input__field'],
+    smokeCheck: {
+      component: 'TextInput',
+      props: { multiline: true, rows: 3, defaultValue: 'Notes' },
+      expectedHtml: ['kit95-text-input', '<textarea', 'rows="3"', 'Notes']
     }
   },
   {

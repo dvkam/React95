@@ -35,9 +35,13 @@ export function Default() {
   return (
     <>
       <span>enabled: </span>
-      <ColorInput defaultValue='#00f' />
+      <ColorInput aria-label='Accent' defaultValue='#0000ff' />
       <span>disabled: </span>
-      <ColorInput disabled defaultValue='#00f' />
+      <ColorInput
+        aria-label='Disabled accent'
+        disabled
+        defaultValue='#0000ff'
+      />
     </>
   );
 }
@@ -52,11 +56,20 @@ export function Flat() {
       <div className='content'>
         <div>
           <span>enabled: </span>
-          <ColorInput variant='flat' defaultValue='#00f' />
+          <ColorInput
+            aria-label='Accent'
+            variant='flat'
+            defaultValue='#0000ff'
+          />
         </div>
         <div>
           <span>disabled: </span>
-          <ColorInput variant='flat' disabled defaultValue='#00f' />
+          <ColorInput
+            aria-label='Disabled accent'
+            variant='flat'
+            disabled
+            defaultValue='#0000ff'
+          />
         </div>
       </div>
     </ScrollView>

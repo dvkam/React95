@@ -229,6 +229,42 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
 
 Bundlers can import `handleTabKeyDown` from `kit95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
 
+### Text, color and radio inputs
+
+Each React 19 import has a matching stylesheet. The color picker includes its own button and separator styles. You can use these imports without `styled-components` or `ThemeProvider`.
+
+```jsx
+import { ColorInput } from 'kit95/color-input';
+import { Radio } from 'kit95/radio';
+import { TextInput } from 'kit95/text-input';
+
+import 'kit95/themes/original.css';
+import 'kit95/color-input.css';
+import 'kit95/radio.css';
+import 'kit95/text-input.css';
+
+function Preferences() {
+  return (
+    <form>
+      <label htmlFor='notes'>Notes</label>
+      <TextInput id='notes' name='notes' multiline rows={3} />
+      <fieldset>
+        <legend>Notifications</legend>
+        <Radio name='alerts' value='all' label='All' defaultChecked />
+        <Radio name='alerts' value='none' label='None' />
+      </fieldset>
+      <label htmlFor='accent'>Accent color</label>
+      <ColorInput id='accent' name='accent' defaultValue='#008080' />
+      <button type='reset'>Reset</button>
+    </form>
+  );
+}
+```
+
+All three controls forward refs to the native input. With `multiline`, the ref points to a textarea. Use a six-digit hex color for `ColorInput`. Radios with the same `name` form a group. Arrow keys move the selection, and a form reset restores `defaultChecked`.
+
+The root `kit95` import still uses `ThemeProvider` and includes `TextField` and `StyledColorInput`.
+
 ### GroupBox in this fork
 
 When `GroupBox` renders its default native `<fieldset>` with `disabled`, it sets the native `disabled` attribute alongside `aria-disabled="true"` and `data-disabled`. Descendant form controls outside the first `<legend>` become non-interactive and are excluded from form submission. Controls placed inside `label` remain inside the first `<legend>`, so an interactive `Checkbox` in the legend can still re-enable the group. Earlier versions applied only visual disabled styling. Pass `aria-disabled="true"` without `disabled` if you need visual disabled styling without disabling descendant controls.

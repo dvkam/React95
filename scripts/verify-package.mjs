@@ -913,9 +913,12 @@ try {
     'dist/Anchor/Anchor.css.js',
     'dist/Button/Button.css.js',
     'dist/Checkbox/Checkbox.css.js',
+    'dist/ColorInput/ColorInput.css.js',
     'dist/GroupBox/GroupBox.css.js',
     'dist/NumberInput/NumberInput.css.js',
+    'dist/Radio/Radio.css.js',
     'dist/ScrollView/ScrollView.css.js',
+    'dist/TextInput/TextInput.css.js',
     'dist/Window/Window.css.js',
     'dist/common/SwitchBase.css.js'
   ]) {
@@ -928,9 +931,12 @@ try {
   for (const compatModule of [
     'dist/Anchor/AnchorCompat.js',
     'dist/Checkbox/CheckboxCompat.js',
+    'dist/ColorInput/ColorInputCompat.js',
     'dist/GroupBox/GroupBox.js',
     'dist/NumberInput/NumberInputCompat.js',
+    'dist/Radio/RadioCompat.js',
     'dist/ScrollView/ScrollViewCompat.js',
+    'dist/TextInput/TextInputCompat.js',
     'dist/Window/WindowCompat.js'
   ]) {
     const content = readFileSync(join(pkgDir, compatModule), 'utf8');
@@ -1590,6 +1596,31 @@ export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) 
 const tabs = <Standalone_tabs_Tabs value={1}><Standalone_tabs_Tab value={1}>Settings</Standalone_tabs_Tab></Standalone_tabs_Tabs>;
 const panel = <Standalone_tabs_TabBody>Settings</Standalone_tabs_TabBody>;
 void [tabs, panel];
+export const inputExamples = <>
+  <Standalone_text_input_TextInput
+    type="search"
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => event.currentTarget.select()}
+  />
+  <Standalone_text_input_TextInput
+    multiline
+    rows={3}
+    ref={React.createRef<HTMLTextAreaElement>()}
+    onChange={event => { const rows: number = event.currentTarget.rows; void rows; }}
+  />
+  <Standalone_radio_Radio
+    label={0}
+    value={false}
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => { const checked: boolean = event.currentTarget.checked; void checked; }}
+  />
+  <Standalone_color_input_ColorInput
+    defaultValue="#008080"
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => { const color: string = event.currentTarget.value; void color; }}
+  />
+</>;
+
 const color: Color = original.material;
 const t1: Theme = themes.original;
 const t2: DistTheme = originalDist;
