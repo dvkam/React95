@@ -515,6 +515,8 @@ export function App() {
               {activeView === 'examples' && (
                 <ExamplesView
                   theme={activeTheme}
+                  themeKey={themeKey}
+                  onSelectTheme={handleSelectTheme}
                   onOpenCmdk={(q, pageId) => openCommandPalette(q, pageId)}
                   onFireAlert={handleFireAlert}
                   onOpenModal={setModal}

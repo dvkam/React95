@@ -15,7 +15,8 @@ import {
   CommandPaletteDialog
 } from '../components/CommandPalette';
 import { KeyboardMenu, type KeyboardMenuEntry } from '../components/Overlays';
-import type { Theme } from '../themes';
+import { TransferDesk } from '../components/TransferDesk';
+import type { Theme, ThemeKey } from '../themes';
 import type { AlertKind, ModalConfig } from '../types';
 
 const WORKSPACE_DEMO_PAGES: CommandPage[] = [
@@ -29,6 +30,8 @@ const WORKSPACE_DEMO_PAGES: CommandPage[] = [
 
 export function ExamplesView({
   theme,
+  themeKey,
+  onSelectTheme,
   onOpenCmdk,
   onFireAlert,
   onOpenModal,
@@ -37,6 +40,8 @@ export function ExamplesView({
   overlayActive
 }: {
   theme: Theme;
+  themeKey: ThemeKey;
+  onSelectTheme: (key: ThemeKey) => void;
   onOpenCmdk: (initialQuery?: string, initialPageId?: string) => void;
   onFireAlert: (kind: AlertKind) => void;
   onOpenModal: (config: ModalConfig) => void;
@@ -247,6 +252,21 @@ export function ExamplesView({
           </p>
         </div>
       </div>
+
+      <GroupBox label='Transfer Desk (FileDropField and TransferQueue)'>
+        <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
+          Drop or browse PNG/PDF files up to 10 MB, inspect mixed rejections,
+          and retry a failed upload without losing completed files. Switch study
+          widths (320, 390, 760 px) and fixture themes to verify layout and
+          contrast.
+        </p>
+        <TransferDesk
+          theme={theme}
+          themeKey={themeKey}
+          onSelectTheme={onSelectTheme}
+          onStatus={onStatus}
+        />
+      </GroupBox>
 
       <div className='pg-grid-2'>
         <GroupBox label='Command palette (0ms open)'>
