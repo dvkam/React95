@@ -1608,6 +1608,12 @@ import {
   stepNumberValue,
   type NumberInputStateOptions
 } from 'kit95/number-input/core';
+import {
+  attachSvelteNumberInput,
+  createSvelteNumberInput,
+  svelteNumberInput,
+  type SvelteNumberInputOptions
+} from 'kit95/number-input/svelte';
 import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
 ${standaloneTypeChecks.statements}
@@ -1622,6 +1628,26 @@ export function forwardNumberInput(
     max: state.max,
     step: state.step
   });
+}
+export function forwardSvelteNumberInput(
+  el: HTMLElement,
+  options: SvelteNumberInputOptions
+) {
+  const ni = createSvelteNumberInput(options);
+  void [
+    ni.rootProps,
+    ni.fieldProps,
+    ni.inputProps,
+    ni.buttonsProps,
+    ni.incrementButtonProps,
+    ni.decrementButtonProps,
+    ni.getIconProps('up')
+  ];
+  const cleanup = attachSvelteNumberInput(options)(el);
+  cleanup();
+  const action = svelteNumberInput(el, options);
+  action.update(options);
+  action.destroy();
 }
 export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) {
   const { items, ...props } = options;

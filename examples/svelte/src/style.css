@@ -118,6 +118,25 @@ body {
   align-items: flex-start;
 }
 
+.number-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.number-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.number-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+
 .note {
   margin: 0;
   line-height: 1.4;
