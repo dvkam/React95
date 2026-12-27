@@ -90,6 +90,10 @@ export function App() {
   const nextAlertId = useRef(1);
   const mainRef = useRef<HTMLElement | null>(null);
 
+  const statusText = typeof status === 'string' ? status : status.text;
+  const announcedByQueue =
+    typeof status !== 'string' && status.kind === 'outcome';
+
   const activeTheme = useMemo(() => getThemeByKey(themeKey), [themeKey]);
   const activeThemeLabel = useMemo(
     () => THEME_ENTRIES.find(t => t.key === themeKey)?.label ?? themeKey,
@@ -556,17 +560,16 @@ export function App() {
             </main>
           </div>
 
-          <div
-            className='pg-statusbar'
-            role='status'
-            aria-live={typeof status === 'string' ? 'polite' : status.live}
-          >
+          <div className='pg-statusbar'>
             <Frame
               variant='status'
               className='pg-status-grow'
               style={{ padding: '2px 8px' }}
             >
-              {typeof status === 'string' ? status : status.text}
+              <span role='status' aria-live='polite'>
+                {announcedByQueue ? null : statusText}
+              </span>
+              {announcedByQueue ? statusText : null}
             </Frame>
             <Frame
               variant='status'

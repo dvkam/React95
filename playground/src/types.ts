@@ -2,8 +2,8 @@ export type ViewId = 'workbench' | 'examples' | 'catalog' | 'themes' | 'docs';
 
 export type PlaygroundStatus =
   | string
-  | { text: string; live: 'polite'; id: string; attemptId: number }
-  | { text: string; live: 'off' };
+  | { kind: 'retry'; text: string; id: string; attemptId: number }
+  | { kind: 'outcome'; text: string };
 
 export type WorkbenchComponentId =
   | 'button'

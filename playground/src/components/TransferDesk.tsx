@@ -159,10 +159,10 @@ export function TransferDesk({
         queueOutcomeAnnouncement(itemName, outcome);
         onStatus?.(current =>
           typeof current !== 'string' &&
-          current.live === 'polite' &&
+          current.kind === 'retry' &&
           current.id === event.id &&
           current.attemptId === event.attemptId
-            ? { text: `${itemName} ${outcome}.`, live: 'off' }
+            ? { kind: 'outcome', text: `${itemName} ${outcome}.` }
             : current
         );
       }
@@ -345,8 +345,8 @@ export function TransferDesk({
           injectStaleFailureForAttempt: previousAttemptId
         });
         onStatus?.({
+          kind: 'retry',
           text: `Retrying ${current.name}.`,
-          live: 'polite',
           id,
           attemptId: res.retried.attemptId
         });

@@ -97,8 +97,12 @@ describe('React95 Playground regressions', () => {
 
   describe('Transfer Desk retry status', () => {
     function finishRetry() {
+      // Commit the transport result before the delayed batch announcement.
       act(() => {
-        vi.advanceTimersByTime(1200);
+        vi.advanceTimersByTime(1040);
+      });
+      act(() => {
+        vi.advanceTimersByTime(160);
       });
     }
 
@@ -121,25 +125,62 @@ describe('React95 Playground regressions', () => {
         if (verifyFail) {
           fireEvent.click(screen.getByText('Verify fail'));
         }
+        const bar = document.querySelector<HTMLElement>('.pg-statusbar');
+        const desk = document.querySelector<HTMLElement>('.td-study-shell');
+        if (!bar || !desk) {
+          throw new Error('Missing status bar or Transfer Desk');
+        }
+        const announcer = within(bar).getByRole('status');
+        const queue = within(desk).getByRole('status');
+        expect(bar).not.toHaveAttribute('aria-live');
+        expect(bar).not.toHaveAttribute('role', 'status');
+        expect(announcer).toHaveAttribute('aria-live', 'polite');
+        expect(queue).toHaveAttribute('aria-live', 'polite');
+
+        const observer = new MutationObserver(vi.fn());
+        observer.observe(bar, { attributeFilter: ['role', 'aria-live'] });
+        for (const region of [announcer, queue]) {
+          observer.observe(region, {
+            subtree: true,
+            attributeFilter: ['role', 'aria-live'],
+            childList: true,
+            characterData: true
+          });
+        }
+        function liveChanges() {
+          return observer.takeRecords().map(record => {
+            if (record.type === 'attributes') return record.attributeName;
+            const region = announcer.contains(record.target) ? 'bar' : 'queue';
+            const text =
+              record.type === 'characterData'
+                ? record.target.textContent
+                : Array.from(record.addedNodes, node => node.textContent).join(
+                    ''
+                  );
+            return [region, text];
+          });
+        }
+
         fireEvent.click(screen.getByRole('button', { name: 'Retry map.png' }));
-        const bar = screen
-          .getByText('Retrying map.png.')
-          .closest('.pg-statusbar');
-        expect(bar).toHaveAttribute('aria-live', 'polite');
+        expect(liveChanges()).toEqual([['bar', 'Retrying map.png.']]);
 
         finishRetry();
 
         expect(bar).toHaveTextContent(`map.png ${outcome}.`);
-        expect(bar).toHaveAttribute('aria-live', 'off');
         expect(screen.getByText(count)).toBeInTheDocument();
-        expect(
-          screen.getByText(`map.png ${outcome}. ${count}.`, { exact: false })
-        ).toHaveAttribute('aria-live', 'polite');
+        expect(liveChanges()).toEqual([
+          ['bar', ''],
+          ['queue', expect.stringContaining(`map.png ${outcome}. ${count}.`)]
+        ]);
 
         fireEvent.click(
           screen.getByRole('button', { name: 'Close transfers' })
         );
-        expect(bar).toHaveAttribute('aria-live', 'polite');
+        expect(liveChanges()).toEqual([
+          ['bar', 'Transfers window hidden. Queue retained in background.']
+        ]);
+        expect(within(bar).getByRole('status')).toBe(announcer);
+        observer.disconnect();
       }
     );
 
