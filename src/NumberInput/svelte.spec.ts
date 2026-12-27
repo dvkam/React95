@@ -893,6 +893,41 @@ describe('NumberInput Svelte adapter', () => {
       return attach?.(input) ?? (() => {});
     }
 
+    it.each(['props', 'action', 'attach'] as const)(
+      'restores the controlled value before a second canceled reset with %s',
+      async api => {
+        document.body.innerHTML =
+          '<form><div><input name="qty" type="number" value="2" /></div></form>';
+        const form = requireForm(document, 'form');
+        const root = requireEl(form, 'div');
+        const input = requireInput(root, 'input');
+        input.value = '9';
+        const options = { value: 9, onChange: vi.fn() };
+        const dispose =
+          api === 'props'
+            ? mountInputAttachment(
+                createSvelteNumberInput(options).inputProps,
+                input
+              )
+            : api === 'attach'
+              ? attachSvelteNumberInput(options)(root)
+              : svelteNumberInput(root, options).destroy;
+        try {
+          form.reset();
+          form.addEventListener('reset', e => e.preventDefault(), {
+            once: true
+          });
+          form.reset();
+          expect(new FormData(form).get('qty')).toBe('9');
+          await new Promise(resolve => setTimeout(resolve, 0));
+          expect(input.value).toBe('9');
+          expect(options.onChange).not.toHaveBeenCalled();
+        } finally {
+          dispose();
+        }
+      }
+    );
+
     it('keeps controlled svelteNumberInput action and createSvelteNumberInput synced across form.reset() and canceled reset', async () => {
       document.body.innerHTML = `
         <form id="ctrl-action-form">
