@@ -305,6 +305,9 @@ export const NumberInput = defineComponent({
     let boundForm: HTMLFormElement | null = null;
     let isUnmounted = false;
     let pendingBlurCommit = false;
+    let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
+    let pendingResetEvent: Event | null = null;
+    let resetInvalidationSeq = 0;
 
     const isControlled = computed(
       () => props.modelValue !== undefined || props.value !== undefined
@@ -320,19 +323,64 @@ export const NumberInput = defineComponent({
       return internalValue.value;
     });
 
+    const clearPendingReset = () => {
+      if (pendingResetTimer !== null) {
+        clearTimeout(pendingResetTimer);
+        pendingResetTimer = null;
+      }
+      pendingResetEvent = null;
+    };
+
+    const invalidatePendingReset = () => {
+      resetInvalidationSeq += 1;
+      clearPendingReset();
+    };
+
+    const applyFormReset = () => {
+      pendingBlurCommit = false;
+      if (!isControlled.value) {
+        internalValue.value = props.defaultValue;
+        if (inputEl) {
+          inputEl.value = formatNumberInputValue(props.defaultValue);
+        }
+      }
+    };
+
+    const consumePendingResetForBlur = (): boolean => {
+      const resetEvent = pendingResetEvent;
+      if (!resetEvent) {
+        return false;
+      }
+      if (resetEvent.defaultPrevented) {
+        clearPendingReset();
+        return false;
+      }
+      if (resetEvent.eventPhase === Event.NONE) {
+        clearPendingReset();
+        applyFormReset();
+        return true;
+      }
+      return true;
+    };
+
     const onFormReset = (event: Event) => {
-      queueMicrotask(() => {
-        if (isUnmounted || event.defaultPrevented) {
+      clearPendingReset();
+      const seq = resetInvalidationSeq;
+      pendingResetEvent = event;
+      pendingResetTimer = setTimeout(() => {
+        pendingResetTimer = null;
+        if (pendingResetEvent === event) {
+          pendingResetEvent = null;
+        }
+        if (
+          isUnmounted ||
+          event.defaultPrevented ||
+          seq !== resetInvalidationSeq
+        ) {
           return;
         }
-        pendingBlurCommit = false;
-        if (!isControlled.value) {
-          internalValue.value = props.defaultValue;
-          if (inputEl) {
-            inputEl.value = formatNumberInputValue(props.defaultValue);
-          }
-        }
-      });
+        applyFormReset();
+      }, 0);
     };
 
     const detachFormListener = () => {
@@ -372,6 +420,7 @@ export const NumberInput = defineComponent({
     onMounted(attachFormListener);
     onBeforeUnmount(() => {
       isUnmounted = true;
+      invalidatePendingReset();
       detachFormListener();
     });
 
@@ -383,6 +432,7 @@ export const NumberInput = defineComponent({
         return undefined;
       }
 
+      invalidatePendingReset();
       pendingBlurCommit = false;
       const nextValue = stepNumberInputElement(inputEl, direction, 1, {
         commit: !isControlled.value
@@ -479,6 +529,7 @@ export const NumberInput = defineComponent({
         if (!(target instanceof HTMLInputElement)) {
           return;
         }
+        invalidatePendingReset();
         if (target.value === '' && target.validity.badInput) {
           return;
         }
@@ -530,6 +581,9 @@ export const NumberInput = defineComponent({
 
       const handleBlur = (event: FocusEvent) => {
         invokeAttrListener(attrOnBlur, event);
+        if (consumePendingResetForBlur()) {
+          return;
+        }
         if (
           event.relatedTarget instanceof Node &&
           buttonsEl?.contains(event.relatedTarget)
@@ -550,6 +604,9 @@ export const NumberInput = defineComponent({
       };
 
       const handleButtonBlur = (event: FocusEvent) => {
+        if (consumePendingResetForBlur()) {
+          return;
+        }
         if (!pendingBlurCommit) {
           return;
         }

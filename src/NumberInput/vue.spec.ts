@@ -66,6 +66,13 @@ function requireForm(parent: ParentNode, selector: string): HTMLFormElement {
   return el;
 }
 
+async function flushMacrotask(): Promise<void> {
+  await new Promise<void>(resolve => {
+    setTimeout(resolve, 0);
+  });
+  await nextTick();
+}
+
 describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
   it('stops at 4 when min is 0, max is 5, and step is 2', async () => {
     const onChange = vi.fn();
@@ -277,9 +284,7 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     expect(form.checkValidity()).toBe(true);
 
     form.reset();
-    await nextTick();
-    await Promise.resolve();
-    await nextTick();
+    await flushMacrotask();
     expect(input.value).toBe('2');
     expect(new FormData(form).get('qty')).toBe('2');
 
@@ -483,8 +488,7 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     const resetEvent = new Event('reset', { cancelable: true });
     form.dispatchEvent(resetEvent);
     expect(resetEvent.defaultPrevented).toBe(true);
-    await Promise.resolve();
-    await nextTick();
+    await flushMacrotask();
 
     expect(input.value).toBe('4');
     expect(new FormData(form).get('qty')).toBe('4');
@@ -699,8 +703,7 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
 
     form.reset();
-    await Promise.resolve();
-    await nextTick();
+    await flushMacrotask();
     expect(input.value).toBe('');
 
     inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
@@ -720,12 +723,95 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
 
     form.reset();
-    await Promise.resolve();
-    await nextTick();
+    await flushMacrotask();
     expect(input.value).toBe('7');
 
     inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
     expect(changes).toEqual([7]);
+
+    form.removeEventListener('reset', cancelReset);
+    unmount();
+  });
+
+  it('preserves an immediate edit after form.reset() and does not commit pre-reset value on immediate blur', async () => {
+    const changes: number[] = [];
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              defaultValue: 2,
+              onChange: (v: number) => {
+                changes.push(v);
+              },
+              'aria-label': 'Quantity'
+            }),
+            h('button', { type: 'button', id: 'immediate-outside' }, 'Outside')
+          ]);
+        }
+      })
+    );
+
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const outside = requireButton(container, '#immediate-outside');
+
+    // Immediate edit after form.reset() before yielding invalidates the queued reset
+    form.reset();
+    input.value = '9';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await flushMacrotask();
+    expect(input.value).toBe('9');
+    expect(new FormData(form).get('qty')).toBe('9');
+
+    // Immediate blur after a successful form.reset() before yielding must not commit the pre-reset value
+    form.reset();
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await flushMacrotask();
+    expect(changes).toEqual([]);
+    expect(input.value).toBe('2');
+    expect(new FormData(form).get('qty')).toBe('2');
+
+    unmount();
+  });
+
+  it('preserves edited value on a real reset button click canceled by a later listener', async () => {
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              defaultValue: 2,
+              'aria-label': 'Quantity'
+            }),
+            h('button', { type: 'reset', id: 'real-reset-btn' }, 'Reset')
+          ]);
+        }
+      })
+    );
+
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const resetButton = requireButton(container, '#real-reset-btn');
+
+    // Attach canceling listener AFTER NumberInput has already mounted its reset listener
+    const cancelReset = (event: Event) => {
+      event.preventDefault();
+    };
+    form.addEventListener('reset', cancelReset);
+
+    input.value = '8';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    expect(input.value).toBe('8');
+
+    resetButton.click();
+    await flushMacrotask();
+
+    expect(input.value).toBe('8');
+    expect(new FormData(form).get('qty')).toBe('8');
 
     form.removeEventListener('reset', cancelReset);
     unmount();
