@@ -902,4 +902,104 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
 
     buttonMount.unmount();
   });
+
+  it('activates and navigates when keydown fires in the same millisecond as mount', async () => {
+    const fixedNow = Date.now() + 10_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(fixedNow);
+
+    try {
+      // Flush Vue's cachedNow microtask so mount records fixedNow via getNow().
+      await Promise.resolve();
+
+      const onUpdate = vi.fn();
+      const tabKeydown = vi.fn();
+      const listKeydown = vi.fn();
+
+      const { container, unmount } = mountVue(
+        defineComponent({
+          setup() {
+            const value = ref<string | undefined>(undefined);
+            return () =>
+              h(
+                Tabs,
+                {
+                  modelValue: value.value,
+                  'onUpdate:modelValue': (next: unknown) => {
+                    onUpdate(next);
+                    value.value = String(next);
+                  },
+                  onKeydown: listKeydown
+                },
+                {
+                  default: () => [
+                    h(Tab, { value: 'first', as: 'div' }, () => 'First'),
+                    h(
+                      Tab,
+                      { value: 'second', as: 'div', onKeydown: tabKeydown },
+                      () => 'Second'
+                    ),
+                    h(Tab, { value: 'third', as: 'div' }, () => 'Third')
+                  ]
+                }
+              );
+          }
+        })
+      );
+
+      const [firstTab, secondTab, thirdTab] = Array.from(
+        container.querySelectorAll<HTMLElement>('[role="tab"]')
+      );
+      if (!firstTab || !secondTab || !thirdTab) {
+        throw new Error('Expected three div tabs');
+      }
+
+      // Same-millisecond Enter on a non-native tab with no custom onKeydown.
+      firstTab.focus();
+      const enterEvent = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true
+      });
+      firstTab.dispatchEvent(enterEvent);
+      await nextTick();
+      expect(enterEvent.defaultPrevented).toBe(true);
+      expect(firstTab).toHaveAttribute('aria-selected', 'true');
+      expect(onUpdate).toHaveBeenLastCalledWith('first');
+      expect(listKeydown).toHaveBeenCalledTimes(1);
+
+      // Same-millisecond Space on a non-native tab that ALSO has a Vue onKeydown listener.
+      secondTab.focus();
+      const spaceEvent = new KeyboardEvent('keydown', {
+        key: ' ',
+        bubbles: true,
+        cancelable: true
+      });
+      secondTab.dispatchEvent(spaceEvent);
+      await nextTick();
+      expect(spaceEvent.defaultPrevented).toBe(true);
+      expect(secondTab).toHaveAttribute('aria-selected', 'true');
+      expect(onUpdate).toHaveBeenLastCalledWith('second');
+      expect(tabKeydown).toHaveBeenCalledTimes(1);
+      expect(listKeydown).toHaveBeenCalledTimes(2);
+
+      // Same-millisecond ArrowRight navigation from a tab with a Vue onKeydown listener.
+      const arrowEvent = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true
+      });
+      secondTab.dispatchEvent(arrowEvent);
+      await nextTick();
+      expect(arrowEvent.defaultPrevented).toBe(true);
+      expect(thirdTab).toHaveFocus();
+      expect(thirdTab).toHaveAttribute('aria-selected', 'true');
+      expect(onUpdate).toHaveBeenLastCalledWith('third');
+      expect(tabKeydown).toHaveBeenCalledTimes(2);
+      expect(listKeydown).toHaveBeenCalledTimes(3);
+
+      unmount();
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });
