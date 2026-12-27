@@ -199,6 +199,41 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'date-picker',
+    source: 'DatePicker/DatePickerStandalone.tsx',
+    css: { kind: 'static', source: 'DatePicker/DatePicker.css' },
+    extraEntries: [
+      {
+        exportPath: './date-picker/core',
+        source: 'DatePicker/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'changeDatePickerMonth',
+          'formatDatePickerDate',
+          'getDatePickerWeeks',
+          'moveDatePickerDate',
+          'parseDatePickerDate'
+        ]
+      }
+    ],
+    components: ['DatePicker'],
+    classNames: { DATE_PICKER_CLASS_NAME: 'kit95-date-picker' },
+    propTypes: ['DatePickerProps'],
+    cssMarkers: ['.kit95-date-picker', '.kit95-date-picker__day'],
+    smokeCheck: {
+      component: 'DatePicker',
+      props: { date: '1995-08-24' },
+      expectedHtml: [
+        'kit95-date-picker',
+        'role="grid"',
+        'aria-label="August 1995"',
+        'aria-label="Year"',
+        'value="1995"',
+        'Thursday, August 24, 1995'
+      ]
+    }
+  },
+  {
     slug: 'frame',
     source: 'Frame/Frame.tsx',
     css: { kind: 'static', source: 'Frame/Frame.css' },

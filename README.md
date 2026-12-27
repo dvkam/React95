@@ -248,6 +248,34 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
 
 Bundlers can import `handleTabKeyDown` from `kit95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
 
+### Experimental date picker
+
+`kit95/date-picker` exports `DatePicker`. Its stylesheet includes the styles for the window, fields and buttons. The root entry keeps the `DatePicker__UNSTABLE` name.
+
+```jsx
+import { DatePicker } from 'kit95/date-picker';
+import { useState } from 'react';
+
+import 'kit95/themes/original.css';
+import 'kit95/date-picker.css';
+
+function ReportDate() {
+  const [chosen, setChosen] = useState('2024-01-31');
+  return (
+    <>
+      <DatePicker date={chosen} onAccept={setChosen} />
+      <output>{chosen}</output>
+    </>
+  );
+}
+```
+
+`date` sets the initial day. If you omit it, the picker opens on today's UTC date. OK passes a `YYYY-MM-DD` string to `onAccept`. To enable Cancel, provide an `onCancel` click handler. The picker supports years 1 through 9999. Moving to a shorter month selects its last day if the previous day does not exist.
+
+Tab to the selected day. Left and Right move by one day, Up and Down by one week. Home and End go to Sunday and Saturday. Page Up and Page Down change months. Hold Shift with either key to change years.
+
+`kit95/date-picker/core` exports the calendar helpers without React. The `DatePickerDate` type uses months 1 through 12. `getDatePickerWeeks` returns six weeks of day numbers with `null` in cells outside the month.
+
 ### Select menus
 
 `Select` and `SelectNative` share one stylesheet. `Select` accepts typed option values and renders a listbox. `SelectNative` renders a browser select with string values.
