@@ -1,0 +1,53 @@
+.kit95-tooltip-trigger {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.kit95-tooltip {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(32ch, 100vw - 16px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 4px;
+  border: 2px solid var(--kit95-border-darkest, #0a0a0a);
+  background: var(--kit95-tooltip, #fefbcc);
+  color: var(--kit95-tooltip-text, #0a0a0a);
+  box-shadow: 4px 4px 10px 0 rgba(0, 0, 0, 0.35);
+  text-align: center;
+  font-size: 1rem;
+  left: var(--kit95-tooltip-x, 50%);
+  top: var(--kit95-tooltip-y, 0);
+}
+
+.kit95-tooltip:where([hidden]) {
+  display: none;
+}
+
+@supports (color: contrast-color(white)) {
+  .kit95-tooltip {
+    color: var(
+      --kit95-tooltip-text,
+      contrast-color(var(--kit95-tooltip, #fefbcc))
+    );
+  }
+}
+
+/* The pointer can cross the gap between the trigger and the label. */
+.kit95-tooltip::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+}
+
+@media (forced-colors: active) {
+  .kit95-tooltip {
+    color: CanvasText;
+    border-color: CanvasText;
+    background: Canvas;
+  }
+}
