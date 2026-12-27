@@ -1,4 +1,7 @@
-import { ProgressBar, type ProgressBarProps } from '../ProgressBar/ProgressBar';
+import {
+  ProgressBar,
+  type ProgressBarProps
+} from '../ProgressBar/ProgressBarCompat';
 
 /** @deprecated Use `ProgressBarProps` */
 export type ProgressProps = ProgressBarProps;

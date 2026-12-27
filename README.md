@@ -289,6 +289,41 @@ function FileBar() {
 - `Frame` defaults to `window`. Use `variant` or `data-variant` to select `button`, `field` or `status`. Add `shadow` or `data-shadow="true"` for a drop shadow.
 - `size` sets the width of a horizontal separator or the height of a vertical separator or handle. It accepts a CSS length or a number of pixels and defaults to `100%`.
 
+### Progress bars
+
+Import `kit95/progress-bar.css` to draw a progress bar without JavaScript. Keep the visual percentage and `aria-valuenow` in sync. The tile variant rounds to the nearest 17px block as the container changes width.
+
+```html
+<div
+  class="kit95-progress-bar"
+  role="progressbar"
+  aria-label="Copying files"
+  aria-valuenow="45"
+  data-variant="tile"
+  style="--kit95-progress-value: 45%"
+>
+  <span class="kit95-progress-bar__track" aria-hidden="true">
+    <span class="kit95-progress-bar__value"></span>
+  </span>
+</div>
+```
+
+For a continuous bar, omit `data-variant`. Put `45%` inside the value span and set its `data-label="45%"` to keep the number readable on both sides of the fill.
+
+React sets these values for you. This import needs React and the stylesheet.
+
+```jsx
+import { ProgressBar } from 'kit95/progress-bar';
+
+import 'kit95/progress-bar.css';
+
+export function CopyStatus({ percent }) {
+  return <ProgressBar aria-label='Copying files' value={percent} />;
+}
+```
+
+Values outside 0 to 100 stop at the nearest endpoint. Omit `value` when the total is unknown. The bar stays empty and omits `aria-valuenow`. The `hideValue` prop hides the text and keeps the percentage available to assistive technology. The root import and the `Progress` alias still use your React theme.
+
 ### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀

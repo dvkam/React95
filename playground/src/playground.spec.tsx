@@ -487,6 +487,10 @@ describe('Kit95 Playground regressions', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'ProgressBar' }));
     expect(screen.getByRole('radio', { name: 'Worst case' })).toBeDisabled();
     fireEvent.click(screen.getByRole('radio', { name: 'Empty' }));
+    expect(
+      screen.getByRole('progressbar', { name: 'Copying files' })
+    ).toHaveAttribute('aria-valuenow', '0');
+    expect(screen.getByText(/aria-label="Copying files"/)).toBeInTheDocument();
     expect(screen.getByText(/value=\{0\}/)).toBeInTheDocument();
   });
 
