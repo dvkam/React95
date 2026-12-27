@@ -787,10 +787,23 @@ function createManagedNumberInputController(
     (inheritedSpinnerExit && Boolean(inheritedEntry?.hasValueOrEdited)) ||
     !Number.isNaN(parseNumberInputValue(elements.input?.value ?? ''));
   let pendingDeferredSpinnerBlur: (() => void) | undefined;
+  let staleCoreSpinnerExit = false;
 
   const controller = createNumberInputController(node, {
     ...options,
-    styled: false
+    styled: false,
+    onChange: (value, event) => {
+      if (
+        staleCoreSpinnerExit &&
+        event instanceof FocusEvent &&
+        event.type === 'blur' &&
+        isSpinButtonTarget(event.target)
+      ) {
+        staleCoreSpinnerExit = false;
+        return;
+      }
+      options.onChange?.(value, event);
+    }
   });
 
   if (hasOwnValueOption(options) && options.value === undefined) {
@@ -842,6 +855,7 @@ function createManagedNumberInputController(
     }
   };
   const onInputBlurForSpinner = (event: FocusEvent) => {
+    staleCoreSpinnerExit = false;
     if (isSpinButtonTarget(event.relatedTarget)) {
       hasPendingSpinnerExit = true;
       return;
@@ -947,6 +961,8 @@ function createManagedNumberInputController(
         pendingResetEvent.eventPhase === Event.NONE
       ) {
         cancelPendingReset();
+      } else if (!hasPendingSpinnerExit) {
+        staleCoreSpinnerExit = true;
       }
       hasValueOrEdited = value !== undefined && !Number.isNaN(value);
       controller.setValue(value);
