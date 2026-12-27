@@ -64,10 +64,13 @@ export function FilterBar({
   const popoverRef = useRef<HTMLFormElement | null>(null);
   const fieldSelectRef = useRef<HTMLSelectElement | null>(null);
   const addFilterConfigRef = useRef(addFilterConfig);
-  addFilterConfigRef.current = addFilterConfig;
   const pendingFocusRef = useRef<
     { kind: 'index'; index: number } | { kind: 'add' } | null
   >(null);
+
+  useEffect(() => {
+    addFilterConfigRef.current = addFilterConfig;
+  }, [addFilterConfig]);
 
   useEffect(() => {
     const pending = pendingFocusRef.current;

@@ -60,6 +60,7 @@ export function SyncConflictsStudy({
     applyFilters(createInitialConflictFiles(), createDefaultFilters())
   );
   const [queryBusy, setQueryBusy] = useState(false);
+  const [queryError, setQueryError] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const [selectedFileId, setSelectedFileId] = useState<string | null>('poster');
   const [drafts, setDrafts] = useState<Record<string, DraftDecision>>({});
@@ -86,6 +87,8 @@ export function SyncConflictsStudy({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const detailHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const reviewHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const reviewBtnRef = useRef<HTMLButtonElement | null>(null);
+  const commitBannerRef = useRef<HTMLDivElement | null>(null);
   const fileBtnRefs = useRef<Map<string, HTMLButtonElement | null>>(new Map());
   const requestSeqRef = useRef(0);
   const mountedRef = useRef(true);
@@ -120,6 +123,7 @@ export function SyncConflictsStudy({
       announce: boolean
     ) => {
       const reqId = ++requestSeqRef.current;
+      setQueryError(null);
       if (!queryResolver) {
         const result = applyFilters(nextFiles, nextFilters);
         setVisibleFiles(result);
@@ -132,28 +136,51 @@ export function SyncConflictsStudy({
         return;
       }
 
-      const maybePromise = queryResolver(nextFiles, nextFilters, reqId);
+      const handleQueryFailure = () => {
+        if (!mountedRef.current) return;
+        if (reqId !== requestSeqRef.current) return;
+        const errMsg = 'Could not update filters. Showing previous results.';
+        setQueryBusy(false);
+        setQueryError(errMsg);
+        setLiveAnnouncement(errMsg);
+      };
+
+      let maybePromise: Promise<ConflictFile[]> | ConflictFile[];
+      try {
+        maybePromise = queryResolver(nextFiles, nextFilters, reqId);
+      } catch {
+        handleQueryFailure();
+        return;
+      }
+
       if (
         maybePromise &&
         typeof (maybePromise as Promise<ConflictFile[]>).then === 'function'
       ) {
         setQueryBusy(true);
-        void (maybePromise as Promise<ConflictFile[]>).then(result => {
-          if (!mountedRef.current) return;
-          // Ignore stale responses from earlier queries
-          if (reqId !== requestSeqRef.current) return;
-          setVisibleFiles(result);
-          setQueryBusy(false);
-          if (announce) {
-            setLiveAnnouncement(
-              `${result.length} of ${nextFiles.length} ${nextFiles.length === 1 ? 'file' : 'files'} shown.`
-            );
+        void (maybePromise as Promise<ConflictFile[]>).then(
+          result => {
+            if (!mountedRef.current) return;
+            // Ignore stale responses from earlier queries
+            if (reqId !== requestSeqRef.current) return;
+            setVisibleFiles(result);
+            setQueryBusy(false);
+            setQueryError(null);
+            if (announce) {
+              setLiveAnnouncement(
+                `${result.length} of ${nextFiles.length} ${nextFiles.length === 1 ? 'file' : 'files'} shown.`
+              );
+            }
+          },
+          () => {
+            handleQueryFailure();
           }
-        });
+        );
       } else {
         const result = maybePromise as ConflictFile[];
         setVisibleFiles(result);
         setQueryBusy(false);
+        setQueryError(null);
         if (announce) {
           setLiveAnnouncement(
             `${result.length} of ${nextFiles.length} ${nextFiles.length === 1 ? 'file' : 'files'} shown.`
@@ -269,6 +296,13 @@ export function SyncConflictsStudy({
     });
   };
 
+  const handleCancelReview = () => {
+    setMode('edit');
+    window.requestAnimationFrame(() => {
+      reviewBtnRef.current?.focus();
+    });
+  };
+
   const handleCommitDecisions = () => {
     const result = commitDraftDecisions(files, drafts, serverOverrides);
     setFiles(result.nextFiles);
@@ -316,6 +350,9 @@ export function SyncConflictsStudy({
       if (isNarrow) {
         setNarrowStep('detail');
       }
+      window.requestAnimationFrame(() => {
+        detailHeadingRef.current?.focus();
+      });
       return;
     }
 
@@ -330,6 +367,9 @@ export function SyncConflictsStudy({
     if (isNarrow) {
       setNarrowStep('list');
     }
+    window.requestAnimationFrame(() => {
+      commitBannerRef.current?.focus();
+    });
   };
 
   const handleSimulateFailure = () => {
@@ -361,6 +401,7 @@ export function SyncConflictsStudy({
     setFilters(freshFilters);
     setVisibleFiles(applyFilters(freshFiles, freshFilters));
     setQueryBusy(false);
+    setQueryError(null);
     setSelectedFileId('poster');
     lastOpenedFileIdRef.current = 'poster';
     setDrafts({});
@@ -484,6 +525,8 @@ export function SyncConflictsStudy({
             <WindowContent className='pg-sc-content'>
               {commitBanner && (
                 <Frame
+                  ref={commitBannerRef}
+                  tabIndex={-1}
                   variant='status'
                   className='pg-sc-banner'
                   data-tone={commitBanner.tone}
@@ -503,6 +546,23 @@ export function SyncConflictsStudy({
                 liveAnnouncement={liveAnnouncement}
                 addFilterConfig={addFilterConfig}
               />
+
+              {queryError && (
+                <Frame
+                  variant='status'
+                  className='pg-sc-closed-bar'
+                  role='alert'
+                >
+                  <span>{queryError}</span>
+                  <Button
+                    type='button'
+                    size='sm'
+                    onClick={() => runFilterQuery(files, filters, true)}
+                  >
+                    Retry filter
+                  </Button>
+                </Frame>
+              )}
 
               {mode === 'review' ? (
                 <section
@@ -533,7 +593,7 @@ export function SyncConflictsStudy({
                     <Button
                       type='button'
                       size='sm'
-                      onClick={() => setMode('edit')}
+                      onClick={handleCancelReview}
                     >
                       Cancel
                     </Button>
@@ -873,6 +933,7 @@ export function SyncConflictsStudy({
                 </Frame>
                 {mode === 'edit' && (
                   <Button
+                    ref={reviewBtnRef}
                     type='button'
                     size='sm'
                     primary

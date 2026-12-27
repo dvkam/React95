@@ -370,37 +370,184 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(screen.getByText('All conflicts resolved')).toBeInTheDocument();
   });
 
-  it('Sync conflicts: resets restrictive filters when a filtered-out file fails commit with a stale revision', () => {
+  it('Sync conflicts: resets restrictive filters (Type = Document) on stale commit and focuses the stale heading in wide and narrow mode', async () => {
     renderStudy();
 
-    // Draft a choice on poster.png (Owner: Me)
+    // Draft a choice on poster.png (Image)
     fireEvent.click(screen.getByRole('radio', { name: /Keep my copy/i }));
 
-    // Add filter Owner = Ada Perez so poster.png is filtered out and only budget.xlsx is shown
+    // Filter to Type = Document so poster.png is excluded and budget.xlsx is shown
     fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
     fireEvent.change(screen.getByLabelText('Field'), {
-      target: { value: 'owner' }
+      target: { value: 'type' }
     });
     fireEvent.change(screen.getByLabelText('Value'), {
-      target: { value: 'Ada Perez' }
+      target: { value: 'document' }
     });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(screen.getByText('1 of 4 files')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'budget.xlsx' })
+    ).toBeInTheDocument();
 
-    // Draft a choice on budget.xlsx, simulate stale revision on poster.png, and apply both
-    fireEvent.click(
-      screen.getByRole('radio', { name: /Keep both as budget \(2\)\.xlsx/i })
-    );
+    // Simulate stale revision on poster.png and apply from Review
     fireEvent.click(screen.getByRole('button', { name: 'Simulate failure' }));
     fireEvent.click(screen.getByRole('button', { name: 'Review choices…' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Apply 2 decisions' }));
 
-    // poster.png must be visible and selected for recovery (not hidden by Owner = Ada Perez)
-    expect(
-      screen.getByRole('heading', { name: 'poster.png' })
-    ).toBeInTheDocument();
+    // Cancel returns focus to Review choices…
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await act(async () => {
+      await flushRaf();
+    });
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Review choices…' })
+    );
+
+    // Apply reveals poster.png and focuses its heading
+    fireEvent.click(screen.getByRole('button', { name: 'Review choices…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1 decision' }));
+    await act(async () => {
+      await flushRaf();
+    });
+
+    const posterHeading = screen.getByRole('heading', { name: 'poster.png' });
+    expect(posterHeading).toBeInTheDocument();
+    expect(document.activeElement).toBe(posterHeading);
     expect(
       screen.getByText('Shared copy changed since you opened it')
+    ).toBeInTheDocument();
+
+    // Clean Apply restores focus to the visible status banner
+    fireEvent.click(screen.getByRole('radio', { name: /Keep shared copy/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review choices…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1 decision' }));
+    await act(async () => {
+      await flushRaf();
+    });
+    const statusBanner = screen.getByText('Applied 1 decision.', {
+      selector: '.pg-sc-banner'
+    });
+    expect(document.activeElement).toBe(statusBanner);
+  });
+
+  it('Sync conflicts narrow mode: stale commit for filtered-out file reveals detail and focuses heading', async () => {
+    renderStudy({ initialNarrow: true });
+
+    // Open poster.png and draft a choice
+    fireEvent.click(screen.getByRole('button', { name: /poster\.png/i }));
+    await act(async () => {
+      await flushRaf();
+    });
+    fireEvent.click(screen.getByRole('radio', { name: /Keep my copy/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to conflicts' }));
+    await act(async () => {
+      await flushRaf();
+    });
+
+    // Filter to Type = Document so poster.png is hidden
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    fireEvent.change(screen.getByLabelText('Field'), {
+      target: { value: 'type' }
+    });
+    fireEvent.change(screen.getByLabelText('Value'), {
+      target: { value: 'document' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate failure' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review choices…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1 decision' }));
+    await act(async () => {
+      await flushRaf();
+    });
+
+    const heading = screen.getByRole('heading', { name: 'poster.png' });
+    expect(heading).toBeVisible();
+    expect(document.activeElement).toBe(heading);
+  });
+
+  it('FilterBar: handles latest query rejection, ignores stale rejection, and recovers from synchronous throws', async () => {
+    const pending: Array<{
+      reqId: number;
+      resolve: (files: ConflictFile[]) => void;
+      reject: (err: Error) => void;
+      result: ConflictFile[];
+    }> = [];
+    let shouldThrowSync = false;
+
+    const queryResolver: SyncConflictsQueryResolver = (
+      files,
+      filters,
+      reqId
+    ) => {
+      if (shouldThrowSync) {
+        throw new Error('sync filter error');
+      }
+      const result = applyFilters(files, filters);
+      return new Promise<ConflictFile[]>((resolve, reject) => {
+        pending.push({ reqId, resolve, reject, result });
+      });
+    };
+
+    renderStudy({ queryResolver });
+
+    // 1. Trigger request 1 and reject it as latest -> clears Updating…, announces error, offers Retry filter
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(screen.getByText(/Updating…/)).toBeInTheDocument();
+
+    const req1 = pending[0];
+    expect(req1).toBeDefined();
+    await act(async () => {
+      req1?.reject(new Error('network down'));
+    });
+
+    expect(screen.queryByText(/Updating…/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Could not update filters. Showing previous results.', {
+        selector: 'span'
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Retry filter' })
+    ).toBeInTheDocument();
+
+    // 2. Trigger request 2 (retry) and request 3 (add filter); resolve req 3 first, then reject stale req 2
+    fireEvent.click(screen.getByRole('button', { name: 'Retry filter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    fireEvent.change(screen.getByLabelText('Field'), {
+      target: { value: 'type' }
+    });
+    fireEvent.change(screen.getByLabelText('Value'), {
+      target: { value: 'image' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    const req2 = pending[1];
+    const req3 = pending[2];
+    expect(req2).toBeDefined();
+    expect(req3).toBeDefined();
+
+    await act(async () => {
+      req3?.resolve(req3.result);
+    });
+    expect(screen.queryByText(/Updating…/)).not.toBeInTheDocument();
+    expect(screen.getByText('2 of 4 files')).toBeInTheDocument();
+
+    // Rejecting superseded req 2 must NOT show an error or overwrite req 3 results
+    await act(async () => {
+      req2?.reject(new Error('stale failure'));
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Retry filter' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('2 of 4 files')).toBeInTheDocument();
+
+    // 3. Synchronous throw from queryResolver clears busy state and shows recoverable error
+    shouldThrowSync = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(screen.queryByText(/Updating…/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Retry filter' })
     ).toBeInTheDocument();
   });
 
