@@ -1436,11 +1436,7 @@ assert.equal(
   );
   writeFileSync(
     join(vueOnlyDir, 'package.json'),
-    JSON.stringify(
-      { name: 'kit95-vue-only-consumer', type: 'module' },
-      null,
-      2
-    )
+    JSON.stringify({ name: 'kit95-vue-only-consumer', type: 'module' }, null, 2)
   );
   writeFileSync(
     join(vueOnlyDir, 'src/vue-check.mjs'),
