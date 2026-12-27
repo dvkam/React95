@@ -1,0 +1,229 @@
+import { fireEvent, within } from '@testing-library/react';
+
+import { mountTabs, type TabsOptions } from './dom';
+
+const general = {
+  value: 'general',
+  label: 'General',
+  panel: 'General options'
+};
+const sound = { value: 'sound', label: 'Sound', panel: 'Audio options' };
+const display = { value: 'display', label: 'Display', panel: 'Screen options' };
+const settings = { ariaLabel: 'Settings', items: [general, sound, display] };
+
+function mount(options: TabsOptions = settings) {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const control = mountTabs(host, options);
+  onTestFinished(() => {
+    control.destroy();
+    host.remove();
+  });
+  const view = within(host);
+  return {
+    update: control.update,
+    destroy: () => control.destroy(),
+    host,
+    view,
+    tab: (name: string) => view.getByRole('tab', { name }),
+    selected: () => view.getByRole('tab', { selected: true }),
+    panel: () => view.getByRole('tabpanel')
+  };
+}
+
+describe('mountTabs', () => {
+  it('links each styled panel and tab in independent controls', () => {
+    const first = mount({ ...settings, defaultValue: 'sound' });
+    const second = mount();
+    const list = first.view.getByRole('tablist', { name: 'Settings' });
+    expect(list).toHaveClass('kit95-tabs');
+    expect(list.firstElementChild).toHaveClass('kit95-tab-row');
+    expect(first.selected()).toHaveClass('kit95-tab');
+    expect(first.selected()).toHaveAttribute('type', 'button');
+    expect(first.selected()).toHaveAttribute('aria-controls', first.panel().id);
+    expect(first.panel()).toHaveAccessibleName('Sound');
+    expect(first.panel()).toHaveClass('kit95-tab-body');
+    expect(first.panel()).toHaveAttribute('tabindex', '0');
+    expect(second.panel().id).not.toBe(first.panel().id);
+    expect(second.selected()).toHaveTextContent('General');
+    expect(first.tab('Sound').tabIndex).toBe(0);
+    expect(first.tab('General').tabIndex).toBe(-1);
+  });
+
+  it('skips unavailable tabs and follows logical rows when the active row moves', () => {
+    const onChange = vi.fn();
+    const { tab, selected, view, panel } = mount({
+      ariaLabel: 'Settings',
+      items: [
+        general,
+        { value: 'files', label: 'Files', panel: '', disabled: true },
+        { value: 'tools', label: 'Tools', panel: '', ariaDisabled: true },
+        { value: 'help', label: 'Help', panel: '', hidden: true },
+        sound,
+        display
+      ],
+      rows: 2,
+      onChange
+    });
+    const list = view.getByRole('tablist');
+    expect(list).toHaveAttribute('data-multi-row', 'true');
+    expect(tab('Files')).toBeDisabled();
+    expect(view.queryByRole('tab', { name: 'Help' })).toBeNull();
+    expect(fireEvent.mouseDown(tab('Tools'))).toBe(false);
+    tab('Tools').click();
+    expect(onChange).not.toHaveBeenCalled();
+    const first = selected();
+    first.focus();
+    expect(fireEvent.keyDown(first, { key: 'End', ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(first, { key: 'ArrowRight' })).toBe(false);
+    expect(selected()).toBe(tab('Sound'));
+    expect(selected()).toHaveFocus();
+    expect(list.lastElementChild).toContainElement(selected());
+    expect(panel()).toHaveTextContent('Audio options');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(
+      'sound',
+      expect.any(MouseEvent)
+    );
+    fireEvent.keyDown(selected(), { key: 'End' });
+    expect(tab('Display')).toHaveFocus();
+    fireEvent.keyDown(selected(), { key: 'ArrowUp' });
+    expect(first).toHaveFocus();
+    expect(list.lastElementChild).toContainElement(first);
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(tab('Sound')).toHaveFocus();
+    fireEvent.keyDown(selected(), { key: 'Home' });
+    expect(first).toHaveFocus();
+  });
+
+  it('accepts controlled selections, updates direction and replaces callbacks', () => {
+    const old = vi.fn();
+    const change = vi.fn();
+    const { update, selected, tab, view } = mount({
+      ...settings,
+      value: 'display',
+      onChange: old
+    });
+    tab('Sound').click();
+    expect(old).toHaveBeenCalledExactlyOnceWith(
+      'sound',
+      expect.any(MouseEvent)
+    );
+    expect(selected()).toBe(tab('Display'));
+    update({ ...settings, value: 'sound', onChange: change, dir: 'rtl' });
+    expect(selected()).toBe(tab('Sound'));
+    expect(change).not.toHaveBeenCalled();
+    selected().focus();
+    fireEvent.keyDown(selected(), { key: 'ArrowRight' });
+    expect(tab('Sound')).toHaveFocus();
+    expect(selected()).toBe(tab('Sound'));
+    expect(change).toHaveBeenCalledExactlyOnceWith(
+      'general',
+      expect.any(MouseEvent)
+    );
+    expect(old).toHaveBeenCalledTimes(1);
+    update({
+      ...settings,
+      orientation: 'vertical',
+      value: 'general',
+      onChange: change
+    });
+    expect(tab('General')).toHaveFocus();
+    expect(view.getByRole('tablist')).toHaveAttribute(
+      'aria-orientation',
+      'vertical'
+    );
+    fireEvent.keyDown(selected(), { key: 'ArrowDown' });
+    expect(change).toHaveBeenLastCalledWith('sound', expect.any(MouseEvent));
+    update(settings);
+    expect(view.getByRole('tablist')).not.toHaveAttribute('aria-orientation');
+  });
+
+  it('keeps keyed inputs, drafts and focus on update, then replaces content safely', () => {
+    const input = document.createElement('input');
+    const editable = { ...sound, panel: input, id: 'tab', panelId: 'body' };
+    const { update, selected, tab, panel } = mount({
+      ...settings,
+      items: [general, editable],
+      defaultValue: 'sound'
+    });
+    const button = selected();
+    expect(panel().id).toBe('body');
+    expect(panel()).toHaveAttribute('aria-labelledby', 'tab');
+    expect(panel()).not.toHaveAttribute('tabindex');
+    input.value = 'draft';
+    input.focus();
+    update({
+      ...settings,
+      items: [{ ...editable, label: 'Volume' }, general],
+      rows: 2
+    });
+    expect(input).toHaveFocus();
+    expect(selected()).toBe(button);
+    expect(panel()).toHaveAccessibleName('Volume');
+    tab('General').click();
+    expect(tab('General')).toHaveFocus();
+    button.click();
+    expect(input).toHaveValue('draft');
+    input.focus();
+    update({
+      ...settings,
+      items: [{ ...sound, panel: '<b>New</b>' }],
+      idPrefix: 'demo'
+    });
+    expect(button).toHaveFocus();
+    expect(panel().id).toBe('demo-panel-0');
+    expect(panel()).toHaveTextContent('<b>New</b>');
+    expect(panel().childElementCount).toBe(0);
+  });
+
+  it('moves focus after removal or disabling without stealing focus from outside', () => {
+    const { selected, update, host, view } = mount(settings);
+    selected().focus();
+    update({ ...settings, items: [sound, display] });
+    expect(selected()).toHaveFocus();
+    expect(selected()).toHaveTextContent('Sound');
+    update({ ...settings, items: [{ ...sound, disabled: true }, display] });
+    expect(selected()).toHaveFocus();
+    expect(selected()).toHaveTextContent('Display');
+    update({ ...settings, items: [] });
+    expect(view.getByRole('tablist')).toHaveFocus();
+    expect(view.queryByRole('tabpanel')).toBeNull();
+    const outside = document.createElement('input');
+    host.append(outside);
+    outside.focus();
+    update(settings);
+    expect(outside).toHaveFocus();
+    expect(selected()).toHaveTextContent('General');
+  });
+
+  it('rejects duplicate values before changing the current selection or content', () => {
+    const { update, selected, panel, tab } = mount();
+    const before = selected();
+    expect(() => update({ ...settings, items: [sound, sound] })).toThrow(
+      /unique/
+    );
+    expect(selected()).toBe(before);
+    expect(panel()).toHaveTextContent('General options');
+    tab('Display').click();
+    expect(selected()).toBe(tab('Display'));
+  });
+
+  it('disconnects listeners and removes only owned nodes across remounts', () => {
+    const onChange = vi.fn();
+    const { host, update, destroy, tab } = mount({ ...settings, onChange });
+    const sibling = document.createElement('p');
+    host.append(sibling);
+    const button = tab('Sound');
+    destroy();
+    button.click();
+    fireEvent.keyDown(button, { key: 'Home' });
+    update(settings);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(host.children).toHaveLength(1);
+    expect(host.firstChild).toBe(sibling);
+    const remount = mountTabs(host, { ...settings, onChange });
+    tab('Sound').click();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    remount.destroy();
+  });
+});

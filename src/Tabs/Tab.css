@@ -20,6 +20,11 @@
   display: none;
 }
 
+.kit95-tab:where(:disabled, [aria-disabled='true'], [data-disabled='']) {
+  color: var(--kit95-material-text-disabled);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow);
+}
+
 .kit95-tab:focus {
   outline: none;
 }

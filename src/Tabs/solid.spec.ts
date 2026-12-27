@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   TABS_CLASS_NAMES,
   createTabs,
+  createTabsRef,
   type ResolvedTab,
   type TabDescriptor
 } from './solid';
@@ -43,6 +44,36 @@ function mountInRoot<T>(setup: () => T): {
 }
 
 describe('Tabs Solid adapter (kit95/tabs/solid)', () => {
+  it('updates and disposes a styled ref with its reactive owner', () => {
+    const host = document.createElement('div');
+    const items = SAMPLE_ITEMS.map(item => ({ ...item, panel: item.label }));
+    const { dispose } = mountInRoot(() => {
+      const [value, setValue] = createSignal('general');
+      createTabsRef(() => ({
+        ariaLabel: 'Settings',
+        items,
+        value: value(),
+        onChange: next => setValue(next)
+      }))(host);
+    });
+    try {
+      flush();
+      const display = host.querySelector<HTMLButtonElement>(
+        '[data-tab-value="display"]'
+      );
+      expect(display).toHaveClass('kit95-tab');
+      display?.click();
+      flush();
+      expect(display).toHaveAttribute('aria-selected', 'true');
+      expect(
+        host.querySelector('[role="tabpanel"]:not([hidden])')
+      ).toHaveTextContent('Display');
+    } finally {
+      dispose();
+    }
+    expect(host).toBeEmptyDOMElement();
+  });
+
   it('supports uncontrolled state, roving tabIndex, and ignores disabled tabs', () => {
     const onChange = vi.fn();
     const { result: tabs, dispose } = mountInRoot(() =>

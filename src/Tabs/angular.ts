@@ -6,6 +6,7 @@ import {
   type WritableSignal
 } from '@angular/core';
 
+import { angularControl } from '../common/adapters/angular';
 import { createAdapterState } from './adapterState';
 import {
   TABS_CLASS_NAMES,
@@ -32,6 +33,7 @@ import {
   type TabsRow,
   type TabsState
 } from './core';
+import { mountTabs } from './dom';
 
 export type AngularTabsInput<T> = T | Signal<T>;
 
@@ -317,3 +319,6 @@ export {
   type TabsRow,
   type TabsState
 };
+
+export type { TabsItem, TabsOptions } from './dom';
+export const connectTabs = /* @__PURE__ */ angularControl(mountTabs);
