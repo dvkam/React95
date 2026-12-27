@@ -357,14 +357,9 @@ function createManagedTabsController(
   }
 
   const generatedClasses = new Map<HTMLElement, Set<string>>();
-  const generatedDataDisabled = new Set<HTMLElement>();
 
-  const recordBefore = (): {
-    readonly classes: Map<HTMLElement, Set<string>>;
-    readonly dataDisabled: Set<HTMLElement>;
-  } => {
+  const recordBefore = (): Map<HTMLElement, Set<string>> => {
     const classes = new Map<HTMLElement, Set<string>>();
-    const dataDisabled = new Set<HTMLElement>();
     const check = (el: HTMLElement, cls: string) => {
       if (el.classList.contains(cls)) {
         let set = classes.get(el);
@@ -379,22 +374,14 @@ function createManagedTabsController(
     check(node, TABS_CLASS_NAME);
     const { rows, tabs, panels } = collectOwnedElements(node, options.panels);
     for (const row of rows) check(row, TAB_ROW_CLASS_NAME);
-    for (const tab of tabs) {
-      check(tab, TAB_CLASS_NAME);
-      if (tab.hasAttribute('data-disabled')) {
-        dataDisabled.add(tab);
-      }
-    }
+    for (const tab of tabs) check(tab, TAB_CLASS_NAME);
     for (const panel of panels) check(panel, TAB_BODY_CLASS_NAME);
-    return { classes, dataDisabled };
+    return classes;
   };
 
-  const trackAdded = (before: {
-    readonly classes: Map<HTMLElement, Set<string>>;
-    readonly dataDisabled: Set<HTMLElement>;
-  }) => {
+  const trackAdded = (before: Map<HTMLElement, Set<string>>) => {
     const track = (el: HTMLElement, cls: string) => {
-      if (!el.classList.contains(cls) || before.classes.get(el)?.has(cls)) {
+      if (!el.classList.contains(cls) || before.get(el)?.has(cls)) {
         return;
       }
       let set = generatedClasses.get(el);
@@ -408,28 +395,11 @@ function createManagedTabsController(
     track(node, TABS_CLASS_NAME);
     const { rows, tabs, panels } = collectOwnedElements(node, options.panels);
     for (const row of rows) track(row, TAB_ROW_CLASS_NAME);
-    for (const tab of tabs) {
-      track(tab, TAB_CLASS_NAME);
-      if (tab.hasAttribute('data-disabled') && !before.dataDisabled.has(tab)) {
-        generatedDataDisabled.add(tab);
-      }
-    }
+    for (const tab of tabs) track(tab, TAB_CLASS_NAME);
     for (const panel of panels) track(panel, TAB_BODY_CLASS_NAME);
   };
 
-  const clearStaleGeneratedDataDisabled = () => {
-    for (const tab of Array.from(generatedDataDisabled)) {
-      if (
-        !tab.hasAttribute('disabled') &&
-        tab.getAttribute('aria-disabled') !== 'true'
-      ) {
-        tab.removeAttribute('data-disabled');
-        generatedDataDisabled.delete(tab);
-      }
-    }
-  };
-
-  let pendingClickBefore: ReturnType<typeof recordBefore> | null = null;
+  let pendingClickBefore: Map<HTMLElement, Set<string>> | null = null;
 
   const flushPendingClick = () => {
     if (!pendingClickBefore) {
@@ -440,8 +410,18 @@ function createManagedTabsController(
     trackAdded(before);
   };
 
-  const onBeforeClick = () => {
-    clearStaleGeneratedDataDisabled();
+  const isOwnedTabEvent = (event: Event): boolean => {
+    if (!(event.target instanceof HTMLElement)) {
+      return false;
+    }
+    const tab = event.target.closest<HTMLElement>('[role="tab"]');
+    return Boolean(tab && tab.closest('[role="tablist"]') === node);
+  };
+
+  const onBeforeClick = (event: MouseEvent) => {
+    if (!isOwnedTabEvent(event)) {
+      return;
+    }
     pendingClickBefore = recordBefore();
   };
 
@@ -449,7 +429,7 @@ function createManagedTabsController(
     flushPendingClick();
   };
 
-  node.addEventListener('click', onBeforeClick, true);
+  node.addEventListener('click', onBeforeClick);
 
   const beforeInit = recordBefore();
   const controller = createTabsController(node, {
@@ -475,14 +455,13 @@ function createManagedTabsController(
       return result;
     },
     sync: () => {
-      clearStaleGeneratedDataDisabled();
       const before = recordBefore();
       controller.sync();
       trackAdded(before);
     },
     destroy: () => {
       flushPendingClick();
-      node.removeEventListener('click', onBeforeClick, true);
+      node.removeEventListener('click', onBeforeClick);
       node.removeEventListener('click', onAfterClick);
       controller.destroy();
       for (const [el, classes] of generatedClasses) {
@@ -491,10 +470,6 @@ function createManagedTabsController(
         }
       }
       generatedClasses.clear();
-      for (const tab of generatedDataDisabled) {
-        tab.removeAttribute('data-disabled');
-      }
-      generatedDataDisabled.clear();
     }
   };
 }

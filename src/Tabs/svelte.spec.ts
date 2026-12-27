@@ -834,5 +834,61 @@ describe('Tabs Svelte adapter', () => {
       ).toBe(true);
       cleanupUnstyled();
     });
+
+    it('preserves author data-disabled and classes added by target or nested click listeners across update and destroy', () => {
+      document.body.innerHTML = `
+        <div id="author-click-wrap">
+          <div id="outer-list">
+            <button type="button" id="outer-a" role="tab" data-tab-value="a">A</button>
+            <button type="button" id="outer-b" role="tab" data-tab-value="b">B</button>
+          </div>
+          <div id="outer-pa" data-tab-panel="a">Panel A</div>
+          <div id="outer-pb" data-tab-panel="b">
+            <div id="inner-list" role="tablist">
+              <button type="button" id="inner-1" role="tab" data-tab-value="i1">Inner 1</button>
+              <button type="button" id="inner-2" role="tab" data-tab-value="i2">Inner 2</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const outerList = requireEl(document, '#outer-list');
+      const outerA = requireEl(document, '#outer-a');
+      const outerB = requireEl(document, '#outer-b');
+      const innerList = requireEl(document, '#inner-list');
+      const inner2 = requireEl(document, '#inner-2');
+
+      const action = svelteTabs(outerList, { value: 'a', styled: false });
+      const innerCleanup = attachSvelteTabs({ value: 'i1', styled: false })(
+        innerList
+      );
+
+      outerB.addEventListener('click', () => {
+        outerA.setAttribute('data-disabled', 'true');
+        outerA.classList.add(TABS_CLASS_NAMES.tab);
+      });
+      inner2.addEventListener('click', () => {
+        outerB.classList.add(TABS_CLASS_NAMES.tab);
+      });
+
+      outerB.click();
+      expect(outerA.getAttribute('data-disabled')).toBe('true');
+      expect(outerA.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+
+      inner2.click();
+      expect(outerB.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+
+      // Subsequent update and destroy must preserve author data-disabled and classes.
+      action.update({ value: 'b', styled: false });
+      expect(outerA.getAttribute('data-disabled')).toBe('true');
+      expect(outerA.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+      expect(outerB.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+
+      action.destroy();
+      innerCleanup();
+      expect(outerA.getAttribute('data-disabled')).toBe('true');
+      expect(outerA.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+      expect(outerB.classList.contains(TABS_CLASS_NAMES.tab)).toBe(true);
+    });
   });
 });
