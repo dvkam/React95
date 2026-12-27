@@ -1,13 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { KEYBOARD_KEY_CODES } from '../common/constants';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
-import { clamp } from '../common/utils';
+import {
+  getSelectKeyAction,
+  getSelectState,
+  moveSelectIndex,
+  searchSelectOptions,
+  type SelectMove
+} from './core';
 import type { ForwardedSelectProps, SelectOption } from './Select.types';
+import { useSelectReset } from './useSelectReset';
 
 const TYPING_RESET_DELAY = 1000;
 
 export const useSelectState = <T>({
+  controlled,
+  inputRef,
+  resetValue,
   onBlur,
   onChange,
   onClose,
@@ -33,6 +42,9 @@ export const useSelectState = <T>({
   | 'onOpen'
   | 'open'
 > & {
+  controlled: boolean;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  resetValue: T | undefined;
   options: SelectOption<T>[];
   readOnly?: boolean;
   selectRef: React.MutableRefObject<HTMLDivElement | null>;
@@ -41,42 +53,36 @@ export const useSelectState = <T>({
   wrapperRef: React.MutableRefObject<HTMLDivElement | null>;
 }) => {
   // Element references for scrolling to the active option
-  const dropdownRef = useRef<HTMLUListElement | null>(null);
-  const optionElementsRef = useRef<(HTMLLIElement | null)[]>([]);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const optionElementsRef = useRef<(HTMLDivElement | null)[]>([]);
   const hadDropdownFocusRef = useRef(false);
   const prevOptionsRef = useRef(options);
 
-  // Exposed selected option
-  const { selectedOption, computedSelectedIndex } = useMemo(() => {
-    const index = options.findIndex(option => option.value === value);
-    return {
-      selectedOption: index >= 0 ? options[index] : undefined,
-      computedSelectedIndex: index
-    };
-  }, [options, value]);
+  const [rawActiveOption, setActiveOption] = useState<SelectOption<T>>();
+  const {
+    selectedOption,
+    selectedIndex: computedSelectedIndex,
+    activeOption,
+    activeIndex: computedActiveIndex
+  } = useMemo(
+    () => getSelectState(options, value, rawActiveOption),
+    [options, value, rawActiveOption]
+  );
 
-  // State references so callbacks are not reset on every change
-  const selectedIndexRef = useRef<number>(computedSelectedIndex);
-  const initialActiveIndex =
-    options.length === 0
-      ? -1
-      : computedSelectedIndex >= 0
-        ? computedSelectedIndex
-        : 0;
-  const activeIndexRef = useRef<number>(initialActiveIndex);
+  const selectedIndexRef = useRef(computedSelectedIndex);
+  const activeIndexRef = useRef(computedActiveIndex);
 
   // Buffer to focus option after it is rendered and the reference becomes known
   const focusIndexWhenSetRef = useRef<number | undefined>(undefined);
 
   // Typing state references so callbacks are not reset on every change
-  const typingModeRef = useRef<'search' | 'cycleFirstLetter'>('search');
   const typedStringRef = useRef<string>('');
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
 
   // Open state
-  const [open, setOpen] = useControlledOrUncontrolled({
+  const [openValue, setOpen] = useControlledOrUncontrolled({
     defaultValue: false,
     onChange: onOpen,
     onChangePropName: 'onOpen',
@@ -85,39 +91,11 @@ export const useSelectState = <T>({
     valuePropName: 'open'
   });
 
-  // Exposed active option
-  const [rawActiveOption, setActiveOption] = useState<
-    SelectOption<T> | undefined
-  >(() => (initialActiveIndex >= 0 ? options[initialActiveIndex] : undefined));
+  const open = !readOnly && openValue;
 
-  const { activeOption, computedActiveIndex } = useMemo(() => {
-    if (options.length === 0) {
-      return {
-        activeOption: undefined,
-        computedActiveIndex: -1
-      };
-    }
-
-    const matchedIndex =
-      rawActiveOption !== undefined
-        ? options.findIndex(
-            option =>
-              option === rawActiveOption ||
-              option.value === rawActiveOption.value
-          )
-        : -1;
-    const nextIndex =
-      matchedIndex >= 0
-        ? matchedIndex
-        : computedSelectedIndex >= 0
-          ? computedSelectedIndex
-          : 0;
-
-    return {
-      activeOption: options[nextIndex],
-      computedActiveIndex: nextIndex
-    };
-  }, [computedSelectedIndex, options, rawActiveOption]);
+  useEffect(() => {
+    if (readOnly && openValue && openProp === undefined) setOpen(false);
+  }, [readOnly, openValue, openProp, setOpen]);
 
   // Focuses and scrolls to the option, pinning it to the top or bottom of the
   // scroll area. The default focus behavior scrolls inconsistently.
@@ -170,6 +148,7 @@ export const useSelectState = <T>({
       return;
     }
 
+    const document = dropdownEl.ownerDocument;
     const activeEl = document.activeElement;
     const dropdownHasFocus = activeEl !== null && dropdownEl.contains(activeEl);
     const lostFocusToDocument =
@@ -192,56 +171,20 @@ export const useSelectState = <T>({
 
   // Activates an option relatively or absolutely
   const activateOption = useCallback(
-    (
-      indexOrOption:
-        | number
-        | 'first'
-        | 'last'
-        | 'next'
-        | 'previous'
-        | 'selected',
-      { scroll }: { scroll?: boolean } = {}
-    ) => {
-      if (options.length === 0) {
-        activeIndexRef.current = -1;
+    (move: SelectMove, { scroll }: { scroll?: boolean } = {}) => {
+      const index = moveSelectIndex(
+        move,
+        options.length,
+        activeIndexRef.current,
+        selectedIndexRef.current
+      );
+      if (index < 0) {
         focusIndexWhenSetRef.current = undefined;
-        setActiveOption(undefined);
-        return;
       }
-
-      const lastIndex = options.length - 1;
-      let index;
-      switch (indexOrOption) {
-        case 'first': {
-          index = 0;
-          break;
-        }
-        case 'last': {
-          index = lastIndex;
-          break;
-        }
-        case 'next': {
-          index = clamp(activeIndexRef.current + 1, 0, lastIndex);
-          break;
-        }
-        case 'previous': {
-          index = clamp(activeIndexRef.current - 1, 0, lastIndex);
-          break;
-        }
-        case 'selected': {
-          const fallbackIndex =
-            selectedIndexRef.current >= 0 ? selectedIndexRef.current : 0;
-          index = clamp(fallbackIndex, 0, lastIndex);
-          break;
-        }
-        default:
-          index = clamp(indexOrOption, 0, lastIndex);
-      }
-
       activeIndexRef.current = index;
       setActiveOption(options[index]);
 
-      if (scroll) {
+      if (scroll && index >= 0) {
         focusOption(index);
       }
     },
@@ -260,10 +203,22 @@ export const useSelectState = <T>({
 
   // Resets the typing states and clears timers
   const clearSearchFromTyping = useCallback(() => {
-    typingModeRef.current = 'search';
     typedStringRef.current = '';
     clearTimeout(typingTimerRef.current);
   }, []);
+
+  useEffect(() => clearSearchFromTyping, [clearSearchFromTyping]);
+
+  const flushReset = useSelectReset(inputRef, () => {
+    if (controlled) return undefined;
+    const next = getSelectState(options, resetValue);
+    selectedIndexRef.current = next.selectedIndex;
+    activeIndexRef.current = next.activeIndex;
+    setActiveOption(next.activeOption);
+    setValue(() => resetValue);
+    clearSearchFromTyping();
+    return resetValue === undefined ? '' : String(resetValue);
+  });
 
   // Closes the dropdown and resets its state
   const closeDropdown = useCallback(
@@ -352,77 +307,27 @@ export const useSelectState = <T>({
         select
       }: { fromEvent: React.SyntheticEvent; select: boolean }
     ) => {
-      if (
-        typingModeRef.current === 'cycleFirstLetter' &&
-        letter !== typedStringRef.current
-      ) {
-        typingModeRef.current = 'search';
-      }
-
-      if (letter === typedStringRef.current) {
-        typingModeRef.current = 'cycleFirstLetter';
-      } else {
-        typedStringRef.current += letter;
-      }
-
-      switch (typingModeRef.current) {
-        case 'search': {
-          let foundOptionIndex = options.findIndex(
-            option =>
-              option.label
-                ?.toLocaleUpperCase()
-                .indexOf(typedStringRef.current) === 0
-          );
-          if (foundOptionIndex < 0) {
-            foundOptionIndex = options.findIndex(
-              option => option.label?.toLocaleUpperCase().indexOf(letter) === 0
-            );
-            typedStringRef.current = letter;
-          }
-          if (foundOptionIndex >= 0) {
-            if (select) {
-              selectOptionIndex(foundOptionIndex, { fromEvent });
-            } else {
-              activateOption(foundOptionIndex, { scroll: true });
-            }
-          }
-          break;
+      const { prefix, index } = searchSelectOptions(
+        options,
+        typedStringRef.current,
+        letter,
+        select ? selectedIndexRef.current : activeIndexRef.current
+      );
+      typedStringRef.current = prefix;
+      if (index >= 0) {
+        if (select) {
+          selectOptionIndex(index, { fromEvent });
+        } else {
+          activateOption(index, { scroll: true });
         }
-        case 'cycleFirstLetter': {
-          const currentOptionIndex = select
-            ? selectedIndexRef.current
-            : activeIndexRef.current;
-          let foundOptionIndex = options.findIndex(
-            (option, index) =>
-              index > currentOptionIndex &&
-              option.label?.toLocaleUpperCase().indexOf(letter) === 0
-          );
-          if (foundOptionIndex < 0) {
-            foundOptionIndex = options.findIndex(
-              option => option.label?.toLocaleUpperCase().indexOf(letter) === 0
-            );
-          }
-          if (foundOptionIndex >= 0) {
-            if (select) {
-              selectOptionIndex(foundOptionIndex, { fromEvent });
-            } else {
-              activateOption(foundOptionIndex, { scroll: true });
-            }
-          }
-
-          break;
-        }
-        default:
       }
-
       clearTimeout(typingTimerRef.current);
-      typingTimerRef.current = setTimeout(() => {
-        if (typingModeRef.current === 'search') {
-          typedStringRef.current = '';
-        }
-      }, TYPING_RESET_DELAY);
+      typingTimerRef.current = setTimeout(
+        clearSearchFromTyping,
+        TYPING_RESET_DELAY
+      );
     },
-    [activateOption, options, selectOptionIndex]
+    [activateOption, clearSearchFromTyping, options, selectOptionIndex]
   );
 
   // MouseDown handler for the select button
@@ -433,6 +338,7 @@ export const useSelectState = <T>({
         return;
       }
 
+      flushReset();
       // hijack the default focus behavior.
       event.preventDefault();
       selectRef.current?.focus();
@@ -441,148 +347,57 @@ export const useSelectState = <T>({
 
       onMouseDown?.(event);
     },
-    [onMouseDown, selectRef, toggleDropdown]
+    [flushReset, onMouseDown, selectRef, toggleDropdown]
   );
 
-  // Click handler for every option
   const handleOptionClick = useCallback(
-    (event: React.MouseEvent<HTMLLIElement>, index?: number) => {
-      if (index !== undefined) {
-        selectOptionIndex(index, { fromEvent: event });
-        closeDropdown({ focusSelect: true, fromEvent: event });
-        return;
-      }
-      selectActiveOptionAndClose({ focusSelect: true, fromEvent: event });
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      flushReset();
+      const index = optionElementsRef.current.findIndex(option =>
+        option?.contains(event.target as Node)
+      );
+      if (index < 0) return;
+      selectOptionIndex(index, { fromEvent: event });
+      closeDropdown({ focusSelect: true, fromEvent: event });
     },
-    [closeDropdown, selectActiveOptionAndClose, selectOptionIndex]
+    [closeDropdown, flushReset, selectOptionIndex]
   );
 
-  // KeyDown handler for select button and dropdown menu, implementing
-  // recommended keyboard interactions from [ARIA's document][1] as well as some
-  // common practices for listboxes on Windows and macOS.
-  // [1]: https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboard-interaction-11
   const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement | HTMLUListElement>) => {
-      const { altKey, code, ctrlKey, metaKey, shiftKey } = event;
-      const { ARROW_DOWN, ARROW_UP, END, ENTER, ESC, HOME, SPACE, TAB } =
-        KEYBOARD_KEY_CODES;
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.nativeEvent.isComposing) return;
+      flushReset();
+      const action = getSelectKeyAction(event, open);
+      if (!action) return;
 
-      const modifierKey = altKey || ctrlKey || metaKey || shiftKey;
-      const modifierKeyButShift = altKey || ctrlKey || metaKey;
-
-      // Skips handling if any modifier key is set, but allows shift + tab to select the
-      if (
-        (code === TAB && modifierKeyButShift) ||
-        (code !== TAB && modifierKey)
-      ) {
-        return;
-      }
-
-      switch (code) {
-        case ARROW_DOWN: {
-          event.preventDefault();
-
-          if (!open) {
-            openDropdown({ fromEvent: event });
-            return;
-          }
-
-          activateOption('next', { scroll: true });
+      if (action.type !== 'commit' || action.focusTrigger)
+        event.preventDefault();
+      switch (action.type) {
+        case 'open':
+          openDropdown({ fromEvent: event });
           break;
-        }
-        case ARROW_UP: {
-          event.preventDefault();
-
-          if (!open) {
-            openDropdown({ fromEvent: event });
-            return;
-          }
-
-          activateOption('previous', { scroll: true });
+        case 'move':
+          activateOption(action.move, { scroll: true });
           break;
-        }
-        case END: {
-          event.preventDefault();
-
-          if (!open) {
-            openDropdown({ fromEvent: event });
-            return;
-          }
-
-          activateOption('last', { scroll: true });
-          break;
-        }
-        case ENTER: {
-          if (!open) {
-            return;
-          }
-
-          event.preventDefault();
-
-          selectActiveOptionAndClose({ focusSelect: true, fromEvent: event });
-          break;
-        }
-        case ESC: {
-          if (!open) {
-            return;
-          }
-
-          event.preventDefault();
-
-          closeDropdown({ focusSelect: true, fromEvent: event });
-          break;
-        }
-        case HOME: {
-          event.preventDefault();
-
-          if (!open) {
-            openDropdown({ fromEvent: event });
-            return;
-          }
-
-          activateOption('first', { scroll: true });
-          break;
-        }
-        case SPACE: {
-          event.preventDefault();
-          if (open) {
-            selectActiveOptionAndClose({ focusSelect: true, fromEvent: event });
-          } else {
-            openDropdown({ fromEvent: event });
-          }
-
-          break;
-        }
-        case TAB: {
-          if (!open) {
-            return;
-          }
-
-          if (!shiftKey) {
-            event.preventDefault();
-          }
-
+        case 'commit':
           selectActiveOptionAndClose({
-            focusSelect: !shiftKey,
+            focusSelect: action.focusTrigger,
             fromEvent: event
           });
           break;
-        }
-        default:
-          if (!modifierKey && /^Key/.exec(code)) {
-            event.preventDefault();
-            event.stopPropagation();
-
-            searchFromTyping(code.replace(/^Key/, ''), {
-              select: !open,
-              fromEvent: event
-            });
-          }
+        case 'dismiss':
+          closeDropdown({ focusSelect: true, fromEvent: event });
+          break;
+        case 'search':
+          event.stopPropagation();
+          searchFromTyping(action.letter, { select: !open, fromEvent: event });
+          break;
       }
     },
     [
       activateOption,
       closeDropdown,
+      flushReset,
       open,
       openDropdown,
       searchFromTyping,
@@ -635,7 +450,7 @@ export const useSelectState = <T>({
   }, []);
 
   const handleDropdownBlur = useCallback(
-    (event: React.FocusEvent<HTMLUListElement>) => {
+    (event: React.FocusEvent<HTMLDivElement>) => {
       const nextTarget = event.relatedTarget as Node | null;
       if (nextTarget && !dropdownRef.current?.contains(nextTarget)) {
         hadDropdownFocusRef.current = false;
@@ -646,7 +461,7 @@ export const useSelectState = <T>({
 
   // Handles setting the dropdown ref and focusing the active option
   const handleSetDropdownRef = useCallback(
-    (ref: HTMLUListElement | null) => {
+    (ref: HTMLDivElement | null) => {
       dropdownRef.current = ref;
       if (focusIndexWhenSetRef.current !== undefined) {
         focusOption(focusIndexWhenSetRef.current);
@@ -657,7 +472,7 @@ export const useSelectState = <T>({
 
   // Handles setting each option ref and focusing the active option
   const handleSetOptionRef = useCallback(
-    (optionRef: HTMLLIElement | null, index: number) => {
+    (optionRef: HTMLDivElement | null, index: number) => {
       optionElementsRef.current[index] = optionRef;
       if (focusIndexWhenSetRef.current === index) {
         focusOption(focusIndexWhenSetRef.current);
@@ -668,15 +483,12 @@ export const useSelectState = <T>({
 
   // Listen to mousedown outside of the element to close the dropdown
   useEffect(() => {
-    if (!open) {
-      return () => {};
-    }
+    const wrapper = wrapperRef.current;
+    if (!open || !wrapper) return undefined;
+    const document = wrapper.ownerDocument;
 
     const outsideMouseDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-
-      if (!wrapperRef.current?.contains(target)) {
-        event.preventDefault();
+      if (!event.composedPath().includes(wrapper)) {
         closeDropdown({ focusSelect: false, fromEvent: event });
       }
     };

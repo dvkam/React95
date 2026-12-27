@@ -408,6 +408,45 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'select',
+    source: 'Select/SelectStandalone.tsx',
+    css: { kind: 'static', source: 'Select/Select.css' },
+    extraEntries: [
+      {
+        exportPath: './select/core',
+        source: 'Select/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'getSelectKeyAction',
+          'getSelectState',
+          'moveSelectIndex',
+          'searchSelectOptions'
+        ]
+      }
+    ],
+    components: ['Select', 'SelectNative'],
+    distinctFromRoot: ['Select', 'SelectNative'],
+    classNames: { SELECT_CLASS_NAME: 'kit95-select' },
+    propTypes: ['SelectProps', 'SelectNativeProps', 'SelectRef'],
+    cssMarkers: [
+      '.kit95-select',
+      '.kit95-select__menu',
+      '.kit95-select__native'
+    ],
+    smokeCheck: {
+      component: 'Select',
+      props: { name: 'month', defaultValue: '3', 'aria-label': 'Month' },
+      expectedHtml: [
+        'kit95-select',
+        'type="hidden"',
+        'value="3"',
+        'role="button"',
+        'aria-label="Month"',
+        'aria-haspopup="listbox"'
+      ]
+    }
+  },
+  {
     slug: 'separator',
     source: 'Separator/Separator.tsx',
     css: { kind: 'static', source: 'Separator/Separator.css' },
@@ -423,6 +462,35 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'class="kit95-separator"',
         'data-orientation="vertical"',
         '--kit95-separator-size:2rem'
+      ]
+    }
+  },
+  {
+    slug: 'slider',
+    source: 'Slider/Slider.tsx',
+    css: { kind: 'static', source: 'Slider/Slider.css' },
+    extraEntries: [
+      {
+        exportPath: './slider/core',
+        source: 'Slider/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['createSliderController', 'createSliderScale']
+      }
+    ],
+    components: ['Slider'],
+    distinctFromRoot: ['Slider'],
+    classNames: { SLIDER_CLASS_NAME: 'kit95-slider' },
+    propTypes: ['SliderProps', 'SliderOnChangeHandler'],
+    cssMarkers: ['.kit95-slider', '.kit95-slider-thumb'],
+    smokeCheck: {
+      component: 'Slider',
+      props: { defaultValue: 25, size: 120, name: 'volume' },
+      expectedHtml: [
+        'class="kit95-slider"',
+        '--kit95-slider-size:120px',
+        'type="range"',
+        'aria-valuenow="25"',
+        'name="volume"'
       ]
     }
   },

@@ -174,6 +174,17 @@
     "./scrollview.css": "./dist/ScrollView/ScrollView.css",
     "./ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
     "./dist/ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
+    "./select": {
+      "types": "./dist/Select/SelectStandalone.d.ts",
+      "import": "./dist/Select/SelectStandalone.js"
+    },
+    "./select/core": {
+      "types": "./dist/Select/core.d.ts",
+      "import": "./dist/Select/core.js"
+    },
+    "./select.css": "./dist/Select/Select.css",
+    "./Select/Select.css": "./dist/Select/Select.css",
+    "./dist/Select/Select.css": "./dist/Select/Select.css",
     "./separator": {
       "types": "./dist/Separator/Separator.d.ts",
       "import": "./dist/Separator/Separator.js"
@@ -181,6 +192,17 @@
     "./separator.css": "./dist/Separator/Separator.css",
     "./Separator/Separator.css": "./dist/Separator/Separator.css",
     "./dist/Separator/Separator.css": "./dist/Separator/Separator.css",
+    "./slider": {
+      "types": "./dist/Slider/Slider.d.ts",
+      "import": "./dist/Slider/Slider.js"
+    },
+    "./slider/core": {
+      "types": "./dist/Slider/core.d.ts",
+      "import": "./dist/Slider/core.js"
+    },
+    "./slider.css": "./dist/Slider/Slider.css",
+    "./Slider/Slider.css": "./dist/Slider/Slider.css",
+    "./dist/Slider/Slider.css": "./dist/Slider/Slider.css",
     "./table": {
       "types": "./dist/Table/Table.d.ts",
       "import": "./dist/Table/Table.js"

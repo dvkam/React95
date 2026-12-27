@@ -225,6 +225,52 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
 
 Bundlers can import `handleTabKeyDown` from `kit95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
 
+### Select menus
+
+`Select` and `SelectNative` share one stylesheet. `Select` accepts typed option values and renders a listbox. `SelectNative` renders a browser select with string values.
+
+```jsx
+import { Select, SelectNative } from 'kit95/select';
+
+import 'kit95/themes/original.css';
+import 'kit95/select.css';
+
+const months = [
+  { value: 1, label: 'January' },
+  { value: 2, label: 'February' }
+];
+
+function ReportDates() {
+  return (
+    <form>
+      <Select
+        aria-label='Start month'
+        name='start'
+        options={months}
+        defaultValue={1}
+        width={160}
+      />
+      <SelectNative
+        aria-label='End month'
+        name='end'
+        options={months.map(month => ({
+          ...month,
+          value: String(month.value)
+        }))}
+        defaultValue='2'
+        width={160}
+      />
+    </form>
+  );
+}
+```
+
+With `Select`, press Space, Up or Down to open the list. Home and End move to the first and last options. Enter selects the active option. Escape closes the list and keeps the previous value. Type a prefix to find an option, or repeat its first letter to cycle through matches.
+
+A form reset restores an uncontrolled menu's default. A canceled reset leaves the choice alone. After `form.reset()` returns, `new FormData(form)` and form submissions use the restored choice, including when several fields share a name. The custom menu can update its displayed label on the next task. A controlled menu keeps the value supplied by its parent.
+
+Applications with their own rendering code can import `getSelectState`, `getSelectKeyAction`, `moveSelectIndex` and `searchSelectOptions` from `kit95/select/core`. These functions run without React or the DOM. Keep the active option separate from the selected value until the user commits a choice.
+
 ### Text, color and radio inputs
 
 Each React 19 import has a matching stylesheet. The color picker includes its own button and separator styles. You can use these imports without `styled-components` or `ThemeProvider`.
@@ -497,6 +543,52 @@ export function PrintMenu() {
     </MenuList>
   );
 }
+```
+
+### Slider
+
+Give each slider an accessible name with `aria-label` or `aria-labelledby`. The native range input handles focus, form submission and reset. The ref still points to the wrapper.
+
+```jsx
+import 'kit95/themes/original.css';
+import 'kit95/slider.css';
+import { Slider } from 'kit95/slider';
+
+function Volume() {
+  return (
+    <Slider aria-label='Volume' name='volume' defaultValue={25} step={5} />
+  );
+}
+```
+
+Use `value` and `onChange` to control the slider. `onChangeCommitted` runs on release or after a keyboard step. Horizontal sliders follow the reading direction. Vertical sliders increase toward the top.
+
+Use `step={null}` with `marks={[{ value: 0 }, { value: 25 }, { value: 100 }]}` to limit the choices to those values. For a regular scale, `marks` draws a tick at each step. If that would create more than 10,000 ticks, the slider skips automatic ticks. Pass a shorter list of marks to show selected intervals.
+
+For plain HTML, load the same stylesheets and attach the controller to the wrapper.
+
+```html
+<div class="kit95-slider" style="--kit95-slider-position: 25%">
+  <input
+    class="kit95-slider-input"
+    aria-label="Volume"
+    name="volume"
+    type="range"
+    min="0"
+    max="100"
+    step="5"
+    value="25"
+  />
+  <span class="kit95-slider-groove"></span>
+  <span class="kit95-slider-thumb"></span>
+</div>
+```
+
+```js
+import { createSliderController } from 'kit95/slider/core';
+
+const slider = createSliderController(document.querySelector('.kit95-slider'));
+// Call slider.destroy() when you remove the control.
 ```
 
 ### Other React components
