@@ -288,6 +288,17 @@
     "./toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./dist/Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
+    "./tooltip": {
+      "types": "./dist/Tooltip/Tooltip.d.ts",
+      "import": "./dist/Tooltip/Tooltip.js"
+    },
+    "./tooltip/core": {
+      "types": "./dist/Tooltip/core.d.ts",
+      "import": "./dist/Tooltip/core.js"
+    },
+    "./tooltip.css": "./dist/Tooltip/Tooltip.css",
+    "./Tooltip/Tooltip.css": "./dist/Tooltip/Tooltip.css",
+    "./dist/Tooltip/Tooltip.css": "./dist/Tooltip/Tooltip.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
       "import": "./dist/Window/Window.js"
