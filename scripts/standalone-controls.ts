@@ -397,6 +397,35 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'slider',
+    source: 'Slider/Slider.tsx',
+    css: { kind: 'static', source: 'Slider/Slider.css' },
+    extraEntries: [
+      {
+        exportPath: './slider/core',
+        source: 'Slider/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['createSliderController', 'createSliderScale']
+      }
+    ],
+    components: ['Slider'],
+    distinctFromRoot: ['Slider'],
+    classNames: { SLIDER_CLASS_NAME: 'kit95-slider' },
+    propTypes: ['SliderProps', 'SliderOnChangeHandler'],
+    cssMarkers: ['.kit95-slider', '.kit95-slider-thumb'],
+    smokeCheck: {
+      component: 'Slider',
+      props: { defaultValue: 25, size: 120, name: 'volume' },
+      expectedHtml: [
+        'class="kit95-slider"',
+        '--kit95-slider-size:120px',
+        'type="range"',
+        'aria-valuenow="25"',
+        'name="volume"'
+      ]
+    }
+  },
+  {
     slug: 'table',
     source: 'Table/Table.tsx',
     css: { kind: 'static', source: 'Table/Table.css' },

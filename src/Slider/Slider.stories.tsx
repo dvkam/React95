@@ -63,9 +63,10 @@ export function Default() {
   return (
     <div className='row'>
       <div className='col'>
-        <Slider size='100%' defaultValue={30} />
+        <Slider aria-label='Volume' size='100%' defaultValue={30} />
         <br />
         <Slider
+          aria-label='Disabled temperature'
           disabled
           size='100%'
           min={0}
@@ -81,6 +82,7 @@ export function Default() {
         />
         <br />
         <Slider
+          aria-label='Temperature'
           size='100%'
           min={0}
           max={6}
@@ -96,6 +98,7 @@ export function Default() {
         />
         <br />
         <Slider
+          aria-label='Temperature presets'
           size='100%'
           min={1.35}
           max={6}
@@ -111,6 +114,7 @@ export function Default() {
       <div className='col'>
         <div>
           <Slider
+            aria-label='Vertical temperature'
             size='300px'
             min={0}
             max={6}
@@ -137,11 +141,9 @@ Default.story = {
 export function Flat() {
   return (
     <ScrollView id='cutout'>
-      <p>
-        When you want to add input field on a light background (like scrollable
-        content), just use the flat variant:
-      </p>
+      <p>Use the flat variant on light backgrounds.</p>
       <Slider
+        aria-label='Flat temperature'
         variant='flat'
         size='min(300px, calc(100% - 30px))'
         min={0}
@@ -154,6 +156,7 @@ export function Flat() {
         ]}
       />
       <Slider
+        aria-label='Disabled flat temperature'
         disabled
         variant='flat'
         size='min(300px, calc(100% - 30px))'

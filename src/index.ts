@@ -40,7 +40,7 @@ export * from './Radio/RadioCompat';
 export * from './ScrollView/ScrollViewCompat';
 export * from './Select/Select';
 export * from './Separator/SeparatorCompat';
-export * from './Slider/Slider';
+export * from './Slider/SliderCompat';
 export * from './Table/TableCompat';
 export * from './Tabs/ThemedTabs';
 export * from './TextInput/TextInputCompat';

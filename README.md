@@ -465,6 +465,52 @@ export function NameHeading({
 
 The [Table story](./src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers.
 
+### Slider
+
+Give each slider an accessible name with `aria-label` or `aria-labelledby`. The native range input handles focus, form submission and reset. The ref still points to the wrapper.
+
+```jsx
+import 'kit95/themes/original.css';
+import 'kit95/slider.css';
+import { Slider } from 'kit95/slider';
+
+function Volume() {
+  return (
+    <Slider aria-label='Volume' name='volume' defaultValue={25} step={5} />
+  );
+}
+```
+
+Use `value` and `onChange` to control the slider. `onChangeCommitted` runs on release or after a keyboard step. Horizontal sliders follow the reading direction. Vertical sliders increase toward the top.
+
+Use `step={null}` with `marks={[{ value: 0 }, { value: 25 }, { value: 100 }]}` to limit the choices to those values. For a regular scale, `marks` draws a tick at each step. If that would create more than 10,000 ticks, the slider skips automatic ticks. Pass a shorter list of marks to show selected intervals.
+
+For plain HTML, load the same stylesheets and attach the controller to the wrapper.
+
+```html
+<div class="kit95-slider" style="--kit95-slider-position: 25%">
+  <input
+    class="kit95-slider-input"
+    aria-label="Volume"
+    name="volume"
+    type="range"
+    min="0"
+    max="100"
+    step="5"
+    value="25"
+  />
+  <span class="kit95-slider-groove"></span>
+  <span class="kit95-slider-thumb"></span>
+</div>
+```
+
+```js
+import { createSliderController } from 'kit95/slider/core';
+
+const slider = createSliderController(document.querySelector('.kit95-slider'));
+// Call slider.destroy() when you remove the control.
+```
+
 ### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀
