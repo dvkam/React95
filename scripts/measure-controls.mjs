@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { join, resolve, sep } from 'node:path';
 
 import { serve } from '../examples/html/benchmark/http.mjs';
+import { checkReport, timeKey } from './control-budgets.mjs';
 import { checkControls } from './verify-examples.mjs';
 
 const directory = process.argv[2];
@@ -16,8 +17,9 @@ const { chromium } = createRequire(join(examples, 'html/package.json'))(
 );
 const encoding = process.argv.includes('--brotli') ? 'br' : 'gzip';
 const names = ['html', 'react', 'angular', 'vue', 'solid', 'svelte'];
-const controls = ['tabs', 'numbers'].filter(control =>
-  process.argv.includes('--' + control)
+const check = process.argv.includes('--check');
+const controls = ['tabs', 'numbers'].filter(
+  control => check || process.argv.includes('--' + control)
 );
 const samplesPerRun = 20;
 
@@ -38,47 +40,6 @@ function assets(name) {
     }
   }
   return files;
-}
-
-async function timeKey(page, key, expected) {
-  // Arm before pressing so neither Playwright round trip is in the sample.
-  const probe = await page.evaluateHandle(
-    ({ key, expected }) => {
-      const { promise, resolve, reject } = Promise.withResolvers();
-      const timeout = setTimeout(
-        () => reject(new Error(`${key} did not reach ${expected}`)),
-        5000
-      );
-      window.addEventListener(
-        'keydown',
-        event => {
-          const start = performance.now();
-          if (event.key !== key) return;
-          function check() {
-            const active = document.activeElement;
-            const ready = active.matches('input[name="copies"]')
-              ? active.value === expected
-              : active.matches('[role="tab"][aria-selected="true"]') &&
-                active.textContent.trim() === expected;
-            if (ready) {
-              clearTimeout(timeout);
-              resolve(Number((performance.now() - start).toFixed(1)));
-            } else requestAnimationFrame(check);
-          }
-          requestAnimationFrame(check);
-        },
-        { capture: true, once: true }
-      );
-      return { promise };
-    },
-    { key, expected }
-  );
-  try {
-    await page.keyboard.press(key);
-    return await probe.evaluate(result => result.promise);
-  } finally {
-    await probe.dispose();
-  }
 }
 
 async function measureLatency(page, control) {
@@ -181,6 +142,7 @@ try {
     };
   }
   console.log(JSON.stringify(report, null, 2));
+  if (check) checkReport(report);
 } finally {
   await browser.close();
 }
