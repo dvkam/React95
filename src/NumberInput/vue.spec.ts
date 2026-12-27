@@ -607,4 +607,57 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
 
     unmount();
   });
+
+  it('steps exact values on ArrowUp and ArrowDown in controlled mode', async () => {
+    const model = ref(4);
+    const changes: number[] = [];
+
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h(NumberInput, {
+            modelValue: model.value,
+            min: 0,
+            max: 5,
+            step: 2,
+            'onUpdate:modelValue': (v: number) => {
+              model.value = v;
+            },
+            onChange: (v: number) => {
+              changes.push(v);
+            },
+            'aria-label': 'Controlled keyboard count'
+          });
+        }
+      })
+    );
+
+    const input = requireEl<HTMLInputElement>(container, 'input');
+
+    const upEvent = new KeyboardEvent('keydown', {
+      key: 'ArrowUp',
+      bubbles: true,
+      cancelable: true
+    });
+    input.dispatchEvent(upEvent);
+    await nextTick();
+    expect(upEvent.defaultPrevented).toBe(true);
+    expect(model.value).toBe(4);
+    expect(input.value).toBe('4');
+    expect(changes).toEqual([4]);
+
+    const downEvent = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true
+    });
+    input.dispatchEvent(downEvent);
+    await nextTick();
+    expect(downEvent.defaultPrevented).toBe(true);
+    expect(model.value).toBe(2);
+    expect(input.value).toBe('2');
+    expect(changes).toEqual([4, 2]);
+
+    unmount();
+  });
 });

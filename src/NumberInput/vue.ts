@@ -410,6 +410,7 @@ export const NumberInput = defineComponent({
         onBlur: attrOnBlur,
         onFocus: attrOnFocus,
         onInput: attrOnInput,
+        onKeydown: attrOnKeydown,
         'aria-label': attrAriaLabel,
         'aria-labelledby': attrAriaLabelledBy,
         'aria-describedby': attrAriaDescribedBy,
@@ -505,6 +506,25 @@ export const NumberInput = defineComponent({
         invokeAttrListener(attrOnFocus, event);
       };
 
+      const handleKeyDown = (event: KeyboardEvent) => {
+        invokeAttrListener(attrOnKeydown, event);
+        if (
+          event.defaultPrevented ||
+          !isControlled.value ||
+          props.disabled ||
+          props.readOnly
+        ) {
+          return;
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          performStep('up', event);
+        } else if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          performStep('down', event);
+        }
+      };
+
       const handleBlur = (event: FocusEvent) => {
         invokeAttrListener(attrOnBlur, event);
         if (
@@ -546,18 +566,17 @@ export const NumberInput = defineComponent({
         }
       };
 
-      const isFocusedInput =
-        inputEl !== null &&
-        typeof document !== 'undefined' &&
-        document.activeElement === inputEl;
+      const activeInput = inputEl;
       const shouldPreserveFocusedDraft =
-        isFocusedInput &&
-        (inputEl.validity?.badInput ||
-          (inputEl.value !== '' &&
+        activeInput !== null &&
+        typeof document !== 'undefined' &&
+        document.activeElement === activeInput &&
+        (activeInput.validity?.badInput ||
+          (activeInput.value !== '' &&
             currentValue.value !== undefined &&
-            parseNumberInputValue(inputEl.value) === currentValue.value));
+            parseNumberInputValue(activeInput.value) === currentValue.value));
       const renderedInputValue = shouldPreserveFocusedDraft
-        ? inputEl.value
+        ? activeInput.value
         : inputAttrs.value;
 
       return h(
@@ -583,6 +602,7 @@ export const NumberInput = defineComponent({
                 ref: setInputElement,
                 onFocus: handleFocus,
                 onInput: handleInput,
+                onKeydown: handleKeyDown,
                 onBlur: handleBlur
               })
             ]

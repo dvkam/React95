@@ -149,8 +149,8 @@ const {
             <fieldset class="kit95-groupbox">
               <legend>Number inputs</legend>
               <div class="row">
-                <label class="row" for="vue-even-count">
-                  <span>Even (0–5, step 2)</span>
+                <div class="row">
+                  <label for="vue-even-count">Even (0–5, step 2)</label>
                   <NumberInput
                     id="vue-even-count"
                     v-model="evenCount"
@@ -160,9 +160,9 @@ const {
                     :step="2"
                     :width="130"
                   />
-                </label>
-                <label class="row" for="vue-precision">
-                  <span>Precision (0.001)</span>
+                </div>
+                <div class="row">
+                  <label for="vue-precision">Precision (0.001)</label>
                   <NumberInput
                     id="vue-precision"
                     v-model="precisionValue"
@@ -170,7 +170,7 @@ const {
                     :step="0.001"
                     :width="130"
                   />
-                </label>
+                </div>
               </div>
               <p class="note">
                 Values: even={{ evenCount }}, precision={{ precisionValue }}
@@ -233,8 +233,8 @@ const {
                     <span class="kit95-checkbox__box" aria-hidden="true" />
                     <span class="kit95-checkbox__label">Flat checkbox</span>
                   </label>
-                  <label class="row" for="vue-flat-number">
-                    <span>Flat number input</span>
+                  <div class="row">
+                    <label for="vue-flat-number">Flat number input</label>
                     <NumberInput
                       id="vue-flat-number"
                       v-model="flatNumberValue"
@@ -243,7 +243,7 @@ const {
                       :max="10"
                       :width="130"
                     />
-                  </label>
+                  </div>
                 </div>
               </fieldset>
             </div>
