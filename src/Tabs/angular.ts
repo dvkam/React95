@@ -110,6 +110,36 @@ function isWritableSignal<T>(
   return typeof (candidate as { readonly set?: unknown }).set === 'function';
 }
 
+function applySharedPanelId<T, TItem extends AngularTabItem<T>>(
+  baseState: TabsState<T, TItem>,
+  fallbackPanelId: string | undefined
+): TabsState<T, TItem> {
+  if (fallbackPanelId === undefined) {
+    return baseState;
+  }
+
+  const tabs = baseState.tabs.map(tab =>
+    tab.item.panelId !== undefined ? tab : { ...tab, panelId: fallbackPanelId }
+  );
+  const mapRow = (row: TabsRow<T, TItem>): TabsRow<T, TItem> => ({
+    ...row,
+    tabs: row.tabs.map(tab => tabs[tab.index] ?? tab)
+  });
+
+  return {
+    ...baseState,
+    tabs,
+    logicalRows: baseState.logicalRows.map(mapRow),
+    orderedRows: baseState.orderedRows.map(mapRow),
+    selectedTab: baseState.selectedTab
+      ? tabs[baseState.selectedTab.index]
+      : undefined,
+    focusableTab: baseState.focusableTab
+      ? tabs[baseState.focusableTab.index]
+      : undefined
+  };
+}
+
 export function createAngularTabs<
   TItem extends AngularTabItem = AngularTabItem
 >(
@@ -123,26 +153,18 @@ export function createAngularTabs<
   const styled = computed(() => Boolean(readInput(options.styled)));
   const sharedPanelId = computed(() => readInput(options.panelId));
 
-  const state = computed<TabsState<T, TItem>>(() => {
-    const rawItems = readInput(options.items);
-    const fallbackPanelId = sharedPanelId();
-    const resolvedItems =
-      fallbackPanelId !== undefined
-        ? rawItems.map(item =>
-            item.panelId !== undefined
-              ? item
-              : ({ ...item, panelId: fallbackPanelId } as TItem)
-          )
-        : rawItems;
-
-    return createTabsState({
-      items: resolvedItems,
-      value: value(),
-      rows: readInput(options.rows),
-      orientation: readInput(options.orientation),
-      idPrefix: readInput(options.idPrefix)
-    });
-  });
+  const state = computed<TabsState<T, TItem>>(() =>
+    applySharedPanelId(
+      createTabsState({
+        items: readInput(options.items),
+        value: value(),
+        rows: readInput(options.rows),
+        orientation: readInput(options.orientation),
+        idPrefix: readInput(options.idPrefix)
+      }),
+      sharedPanelId()
+    )
+  );
 
   const tabs = computed(() => state().tabs);
   const logicalRows = computed(() => state().logicalRows);

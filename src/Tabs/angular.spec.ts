@@ -208,6 +208,62 @@ describe('Tabs Angular adapter', () => {
     });
   });
 
+  it('preserves class-backed item identity, getters, and methods when panelId is shared', () => {
+    class SettingsTabItem {
+      readonly #value: DemoTabValue;
+      readonly #label: string;
+
+      constructor(value: DemoTabValue, label: string) {
+        this.#value = value;
+        this.#label = label;
+      }
+
+      get value(): DemoTabValue {
+        return this.#value;
+      }
+
+      describe(): string {
+        return `${this.#value}:${this.#label}`;
+      }
+    }
+
+    const displayItem = new SettingsTabItem('display', 'Display');
+    const soundItem = new SettingsTabItem('sound', 'Sound');
+
+    const tabs = createAngularTabs({
+      items: [displayItem, soundItem],
+      defaultValue: 'display',
+      idPrefix: 'prefs',
+      panelId: 'settings-panel'
+    });
+
+    const firstTab = tabs.tabs()[0];
+    if (!firstTab) {
+      throw new Error('Expected first resolved tab');
+    }
+    expect(tabs.selectedTab()?.item).toBe(displayItem);
+    expect(tabs.selectedTab()?.item).toBeInstanceOf(SettingsTabItem);
+    expect(tabs.selectedTab()?.item.describe()).toBe('display:Display');
+    expect(tabs.getTabAttributes(firstTab)['aria-controls']).toBe(
+      'settings-panel'
+    );
+    expect(tabs.getActivePanelAttributes()).toEqual({
+      role: 'tabpanel',
+      id: 'settings-panel',
+      'aria-labelledby': 'prefs-tab-0'
+    });
+
+    expect(tabs.select('sound')).toBe(true);
+    expect(tabs.selectedTab()?.item).toBe(soundItem);
+    expect(tabs.selectedTab()?.item.describe()).toBe('sound:Sound');
+    expect(tabs.orderedRows()[0]?.tabs[1]?.item).toBe(soundItem);
+    expect(tabs.getActivePanelAttributes()).toEqual({
+      role: 'tabpanel',
+      id: 'settings-panel',
+      'aria-labelledby': 'prefs-tab-1'
+    });
+  });
+
   it('guards disabled and hidden tabs and supports controlled WritableSignal and read-only Signal', () => {
     const onChange = vi.fn();
     const controlled = signal<DemoTabValue | undefined>('display');
