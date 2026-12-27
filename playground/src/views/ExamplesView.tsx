@@ -190,7 +190,7 @@ export function ExamplesView({
     const target = e.currentTarget;
     const pointerId = e.pointerId;
     try {
-      target.setPointerCapture?.(pointerId);
+      target.setPointerCapture(pointerId);
     } catch {
       // Ignore if synthetic event has no active pointer
     }
@@ -212,8 +212,8 @@ export function ExamplesView({
       window.removeEventListener('pointercancel', onEnd);
       target.removeEventListener('lostpointercapture', onLostCapture);
       try {
-        if (target.hasPointerCapture?.(pointerId)) {
-          target.releasePointerCapture?.(pointerId);
+        if (target.hasPointerCapture(pointerId)) {
+          target.releasePointerCapture(pointerId);
         }
       } catch {
         // Ignore release errors on detached elements

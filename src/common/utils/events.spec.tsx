@@ -105,7 +105,7 @@ describe('isReactFocusEvent', () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
     init?: EventInit | KeyboardEventInit
-  ) => React.SyntheticEvent<HTMLInputElement, Event>;
+  ) => React.SyntheticEvent<HTMLInputElement>;
   beforeEach(async () => {
     ({ emit } = await renderEventTester());
   });
@@ -124,7 +124,7 @@ describe('isReactKeyboardEvent', () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
     init?: EventInit | KeyboardEventInit
-  ) => React.SyntheticEvent<HTMLInputElement, Event>;
+  ) => React.SyntheticEvent<HTMLInputElement>;
   beforeEach(async () => {
     ({ emit } = await renderEventTester());
   });
@@ -148,7 +148,7 @@ describe('isReactMouseEvent', () => {
   let emit: (
     fireEventFunctionName: keyof typeof fireEvent,
     init?: EventInit | KeyboardEventInit
-  ) => React.SyntheticEvent<HTMLInputElement, Event>;
+  ) => React.SyntheticEvent<HTMLInputElement>;
   beforeEach(async () => {
     ({ emit } = await renderEventTester());
   });

@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { teardown, useIsFocusVisible } from './useIsFocusVisible';
 
 function FocusVisibleTarget() {
-  const { isFocusVisible, onBlurVisible, ref } =
-    useIsFocusVisible<HTMLButtonElement>();
+  const { isFocusVisible, onBlurVisible, ref } = useIsFocusVisible();
   const [focusVisible, setFocusVisible] = useState(false);
 
   return (

@@ -3,7 +3,6 @@ import { css } from 'styled-components';
 import { themeToCssVarDeclarations } from '../common/compat';
 import styled from '../common/styled';
 import type { ThemeColorKey } from '../common/themes/css';
-import type { Theme } from '../common/themes/types';
 import {
   BUTTON_CLASS_NAME,
   Button as BaseButton,
@@ -62,10 +61,7 @@ const StyledButton = styled(StyledBaseButton).attrs<StyledButtonAttrProps>(
   })
 )<ButtonOwnProps>`
   ${({ theme }) => {
-    const overrides = themeToCssVarDeclarations(
-      theme as Partial<Theme>,
-      BUTTON_THEME_KEYS
-    );
+    const overrides = themeToCssVarDeclarations(theme, BUTTON_THEME_KEYS);
     return overrides
       ? css`
           ${overrides}

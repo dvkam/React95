@@ -3,7 +3,7 @@
  */
 import type { Theme } from './types';
 
-export default {
+const theme: Theme = {
   name: 'ash',
   anchor: 'rgb(192, 192, 192)',
   anchorVisited: 'rgb(192, 192, 192)',
@@ -36,4 +36,6 @@ export default {
   materialTextInvert: 'rgb(255, 255, 255)',
   progress: 'rgb(0, 0, 0)',
   tooltip: 'rgb(0, 0, 0)'
-} as Theme;
+};
+
+export default theme;

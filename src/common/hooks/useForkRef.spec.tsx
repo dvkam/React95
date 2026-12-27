@@ -62,10 +62,10 @@ describe('useForkRef', () => {
     const Outer = React.forwardRef<null, OuterProps>((props, ref) => {
       const { children } = props;
 
-      const handleRef = useForkRef(children?.props.ref ?? null, ref);
+      const handleRef = useForkRef(children.props.ref ?? null, ref);
       setRef(handleRef);
 
-      return children ? React.cloneElement(children, { ref: handleRef }) : null;
+      return React.cloneElement(children, { ref: handleRef });
     });
 
     function Inner() {

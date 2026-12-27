@@ -9,7 +9,7 @@ describe('<AppBar />', () => {
     const { container } = render(<AppBar {...defaultProps} />);
     const headerEl = container.firstElementChild;
 
-    expect(headerEl && headerEl.tagName).toBe('HEADER');
+    expect(headerEl?.tagName).toBe('HEADER');
   });
 
   it('should render children', () => {

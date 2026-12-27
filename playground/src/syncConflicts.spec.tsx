@@ -173,6 +173,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(latest).toBeDefined();
     await act(async () => {
       latest?.resolve(latest.result);
+      await Promise.resolve();
     });
     expect(screen.getByText('1 of 4 files')).toBeInTheDocument();
     expect(document.activeElement).toBe(nextChip);
@@ -182,6 +183,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(stale).toBeDefined();
     await act(async () => {
       stale?.resolve(stale.result);
+      await Promise.resolve();
     });
     expect(screen.getByText('1 of 4 files')).toBeInTheDocument();
     expect(document.activeElement).toBe(nextChip);
@@ -502,6 +504,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(req1).toBeDefined();
     await act(async () => {
       req1?.reject(new Error('network down'));
+      await Promise.resolve();
     });
 
     expect(screen.queryByText(/Updating…/)).not.toBeInTheDocument();
@@ -532,6 +535,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
 
     await act(async () => {
       req3?.resolve(req3.result);
+      await Promise.resolve();
     });
     expect(screen.queryByText(/Updating…/)).not.toBeInTheDocument();
     expect(screen.getByText('2 of 4 files')).toBeInTheDocument();
@@ -539,6 +543,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     // Rejecting superseded req 2 must NOT show an error or overwrite req 3 results
     await act(async () => {
       req2?.reject(new Error('stale failure'));
+      await Promise.resolve();
     });
     expect(
       screen.queryByRole('button', { name: 'Retry filter' })
@@ -592,6 +597,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(filterReq).toBeDefined();
     await act(async () => {
       filterReq?.resolve(filterReq.result);
+      await Promise.resolve();
     });
     expect(
       screen.getByRole('heading', { name: 'budget.xlsx' })
@@ -626,6 +632,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(postStaleCommitReq).toBeDefined();
     await act(async () => {
       postStaleCommitReq?.reject(new Error('refresh failed'));
+      await Promise.resolve();
     });
     expect(
       screen.getByRole('heading', { name: 'poster.png' })
@@ -641,6 +648,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(clearReq).toBeDefined();
     await act(async () => {
       clearReq?.resolve(clearReq.result);
+      await Promise.resolve();
     });
 
     // Select resolved budget.xlsx: it must NOT have editable radios
@@ -677,6 +685,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(postCleanCommitReq).toBeDefined();
     await act(async () => {
       postCleanCommitReq?.reject(new Error('post-clean refresh failed'));
+      await Promise.resolve();
     });
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });

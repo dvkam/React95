@@ -179,7 +179,7 @@ export function createSvelteTabs<
 
   const select = (nextValue: T, event?: Event): boolean => {
     const target = state.tabs.find(tab => tab.value === nextValue);
-    if (!target || !target.enabled) {
+    if (!target?.enabled) {
       return false;
     }
     if (nextValue !== state.value) {
@@ -328,7 +328,7 @@ function collectOwnedElements(
   const panelSet = new Set<HTMLElement>();
   const doc = node.ownerDocument;
   const candidatePanels: HTMLElement[] = Array.isArray(panelsOption)
-    ? [...panelsOption]
+    ? [...(panelsOption as readonly HTMLElement[])]
     : panelsOption instanceof HTMLElement || panelsOption instanceof Document
       ? Array.from(
           panelsOption.querySelectorAll<HTMLElement>(

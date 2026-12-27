@@ -121,6 +121,46 @@ jobs:
       - name: Build Storybook
         run: pnpm run build:storybook
 
+  vue-template-check:
+    name: Vue template check (advisory)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Git Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build library
+        run: pnpm run build
+
+      - name: Install Vue example dependencies
+        working-directory: examples/vue
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check Vue example (.ts)
+        working-directory: examples/vue
+        run: pnpm run typecheck
+
+      - name: Type-check Vue templates (experimental content mapper)
+        id: vue-templates
+        continue-on-error: true
+        working-directory: examples/vue
+        run: pnpm run typecheck:templates
+
+      - name: Report advisory Vue template check failure
+        if: steps.vue-templates.outcome == 'failure'
+        run: echo "::warning::Vue template check (@vue/content-mapper) reported diagnostics (advisory; non-blocking)"
+
   windows-build:
     runs-on: windows-latest
     defaults:

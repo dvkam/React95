@@ -8,7 +8,6 @@ import {
 } from '../common/compat';
 import styled from '../common/styled';
 import type { ThemeColorKey } from '../common/themes/css';
-import type { Theme } from '../types';
 import {
   SCROLL_VIEW_CLASS_NAME,
   SCROLL_VIEW_CONTENT_CLASS_NAME,
@@ -76,7 +75,7 @@ function createStyledScrollViewFrame() {
   const StyledFrameBridge = styled(UnstyledFrameBoundary)`
     ${({ theme }) => {
       const declarations = themeToCssVarDeclarations(
-        theme as Partial<Theme>,
+        theme,
         SCROLL_VIEW_FRAME_THEME_KEYS
       );
       return declarations
