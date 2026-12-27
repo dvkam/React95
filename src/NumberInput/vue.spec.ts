@@ -487,4 +487,60 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
 
     unmount();
   });
+
+  it('commits pending typed change once when tabbing through spin buttons and leaving the control', async () => {
+    const model = ref(0);
+    const changes: number[] = [];
+
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('div', [
+            h(NumberInput, {
+              modelValue: model.value,
+              'onUpdate:modelValue': (v: number) => {
+                model.value = v;
+              },
+              onChange: (v: number) => {
+                changes.push(v);
+              },
+              'aria-label': 'Count'
+            }),
+            h('button', { type: 'button', id: 'outside-target' }, 'Outside')
+          ]);
+        }
+      })
+    );
+
+    const input = requireEl<HTMLInputElement>(container, 'input');
+    const inc = requireEl<HTMLButtonElement>(
+      container,
+      '[data-number-input-action="increment"]'
+    );
+    const dec = requireEl<HTMLButtonElement>(
+      container,
+      '[data-number-input-action="decrement"]'
+    );
+    const outside = requireEl<HTMLButtonElement>(container, '#outside-target');
+
+    input.value = '3';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    expect(model.value).toBe(3);
+
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: dec }));
+    expect(changes).toEqual([]);
+
+    dec.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    expect(changes).toEqual([3]);
+
+    // Returning focus to the input clears the pending commit without emitting.
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: input }));
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    expect(changes).toEqual([3]);
+
+    unmount();
+  });
 });

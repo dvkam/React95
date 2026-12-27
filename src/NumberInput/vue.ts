@@ -303,6 +303,7 @@ export const NumberInput = defineComponent({
     let buttonsEl: HTMLDivElement | null = null;
     let boundForm: HTMLFormElement | null = null;
     let isUnmounted = false;
+    let pendingBlurCommit = false;
 
     const isControlled = computed(
       () => props.modelValue !== undefined || props.value !== undefined
@@ -378,6 +379,7 @@ export const NumberInput = defineComponent({
         return undefined;
       }
 
+      pendingBlurCommit = false;
       const nextValue = stepNumberInputElement(inputEl, direction, 1, {
         commit: !isControlled.value
       });
@@ -405,6 +407,7 @@ export const NumberInput = defineComponent({
         class: attrClass,
         style: attrStyle,
         onBlur: attrOnBlur,
+        onFocus: attrOnFocus,
         onInput: attrOnInput,
         'aria-label': attrAriaLabel,
         'aria-labelledby': attrAriaLabelledBy,
@@ -478,14 +481,41 @@ export const NumberInput = defineComponent({
         emit('update:modelValue', parsed);
       };
 
+      const handleFocus = (event: FocusEvent) => {
+        pendingBlurCommit = false;
+        invokeAttrListener(attrOnFocus, event);
+      };
+
       const handleBlur = (event: FocusEvent) => {
         invokeAttrListener(attrOnBlur, event);
         if (
           event.relatedTarget instanceof Node &&
           buttonsEl?.contains(event.relatedTarget)
         ) {
+          pendingBlurCommit = true;
           return;
         }
+        pendingBlurCommit = false;
+        if (currentValue.value !== undefined) {
+          emit('change', currentValue.value, event);
+        }
+      };
+
+      const handleButtonBlur = (event: FocusEvent) => {
+        if (!pendingBlurCommit) {
+          return;
+        }
+        if (event.relatedTarget === inputEl) {
+          pendingBlurCommit = false;
+          return;
+        }
+        if (
+          event.relatedTarget instanceof Node &&
+          buttonsEl?.contains(event.relatedTarget)
+        ) {
+          return;
+        }
+        pendingBlurCommit = false;
         if (currentValue.value !== undefined) {
           emit('change', currentValue.value, event);
         }
@@ -511,6 +541,7 @@ export const NumberInput = defineComponent({
               h('input', {
                 ...inputAttrs,
                 ref: setInputElement,
+                onFocus: handleFocus,
                 onInput: handleInput,
                 onBlur: handleBlur
               })
@@ -528,6 +559,7 @@ export const NumberInput = defineComponent({
                 {
                   ...incButtonAttrs,
                   'data-testid': 'increment',
+                  onBlur: handleButtonBlur,
                   onClick: (event: MouseEvent) => {
                     performStep('up', event);
                   }
@@ -546,6 +578,7 @@ export const NumberInput = defineComponent({
                 {
                   ...decButtonAttrs,
                   'data-testid': 'decrement',
+                  onBlur: handleButtonBlur,
                   onClick: (event: MouseEvent) => {
                     performStep('down', event);
                   }
