@@ -929,7 +929,7 @@ describe('NumberInput Svelte adapter', () => {
       expect(input.isConnected).toBe(false);
     });
 
-    it('suppresses premature blur commit during reset dispatch on uncontrolled createSvelteNumberInput for both accepted and canceled resets', async () => {
+    it('defers undecided blur commit during reset dispatch on uncontrolled createSvelteNumberInput: discards on accept, delivers once on late cancel, and never overwrites newer edits', async () => {
       document.body.innerHTML = `
         <form id="unc-reset-blur-form">
           <div id="urb-root" data-variant="default">
@@ -982,7 +982,7 @@ describe('NumberInput Svelte adapter', () => {
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(2, nextAcceptedBlur);
 
-      // Canceled reset: type 7, first listener moves focus out, second cancels reset -> no premature 7, FormData stays 7, next blur emits 7.
+      // Late-canceled reset: type 7, first listener moves focus out, second cancels reset -> silent during dispatch, emits 7 once after settlement, FormData stays 7.
       input.focus();
       input.value = '7';
       onChange.mockClear();
@@ -1000,21 +1000,217 @@ describe('NumberInput Svelte adapter', () => {
       await new Promise(resolve => {
         setTimeout(resolve, 0);
       });
-      expect(onChange).not.toHaveBeenCalled();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(7, expect.any(FocusEvent));
       expect(input.value).toBe('7');
       expect(new FormData(form).get('urbCount')).toBe('7');
 
-      const nextCanceledBlur = new FocusEvent('blur', {
-        relatedTarget: outside
+      // Newer edit before settlement cancels the deferred blur so it cannot overwrite the newer value.
+      input.focus();
+      input.value = '7';
+      onChange.mockClear();
+      form.addEventListener('reset', moveFocusDuringReset);
+      form.addEventListener('reset', cancelReset);
+      form.reset();
+      form.removeEventListener('reset', moveFocusDuringReset);
+      form.removeEventListener('reset', cancelReset);
+      expect(onChange).not.toHaveBeenCalled();
+
+      input.value = '8';
+      const inputEvent = new Event('input', { bubbles: true });
+      Object.defineProperty(inputEvent, 'currentTarget', { value: input });
+      control.inputProps.oninput(inputEvent);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
       });
-      Object.defineProperty(nextCanceledBlur, 'currentTarget', {
-        value: input
-      });
-      control.inputProps.onblur(nextCanceledBlur);
       expect(onChange).toHaveBeenCalledTimes(1);
-      expect(onChange).toHaveBeenCalledWith(7, nextCanceledBlur);
+      expect(onChange).toHaveBeenCalledWith(8, inputEvent);
+      expect(input.value).toBe('8');
 
       detach();
+    });
+
+    it('delivers controlled createSvelteNumberInput late-cancellation blur once after dispatch without overwriting newer parent updates', async () => {
+      document.body.innerHTML = `
+        <form id="ctrl-late-cancel-form">
+          <div id="clc-root" data-variant="default">
+            <input id="clc-input" name="clcCount" type="number" />
+          </div>
+          <button id="clc-outside" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireForm(document, '#ctrl-late-cancel-form');
+      const input = requireInput(document, '#clc-input');
+      const outside = requireButton(document, '#clc-outside');
+      const onChange = vi.fn();
+
+      const at9 = createSvelteNumberInput({ value: 9, onChange });
+      input.value = '9';
+      let detach = mountInputAttachment(at9.inputProps, input);
+
+      const moveFocusDuringReset = () => {
+        const nestedBlur = new FocusEvent('blur', { relatedTarget: outside });
+        Object.defineProperty(nestedBlur, 'currentTarget', { value: input });
+        at9.inputProps.onblur(nestedBlur);
+      };
+      const cancelReset = (event: Event) => {
+        event.preventDefault();
+      };
+
+      // Late cancel: silent during dispatch, delivers 9 once after settlement.
+      input.focus();
+      form.addEventListener('reset', moveFocusDuringReset);
+      form.addEventListener('reset', cancelReset);
+      form.reset();
+      form.removeEventListener('reset', moveFocusDuringReset);
+      form.removeEventListener('reset', cancelReset);
+
+      expect(onChange).not.toHaveBeenCalled();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(9, expect.any(FocusEvent));
+      expect(input.value).toBe('9');
+      expect(new FormData(form).get('clcCount')).toBe('9');
+
+      // Late cancel + newer parent update before settlement: deferred blur for 9 is discarded and never overwrites parent 5.
+      onChange.mockClear();
+      input.focus();
+      form.addEventListener('reset', moveFocusDuringReset);
+      form.addEventListener('reset', cancelReset);
+      form.reset();
+      form.removeEventListener('reset', moveFocusDuringReset);
+      form.removeEventListener('reset', cancelReset);
+      expect(onChange).not.toHaveBeenCalled();
+
+      detach();
+      const at5 = createSvelteNumberInput({ value: 5, onChange });
+      input.value = '5';
+      detach = mountInputAttachment(at5.inputProps, input);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input.value).toBe('5');
+      expect(new FormData(form).get('clcCount')).toBe('5');
+
+      detach();
+    });
+
+    it('resolves completed controlled reset before immediate Increment on both createSvelteNumberInput props and attachSvelteNumberInput / svelteNumberInput', async () => {
+      document.body.innerHTML = `
+        <form id="imm-step-props-form">
+          <div id="isp-root" data-variant="default">
+            <input id="isp-input" name="ispCount" type="number" step="1" />
+            <button id="isp-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+        </form>
+        <form id="imm-step-attach-form">
+          <div id="isa-root" data-variant="default">
+            <input id="isa-input" name="isaCount" type="number" value="2" step="1" />
+            <button id="isa-inc" type="button" data-number-input-action="increment">+</button>
+            <button id="isa-dec" type="button" data-number-input-action="decrement">-</button>
+          </div>
+        </form>
+        <form id="imm-step-action-form">
+          <div id="isact-root" data-variant="default">
+            <input id="isact-input" name="isactCount" type="number" value="2" step="1" />
+            <button id="isact-inc" type="button" data-number-input-action="increment">+</button>
+            <button id="isact-dec" type="button" data-number-input-action="decrement">-</button>
+          </div>
+        </form>
+      `;
+
+      // 1. Controlled createSvelteNumberInput props: parent 9, form.reset() then immediate Increment -> 10 (not 1).
+      const propsForm = requireForm(document, '#imm-step-props-form');
+      const propsInput = requireInput(document, '#isp-input');
+      const propsInc = requireButton(document, '#isp-inc');
+      const propsChanges: number[] = [];
+      const propsControl = createSvelteNumberInput({
+        value: 9,
+        step: 1,
+        onChange: next => {
+          propsChanges.push(next);
+          propsInput.value = String(next);
+        }
+      });
+      propsInput.value = '9';
+      const detachProps = mountInputAttachment(
+        propsControl.inputProps,
+        propsInput
+      );
+
+      propsForm.reset();
+      const propsClick = new MouseEvent('click', { bubbles: true });
+      Object.defineProperty(propsClick, 'currentTarget', { value: propsInc });
+      propsControl.incrementButtonProps.onclick(propsClick);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(propsChanges).toEqual([10]);
+      expect(propsInput.value).toBe('10');
+      expect(new FormData(propsForm).get('ispCount')).toBe('10');
+      detachProps();
+
+      // 2. Controlled attachSvelteNumberInput: markup value="2", parent 9, form.reset() then immediate Increment.click() -> 10 (not 3).
+      const attachForm = requireForm(document, '#imm-step-attach-form');
+      const attachRoot = requireEl(document, '#isa-root');
+      const attachInput = requireInput(document, '#isa-input');
+      const attachInc = requireButton(document, '#isa-inc');
+      const attachChanges: number[] = [];
+      const detachAttach = attachSvelteNumberInput({
+        value: 9,
+        step: 1,
+        onChange: next => {
+          attachChanges.push(next);
+        }
+      })(attachRoot);
+
+      attachForm.reset();
+      attachInc.click();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(attachChanges).toEqual([10]);
+      expect(attachInput.value).toBe('10');
+      expect(new FormData(attachForm).get('isaCount')).toBe('10');
+      detachAttach();
+
+      // 3. Controlled svelteNumberInput action: markup value="2", parent 9, form.reset() then immediate Increment.click() -> 10 (not 3).
+      const actionForm = requireForm(document, '#imm-step-action-form');
+      const actionRoot = requireEl(document, '#isact-root');
+      const actionInput = requireInput(document, '#isact-input');
+      const actionInc = requireButton(document, '#isact-inc');
+      const actionChanges: number[] = [];
+      const action = svelteNumberInput(actionRoot, {
+        value: 2,
+        step: 1,
+        onChange: next => {
+          actionChanges.push(next);
+          action.update({ value: next, step: 1, onChange: () => {} });
+        }
+      });
+      action.update({
+        value: 9,
+        step: 1,
+        onChange: next => {
+          actionChanges.push(next);
+          action.update({ value: next, step: 1 });
+        }
+      });
+
+      actionForm.reset();
+      actionInc.click();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(actionChanges).toEqual([10]);
+      expect(actionInput.value).toBe('10');
+      expect(new FormData(actionForm).get('isactCount')).toBe('10');
+      action.destroy();
     });
   });
 });
