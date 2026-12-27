@@ -945,8 +945,8 @@ try {
     'dist/ScrollView/ScrollView.css.js',
     'dist/Select/Select.css.js',
     'dist/TextInput/TextInput.css.js',
-    'dist/Window/Window.css.js',
-    'dist/common/SwitchBase.css.js'
+    'dist/TreeView/TreeView.css.js',
+    'dist/Window/Window.css.js'
   ]) {
     const content = readFileSync(join(pkgDir, rawCssModule), 'utf8');
     assert.ok(
