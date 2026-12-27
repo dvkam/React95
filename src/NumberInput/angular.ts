@@ -157,6 +157,18 @@ const trackResetRoot = (root: EventTarget | null | undefined): void => {
   );
 };
 
+const trackResetForForm = (form: HTMLFormElement | null | undefined): void => {
+  if (!form) {
+    return;
+  }
+  const root = form.getRootNode();
+  if (root === form.ownerDocument) {
+    trackResetRoot(form.ownerDocument.defaultView ?? root);
+    return;
+  }
+  trackResetRoot(root);
+};
+
 const isEventUndecided = (event: Event | null | undefined): event is Event => {
   if (!event) {
     return false;
@@ -180,6 +192,13 @@ export function createAngularNumberInput(
   let pendingBlurCommit = false;
   let pendingBlurInput: HTMLInputElement | null = null;
   let lastInput: HTMLInputElement | null = null;
+  const rememberInput = (input: HTMLInputElement | null | undefined): void => {
+    if (!input) {
+      return;
+    }
+    lastInput = input;
+    trackResetForForm(input.form);
+  };
   let pendingResetEvent: Event | null = null;
   let pendingResetInput: HTMLInputElement | null = null;
   let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
@@ -322,9 +341,7 @@ export function createAngularNumberInput(
         null;
     }
 
-    if (targetInput) {
-      lastInput = targetInput;
-    }
+    rememberInput(targetInput);
 
     if (pendingResetEvent?.eventPhase === 0) {
       flushPendingReset(targetInput);
@@ -381,7 +398,7 @@ export function createAngularNumberInput(
     if (!(target instanceof HTMLInputElement)) {
       return;
     }
-    lastInput = target;
+    rememberInput(target);
     if (target.value === '' && target.validity.badInput) {
       return;
     }
@@ -408,9 +425,7 @@ export function createAngularNumberInput(
     }
     const resolvedInput =
       input ?? (event.target instanceof HTMLInputElement ? event.target : null);
-    if (resolvedInput) {
-      lastInput = resolvedInput;
-    }
+    rememberInput(resolvedInput);
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       step('up', 1, event, resolvedInput);
@@ -600,10 +615,7 @@ export function createAngularNumberInput(
   ): void => {
     const target = event.target;
     const input = target instanceof HTMLInputElement ? target : null;
-    if (input) {
-      lastInput = input;
-      trackResetRoot(input.form?.ownerDocument.defaultView);
-    }
+    rememberInput(input);
     const activeReset = getActiveUndecidedReset(input);
     if (activeReset) {
       armPendingReset(activeReset, input);
@@ -635,10 +647,7 @@ export function createAngularNumberInput(
     buttonsContainer?: HTMLElement | null
   ): void => {
     const resolvedInput = input ?? pendingBlurInput;
-    if (resolvedInput) {
-      lastInput = resolvedInput;
-      trackResetRoot(resolvedInput.form?.ownerDocument.defaultView);
-    }
+    rememberInput(resolvedInput);
     const activeReset = getActiveUndecidedReset(resolvedInput);
     if (activeReset) {
       armPendingReset(activeReset, resolvedInput);
@@ -688,8 +697,9 @@ export function createAngularNumberInput(
   ): number | undefined => step('down', 1, event, input);
 
   const onReset = (event?: Event, input?: HTMLInputElement | null): void => {
-    if (input) {
-      lastInput = input;
+    rememberInput(input);
+    if (event?.target instanceof HTMLFormElement) {
+      trackResetForForm(event.target);
     }
     if (event) {
       armPendingReset(event, input);
