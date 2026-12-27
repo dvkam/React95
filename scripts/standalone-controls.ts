@@ -151,6 +151,11 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     css: { kind: 'static', source: 'NumberInput/NumberInput.css' },
     extraEntries: [
       {
+        exportPath: './number-input/angular',
+        source: 'NumberInput/angular.ts',
+        namedExports: ['createAngularNumberInput']
+      },
+      {
         exportPath: './number-input/core',
         source: 'NumberInput/core.ts',
         frameworkNeutral: true,

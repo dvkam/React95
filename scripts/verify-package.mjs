@@ -1576,6 +1576,10 @@ import {
 import original from 'kit95/themes/original';
 import originalDist from 'kit95/dist/themes/original';
 import {
+  createAngularNumberInput,
+  type AngularNumberInputOptions
+} from 'kit95/number-input/angular';
+import {
   createNumberInputController,
   createNumberInputState,
   stepNumberValue,
@@ -1584,6 +1588,18 @@ import {
 import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
 ${standaloneTypeChecks.statements}
+export function forwardAngularNumberInput(options: AngularNumberInputOptions) {
+  const adapter = createAngularNumberInput(options);
+  void [
+    adapter.value(),
+    adapter.inputValue(),
+    adapter.rootAttrs(),
+    adapter.fieldAttrs(),
+    adapter.inputAttrs(),
+    adapter.incrementButtonAttrs(),
+    adapter.decrementButtonAttrs()
+  ];
+}
 export function forwardNumberInput(
   el: HTMLElement,
   options: NumberInputStateOptions
