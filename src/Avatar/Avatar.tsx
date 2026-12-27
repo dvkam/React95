@@ -1,12 +1,16 @@
 import { forwardRef } from 'react';
 
-import styled from '../common/styled';
-import { getSize } from '../common/utils';
+import {
+  mergeClassName,
+  sizeStyle,
+  type LayoutComponent
+} from '../common/layout';
 import type { CommonStyledProps } from '../types';
+
+export const AVATAR_CLASS_NAME = 'kit95-avatar';
 
 type AvatarProps = {
   alt?: string;
-  children?: React.ReactNode;
   noBorder?: boolean;
   size?: string | number;
   square?: boolean;
@@ -14,73 +18,38 @@ type AvatarProps = {
 } & React.HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
 
-const StyledAvatar = styled.div<
-  Pick<AvatarProps, 'noBorder' | 'square' | 'src'> & { size?: string }
->`
-  display: inline-block;
-  box-sizing: border-box;
-  object-fit: contain;
-  ${({ size }) =>
-    `
-    height: ${size};
-    width: ${size};
-    `}
-  border-radius: ${({ square }) => (square ? 0 : '50%')};
-  overflow: hidden;
-  ${({ noBorder, theme }) =>
-    !noBorder &&
-    `
-    border-top: 2px solid ${theme.borderDark};
-    border-left: 2px solid ${theme.borderDark};
-    border-bottom: 2px solid ${theme.borderLightest};
-    border-right: 2px solid ${theme.borderLightest};
-    background: ${theme.material};
-  `}
-  ${({ src }) =>
-    !src &&
-    `
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    font-weight: bold;
-    font-size: 1rem;
-  `}
-`;
-
-const StyledAvatarImg = styled.img`
-  display: block;
-  object-fit: contain;
-  width: 100%;
-  height: 100%;
-`;
-
 const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
   (
     {
+      as = 'div',
       alt = '',
       children,
-      noBorder = false,
-      size = 35,
-      square = false,
+      className,
+      noBorder,
+      size,
+      square,
       src,
-      ...otherProps
+      style,
+      ...props
     },
     ref
   ) => {
+    const Component = as as React.ElementType;
     return (
-      <StyledAvatar
-        noBorder={noBorder}
+      <Component
+        {...props}
+        className={mergeClassName(AVATAR_CLASS_NAME, className)}
+        data-image={src ? '' : undefined}
+        data-no-border={noBorder ? '' : undefined}
+        data-square={square ? '' : undefined}
+        style={sizeStyle('--kit95-avatar-size', size, style)}
         ref={ref}
-        size={getSize(size)}
-        square={square}
-        src={src}
-        {...otherProps}
       >
-        {src ? <StyledAvatarImg src={src} alt={alt} /> : children}
-      </StyledAvatar>
+        {src ? <img src={src} alt={alt} /> : children}
+      </Component>
     );
   }
-);
+) as LayoutComponent<HTMLDivElement, AvatarProps>;
 
 Avatar.displayName = 'Avatar';
 

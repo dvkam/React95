@@ -1,0 +1,228 @@
+.kit95-counter {
+  --kit95-counter-pixel: 2px;
+  display: inline-flex;
+  direction: ltr;
+  unicode-bidi: isolate;
+  background: #000000;
+  border: 2px solid var(--kit95-border-dark, #848584);
+  border-right-color: var(--kit95-border-lightest, #fefefe);
+  border-bottom-color: var(--kit95-border-lightest, #fefefe);
+}
+
+.kit95-counter:where([data-size='sm']) {
+  --kit95-counter-pixel: 1px;
+}
+
+.kit95-counter:where([data-size='lg']) {
+  --kit95-counter-pixel: 3px;
+}
+
+.kit95-counter:where([data-size='xl']) {
+  --kit95-counter-pixel: 4px;
+}
+
+.kit95-counter > :where([data-digit]) {
+  position: relative;
+  width: calc(11 * var(--kit95-counter-pixel));
+  height: calc(21 * var(--kit95-counter-pixel));
+  margin: var(--kit95-counter-pixel);
+  --kit95-digit-primary-color: #ff0102;
+  --kit95-digit-secondary-color: #740201;
+  --kit95-digit-bg-color: #000000;
+}
+
+/* Keep the number available to screen readers and unstyled documents. */
+.kit95-counter > :where([data-digit]) > :where(span) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.kit95-counter > :where([data-digit]) > :where(i) {
+  --kit95-digit-hatch: linear-gradient(
+    45deg,
+    var(--kit95-digit-bg-color) 25%,
+    transparent 25%,
+    transparent 75%,
+    var(--kit95-digit-bg-color) 75%
+  );
+  --kit95-digit-tile: calc(2 * var(--kit95-counter-pixel));
+  --kit95-digit-fill:
+    var(--kit95-digit-hatch) 0 0 / var(--kit95-digit-tile)
+      var(--kit95-digit-tile),
+    var(--kit95-digit-hatch) var(--kit95-counter-pixel)
+      var(--kit95-counter-pixel) / var(--kit95-digit-tile)
+      var(--kit95-digit-tile),
+    var(--kit95-digit-secondary-color);
+  --kit95-digit-edge: var(--kit95-digit-bg-color);
+}
+
+/* Top, middle, bottom, upper left, upper right, lower left, lower right. */
+.kit95-counter
+  > :where(:not([data-digit='1'], [data-digit='4']))
+  > :where(i:nth-of-type(1)),
+.kit95-counter
+  > :where(:not([data-digit='0'], [data-digit='1'], [data-digit='7']))
+  > :where(i:nth-of-type(2)),
+.kit95-counter
+  > :where(:not([data-digit='1'], [data-digit='4'], [data-digit='7']))
+  > :where(i:nth-of-type(3)),
+.kit95-counter
+  > :where(
+    :not([data-digit='1'], [data-digit='2'], [data-digit='3'], [data-digit='7'])
+  )
+  > :where(i:nth-of-type(4)),
+.kit95-counter
+  > :where(:not([data-digit='5'], [data-digit='6']))
+  > :where(i:nth-of-type(5)),
+.kit95-counter
+  > :where(
+    [data-digit='0'],
+    [data-digit='2'],
+    [data-digit='6'],
+    [data-digit='8']
+  )
+  > :where(i:nth-of-type(6)),
+.kit95-counter > :where(:not([data-digit='2'])) > :where(i:nth-of-type(7)) {
+  --kit95-digit-fill: var(--kit95-digit-primary-color);
+  --kit95-digit-edge: var(--kit95-digit-primary-color);
+}
+
+.kit95-counter > :where([data-digit]) > :where(i),
+.kit95-counter > :where([data-digit]) > :where(i)::before,
+.kit95-counter > :where([data-digit]) > :where(i)::after {
+  box-sizing: border-box;
+  position: absolute;
+  display: inline-block;
+  background: var(--kit95-digit-fill);
+}
+
+.kit95-counter > :where([data-digit]) > :where(i)::before,
+.kit95-counter > :where([data-digit]) > :where(i)::after {
+  content: '';
+}
+
+/* Horizontal segments. */
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(-n + 3)),
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(-n + 3))::before,
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(-n + 3))::after {
+  height: var(--kit95-counter-pixel);
+  border-left: var(--kit95-counter-pixel) solid var(--kit95-digit-edge);
+  border-right: var(--kit95-counter-pixel) solid var(--kit95-digit-edge);
+}
+
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(-n + 3)) {
+  left: var(--kit95-counter-pixel);
+  width: calc(9 * var(--kit95-counter-pixel));
+}
+
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(-n + 3))::before {
+  width: 100%;
+  top: var(--kit95-counter-pixel);
+  left: 0;
+}
+
+.kit95-counter
+  > :where([data-digit])
+  > :where(i:nth-of-type(1), i:nth-of-type(3))::after {
+  width: calc(100% - 2 * var(--kit95-counter-pixel));
+  top: calc(2 * var(--kit95-counter-pixel));
+  left: var(--kit95-counter-pixel);
+}
+
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(1)) {
+  top: 0;
+}
+
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(2)) {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(2))::after {
+  width: 100%;
+  bottom: var(--kit95-counter-pixel);
+}
+
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(3)) {
+  bottom: 0;
+  transform: rotateX(180deg);
+}
+
+/* Vertical segments. */
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(n + 4)),
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(n + 4))::before,
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(n + 4))::after {
+  width: var(--kit95-counter-pixel);
+  border-top: var(--kit95-counter-pixel) solid var(--kit95-digit-bg-color);
+  border-bottom: var(--kit95-counter-pixel) solid var(--kit95-digit-bg-color);
+}
+
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(n + 4)) {
+  height: calc(11 * var(--kit95-counter-pixel));
+}
+
+.kit95-counter
+  > :where([data-digit])
+  > :where(i:nth-of-type(4), i:nth-of-type(6)) {
+  left: 0;
+}
+
+.kit95-counter
+  > :where([data-digit])
+  > :where(i:nth-of-type(5), i:nth-of-type(7)) {
+  right: 0;
+  transform: rotateY(180deg);
+}
+
+.kit95-counter
+  > :where([data-digit])
+  > :where(i:nth-of-type(4), i:nth-of-type(5)) {
+  top: 0;
+}
+
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(n + 6)) {
+  bottom: 0;
+}
+
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(n + 4))::before {
+  height: 100%;
+  top: 0;
+  left: var(--kit95-counter-pixel);
+}
+
+.kit95-counter > :where([data-digit]) > :where(i:nth-of-type(n + 4))::after {
+  height: calc(100% - 2 * var(--kit95-counter-pixel));
+  top: var(--kit95-counter-pixel);
+  left: calc(2 * var(--kit95-counter-pixel));
+}
+
+/* Signs and decimal points have no segments. */
+.kit95-counter > :where([data-digit]) > :where(span:only-child) {
+  color: var(--kit95-digit-primary-color);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  font: calc(16 * var(--kit95-counter-pixel)) / 1 monospace;
+}
+
+@media (forced-colors: active) {
+  .kit95-counter > :where([data-digit]) > :where(i) {
+    display: none;
+  }
+
+  .kit95-counter > :where([data-digit]) > :where(span) {
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font: calc(16 * var(--kit95-counter-pixel)) / 1 monospace;
+  }
+}

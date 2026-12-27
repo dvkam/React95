@@ -1,9 +1,9 @@
-import { forwardRef, useMemo } from 'react';
+import { forwardRef } from 'react';
 
-import { createBorderStyles } from '../common';
-import styled from '../common/styled';
+import { mergeClassName, type LayoutComponent } from '../common/layout';
 import type { CommonStyledProps, Sizes } from '../types';
-import { Digit } from './Digit';
+
+export const COUNTER_CLASS_NAME = 'kit95-counter';
 
 type CounterProps = {
   minLength?: number;
@@ -12,34 +12,48 @@ type CounterProps = {
 } & React.HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
 
-const CounterWrapper = styled.div`
-  ${createBorderStyles({ style: 'status' })}
-  display: inline-flex;
-  background: #000000;
-`;
-
-const pixelSizes = {
-  sm: 1,
-  md: 2,
-  lg: 3,
-  xl: 4
-};
+// Top, middle, bottom, upper left, upper right, lower left and lower right.
+// CSS lights the segments according to data-digit.
+const segments = (
+  <>
+    <i />
+    <i />
+    <i />
+    <i />
+    <i />
+    <i />
+    <i />
+  </>
+);
 
 const Counter = forwardRef<HTMLDivElement, CounterProps>(
-  ({ value = 0, minLength = 3, size = 'md', ...otherProps }, ref) => {
-    const digits = useMemo(
-      () => value.toString().padStart(minLength, '0').split(''),
-      [minLength, value]
-    );
+  (
+    { as = 'div', className, value = 0, minLength = 3, size = 'md', ...props },
+    ref
+  ) => {
+    const Component = as as React.ElementType;
+    const digits =
+      value < 0
+        ? `-${String(-value).padStart(minLength - 1, '0')}`
+        : String(value).padStart(minLength, '0');
+
     return (
-      <CounterWrapper ref={ref} {...otherProps}>
-        {digits.map((digit, i) => (
-          <Digit digit={digit} pixelSize={pixelSizes[size]} key={i} />
+      <Component
+        {...props}
+        className={mergeClassName(COUNTER_CLASS_NAME, className)}
+        data-size={size}
+        ref={ref}
+      >
+        {Array.from(digits, (digit, index) => (
+          <span data-digit={digit} key={index}>
+            <span>{digit}</span>
+            {/\d/.test(digit) && segments}
+          </span>
         ))}
-      </CounterWrapper>
+      </Component>
     );
   }
-);
+) as LayoutComponent<HTMLDivElement, CounterProps>;
 
 Counter.displayName = 'Counter';
 

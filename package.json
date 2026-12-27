@@ -65,6 +65,13 @@
     "./app-bar.css": "./dist/AppBar/AppBar.css",
     "./AppBar/AppBar.css": "./dist/AppBar/AppBar.css",
     "./dist/AppBar/AppBar.css": "./dist/AppBar/AppBar.css",
+    "./avatar": {
+      "types": "./dist/Avatar/Avatar.d.ts",
+      "import": "./dist/Avatar/Avatar.js"
+    },
+    "./avatar.css": "./dist/Avatar/Avatar.css",
+    "./Avatar/Avatar.css": "./dist/Avatar/Avatar.css",
+    "./dist/Avatar/Avatar.css": "./dist/Avatar/Avatar.css",
     "./button": {
       "types": "./dist/Button/Button.d.ts",
       "import": "./dist/Button/Button.js"
@@ -86,6 +93,13 @@
     "./color-input.css": "./dist/ColorInput/ColorInput.css",
     "./ColorInput/ColorInput.css": "./dist/ColorInput/ColorInput.css",
     "./dist/ColorInput/ColorInput.css": "./dist/ColorInput/ColorInput.css",
+    "./counter": {
+      "types": "./dist/Counter/Counter.d.ts",
+      "import": "./dist/Counter/Counter.js"
+    },
+    "./counter.css": "./dist/Counter/Counter.css",
+    "./Counter/Counter.css": "./dist/Counter/Counter.css",
+    "./dist/Counter/Counter.css": "./dist/Counter/Counter.css",
     "./frame": {
       "types": "./dist/Frame/Frame.d.ts",
       "import": "./dist/Frame/Frame.js"
@@ -107,6 +121,20 @@
     "./handle.css": "./dist/Handle/Handle.css",
     "./Handle/Handle.css": "./dist/Handle/Handle.css",
     "./dist/Handle/Handle.css": "./dist/Handle/Handle.css",
+    "./hourglass": {
+      "types": "./dist/Hourglass/Hourglass.d.ts",
+      "import": "./dist/Hourglass/Hourglass.js"
+    },
+    "./hourglass.css": "./dist/Hourglass/Hourglass.css",
+    "./Hourglass/Hourglass.css": "./dist/Hourglass/Hourglass.css",
+    "./dist/Hourglass/Hourglass.css": "./dist/Hourglass/Hourglass.css",
+    "./monitor": {
+      "types": "./dist/Monitor/Monitor.d.ts",
+      "import": "./dist/Monitor/Monitor.js"
+    },
+    "./monitor.css": "./dist/Monitor/Monitor.css",
+    "./Monitor/Monitor.css": "./dist/Monitor/Monitor.css",
+    "./dist/Monitor/Monitor.css": "./dist/Monitor/Monitor.css",
     "./number-input": {
       "types": "./dist/NumberInput/NumberInput.d.ts",
       "import": "./dist/NumberInput/NumberInput.js"
@@ -114,6 +142,13 @@
     "./number-input.css": "./dist/NumberInput/NumberInput.css",
     "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
+    "./progress-bar": {
+      "types": "./dist/ProgressBar/ProgressBar.d.ts",
+      "import": "./dist/ProgressBar/ProgressBar.js"
+    },
+    "./progress-bar.css": "./dist/ProgressBar/ProgressBar.css",
+    "./ProgressBar/ProgressBar.css": "./dist/ProgressBar/ProgressBar.css",
+    "./dist/ProgressBar/ProgressBar.css": "./dist/ProgressBar/ProgressBar.css",
     "./radio": {
       "types": "./dist/Radio/Radio.d.ts",
       "import": "./dist/Radio/Radio.js"
