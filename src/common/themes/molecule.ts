@@ -1,6 +1,6 @@
 import type { Theme } from './types';
 
-export default {
+const theme: Theme = {
   name: 'molecule',
 
   anchor: '#1034a6',
@@ -33,4 +33,6 @@ export default {
   materialTextInvert: '#f1f5f6',
   progress: '#a03d49',
   tooltip: '#fefbcc'
-} satisfies Theme;
+};
+
+export default theme;

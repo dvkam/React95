@@ -1,6 +1,6 @@
 import type { Theme } from './types';
 
-export default {
+const theme: Theme = {
   name: 'lilac',
 
   anchor: '#1034a6',
@@ -33,4 +33,6 @@ export default {
   materialTextInvert: '#ffffff',
   progress: '#5e4dba',
   tooltip: '#fefbcc'
-} satisfies Theme;
+};
+
+export default theme;

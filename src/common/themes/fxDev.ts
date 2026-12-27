@@ -4,7 +4,7 @@
 
 import type { Theme } from './types';
 
-export default {
+const theme: Theme = {
   name: 'fxDev',
   anchor: 'rgb(47, 138, 202)',
   anchorVisited: 'rgb(47, 138, 202)',
@@ -38,4 +38,6 @@ export default {
   materialTextInvert: 'rgb(255, 255, 255)',
   progress: 'rgb(7, 77, 117)',
   tooltip: 'rgb(243, 242, 219)'
-} satisfies Theme;
+};
+
+export default theme;

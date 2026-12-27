@@ -4,7 +4,7 @@
 
 import type { Theme } from './types';
 
-export default {
+const theme: Theme = {
   name: 'aiee',
   anchor: 'rgb(0,0,128)',
   anchorVisited: 'rgb(0,0,128)',
@@ -38,4 +38,6 @@ export default {
   materialTextInvert: 'rgb(0,62,109)',
   progress: 'rgb(251,211,61)',
   tooltip: 'rgb(255,243,185)'
-} satisfies Theme;
+};
+
+export default theme;

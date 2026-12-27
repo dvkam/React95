@@ -205,11 +205,7 @@ const BaseStyledTitleLabel = styled(StyledLabel)`
 // instead of duplicating them for every ThemeProvider theme.
 const UnstyledTitleLabelBoundary = forwardRef<HTMLElement, SwitchLabelProps>(
   ({ as, ...props }, ref) => (
-    <BaseStyledTitleLabel
-      {...props}
-      forwardedAs={as as React.ElementType | undefined}
-      ref={ref}
-    />
+    <BaseStyledTitleLabel {...props} forwardedAs={as} ref={ref} />
   )
 );
 

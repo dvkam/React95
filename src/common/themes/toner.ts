@@ -4,7 +4,7 @@
 
 import type { Theme } from './types';
 
-export default {
+const theme: Theme = {
   name: 'toner',
   anchor: 'rgb(0, 0, 128)',
   anchorVisited: 'rgb(0, 0, 128)',
@@ -38,4 +38,6 @@ export default {
   materialTextInvert: 'rgb(0, 0, 0)',
   progress: 'rgb(255, 255, 255)',
   tooltip: 'rgb(128, 128, 128)'
-} satisfies Theme;
+};
+
+export default theme;
