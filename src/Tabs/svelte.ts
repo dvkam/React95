@@ -75,12 +75,19 @@ export type SvelteTabsListPropsOptions = TabsClassOptions & {
   readonly onKeyDown?: (event: KeyboardEvent) => void;
 };
 
-export type SvelteTabPropsOptions<T = unknown> = TabAttributeOptions & {
+export type SvelteTabButtonType = 'button' | 'submit' | 'reset';
+
+export type SvelteTabPropsOptions<T = unknown> = Omit<
+  TabAttributeOptions,
+  'type'
+> & {
+  readonly type?: SvelteTabButtonType;
   readonly onClick?: (value: T, event: MouseEvent) => void;
   readonly onMouseDown?: (event: MouseEvent) => void;
 };
 
-export type SvelteTabProps = TabAttributes & {
+export type SvelteTabProps = Omit<TabAttributes, 'type'> & {
+  readonly type?: SvelteTabButtonType;
   readonly 'data-tab-value'?: string;
   readonly onmousedown: (event: MouseEvent) => void;
   readonly onclick: (event: MouseEvent) => void;
@@ -210,10 +217,16 @@ export function createSvelteTabs<
       ...tabOptions,
       styled: tabOptions?.styled ?? styled
     });
+    const { type, ...restAttrs } = attrs;
+    const buttonType: SvelteTabButtonType | undefined =
+      type === 'submit' || type === 'reset' || type === 'button'
+        ? type
+        : undefined;
     const dataValue = toTabDataValue(tab.value);
 
     return {
-      ...attrs,
+      ...restAttrs,
+      ...(buttonType !== undefined ? { type: buttonType } : {}),
       ...(dataValue !== undefined ? { 'data-tab-value': dataValue } : {}),
       onmousedown: (event: MouseEvent) => {
         if (tab.disabled) {

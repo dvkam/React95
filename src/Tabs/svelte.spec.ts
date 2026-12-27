@@ -441,9 +441,9 @@ describe('Tabs Svelte adapter', () => {
       expect(panelOne.classList.contains('author-panel')).toBe(true);
       expect(panelTwo.classList.contains(TABS_CLASS_NAMES.panel)).toBe(true);
       expect(
-        Array.from(list.querySelectorAll<HTMLElement>('[data-row-index]')).every(
-          row => !row.classList.contains(TABS_CLASS_NAMES.row)
-        )
+        Array.from(
+          list.querySelectorAll<HTMLElement>('[data-row-index]')
+        ).every(row => !row.classList.contains(TABS_CLASS_NAMES.row))
       ).toBe(true);
       cleanupUnstyled();
     });

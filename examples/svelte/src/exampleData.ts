@@ -1,9 +1,9 @@
-import type { TabDescriptor } from 'react95/tabs/svelte';
-
 export type TabId = 'controls' | 'variants' | 'themes' | 'printer';
 
-export type ExampleTabItem = TabDescriptor<TabId> & {
+export type ExampleTabItem = {
+  readonly value: TabId;
   readonly label: string;
+  readonly disabled?: boolean;
 };
 
 export const themeNames = [

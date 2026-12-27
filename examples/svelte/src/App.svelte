@@ -14,8 +14,8 @@
 
   let clickCount = $state(0);
   let toggleActive = $state(false);
-  let soundEffects = $state(true);
-  let showTooltips = $state(false);
+  let soundEffects = $state<boolean>(true);
+  let showTooltips = $state<boolean>(false);
 
   let actionTab = $state('general');
 
