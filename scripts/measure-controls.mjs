@@ -16,6 +16,10 @@ const { chromium } = createRequire(join(examples, 'html/package.json'))(
 );
 const encoding = process.argv.includes('--brotli') ? 'br' : 'gzip';
 const names = ['html', 'react', 'angular', 'vue', 'solid', 'svelte'];
+const controls = ['tabs', 'numbers'].filter(control =>
+  process.argv.includes('--' + control)
+);
+const samplesPerRun = 20;
 
 function assets(name) {
   const dist = join(
@@ -36,6 +40,87 @@ function assets(name) {
   return files;
 }
 
+async function timeKey(page, key, expected) {
+  // Arm before pressing so neither Playwright round trip is in the sample.
+  const probe = await page.evaluateHandle(
+    ({ key, expected }) => {
+      const { promise, resolve, reject } = Promise.withResolvers();
+      const timeout = setTimeout(
+        () => reject(new Error(`${key} did not reach ${expected}`)),
+        5000
+      );
+      window.addEventListener(
+        'keydown',
+        event => {
+          const start = performance.now();
+          if (event.key !== key) return;
+          function check() {
+            const active = document.activeElement;
+            const ready = active.matches('input[name="copies"]')
+              ? active.value === expected
+              : active.matches('[role="tab"][aria-selected="true"]') &&
+                active.textContent.trim() === expected;
+            if (ready) {
+              clearTimeout(timeout);
+              resolve(Number((performance.now() - start).toFixed(1)));
+            } else requestAnimationFrame(check);
+          }
+          requestAnimationFrame(check);
+        },
+        { capture: true, once: true }
+      );
+      return { promise };
+    },
+    { key, expected }
+  );
+  try {
+    await page.keyboard.press(key);
+    return await probe.evaluate(result => result.promise);
+  } finally {
+    await probe.dispose();
+  }
+}
+
+async function measureLatency(page, control) {
+  const tabs = control === 'tabs';
+  const target = tabs
+    ? page.getByRole('tab', { name: 'General', selected: true })
+    : page.locator('input[name="copies"]');
+  if (!tabs) assert.equal(await target.inputValue(), '2');
+  await target.focus();
+  const samples = [];
+  // Warm up both directions and always restore the starting state.
+  for (let pair = 0; pair <= samplesPerRun / 2; pair++) {
+    const forward = tabs
+      ? await timeKey(page, 'ArrowRight', 'Paper')
+      : await timeKey(page, 'ArrowUp', '4');
+    const back = tabs
+      ? await timeKey(page, 'ArrowLeft', 'General')
+      : await timeKey(page, 'ArrowDown', '2');
+    if (pair > 0) samples.push(forward, back);
+  }
+  return samples;
+}
+
+function summarize(runs) {
+  const summary = {};
+  for (const name of names) {
+    summary[name] = {};
+    for (const control of controls) {
+      const times = runs[name]
+        .flatMap(run => run.latencyMs[control])
+        .sort((a, b) => a - b);
+      const percentile = p => times[Math.ceil(times.length * p) - 1];
+      summary[name][control] = {
+        count: times.length,
+        p50: percentile(0.5),
+        p95: percentile(0.95)
+      };
+    }
+  }
+  return summary;
+}
+
 async function measure(browser, name) {
   const server = await serve(assets(name), encoding);
   const page = await browser.newPage({ serviceWorkers: 'block' });
@@ -50,6 +135,10 @@ async function measure(browser, name) {
     await page.goto(server.url);
     await page.waitForLoadState('networkidle');
     const initial = server.snapshot();
+    const latencyMs = {};
+    for (const control of controls) {
+      latencyMs[control] = await measureLatency(page, control);
+    }
     await checkControls(page);
     await page.waitForLoadState('networkidle');
     const total = server.snapshot();
@@ -59,7 +148,7 @@ async function measure(browser, name) {
         request => request.method === 'GET' && request[encoding] > 0
       )
     );
-    return { initial, total };
+    return controls.length ? { initial, total, latencyMs } : { initial, total };
   } finally {
     await page.close();
     server.close();
@@ -76,13 +165,22 @@ try {
   for (let trial = 0; trial < 3; trial++) {
     for (const name of names) runs[name].push(await measure(browser, name));
   }
-  console.log(
-    JSON.stringify(
-      { node: process.version, browser: browser.version(), encoding, runs },
-      null,
-      2
-    )
-  );
+  const report = {
+    node: process.version,
+    browser: browser.version(),
+    encoding,
+    runs
+  };
+  if (controls.length) {
+    report.latencyMs = {
+      method:
+        'Capturing keydown to first animation frame observing the expected focused DOM state. Includes frame scheduling, excludes paint and presentation.',
+      warmupKeysPerRun: 2,
+      samplesPerRun,
+      nearestRank: summarize(runs)
+    };
+  }
+  console.log(JSON.stringify(report, null, 2));
 } finally {
   await browser.close();
 }
