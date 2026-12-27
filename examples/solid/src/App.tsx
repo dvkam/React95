@@ -191,6 +191,7 @@ export function App() {
                   {...headlessTabs.getPanelProps(tab(), {
                     className: 'headless-panel'
                   })}
+                  tabindex={0}
                 >
                   <h3>{tab().item.heading}</h3>
                   <p class='note'>{tab().item.body}</p>
