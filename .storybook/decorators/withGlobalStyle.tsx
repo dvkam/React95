@@ -9,13 +9,13 @@ const GlobalStyle = createGlobalStyle`
   ${styleReset}
   @font-face {
     font-family: 'ms_sans_serif';
-    src: url('${ms_sans_serif}') format('woff2');
+    src: url('${ms_sans_serif as string}') format('woff2');
     font-weight: 400;
     font-style: normal
   }
   @font-face {
     font-family: 'ms_sans_serif';
-    src: url('${ms_sans_serif_bold}') format("woff2");
+    src: url('${ms_sans_serif_bold as string}') format("woff2");
     font-weight: bold;
     font-style: normal
   }

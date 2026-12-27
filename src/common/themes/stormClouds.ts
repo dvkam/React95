@@ -4,7 +4,7 @@
 
 import type { Theme } from './types';
 
-export default {
+const theme: Theme = {
   name: 'stormClouds',
   anchor: 'rgb(64, 64, 255)',
   anchorVisited: 'rgb(64, 64, 255)',
@@ -38,4 +38,6 @@ export default {
   materialTextInvert: 'rgb(255, 255, 255)',
   progress: 'rgb(128, 128, 0)',
   tooltip: 'rgb(48, 64, 80)'
-} as Theme;
+};
+
+export default theme;

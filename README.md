@@ -79,6 +79,23 @@ Angular 22 apps can import the opt-in reset, themes, standalone component styles
 
 See [`examples/angular`](./examples/angular/README.md) for an Angular 22 app that switches themes with `data-kit95-theme` and uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
 
+### Submitting a controlled NumberInput in React
+
+Import `NumberInput` from `kit95/number-input`. When focus leaves the field or a spin button, React can still have a parent update in its queue. The control waits for React to commit that update before it reports a blur through `onChange`. An accepted form reset discards the pending blur.
+
+A browser submission reads the rendered field. If the same event handler changes the parent value and submits the form, commit the change first. The same rule applies to `new FormData(form)`.
+
+```jsx
+import { flushSync } from 'react-dom';
+
+function submitFive(form, setQuantity) {
+  flushSync(() => setQuantity(5));
+  form.requestSubmit();
+}
+```
+
+If a reset listener changes the quantity, flush the setter inside that listener. Submit after `form.reset()` returns so the browser has finished processing the reset.
+
 ### Tabs in this fork
 
 Use `kit95/tabs/core` for framework-free behavior. For framework examples, see [Vue](./examples/vue/README.md), [Angular](./examples/angular/README.md), [Solid](./examples/solid/README.md), [Svelte](./examples/svelte/README.md) and the React example below.

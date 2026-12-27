@@ -13,14 +13,14 @@ const SwatchButton = styled.button<{ $active: boolean; theme: Theme }>`
   font-family: inherit;
   font-size: 14px;
   cursor: pointer;
-  color: ${({ theme }) => theme.materialText};
-  background: ${({ theme }) => theme.material};
+  color: ${({ theme }: { theme: Theme }) => theme.materialText};
+  background: ${({ theme }: { theme: Theme }) => theme.material};
   border: 2px solid;
-  border-color: ${({ $active, theme }) =>
+  border-color: ${({ $active, theme }: { $active: boolean; theme: Theme }) =>
     $active
       ? `${theme.borderDarkest} ${theme.borderLightest} ${theme.borderLightest} ${theme.borderDarkest}`
       : `${theme.borderLightest} ${theme.borderDarkest} ${theme.borderDarkest} ${theme.borderLightest}`};
-  box-shadow: ${({ $active, theme }) =>
+  box-shadow: ${({ $active, theme }: { $active: boolean; theme: Theme }) =>
     $active
       ? `inset 1px 1px 0 ${theme.borderDark}, inset -1px -1px 0 ${theme.borderLight}`
       : `inset 1px 1px 0 ${theme.borderLight}, inset -1px -1px 0 ${theme.borderDark}`};

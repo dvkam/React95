@@ -20,7 +20,7 @@ export function getFocusableElements(container: HTMLElement): HTMLElement[] {
 
 export function focusMainFallback() {
   const target =
-    document.querySelector<HTMLElement>('.pg-main h1') ||
+    document.querySelector<HTMLElement>('.pg-main h1') ??
     document.querySelector<HTMLElement>('.pg-main');
   if (!target) return;
   if (!target.hasAttribute('tabindex')) {
@@ -56,7 +56,7 @@ export function useDialogFocusTrap(
         const activeOverlay = document.querySelector<HTMLElement>(
           '[role="dialog"], [role="alertdialog"], [role="menu"]'
         );
-        if (activeOverlay && activeOverlay.contains(document.activeElement)) {
+        if (activeOverlay?.contains(document.activeElement)) {
           return;
         }
         if (prev && prev.isConnected && prev !== document.body) {

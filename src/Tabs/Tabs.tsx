@@ -47,7 +47,7 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
           } = element.props;
           return {
             element,
-            value: element.props.value,
+            value: element.props.value as unknown,
             disabled: disabled ?? false,
             ...(ariaDisabled !== undefined && { ariaDisabled }),
             hidden: hidden ?? false

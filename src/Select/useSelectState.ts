@@ -569,7 +569,7 @@ export const useSelectState = <T>({
           break;
         }
         default:
-          if (!modifierKey && code.match(/^Key/)) {
+          if (!modifierKey && /^Key/.exec(code)) {
             event.preventDefault();
             event.stopPropagation();
 
