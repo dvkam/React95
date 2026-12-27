@@ -593,6 +593,47 @@ const slider = createSliderController(document.querySelector('.kit95-slider'));
 // Call slider.destroy() when you remove the control.
 ```
 
+### Tooltips
+
+Use a tooltip for extra detail. Keep the button name and essential instructions visible. The description stays open while the pointer or focus remains inside the trigger. Escape dismisses it without moving focus.
+
+```tsx
+import { Tooltip } from 'kit95/tooltip';
+
+import 'kit95/tooltip.css';
+
+export function PrintButton() {
+  return (
+    <Tooltip text='Print the current document' enterDelay={300}>
+      <button type='button' onClick={() => window.print()}>
+        Print
+      </button>
+    </Tooltip>
+  );
+}
+```
+
+With plain HTML, load the same CSS. Give the tooltip a unique ID. The controller adds that ID to the button's existing descriptions and keeps the label within the viewport.
+
+```html
+<div class="kit95-tooltip-trigger" id="print-action">
+  <span id="print-help" class="kit95-tooltip" role="tooltip" hidden>
+    Print the current document
+  </span>
+  <button type="button">Print</button>
+</div>
+```
+
+```js
+import { createTooltipController } from 'kit95/tooltip/core';
+
+const trigger = document.getElementById('print-action');
+const help = document.getElementById('print-help');
+const tooltip = createTooltipController(trigger, help, { enterDelay: 300 });
+trigger.querySelector('button').onclick = () => window.print();
+// Call tooltip.destroy() when you remove the trigger.
+```
+
 ### Other React components
 
 Apply style reset, wrap your app with ThemeProvider with theme of your choice... and you are ready to go! 🚀
