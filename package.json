@@ -100,6 +100,17 @@
     "./counter.css": "./dist/Counter/Counter.css",
     "./Counter/Counter.css": "./dist/Counter/Counter.css",
     "./dist/Counter/Counter.css": "./dist/Counter/Counter.css",
+    "./file-drop-field": {
+      "types": "./dist/FileDropField/FileDropField.d.ts",
+      "import": "./dist/FileDropField/FileDropField.js"
+    },
+    "./file-drop-field/core": {
+      "types": "./dist/FileDropField/core.d.ts",
+      "import": "./dist/FileDropField/core.js"
+    },
+    "./file-drop-field.css": "./dist/FileDropField/FileDropField.css",
+    "./FileDropField/FileDropField.css": "./dist/FileDropField/FileDropField.css",
+    "./dist/FileDropField/FileDropField.css": "./dist/FileDropField/FileDropField.css",
     "./frame": {
       "types": "./dist/Frame/Frame.d.ts",
       "import": "./dist/Frame/Frame.js"
@@ -235,6 +246,17 @@
     "./toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./dist/Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
+    "./transfer-queue": {
+      "types": "./dist/TransferQueue/TransferQueue.d.ts",
+      "import": "./dist/TransferQueue/TransferQueue.js"
+    },
+    "./transfer-queue/core": {
+      "types": "./dist/TransferQueue/core.d.ts",
+      "import": "./dist/TransferQueue/core.js"
+    },
+    "./transfer-queue.css": "./dist/TransferQueue/TransferQueue.css",
+    "./TransferQueue/TransferQueue.css": "./dist/TransferQueue/TransferQueue.css",
+    "./dist/TransferQueue/TransferQueue.css": "./dist/TransferQueue/TransferQueue.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
       "import": "./dist/Window/Window.js"
