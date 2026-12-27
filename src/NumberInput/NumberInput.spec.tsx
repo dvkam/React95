@@ -510,6 +510,78 @@ describe('<NumberInput />', () => {
     expect(syncInput.value).toBe('2');
     expect(new FormData(syncForm).get('qty')).toBe('2');
     expect(syncChange).not.toHaveBeenCalled();
+    syncView.unmount();
+
+    // 4. Immediate Increment after accepted form.reset() steps from default 2 -> 3,
+    // while immediate Increment after canceled form.reset() steps from edited 9 -> 10
+    const stepAcceptedChange = vi.fn();
+    const stepAccepted = renderWithTheme(
+      <form>
+        <NumberInput
+          aria-label='Immediate step accepted'
+          name='qty'
+          defaultValue={2}
+          onChange={stepAcceptedChange}
+        />
+      </form>
+    );
+    const stepAcceptedForm = stepAccepted.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const stepAcceptedInput = stepAccepted.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const stepAcceptedInc = stepAccepted.getByTestId('increment');
+
+    fireEvent.change(stepAcceptedInput, { target: { value: '9' } });
+    await act(async () => {
+      stepAcceptedForm.reset();
+      fireEvent.click(stepAcceptedInc);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(stepAcceptedInput.value).toBe('3');
+    expect(new FormData(stepAcceptedForm).get('qty')).toBe('3');
+    expect(stepAcceptedChange).toHaveBeenCalledTimes(1);
+    expect(stepAcceptedChange).toHaveBeenCalledWith(3);
+    stepAccepted.unmount();
+
+    const stepCanceledChange = vi.fn();
+    const stepCanceled = renderWithTheme(
+      <form
+        onReset={e => {
+          e.preventDefault();
+        }}
+      >
+        <NumberInput
+          aria-label='Immediate step canceled'
+          name='qty'
+          defaultValue={2}
+          onChange={stepCanceledChange}
+        />
+      </form>
+    );
+    const stepCanceledForm = stepCanceled.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const stepCanceledInput = stepCanceled.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const stepCanceledInc = stepCanceled.getByTestId('increment');
+
+    fireEvent.change(stepCanceledInput, { target: { value: '9' } });
+    await act(async () => {
+      stepCanceledForm.reset();
+      fireEvent.click(stepCanceledInc);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(stepCanceledInput.value).toBe('10');
+    expect(new FormData(stepCanceledForm).get('qty')).toBe('10');
+    expect(stepCanceledChange).toHaveBeenCalledTimes(1);
+    expect(stepCanceledChange).toHaveBeenCalledWith(10);
   });
 
   it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {

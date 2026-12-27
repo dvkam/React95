@@ -12,6 +12,7 @@ import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontro
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 import {
+  formatNumberInputValue,
   NUMBER_INPUT_CLASS_NAME,
   NUMBER_INPUT_CLASS_NAMES,
   NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
@@ -122,9 +123,13 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleStep = useCallback(
       (direction: NumberInputStepDirection) => {
-        cancelPendingResetRef.current();
-        pendingBlurCommitRef.current = false;
         const input = inputRef.current;
+        if (flushPendingResetRef.current() && input) {
+          input.value = formatNumberInputValue(defaultValue);
+        } else {
+          cancelPendingResetRef.current();
+        }
+        pendingBlurCommitRef.current = false;
         if (!input) {
           return;
         }
@@ -137,7 +142,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         setValueState(nextValue);
         onChange?.(nextValue);
       },
-      [onChange, setValueState]
+      [defaultValue, onChange, setValueState]
     );
 
     const onBlur = useCallback(
@@ -268,6 +273,9 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
       const flushPendingReset = (): boolean => {
         const resetEvent = pendingResetEvent;
+        if (resetEvent !== null && resetEvent.eventPhase !== 0) {
+          return false;
+        }
         const commitDeferredBlur = deferredBlurCommit;
         cancelPendingReset();
         if (cancelled || !resetEvent) {
