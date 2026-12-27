@@ -1,11 +1,16 @@
 import type { Meta } from '@storybook/react-vite';
 import { Button, Counter, Frame } from 'kit95';
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`
   padding: 5rem;
   background: ${({ theme }) => theme.desktopBackground};
+  @media (max-width: 640px) {
+    .long-counter {
+      --kit95-counter-pixel: 1px;
+    }
+  }
   .counter-wrapper {
     display: flex;
     margin-top: 1rem;
@@ -21,30 +26,6 @@ const Wrapper = styled.div`
   }
 `;
 
-const narrowQuery = '(max-width: 600px)';
-
-function subscribeNarrow(callback: () => void) {
-  if (
-    typeof window === 'undefined' ||
-    typeof (window as { matchMedia?: unknown }).matchMedia !== 'function'
-  ) {
-    return () => undefined;
-  }
-  const mediaQuery = window.matchMedia(narrowQuery);
-  mediaQuery.addEventListener('change', callback);
-  return () => mediaQuery.removeEventListener('change', callback);
-}
-
-function getIsNarrow() {
-  if (
-    typeof window === 'undefined' ||
-    typeof (window as { matchMedia?: unknown }).matchMedia !== 'function'
-  ) {
-    return false;
-  }
-  return window.matchMedia(narrowQuery).matches;
-}
-
 export default {
   title: 'Other/Counter',
   component: Counter,
@@ -53,15 +34,15 @@ export default {
 
 export function Default() {
   const [count, setCount] = useState(13);
-  const isNarrow = useSyncExternalStore(
-    subscribeNarrow,
-    getIsNarrow,
-    () => false
-  );
   const handleClick = () => setCount(count + 1);
   return (
     <Frame className='wrapper'>
-      <Counter value={123456789} minLength={11} size={isNarrow ? 'sm' : 'lg'} />
+      <Counter
+        className='long-counter'
+        value={123456789}
+        minLength={11}
+        size='lg'
+      />
 
       <div className='counter-wrapper'>
         <Counter value={count} minLength={3} />

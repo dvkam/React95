@@ -225,6 +225,42 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
 
 Bundlers can import `handleTabKeyDown` from `kit95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
 
+### Text, color and radio inputs
+
+Each React 19 import has a matching stylesheet. The color picker includes its own button and separator styles. You can use these imports without `styled-components` or `ThemeProvider`.
+
+```jsx
+import { ColorInput } from 'kit95/color-input';
+import { Radio } from 'kit95/radio';
+import { TextInput } from 'kit95/text-input';
+
+import 'kit95/themes/original.css';
+import 'kit95/color-input.css';
+import 'kit95/radio.css';
+import 'kit95/text-input.css';
+
+function Preferences() {
+  return (
+    <form>
+      <label htmlFor='notes'>Notes</label>
+      <TextInput id='notes' name='notes' multiline rows={3} />
+      <fieldset>
+        <legend>Notifications</legend>
+        <Radio name='alerts' value='all' label='All' defaultChecked />
+        <Radio name='alerts' value='none' label='None' />
+      </fieldset>
+      <label htmlFor='accent'>Accent color</label>
+      <ColorInput id='accent' name='accent' defaultValue='#008080' />
+      <button type='reset'>Reset</button>
+    </form>
+  );
+}
+```
+
+All three controls forward refs to the native input. With `multiline`, the ref points to a textarea. Use a six-digit hex color for `ColorInput`. Radios with the same `name` form a group. Arrow keys move the selection, and a form reset restores `defaultChecked`.
+
+The root `kit95` import still uses `ThemeProvider` and includes `TextField` and `StyledColorInput`.
+
 ### GroupBox in this fork
 
 When `GroupBox` renders its default native `<fieldset>` with `disabled`, it sets the native `disabled` attribute alongside `aria-disabled="true"` and `data-disabled`. Descendant form controls outside the first `<legend>` become non-interactive and are excluded from form submission. Controls placed inside `label` remain inside the first `<legend>`, so an interactive `Checkbox` in the legend can still re-enable the group. Earlier versions applied only visual disabled styling. Pass `aria-disabled="true"` without `disabled` if you need visual disabled styling without disabling descendant controls.
@@ -284,6 +320,55 @@ function FileBar() {
 - Use `noPadding` or `data-no-padding` to remove the toolbar's 4px padding.
 - `Frame` defaults to `window`. Use `variant` or `data-variant` to select `button`, `field` or `status`. Add `shadow` or `data-shadow="true"` for a drop shadow.
 - `size` sets the width of a horizontal separator or the height of a vertical separator or handle. It accepts a CSS length or a number of pixels and defaults to `100%`.
+
+### Avatar, Counter, Hourglass and Monitor
+
+Each control has a standalone stylesheet. React 19 apps can import the matching components without `styled-components`.
+
+```jsx
+import 'kit95/themes/original.css';
+import 'kit95/avatar.css';
+import 'kit95/counter.css';
+import 'kit95/hourglass.css';
+import 'kit95/monitor.css';
+import { Avatar } from 'kit95/avatar';
+import { Counter } from 'kit95/counter';
+import { Hourglass } from 'kit95/hourglass';
+import { Monitor } from 'kit95/monitor';
+
+function Status() {
+  return (
+    <Monitor backgroundStyles={{ background: '#008080' }}>
+      <Avatar size={32}>MK</Avatar>
+      <Counter value={95} minLength={3} />
+      <Hourglass role='img' aria-label='Saving' />
+    </Monitor>
+  );
+}
+```
+
+Plain HTML uses the same stylesheets. For an image avatar, add `data-image` and replace the initials with an `img` and its alternative text.
+
+```html
+<div class="kit95-avatar">MK</div>
+<div class="kit95-counter" data-size="md">
+  <span data-digit="5">
+    <span>5</span>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </span>
+</div>
+<div class="kit95-hourglass" role="img" aria-label="Saving"><span></span></div>
+<div class="kit95-monitor">
+  <div class="kit95-monitor-inner">
+    <div class="kit95-monitor-body">
+      <div class="kit95-monitor-screen">Ready</div>
+    </div>
+    <div class="kit95-monitor-stand"></div>
+  </div>
+</div>
+```
+
+Repeat the `data-digit` span for each digit. Its text gives screen readers the number. CSS lights the seven segments or shows the text in forced colors. Counters keep the digits in order in right-to-left layouts. For a minus sign or decimal point, omit the seven `i` elements. The hourglass shows its first frame when the user requests reduced motion.
 
 ### Progress bars
 
