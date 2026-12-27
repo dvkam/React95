@@ -4,7 +4,7 @@ The store sends the order form in [index.html](./index.html). You can type an am
 
 ## Run locally
 
-From the repository root with Node 26 and pnpm 12.30.1, run
+From the repository root with Node 26 and the pinned pnpm version, run
 
 ```sh
 pnpm install --frozen-lockfile

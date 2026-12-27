@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "paths": {
+      "kit95": ["../../../src/index.ts"],
+      "kit95/themes/*": ["../../../src/common/themes/*"]
+    }
+  },
+  "include": ["*.jsx", "../../../types/*.d.ts"]
+}
