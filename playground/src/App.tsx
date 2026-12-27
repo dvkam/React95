@@ -580,6 +580,7 @@ export function App() {
 
       <AppBar
         position='fixed'
+        className='pg-taskbar'
         style={{
           top: 'auto',
           bottom: 0,
@@ -588,18 +589,12 @@ export function App() {
           zIndex: 25
         }}
       >
-        <Toolbar
-          style={{
-            justifyContent: 'space-between',
-            minHeight: 42,
-            padding: '2px 6px'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <Toolbar className='pg-taskbar-toolbar'>
+          <div className='pg-taskbar-left'>
             <Button
               size='sm'
               active={startOpen}
-              className={startOpen ? 'pg-taskbar-active' : undefined}
+              className={`pg-taskbar-start${startOpen ? ' pg-taskbar-active' : ''}`}
               aria-haspopup='menu'
               aria-expanded={startOpen}
               style={{ fontWeight: 700 }}
@@ -610,8 +605,13 @@ export function App() {
             >
               Start
             </Button>
-            <Button size='sm' active className='pg-taskbar-active'>
-              Kit95 Playground
+            <Button
+              size='sm'
+              active
+              className='pg-taskbar-active pg-taskbar-window-btn'
+              title='Kit95 Playground'
+            >
+              <span className='pg-taskbar-window-label'>Kit95 Playground</span>
             </Button>
             <Button
               size='sm'
@@ -621,34 +621,16 @@ export function App() {
               Ctrl+K
             </Button>
           </div>
-          <Frame
-            variant='status'
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 10,
-              padding: '3px 10px',
-              fontSize: 12
-            }}
-          >
+          <Frame variant='status' className='pg-taskbar-tray'>
             <button
               type='button'
               aria-label='Trigger tray alert'
               onClick={() => handleFireAlert('info')}
-              className='pg-tabular'
-              style={{
-                background: 'transparent',
-                border: 0,
-                padding: 0,
-                color: 'inherit',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                fontSize: 12
-              }}
+              className='pg-tabular pg-taskbar-tray-btn'
             >
               Alerts: {alerts.length}
             </button>
-            <span className='pg-tabular'>{clock}</span>
+            <span className='pg-tabular pg-taskbar-clock'>{clock}</span>
           </Frame>
         </Toolbar>
       </AppBar>

@@ -1423,4 +1423,44 @@ describe('Kit95 Playground regressions', () => {
       sheet.seal();
     }
   });
+
+  it('keeps the taskbar window button single-line and prevents tray wrapping on narrow screens', () => {
+    render(<App />);
+
+    expect(document.querySelector('.pg-taskbar-toolbar')).not.toBeNull();
+    expect(document.querySelector('.pg-taskbar-left')).not.toBeNull();
+    expect(document.querySelector('.pg-taskbar-start')).not.toBeNull();
+    expect(
+      document.querySelector('.pg-taskbar-window-btn .pg-taskbar-window-label')
+    ).toHaveTextContent('Kit95 Playground');
+    expect(
+      document.querySelector('.pg-taskbar-tray .pg-taskbar-tray-btn')
+    ).toHaveTextContent('Alerts: 0');
+    expect(
+      document.querySelector('.pg-taskbar-tray .pg-taskbar-clock')
+    ).not.toBeNull();
+
+    const sheet = new ServerStyleSheet();
+    try {
+      renderToString(
+        sheet.collectStyles(
+          <ThemeProvider theme={original}>
+            <PlaygroundGlobalStyles />
+          </ThemeProvider>
+        )
+      );
+      const styleText = sheet.getStyleTags();
+      expect(styleText).toMatch(
+        /\.pg-taskbar-window-label\s*\{[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/
+      );
+      expect(styleText).toMatch(
+        /\.pg-taskbar-tray\s*\{[^}]*flex-shrink:\s*0[^}]*white-space:\s*nowrap/
+      );
+      expect(styleText).toMatch(
+        /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-taskbar-tray\s*\{[^}]*padding:\s*3px 6px/
+      );
+    } finally {
+      sheet.seal();
+    }
+  });
 });
