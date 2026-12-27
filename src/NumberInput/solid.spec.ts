@@ -126,6 +126,11 @@ function mountNumberInputDom(
     flush();
     syncDom();
   });
+  input.addEventListener('keydown', event => {
+    adapter.getInputProps().onKeyDown(event);
+    flush();
+    syncDom();
+  });
   input.addEventListener('blur', event => {
     adapter.getInputProps().onBlur(event);
     flush();
@@ -443,6 +448,96 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
     } finally {
       form.remove();
       dispose();
+    }
+  });
+
+  it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const onChange = vi.fn();
+
+    const { result, dispose } = mountInRoot(() => {
+      const [val, setVal] = createSignal<number | undefined>(4);
+      const [isReadOnly, setIsReadOnly] = createSignal(false);
+      const adapter = createNumberInput({
+        value: val,
+        min: 0,
+        max: 5,
+        step: 2,
+        readOnly: isReadOnly,
+        ariaLabel: 'Even count',
+        onChange: next => {
+          onChange(next);
+          setVal(next);
+        }
+      });
+      return { adapter, setIsReadOnly };
+    });
+
+    try {
+      const dom = mountNumberInputDom(result.adapter, container);
+
+      const upEvent = new KeyboardEvent('keydown', {
+        key: 'ArrowUp',
+        cancelable: true
+      });
+      dom.input.dispatchEvent(upEvent);
+      expect(upEvent.defaultPrevented).toBe(true);
+      expect(onChange).toHaveBeenLastCalledWith(4);
+      expect(result.adapter.value()).toBe(4);
+
+      const downEvent = new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        cancelable: true
+      });
+      dom.input.dispatchEvent(downEvent);
+      expect(downEvent.defaultPrevented).toBe(true);
+      expect(onChange).toHaveBeenLastCalledWith(2);
+      expect(result.adapter.value()).toBe(2);
+
+      result.setIsReadOnly(true);
+      flush();
+      dom.syncDom();
+      const readOnlyEvent = new KeyboardEvent('keydown', {
+        key: 'ArrowUp',
+        cancelable: true
+      });
+      dom.input.dispatchEvent(readOnlyEvent);
+      expect(readOnlyEvent.defaultPrevented).toBe(false);
+      expect(result.adapter.value()).toBe(2);
+    } finally {
+      container.remove();
+      dispose();
+    }
+  });
+
+  it('detaches form reset listener on owner cleanup', async () => {
+    const form = document.createElement('form');
+    document.body.appendChild(form);
+
+    const { result: adapter, dispose } = mountInRoot(() =>
+      createNumberInput({
+        defaultValue: 2,
+        min: 0,
+        max: 10,
+        step: 2,
+        name: 'qty',
+        ariaLabel: 'Quantity'
+      })
+    );
+
+    try {
+      const dom = mountNumberInputDom(adapter, form);
+      dom.increment.click();
+      expect(adapter.value()).toBe(4);
+
+      dispose();
+      form.reset();
+      await Promise.resolve();
+      flush();
+      expect(adapter.value()).toBe(4);
+    } finally {
+      form.remove();
     }
   });
 });

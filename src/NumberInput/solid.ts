@@ -62,12 +62,14 @@ export type CreateNumberInputOptions = {
 export type SolidNumberInputInputPropsOptions = NumberInputClassOptions & {
   readonly ref?: (element: HTMLInputElement) => void;
   readonly onInput?: (event: InputEvent) => void;
+  readonly onKeyDown?: (event: KeyboardEvent) => void;
   readonly onBlur?: (event: FocusEvent) => void;
 };
 
 export type SolidNumberInputInputProps = NumberInputInputAttributes & {
   readonly ref: (element: HTMLInputElement) => void;
   readonly onInput: (event: InputEvent) => void;
+  readonly onKeyDown: (event: KeyboardEvent) => void;
   readonly onBlur: (event: FocusEvent) => void;
 };
 
@@ -196,17 +198,20 @@ export function createNumberInput(
   let incrementButtonEl: HTMLButtonElement | null = null;
   let decrementButtonEl: HTMLButtonElement | null = null;
   let boundForm: HTMLFormElement | null = null;
+  let disposed = false;
 
   const onFormReset = () => {
+    if (disposed || isControlled) {
+      return;
+    }
+    setInternalValue({ current: options.defaultValue });
     queueMicrotask(() => {
-      if (!inputEl) {
+      if (disposed || !inputEl) {
         return;
       }
       const parsed = parseNumberInputValue(inputEl.value);
-      const next = Number.isNaN(parsed) ? undefined : parsed;
-      if (!isControlled) {
-        setInternalValue({ current: next });
-      }
+      const next = Number.isNaN(parsed) ? options.defaultValue : parsed;
+      setInternalValue({ current: next });
     });
   };
 
@@ -216,7 +221,7 @@ export function createNumberInput(
   };
 
   const syncFormBinding = (expectedInput: HTMLInputElement | null) => {
-    if (!expectedInput || inputEl !== expectedInput) {
+    if (disposed || !expectedInput || inputEl !== expectedInput) {
       return;
     }
     const nextForm = expectedInput.form;
@@ -254,6 +259,7 @@ export function createNumberInput(
 
   if (getOwner()) {
     onCleanup(() => {
+      disposed = true;
       detachFormReset();
       inputEl = null;
       buttonsEl = null;
@@ -365,6 +371,24 @@ export function createNumberInput(
         }
         if (nextValue !== undefined) {
           options.onChange?.(nextValue, event);
+        }
+      },
+      onKeyDown: (event: KeyboardEvent) => {
+        propsOptions?.onKeyDown?.(event);
+        if (
+          event.defaultPrevented ||
+          !isControlled ||
+          state().disabled ||
+          state().readOnly
+        ) {
+          return;
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          performStep('up', 1, event);
+        } else if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          performStep('down', 1, event);
         }
       },
       onBlur: (event: FocusEvent) => {
