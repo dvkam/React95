@@ -198,10 +198,14 @@ export class AppComponent {
     );
   }
 
-  resetNumbers(): void {
-    this.evenCount.onReset();
-    this.precisionInput.onReset();
-    this.readOnlyInput.onReset();
-    this.submittedForm.set(null);
+  resetNumbers(event: Event): void {
+    this.evenCount.onReset(event);
+    this.precisionInput.onReset(event);
+    this.readOnlyInput.onReset(event);
+    queueMicrotask(() => {
+      if (!event.defaultPrevented) {
+        this.submittedForm.set(null);
+      }
+    });
   }
 }

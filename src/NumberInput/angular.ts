@@ -117,7 +117,7 @@ export type AngularNumberInputAdapter = {
     event?: Event,
     input?: HTMLInputElement | null
   ) => number | undefined;
-  readonly onReset: () => void;
+  readonly onReset: (event?: Event) => void;
 };
 
 function readInput<T>(input: AngularNumberInputInput<T>): T {
@@ -445,9 +445,17 @@ export function createAngularNumberInput(
     input?: HTMLInputElement | null
   ): number | undefined => step('down', 1, event, input);
 
-  const onReset = (): void => {
-    draftInputValue.set(null);
-    writeValue(options.defaultValue);
+  const onReset = (event?: Event): void => {
+    if (event) {
+      queueMicrotask(() => {
+        if (event.defaultPrevented) {
+          return;
+        }
+        setValue(options.defaultValue);
+      });
+      return;
+    }
+    setValue(options.defaultValue);
   };
 
   return {

@@ -425,4 +425,59 @@ describe('NumberInput Angular adapter', () => {
       form.remove();
     }
   });
+
+  it('respects canceled reset events and clears edit and pending blur state on successful reset', async () => {
+    const onChange = vi.fn();
+    const adapter = createAngularNumberInput({
+      onChange
+    });
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    const buttons = document.createElement('div');
+    const inc = document.createElement('button');
+    inc.setAttribute('data-number-input-action', 'increment');
+    buttons.append(inc);
+    const outside = document.createElement('button');
+
+    // Type into an initially empty field.
+    input.value = '5';
+    adapter.onInput({ target: input } as unknown as Event);
+    expect(adapter.value()).toBe(5);
+
+    // A canceled reset event leaves the current value unchanged.
+    const canceledReset = new Event('reset', { cancelable: true });
+    adapter.onReset(canceledReset);
+    canceledReset.preventDefault();
+    await Promise.resolve();
+    expect(adapter.value()).toBe(5);
+    expect(adapter.inputValue()).toBe('5');
+
+    // Move focus to a spin button (deferred blur commit), then run a successful reset.
+    adapter.onBlur(
+      { target: input, relatedTarget: inc } as unknown as FocusEvent,
+      buttons
+    );
+    const acceptedReset = new Event('reset', { cancelable: true });
+    adapter.onReset(acceptedReset);
+    await Promise.resolve();
+    expect(adapter.value()).toBeUndefined();
+    expect(adapter.inputValue()).toBe('');
+
+    // Leaving the spin button after a successful reset must not flush a stale commit.
+    input.value = '';
+    adapter.onButtonBlur(
+      { target: inc, relatedTarget: outside } as unknown as FocusEvent,
+      input,
+      buttons
+    );
+    expect(onChange).not.toHaveBeenCalled();
+
+    // Focusing and blurring the restored initially-empty field must not emit stale onChange(NaN).
+    adapter.onBlur(
+      { target: input, relatedTarget: outside } as unknown as FocusEvent,
+      buttons
+    );
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
