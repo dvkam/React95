@@ -142,7 +142,7 @@ export function attachFileDropField(
   let depth = 0;
 
   function pick(files: readonly File[]) {
-    if (!files.length || input.disabled) return;
+    if (!files.length || input.matches(':disabled')) return;
     const config = current();
     config.onPick(
       validateFiles(files, {
@@ -172,7 +172,7 @@ export function attachFileDropField(
     const data = event.dataTransfer;
     if (!data || (!data.types.includes('Files') && !data.files.length)) return;
     event.preventDefault();
-    if (input.disabled) {
+    if (input.matches(':disabled')) {
       data.dropEffect = 'none';
       reset();
     } else if (event.type === 'dragenter') {

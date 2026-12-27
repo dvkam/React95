@@ -62,6 +62,35 @@ describe('FileDropField', () => {
     expect(picker).toHaveFocus();
   });
 
+  it('respects disabled fieldsets except inside the first legend', () => {
+    const fieldset = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    const input = document.createElement('input');
+    const well = document.createElement('div');
+    fieldset.disabled = true;
+    input.type = 'file';
+    well.append(input);
+    fieldset.append(legend, well);
+    const files = [new File(['ok'], 'item.pdf')];
+    const onPick = vi.fn();
+    const stop = attachFileDropField(well, input, { onPick });
+    try {
+      const dataTransfer = { types: ['Files'], files, dropEffect: 'copy' };
+      fireEvent.dragEnter(well, { dataTransfer });
+      expect(well).not.toHaveAttribute('data-drag-over');
+      expect(dataTransfer.dropEffect).toBe('none');
+      fireEvent.drop(well, { dataTransfer });
+      fireEvent.change(input, { target: { files } });
+      expect(onPick).not.toHaveBeenCalled();
+      legend.append(well);
+      fireEvent.drop(well, { dataTransfer });
+      fireEvent.change(input, { target: { files } });
+      expect(onPick).toHaveBeenCalledTimes(2);
+    } finally {
+      stop();
+    }
+  });
+
   it('uses the native input for plain HTML and detaches drag and picker listeners', () => {
     const input = document.createElement('input');
     const well = document.createElement('div');
