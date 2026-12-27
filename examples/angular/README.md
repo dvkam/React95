@@ -36,11 +36,7 @@ pnpm run build
 
 ## Verify with a packed tarball
 
-Pack `kit95` from the repository root and install the tarball into an isolated copy of `examples/angular` to verify CSS-only installation with zero React or `styled-components` packages:
-
-```sh
-pnpm pack
-```
+Run `pnpm run verify:package --examples` at the repository root after the library build. The [packed checks](../README.md) install Angular in isolation, verify that Kit95 can load only the Angular peer, then type-check, build and run the app in Chrome.
 
 ## Resetting a controlled field
 

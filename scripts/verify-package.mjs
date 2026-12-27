@@ -2084,6 +2084,14 @@ export function App() {
     execNodeCli(tscBin, ['-p', cfg], { cwd: consumerDir, stdio: 'inherit' });
   }
 
+  if (process.argv[2] === '--examples') {
+    const { verifyExamples } = await import('./verify-examples.mjs');
+    const examplesDir = process.argv[3]
+      ? resolve(process.argv[3])
+      : join(workDir, 'examples');
+    await verifyExamples(join(workDir, tgzFile), examplesDir);
+  }
+
   console.log(
     `verify-package: all checks passed (${STANDALONE_CONTROLS.length} standalone controls, ${staticExportTargets.length} static export targets)`
   );

@@ -26,9 +26,7 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            examples/vue/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - &install
         run: pnpm install --frozen-lockfile
       - run: pnpm run lint
@@ -51,19 +49,20 @@ jobs:
     steps:
       - *checkout
       - *pnpm
-      - *node
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            examples/*/pnpm-lock.yaml
       - *install
       - run: pnpm run build
-      - run: pnpm run verify:package
-      - name: Install Vue example dependencies
-        working-directory: examples/vue
-        run: pnpm install --frozen-lockfile
-      - name: Type-check Vue example
-        working-directory: examples/vue
-        run: pnpm run typecheck
+      - name: Verify the package and six isolated examples in Chrome
+        run: pnpm run verify:package --examples "$RUNNER_TEMP/kit95"
       - name: Check Vue templates with the experimental mapper
         id: vue-templates
-        working-directory: examples/vue
+        working-directory: ${{ runner.temp }}/kit95/examples/vue
         continue-on-error: true
         run: pnpm run typecheck:templates
       - name: Report advisory Vue template check failure
