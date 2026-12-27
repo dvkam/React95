@@ -424,9 +424,11 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     await act(async () => {
       await flushRaf();
     });
-    const statusBanner = screen.getByText('Applied 1 decision.', {
-      selector: '.pg-sc-banner'
-    });
+    const statusBanner = screen
+      .getByText('Applied 1 decision.', {
+        selector: '.pg-sc-banner bdi'
+      })
+      .closest('.pg-sc-banner');
     expect(document.activeElement).toBe(statusBanner);
   });
 
@@ -504,7 +506,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(screen.queryByText(/Updating…/)).not.toBeInTheDocument();
     expect(
       screen.getByText('Could not update filters. Showing previous results.', {
-        selector: 'span'
+        selector: 'bdi'
       })
     ).toBeInTheDocument();
     expect(
@@ -713,5 +715,36 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     // Toggling out of narrow mode preserves the saved draft without remounting
     fireEvent.click(screen.getByRole('button', { name: '320px narrow' }));
     expect(screen.getByText('1 of 2 decisions saved')).toBeInTheDocument();
+  });
+
+  it('Sync conflicts RTL: isolates English counts, timestamps, percentages, and punctuation without un-mirroring layout', () => {
+    const { container } = renderStudy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'RTL' }));
+
+    const shell = container.querySelector('.pg-sc-window-shell');
+    const vc = container.querySelector('.pg-vc');
+    expect(shell).toHaveAttribute('dir', 'rtl');
+    expect(vc).toHaveAttribute('dir', 'rtl');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Describe changes' }));
+
+    const isolatedTexts = [
+      screen.getByText('2 of 4 files'),
+      screen.getByText('0 of 2 decisions saved'),
+      screen.getByText('50% my copy'),
+      screen.getByText('14:26 CET · 22 KB'),
+      screen.getByText('14:21 CET · 28 KB'),
+      screen.getByText('Add filter…'),
+      screen.getByText('Review choices…'),
+      screen.getByText(
+        'Shared copy changes the price from 10 EUR to 12 EUR and removes the date.'
+      )
+    ];
+
+    for (const el of isolatedTexts) {
+      expect(el.tagName).toBe('BDI');
+      expect(el).toHaveAttribute('dir', 'ltr');
+    }
   });
 });

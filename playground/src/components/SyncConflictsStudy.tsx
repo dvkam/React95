@@ -605,7 +605,7 @@ export function SyncConflictsStudy({
                   data-tone={commitBanner.tone}
                   role={commitBanner.tone === 'warning' ? 'alert' : 'status'}
                 >
-                  {commitBanner.text}
+                  <bdi dir='ltr'>{commitBanner.text}</bdi>
                 </Frame>
               )}
 
@@ -626,7 +626,7 @@ export function SyncConflictsStudy({
                   className='pg-sc-closed-bar'
                   role='alert'
                 >
-                  <span>{queryError}</span>
+                  <bdi dir='ltr'>{queryError}</bdi>
                   <Button
                     type='button'
                     size='sm'
@@ -651,14 +651,18 @@ export function SyncConflictsStudy({
                     Review choices
                   </h3>
                   <p className='pg-sc-review-intro'>
-                    Confirm each file replacement or copy name before applying.
-                    Revisions are rechecked when you apply.
+                    <bdi dir='ltr'>
+                      Confirm each file replacement or copy name before
+                      applying. Revisions are rechecked when you apply.
+                    </bdi>
                   </p>
                   <ul className='pg-sc-review-list'>
                     {activeDraftList.map(({ file, draft }) => (
                       <li key={file.id} className='pg-sc-review-item'>
                         <strong>{file.name}</strong>
-                        <span>{describeDraftOutcome(file, draft.choice)}</span>
+                        <bdi dir='ltr'>
+                          {describeDraftOutcome(file, draft.choice)}
+                        </bdi>
                       </li>
                     ))}
                   </ul>
@@ -806,11 +810,14 @@ export function SyncConflictsStudy({
                             className='pg-sc-stale-notice'
                             role='alert'
                           >
-                            <strong>{selectedFile.staleNotice}</strong> — Now
-                            comparing against {selectedFile.shared.versionLabel}{' '}
-                            ({selectedFile.shared.timestamp},{' '}
-                            {selectedFile.shared.sizeLabel}). Choose a fresh
-                            resolution below.
+                            <bdi dir='ltr'>
+                              <strong>{selectedFile.staleNotice}</strong> — Now
+                              comparing against{' '}
+                              {selectedFile.shared.versionLabel} (
+                              {selectedFile.shared.timestamp},{' '}
+                              {selectedFile.shared.sizeLabel}). Choose a fresh
+                              resolution below.
+                            </bdi>
                           </Frame>
                         )}
 
@@ -856,13 +863,17 @@ export function SyncConflictsStudy({
                                   <div>
                                     <dt>Modified</dt>
                                     <dd className='pg-tabular'>
-                                      {selectedFile.local.timestamp}
+                                      <bdi dir='ltr'>
+                                        {selectedFile.local.timestamp}
+                                      </bdi>
                                     </dd>
                                   </div>
                                   <div>
                                     <dt>Size</dt>
                                     <dd className='pg-tabular'>
-                                      {selectedFile.local.sizeLabel}
+                                      <bdi dir='ltr'>
+                                        {selectedFile.local.sizeLabel}
+                                      </bdi>
                                     </dd>
                                   </div>
                                   <div>
@@ -871,7 +882,9 @@ export function SyncConflictsStudy({
                                   </div>
                                 </dl>
                                 <p className='pg-sc-doc-summary'>
-                                  {selectedFile.local.summary}
+                                  <bdi dir='ltr'>
+                                    {selectedFile.local.summary}
+                                  </bdi>
                                 </p>
                               </Frame>
 
@@ -887,13 +900,17 @@ export function SyncConflictsStudy({
                                   <div>
                                     <dt>Modified</dt>
                                     <dd className='pg-tabular'>
-                                      {selectedFile.shared.timestamp}
+                                      <bdi dir='ltr'>
+                                        {selectedFile.shared.timestamp}
+                                      </bdi>
                                     </dd>
                                   </div>
                                   <div>
                                     <dt>Size</dt>
                                     <dd className='pg-tabular'>
-                                      {selectedFile.shared.sizeLabel}
+                                      <bdi dir='ltr'>
+                                        {selectedFile.shared.sizeLabel}
+                                      </bdi>
                                     </dd>
                                   </div>
                                   <div>
@@ -902,7 +919,9 @@ export function SyncConflictsStudy({
                                   </div>
                                 </dl>
                                 <p className='pg-sc-doc-summary'>
-                                  {selectedFile.shared.summary}
+                                  <bdi dir='ltr'>
+                                    {selectedFile.shared.summary}
+                                  </bdi>
                                 </p>
                               </Frame>
                             </div>
@@ -911,7 +930,9 @@ export function SyncConflictsStudy({
                               variant='status'
                               className='pg-vc-description'
                             >
-                              {selectedFile.changeDescription}
+                              <bdi dir='ltr'>
+                                {selectedFile.changeDescription}
+                              </bdi>
                             </Frame>
                           </div>
                         )}
@@ -943,10 +964,13 @@ export function SyncConflictsStudy({
                               <span className='pg-sc-radio-label'>
                                 Keep my copy
                               </span>
-                              <span className='pg-sc-radio-meta pg-tabular'>
+                              <bdi
+                                dir='ltr'
+                                className='pg-sc-radio-meta pg-tabular'
+                              >
                                 {selectedFile.local.timestamp} ·{' '}
                                 {selectedFile.local.sizeLabel}
-                              </span>
+                              </bdi>
                             </label>
 
                             <label className='pg-sc-radio-row'>
@@ -967,10 +991,13 @@ export function SyncConflictsStudy({
                               <span className='pg-sc-radio-label'>
                                 Keep shared copy
                               </span>
-                              <span className='pg-sc-radio-meta pg-tabular'>
+                              <bdi
+                                dir='ltr'
+                                className='pg-sc-radio-meta pg-tabular'
+                              >
                                 {selectedFile.shared.timestamp} ·{' '}
                                 {selectedFile.shared.sizeLabel}
-                              </span>
+                              </bdi>
                             </label>
 
                             <label className='pg-sc-radio-row'>
@@ -1000,9 +1027,11 @@ export function SyncConflictsStudy({
                   variant='status'
                   className='pg-sc-footer-status pg-tabular'
                 >
-                  {pendingFiles.length === 0
-                    ? 'All conflicts resolved'
-                    : `${activeDraftList.length} of ${pendingFiles.length} ${pendingFiles.length === 1 ? 'decision' : 'decisions'} saved`}
+                  <bdi dir='ltr'>
+                    {pendingFiles.length === 0
+                      ? 'All conflicts resolved'
+                      : `${activeDraftList.length} of ${pendingFiles.length} ${pendingFiles.length === 1 ? 'decision' : 'decisions'} saved`}
+                  </bdi>
                 </Frame>
                 {mode === 'edit' && (
                   <Button
@@ -1013,7 +1042,7 @@ export function SyncConflictsStudy({
                     disabled={activeDraftList.length === 0}
                     onClick={handleOpenReview}
                   >
-                    Review choices…
+                    <bdi dir='ltr'>Review choices…</bdi>
                   </Button>
                 )}
               </div>

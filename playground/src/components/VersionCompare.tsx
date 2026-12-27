@@ -145,17 +145,19 @@ export function VersionCompare({
       {mismatchedAspectRatio ? (
         <div className='pg-vc-mismatch'>
           <p className='pg-vc-note'>
-            Aspect ratios differ ({before.width} × {before.height} px vs{' '}
-            {after.width} × {after.height} px). Showing both revisions fitted
-            without stretching.
+            <bdi dir='ltr'>
+              Aspect ratios differ ({before.width} × {before.height} px vs{' '}
+              {after.width} × {after.height} px). Showing both revisions fitted
+              without stretching.
+            </bdi>
           </p>
           <div className='pg-vc-pair'>
             <figure className='pg-vc-figure'>
               <figcaption className='pg-vc-caption'>
                 <strong>{before.label}</strong>
-                <span className='pg-tabular'>
+                <bdi dir='ltr' className='pg-tabular'>
                   {before.width} × {before.height} px
-                </span>
+                </bdi>
               </figcaption>
               <Frame variant='field' className='pg-vc-fitted-frame'>
                 {beforeFailed ? (
@@ -188,9 +190,9 @@ export function VersionCompare({
             <figure className='pg-vc-figure'>
               <figcaption className='pg-vc-caption'>
                 <strong>{after.label}</strong>
-                <span className='pg-tabular'>
+                <bdi dir='ltr' className='pg-tabular'>
                   {after.width} × {after.height} px
-                </span>
+                </bdi>
               </figcaption>
               <Frame variant='field' className='pg-vc-fitted-frame'>
                 {afterFailed ? (
@@ -363,9 +365,9 @@ export function VersionCompare({
             >
               +
             </Button>
-            <span className='pg-vc-readout pg-tabular'>
+            <bdi dir='ltr' className='pg-vc-readout pg-tabular'>
               {safeReveal}% {before.label.toLowerCase()}
-            </span>
+            </bdi>
           </div>
         </>
       )}
@@ -384,7 +386,7 @@ export function VersionCompare({
 
       {descOpen && (
         <Frame variant='status' id={descId} className='pg-vc-description'>
-          {description}
+          <bdi dir='ltr'>{description}</bdi>
         </Frame>
       )}
     </div>
