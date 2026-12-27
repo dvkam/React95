@@ -1259,4 +1259,125 @@ describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
     form.removeEventListener('reset', updateParentTo5);
     unmount();
   });
+
+  it('normalizes partial badInput drafts on spinner exit to match direct blur while keeping intentional clears distinct', async () => {
+    // 1. Controlled modelValue=4 + partial '-' (badInput=true, DOM value '') -> Tab to Increment -> Tab outside
+    const model = ref(4);
+    const changes: number[] = [];
+
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              modelValue: model.value,
+              'onUpdate:modelValue': (v: number) => {
+                model.value = v;
+              },
+              onChange: (v: number) => {
+                changes.push(v);
+              },
+              'aria-label': 'Quantity'
+            }),
+            h('button', { type: 'button', id: 'draft-outside' }, 'Outside')
+          ]);
+        }
+      })
+    );
+
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    const inc = requireButton(
+      container,
+      '[data-number-input-action="increment"]'
+    );
+    const outside = requireButton(container, '#draft-outside');
+
+    input.focus();
+    // Simulate a partial '-' draft where browser reports value='' with validity.badInput=true
+    input.value = '';
+    const originalValidity = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'validity'
+    );
+    let simulatedBadInput = true;
+    Object.defineProperty(input, 'validity', {
+      configurable: true,
+      get: () => ({
+        badInput: simulatedBadInput
+      })
+    });
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    expect(model.value).toBe(4);
+    expect(new FormData(form).get('qty')).toBe('');
+
+    // Tab input -> Increment (without stepping), then Tab Increment -> outside
+    input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
+    inc.focus();
+    expect(changes).toEqual([]);
+
+    simulatedBadInput = false;
+    inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+    await nextTick();
+
+    if (originalValidity) {
+      Object.defineProperty(input, 'validity', originalValidity);
+    }
+
+    expect(model.value).toBe(4);
+    expect(input.value).toBe('4');
+    expect(new FormData(form).get('qty')).toBe('4');
+    expect(changes).toEqual([4]);
+    unmount();
+
+    // 2. Intentional clear (value='', badInput=false) -> Tab to Increment -> Tab outside stays empty
+    const clearChanges: number[] = [];
+    const { container: clearContainer, unmount: unmountClear } = mountVue(
+      defineComponent({
+        render() {
+          return h('form', [
+            h(NumberInput, {
+              name: 'qty',
+              defaultValue: 4,
+              onChange: (v: number) => {
+                clearChanges.push(v);
+              },
+              'aria-label': 'Clearable quantity'
+            }),
+            h('button', { type: 'button', id: 'clear-outside' }, 'Outside')
+          ]);
+        }
+      })
+    );
+
+    const clearForm = requireForm(clearContainer, 'form');
+    const clearInput = requireInput(clearContainer, 'input');
+    const clearInc = requireButton(
+      clearContainer,
+      '[data-number-input-action="increment"]'
+    );
+    const clearOutside = requireButton(clearContainer, '#clear-outside');
+
+    clearInput.focus();
+    clearInput.value = '';
+    clearInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+
+    clearInput.dispatchEvent(
+      new FocusEvent('blur', { relatedTarget: clearInc })
+    );
+    clearInc.focus();
+    clearInc.dispatchEvent(
+      new FocusEvent('blur', { relatedTarget: clearOutside })
+    );
+    await nextTick();
+
+    expect(clearInput.value).toBe('');
+    expect(new FormData(clearForm).get('qty')).toBe('');
+    expect(clearChanges).toHaveLength(1);
+    expect(Number.isNaN(clearChanges[0])).toBe(true);
+    unmountClear();
+  });
 });

@@ -389,6 +389,19 @@ export const NumberInput = defineComponent({
       return false;
     };
 
+    const commitBlur = (event: FocusEvent) => {
+      pendingBlurCommit = false;
+      if (inputEl && currentValue.value !== undefined) {
+        const formatted = formatNumberInputValue(currentValue.value);
+        if (inputEl.value !== formatted || inputEl.validity.badInput) {
+          inputEl.value = formatted;
+        }
+      }
+      if (currentValue.value !== undefined) {
+        emit('change', currentValue.value, event);
+      }
+    };
+
     const onFormReset = (event: Event) => {
       clearPendingReset();
       const seq = resetInvalidationSeq;
@@ -406,16 +419,7 @@ export const NumberInput = defineComponent({
         }
         if (event.defaultPrevented) {
           if (blurEvent !== null) {
-            pendingBlurCommit = false;
-            if (inputEl && currentValue.value !== undefined) {
-              const formatted = formatNumberInputValue(currentValue.value);
-              if (inputEl.value !== formatted) {
-                inputEl.value = formatted;
-              }
-            }
-            if (currentValue.value !== undefined) {
-              emit('change', currentValue.value, blurEvent);
-            }
+            commitBlur(blurEvent);
           }
           return;
         }
@@ -643,16 +647,7 @@ export const NumberInput = defineComponent({
           deferredResetBlurEvent = event;
           return;
         }
-        pendingBlurCommit = false;
-        if (inputEl && currentValue.value !== undefined) {
-          const formatted = formatNumberInputValue(currentValue.value);
-          if (inputEl.value !== formatted) {
-            inputEl.value = formatted;
-          }
-        }
-        if (currentValue.value !== undefined) {
-          emit('change', currentValue.value, event);
-        }
+        commitBlur(event);
       };
 
       const handleButtonBlur = (event: FocusEvent) => {
@@ -681,10 +676,7 @@ export const NumberInput = defineComponent({
           deferredResetBlurEvent = event;
           return;
         }
-        pendingBlurCommit = false;
-        if (currentValue.value !== undefined) {
-          emit('change', currentValue.value, event);
-        }
+        commitBlur(event);
       };
 
       const activeInput = inputEl;
