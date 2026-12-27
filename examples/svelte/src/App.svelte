@@ -24,7 +24,7 @@
 
   let boundedValue = $state<number | undefined>(4);
   let fineValue = $state<number | undefined>(0);
-  let attachedValue = $state<number>(4);
+  let attachedValue = $state<number | undefined>(4);
   let formSubmission = $state<string>('Not submitted');
 
   let actionTab = $state('general');
@@ -362,7 +362,7 @@
 
               <p class="note">
                 This NumberInput uses <code>attachSvelteNumberInput</code> with
-                value <code>{attachedValue}</code>.
+                value <code>{attachedValue ?? 'empty'}</code>.
               </p>
               <div
                 {@attach attachSvelteNumberInput({
@@ -372,7 +372,7 @@
                   step: 2,
                   styled: useWin95Css,
                   onChange: next => {
-                    attachedValue = next;
+                    attachedValue = Number.isNaN(next) ? undefined : next;
                   }
                 })}
                 data-testid="attached-number-input"
