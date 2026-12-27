@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -48,95 +49,86 @@ describe('scripts/lint.mjs SFC deduplication and inline script offsets', () => {
     }
   });
 
-  it('deduplicates 14 TS warnings + 1 inline Vue warning on the opening tag line to 15 (pass) in default and JSON', () => {
-    const dir = makeFixtureDir();
-    writeFileSync(
-      join(dir, 'regular.ts'),
-      `${Array.from({ length: 14 }, (_, i) => `console.log(${i});`).join('\n')}\n`
-    );
-    writeFileSync(
-      join(dir, 'Inline.vue'),
-      '<script setup lang="ts">console.log(2);</script>\n<template><div /></template>\n'
-    );
-
-    const def = runLint(['-W', 'no-console', dir]);
-    expect(def.status).toBe(0);
-    expect(def.stdout).toContain('Found 15 warnings and 0 errors.');
-
-    const jsonRes = runLint(['-W', 'no-console', '--format=json', dir]);
-    expect(jsonRes.status).toBe(0);
-    const report = JSON.parse(jsonRes.stdout) as OxlintJsonReport;
-    expect(report.diagnostics).toHaveLength(15);
-    const vueDiags = report.diagnostics.filter(d =>
-      d.filename.endsWith('Inline.vue')
-    );
-    expect(vueDiags).toHaveLength(1);
-    expect(vueDiags[0]?.labels?.[0]?.span?.line).toBe(1);
-    expect(vueDiags[0]?.labels?.[0]?.span?.column).toBe(25);
-  });
-
-  it('deduplicates 14 TS warnings + 1 inline Svelte warning on the opening tag line to 15 (pass) in default and JSON', () => {
-    const dir = makeFixtureDir();
-    writeFileSync(
-      join(dir, 'regular.ts'),
-      `${Array.from({ length: 14 }, (_, i) => `console.log(${i});`).join('\n')}\n`
-    );
-    writeFileSync(
-      join(dir, 'Inline.svelte'),
-      '<script lang="ts">console.log(2);</script>\n<div />\n'
-    );
-
-    const def = runLint(['-W', 'no-console', dir]);
-    expect(def.status).toBe(0);
-    expect(def.stdout).toContain('Found 15 warnings and 0 errors.');
-
-    const jsonRes = runLint(['-W', 'no-console', '--format=json', dir]);
-    expect(jsonRes.status).toBe(0);
-    const report = JSON.parse(jsonRes.stdout) as OxlintJsonReport;
-    expect(report.diagnostics).toHaveLength(15);
-    const svelteDiags = report.diagnostics.filter(d =>
-      d.filename.endsWith('Inline.svelte')
-    );
-    expect(svelteDiags).toHaveLength(1);
-    expect(svelteDiags[0]?.labels?.[0]?.span?.line).toBe(1);
-    expect(svelteDiags[0]?.labels?.[0]?.span?.column).toBe(19);
-  });
-
-  it('preserves distinct warnings on the same inline opening-tag line for Vue and Svelte (14 + 2 = 16 fails)', () => {
-    for (const [name, content, expectedCols] of [
-      [
-        'SameLine.vue',
-        '<script setup lang="ts">console.log(1); console.log(2);</script>\n<template><div /></template>\n',
-        [25, 41]
-      ],
-      [
-        'SameLine.svelte',
-        '<script lang="ts">console.log(1); console.log(2);</script>\n<div />\n',
-        [19, 35]
-      ]
-    ] as const) {
+  // Run each output format once per warning count. The two passes over a
+  // component must report each console call exactly once, in its source file.
+  it.each([
+    { count: 15, calls: 'console.log(1);', vue: [25], svelte: [19], status: 0 },
+    {
+      count: 16,
+      calls: 'console.log(1); console.log(2);',
+      vue: [25, 41],
+      svelte: [19, 35],
+      status: 1
+    }
+  ])(
+    'reports $count distinct warnings across Vue, Svelte and TypeScript',
+    ({ count, calls, vue, svelte, status }) => {
       const dir = makeFixtureDir();
+      const prefix = '<!-- café -->';
+      const fixtures = [
+        {
+          name: 'Inline.vue',
+          content: `<script setup lang="ts">${calls}</script>\n<template><div /></template>\n`,
+          columns: vue
+        },
+        {
+          name: 'Inline.svelte',
+          content: `<script lang="ts">${calls}</script>\n<div />\n`,
+          columns: svelte
+        },
+        {
+          name: 'NonAscii.vue',
+          content: `${prefix}<script lang="ts">console.log(1);</script>\n<template><div /></template>\n`,
+          columns: [33]
+        },
+        {
+          name: 'NonAscii.svelte',
+          content: `${prefix}<script lang="ts">console.log(1);</script>\n<div />\n`,
+          columns: [33]
+        }
+      ];
+      const tsCount =
+        count -
+        fixtures.reduce((total, fixture) => total + fixture.columns.length, 0);
       writeFileSync(
         join(dir, 'regular.ts'),
-        `${Array.from({ length: 14 }, (_, i) => `console.log(${i});`).join('\n')}\n`
+        Array.from({ length: tsCount }, (_, i) => `console.log(${i});\n`).join(
+          ''
+        )
       );
-      writeFileSync(join(dir, name), content);
+      for (const { name, content } of fixtures)
+        writeFileSync(join(dir, name), content);
 
       const def = runLint(['-W', 'no-console', dir]);
-      expect(def.status).toBe(1);
-      expect(def.stdout).toContain('Found 16 warnings and 0 errors.');
-
-      const jsonRes = runLint(['-W', 'no-console', '--format=json', dir]);
-      expect(jsonRes.status).toBe(1);
-      const report = JSON.parse(jsonRes.stdout) as OxlintJsonReport;
-      expect(report.diagnostics).toHaveLength(16);
-      const sfcCols = report.diagnostics
-        .filter(d => d.filename.endsWith(name))
-        .map(d => d.labels?.[0]?.span?.column)
-        .sort((a, b) => (a ?? 0) - (b ?? 0));
-      expect(sfcCols).toEqual([...expectedCols]);
+      expect(def.status).toBe(status);
+      expect(def.stdout).toContain(`Found ${count} warnings and 0 errors.`);
+      const json = runLint(['-W', 'no-console', '--format=json', dir]);
+      expect(json.status).toBe(status);
+      const { diagnostics } = JSON.parse(json.stdout) as OxlintJsonReport;
+      expect(diagnostics).toHaveLength(count);
+      expect(
+        diagnostics.filter(d => d.filename.endsWith('regular.ts'))
+      ).toHaveLength(tsCount);
+      for (const { name, content, columns } of fixtures) {
+        const spans = diagnostics
+          .filter(d => d.filename.endsWith(name))
+          .map(d => d.labels?.[0]?.span);
+        const positions = spans
+          .map(span => span?.column)
+          .sort((a, b) => (a ?? 0) - (b ?? 0));
+        expect(positions).toEqual(columns);
+        for (const span of spans) {
+          expect(span?.line).toBe(1);
+          const offset = span?.offset ?? 0;
+          expect(
+            Buffer.from(content)
+              .subarray(offset, offset + (span?.length ?? 0))
+              .toString()
+          ).toBe('console.log');
+        }
+      }
     }
-  });
+  );
 
   it('catches type-aware floating promises in inline unquoted Vue/Svelte scripts and ignores commented scripts', () => {
     const dir = makeFixtureDir();
@@ -165,7 +157,7 @@ describe('scripts/lint.mjs SFC deduplication and inline script offsets', () => {
     expect(floatingFiles[1]).toMatch(/Floating\.vue$/);
   });
 
-  it('handles Vue TSX (quoted and unquoted), generic attributes with >, empty scripts, and --quiet budget enforcement', () => {
+  it('handles quoted and unquoted Vue TSX, generic attributes with > and empty scripts', () => {
     const dir = makeFixtureDir();
     const tsxVue = join(dir, 'Render.vue');
     const unquotedTsxVue = join(dir, 'UnquotedRender.vue');
@@ -208,8 +200,9 @@ describe('scripts/lint.mjs SFC deduplication and inline script offsets', () => {
           d.code === 'typescript(no-floating-promises)'
       )
     ).toBe(true);
+  });
 
-    // --quiet must still enforce the 15-warning budget while filtering warnings from output
+  it('enforces the warning limit even when --quiet hides the warnings', () => {
     const quietDir = makeFixtureDir();
     writeFileSync(
       join(quietDir, 'sixteen.ts'),
@@ -280,45 +273,5 @@ describe('scripts/lint.mjs SFC deduplication and inline script offsets', () => {
       .subarray(span?.offset ?? 0, (span?.offset ?? 0) + (span?.length ?? 0))
       .toString('utf8');
     expect(token).toBe('Promise.resolve(1)');
-  });
-
-  it('deduplicates 14 TS warnings + 1 inline Vue/Svelte warning after same-line non-ASCII prefix to 15 (pass) in default and JSON', () => {
-    for (const [name, content] of [
-      [
-        'NonAsciiInline.vue',
-        '<!-- café --><script lang="ts">console.log(1);</script>\n<template><div /></template>\n'
-      ],
-      [
-        'NonAsciiInline.svelte',
-        '<!-- café --><script lang="ts">console.log(1);</script>\n<div />\n'
-      ]
-    ] as const) {
-      const dir = makeFixtureDir();
-      writeFileSync(
-        join(dir, 'regular.ts'),
-        `${Array.from({ length: 14 }, (_, i) => `console.log(${i});`).join('\n')}\n`
-      );
-      writeFileSync(join(dir, name), content, 'utf8');
-
-      const def = runLint(['-W', 'no-console', dir]);
-      expect(def.status).toBe(0);
-      expect(def.stdout).toContain('Found 15 warnings and 0 errors.');
-
-      const jsonRes = runLint(['-W', 'no-console', '--format=json', dir]);
-      expect(jsonRes.status).toBe(0);
-      const report = JSON.parse(jsonRes.stdout) as OxlintJsonReport;
-      expect(report.diagnostics).toHaveLength(15);
-      const sfcDiags = report.diagnostics.filter(d =>
-        d.filename.endsWith(name)
-      );
-      expect(sfcDiags).toHaveLength(1);
-      const span = sfcDiags[0]?.labels?.[0]?.span;
-      expect(span?.line).toBe(1);
-      expect(span?.column).toBe(33);
-      const token = Buffer.from(content, 'utf8')
-        .subarray(span?.offset ?? 0, (span?.offset ?? 0) + (span?.length ?? 0))
-        .toString('utf8');
-      expect(token).toBe('console.log');
-    }
   });
 });
