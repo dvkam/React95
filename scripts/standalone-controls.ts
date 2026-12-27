@@ -91,6 +91,27 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'avatar',
+    source: 'Avatar/Avatar.tsx',
+    css: { kind: 'static', source: 'Avatar/Avatar.css' },
+    components: ['Avatar'],
+    distinctFromRoot: ['Avatar'],
+    classNames: { AVATAR_CLASS_NAME: 'kit95-avatar' },
+    propTypes: ['AvatarProps'],
+    cssMarkers: ['.kit95-avatar'],
+    smokeCheck: {
+      component: 'Avatar',
+      props: { size: 40, square: true },
+      children: 'MK',
+      expectedHtml: [
+        'class="kit95-avatar"',
+        'data-square=""',
+        '--kit95-avatar-size:40px',
+        'MK'
+      ]
+    }
+  },
+  {
     slug: 'button',
     source: 'Button/Button.tsx',
     css: { kind: 'static', source: 'Button/Button.css' },
@@ -133,6 +154,27 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'type="checkbox"',
         'checked=""',
         'Standalone check'
+      ]
+    }
+  },
+  {
+    slug: 'counter',
+    source: 'Counter/Counter.tsx',
+    css: { kind: 'static', source: 'Counter/Counter.css' },
+    components: ['Counter'],
+    distinctFromRoot: ['Counter'],
+    classNames: { COUNTER_CLASS_NAME: 'kit95-counter' },
+    propTypes: ['CounterProps'],
+    cssMarkers: ['.kit95-counter'],
+    smokeCheck: {
+      component: 'Counter',
+      props: { value: 42, size: 'sm' },
+      expectedHtml: [
+        'class="kit95-counter"',
+        'data-size="sm"',
+        'data-digit="0"',
+        'data-digit="4"',
+        'data-digit="2"'
       ]
     }
   },
@@ -200,6 +242,36 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       component: 'Handle',
       props: { size: 25 },
       expectedHtml: ['class="kit95-handle"', '--kit95-handle-size:25px']
+    }
+  },
+  {
+    slug: 'hourglass',
+    source: 'Hourglass/Hourglass.tsx',
+    css: { kind: 'static', source: 'Hourglass/Hourglass.css' },
+    components: ['Hourglass'],
+    distinctFromRoot: ['Hourglass'],
+    classNames: { HOURGLASS_CLASS_NAME: 'kit95-hourglass' },
+    propTypes: ['HourglassProps'],
+    cssMarkers: ['.kit95-hourglass'],
+    smokeCheck: {
+      component: 'Hourglass',
+      props: { size: '2rem' },
+      expectedHtml: ['class="kit95-hourglass"', '--kit95-hourglass-size:2rem']
+    }
+  },
+  {
+    slug: 'monitor',
+    source: 'Monitor/Monitor.tsx',
+    css: { kind: 'static', source: 'Monitor/Monitor.css' },
+    components: ['Monitor'],
+    distinctFromRoot: ['Monitor'],
+    classNames: { MONITOR_CLASS_NAME: 'kit95-monitor' },
+    propTypes: ['MonitorProps'],
+    cssMarkers: ['.kit95-monitor'],
+    smokeCheck: {
+      component: 'Monitor',
+      children: 'Ready',
+      expectedHtml: ['class="kit95-monitor"', 'kit95-monitor-screen', 'Ready']
     }
   },
   {

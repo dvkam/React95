@@ -289,6 +289,55 @@ function FileBar() {
 - `Frame` defaults to `window`. Use `variant` or `data-variant` to select `button`, `field` or `status`. Add `shadow` or `data-shadow="true"` for a drop shadow.
 - `size` sets the width of a horizontal separator or the height of a vertical separator or handle. It accepts a CSS length or a number of pixels and defaults to `100%`.
 
+### Avatar, Counter, Hourglass and Monitor
+
+Each control has a standalone stylesheet. React 19 apps can import the matching components without `styled-components`.
+
+```jsx
+import 'kit95/themes/original.css';
+import 'kit95/avatar.css';
+import 'kit95/counter.css';
+import 'kit95/hourglass.css';
+import 'kit95/monitor.css';
+import { Avatar } from 'kit95/avatar';
+import { Counter } from 'kit95/counter';
+import { Hourglass } from 'kit95/hourglass';
+import { Monitor } from 'kit95/monitor';
+
+function Status() {
+  return (
+    <Monitor backgroundStyles={{ background: '#008080' }}>
+      <Avatar size={32}>MK</Avatar>
+      <Counter value={95} minLength={3} />
+      <Hourglass role='img' aria-label='Saving' />
+    </Monitor>
+  );
+}
+```
+
+Plain HTML uses the same stylesheets. For an image avatar, add `data-image` and replace the initials with an `img` and its alternative text.
+
+```html
+<div class="kit95-avatar">MK</div>
+<div class="kit95-counter" data-size="md">
+  <span data-digit="5">
+    <span>5</span>
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </span>
+</div>
+<div class="kit95-hourglass" role="img" aria-label="Saving"><span></span></div>
+<div class="kit95-monitor">
+  <div class="kit95-monitor-inner">
+    <div class="kit95-monitor-body">
+      <div class="kit95-monitor-screen">Ready</div>
+    </div>
+    <div class="kit95-monitor-stand"></div>
+  </div>
+</div>
+```
+
+Repeat the `data-digit` span for each digit. Its text gives screen readers the number. CSS lights the seven segments or shows the text in forced colors. Counters keep the digits in order in right-to-left layouts. For a minus sign or decimal point, omit the seven `i` elements. The hourglass shows its first frame when the user requests reduced motion.
+
 ### Progress bars
 
 Import `kit95/progress-bar.css` to draw a progress bar without JavaScript. Keep the visual percentage and `aria-valuenow` in sync. The tile variant rounds to the nearest 17px block as the container changes width.

@@ -22,18 +22,18 @@ export type {
 /* components */
 export * from './Anchor/AnchorCompat';
 export * from './AppBar/AppBarCompat';
-export * from './Avatar/Avatar';
+export * from './Avatar/AvatarCompat';
 export * from './Button/StyledButton';
 export * from './Checkbox/CheckboxCompat';
 export * from './ColorInput/ColorInput';
-export * from './Counter/Counter';
+export * from './Counter/CounterCompat';
 export * from './DatePicker/DatePicker';
 export * from './Frame/FrameCompat';
 export * from './GroupBox/GroupBox';
 export * from './Handle/HandleCompat';
-export * from './Hourglass/Hourglass';
+export * from './Hourglass/HourglassCompat';
 export * from './MenuList/MenuList';
-export * from './Monitor/Monitor';
+export * from './Monitor/MonitorCompat';
 export * from './NumberInput/NumberInputCompat';
 export * from './ProgressBar/ProgressBarCompat';
 export * from './Radio/Radio';
