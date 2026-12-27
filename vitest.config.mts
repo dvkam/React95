@@ -14,12 +14,28 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     pool: 'vmThreads',
-    include: [
-      'src/**/*.spec.{ts,tsx}',
-      'playground/src/**/*.spec.{ts,tsx}',
-      'scripts/**/*.spec.{mjs,ts}'
-    ],
     setupFiles: ['./test/setup-test.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['src/**/*.spec.{ts,tsx}', 'scripts/**/*.spec.{mjs,ts}']
+        }
+      },
+      {
+        extends: true,
+        test: {
+          name: 'playground',
+          include: ['playground/src/**/*.spec.{ts,tsx}'],
+          // Avoid jsdom O(N^2) full-stylesheet re-parsing on styled-components TextTag
+          // inserts; playground specs do not rely on raw-CSS toHaveStyleRule assertions.
+          env: {
+            SC_DISABLE_SPEEDY: 'false'
+          }
+        }
+      }
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
