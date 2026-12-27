@@ -63,6 +63,8 @@ export function FilterBar({
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLFormElement | null>(null);
   const fieldSelectRef = useRef<HTMLSelectElement | null>(null);
+  const addFilterConfigRef = useRef(addFilterConfig);
+  addFilterConfigRef.current = addFilterConfig;
   const pendingFocusRef = useRef<
     { kind: 'index'; index: number } | { kind: 'add' } | null
   >(null);
@@ -97,9 +99,10 @@ export function FilterBar({
         e.preventDefault();
         e.stopPropagation();
         setAddOpen(false);
-        const f = addFilterConfig?.fields[0]?.value ?? '';
-        const op = addFilterConfig?.operators[0]?.value ?? '';
-        const val = addFilterConfig?.getValueOptions(f)[0]?.value ?? '';
+        const cfg = addFilterConfigRef.current;
+        const f = cfg?.fields[0]?.value ?? '';
+        const op = cfg?.operators[0]?.value ?? '';
+        const val = cfg?.getValueOptions(f)[0]?.value ?? '';
         setDraftField(f);
         setDraftOperator(op);
         setDraftValue(val);
@@ -108,7 +111,7 @@ export function FilterBar({
     };
     form.addEventListener('keydown', onKeyDown);
     return () => form.removeEventListener('keydown', onKeyDown);
-  }, [addOpen, addFilterConfig]);
+  }, [addOpen]);
 
   const valueOptions = addFilterConfig
     ? addFilterConfig.getValueOptions(draftField)

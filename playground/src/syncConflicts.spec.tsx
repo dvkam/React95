@@ -94,6 +94,22 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(screen.getByText('4 files')).toBeInTheDocument();
   });
 
+  it('FilterBar: removing a filter while Add filter form is open does not steal focus back to Field', () => {
+    renderStudy();
+
+    const addBtn = screen.getByRole('button', { name: 'Add filter…' });
+    fireEvent.click(addBtn);
+    expect(document.activeElement).toBe(screen.getByLabelText('Field'));
+
+    // Removing the active filter while the popover is open must move focus to Add filter…, not Field
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'State, Needs a decision, remove filter'
+      })
+    );
+    expect(document.activeElement).toBe(addBtn);
+  });
+
   it('FilterBar: removing a middle filter while two async requests are pending preserves focus and ignores stale response', async () => {
     const pendingResolvers: Array<{
       reqId: number;
