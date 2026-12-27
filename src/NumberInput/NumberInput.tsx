@@ -77,6 +77,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const inputRef = useRef<HTMLInputElement>(null);
     const buttonsRef = useRef<HTMLDivElement>(null);
+    const pendingBlurCommitRef = useRef(false);
     const mergedRef = useCallback(
       (node: HTMLInputElement | null) => {
         inputRef.current = node;
@@ -113,6 +114,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleStep = useCallback(
       (direction: NumberInputStepDirection) => {
+        pendingBlurCommitRef.current = false;
         const input = inputRef.current;
         if (!input) {
           return;
@@ -135,8 +137,34 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           e.relatedTarget instanceof Node &&
           buttonsRef.current?.contains(e.relatedTarget)
         ) {
+          pendingBlurCommitRef.current = true;
           return;
         }
+        pendingBlurCommitRef.current = false;
+        if (valueDerived !== undefined) {
+          onChange?.(valueDerived);
+        }
+      },
+      [onChange, valueDerived]
+    );
+
+    const onButtonsBlur = useCallback(
+      (e: FocusEvent<HTMLDivElement>) => {
+        if (!pendingBlurCommitRef.current) {
+          return;
+        }
+        const related = e.relatedTarget;
+        if (related === inputRef.current) {
+          pendingBlurCommitRef.current = false;
+          return;
+        }
+        if (
+          related instanceof Node &&
+          buttonsRef.current?.contains(related)
+        ) {
+          return;
+        }
+        pendingBlurCommitRef.current = false;
         if (valueDerived !== undefined) {
           onChange?.(valueDerived);
         }
@@ -200,7 +228,11 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             value={inputValue}
           />
         </div>
-        <div className={NUMBER_INPUT_CLASS_NAMES.buttons} ref={buttonsRef}>
+        <div
+          className={NUMBER_INPUT_CLASS_NAMES.buttons}
+          onBlur={onButtonsBlur}
+          ref={buttonsRef}
+        >
           <Button
             aria-label={NUMBER_INPUT_DEFAULT_INCREMENT_LABEL}
             className={NUMBER_INPUT_CLASS_NAMES.button}

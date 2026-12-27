@@ -715,11 +715,21 @@ export function createNumberInputController(
     syncButton(decrementButton, 'down', currentState);
   };
 
+  let pendingBlurCommit = false;
+
+  const isSpinButtonTarget = (target: EventTarget | null): boolean =>
+    target instanceof Node &&
+    (target === incrementButton ||
+      target === decrementButton ||
+      Boolean(incrementButton?.contains(target)) ||
+      Boolean(decrementButton?.contains(target)));
+
   const performStep = (
     direction: NumberInputStepDirection,
     count = 1,
     event?: Event
   ): number | undefined => {
+    pendingBlurCommit = false;
     const previousValue = input.value;
     const nextValue = stepNumberInputElement(input, direction, count, {
       commit: true
@@ -747,16 +757,31 @@ export function createNumberInputController(
   };
 
   const onInputBlur = (event: FocusEvent) => {
-    const related = event.relatedTarget;
-    if (
-      related instanceof Node &&
-      (related === incrementButton ||
-        related === decrementButton ||
-        Boolean(incrementButton?.contains(related)) ||
-        Boolean(decrementButton?.contains(related)))
-    ) {
+    if (isSpinButtonTarget(event.relatedTarget)) {
+      pendingBlurCommit = true;
       return;
     }
+    pendingBlurCommit = false;
+    sync();
+    const parsed = parseNumberInputValue(input.value);
+    if (!Number.isNaN(parsed)) {
+      options.onChange?.(parsed, event);
+    }
+  };
+
+  const onButtonBlur = (event: FocusEvent) => {
+    if (!pendingBlurCommit) {
+      return;
+    }
+    const related = event.relatedTarget;
+    if (related === input) {
+      pendingBlurCommit = false;
+      return;
+    }
+    if (isSpinButtonTarget(related)) {
+      return;
+    }
+    pendingBlurCommit = false;
     sync();
     const parsed = parseNumberInputValue(input.value);
     if (!Number.isNaN(parsed)) {
@@ -777,6 +802,8 @@ export function createNumberInputController(
 
   incrementButton?.addEventListener('click', onIncrementClick);
   decrementButton?.addEventListener('click', onDecrementClick);
+  incrementButton?.addEventListener('blur', onButtonBlur);
+  decrementButton?.addEventListener('blur', onButtonBlur);
   input.addEventListener('blur', onInputBlur);
   input.addEventListener('input', onInputEvent);
   boundForm?.addEventListener('reset', onFormReset);
@@ -802,6 +829,8 @@ export function createNumberInputController(
     destroy: () => {
       incrementButton?.removeEventListener('click', onIncrementClick);
       decrementButton?.removeEventListener('click', onDecrementClick);
+      incrementButton?.removeEventListener('blur', onButtonBlur);
+      decrementButton?.removeEventListener('blur', onButtonBlur);
       input.removeEventListener('blur', onInputBlur);
       input.removeEventListener('input', onInputEvent);
       boundForm?.removeEventListener('reset', onFormReset);
