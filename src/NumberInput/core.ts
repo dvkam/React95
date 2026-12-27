@@ -828,11 +828,13 @@ export function createNumberInputController(
   };
 
   const boundForm = input.form;
-  const onFormReset = () => {
+  const onFormReset = (event: Event) => {
     queueMicrotask(() => {
-      if (disposed) {
+      if (disposed || event.defaultPrevented) {
         return;
       }
+      pendingBlurCommit = false;
+      hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
       sync();
     });
   };
