@@ -561,7 +561,7 @@ function hasAccessibleName(button: HTMLButtonElement): boolean {
   ) {
     return true;
   }
-  return (button.textContent ?? '').trim().length > 0;
+  return button.textContent.trim().length > 0;
 }
 
 export function createNumberInputController(

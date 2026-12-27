@@ -113,6 +113,27 @@ describe('<NumberInput />', () => {
     expect(handleChange).toHaveBeenCalledWith(3);
   });
 
+  it('commits typed value when focus tabs from input through spin buttons to another element', () => {
+    const handleChange = vi.fn();
+    const { container, getByTestId, getByText } = renderWithTheme(
+      <div>
+        <NumberInput onChange={handleChange} defaultValue={0} />
+        <button type='button'>Next</button>
+      </div>
+    );
+    const input = container.querySelector('input') as HTMLInputElement;
+    const incrementButton = getByTestId('increment');
+    const nextButton = getByText('Next');
+
+    fireEvent.change(input, { target: { value: '42' } });
+    fireEvent.blur(input, { relatedTarget: incrementButton });
+    expect(handleChange).not.toHaveBeenCalled();
+
+    fireEvent.blur(incrementButton, { relatedTarget: nextButton });
+    expect(handleChange).toHaveBeenCalledTimes(1);
+    expect(handleChange).toHaveBeenCalledWith(42);
+  });
+
   it('should reach max value', () => {
     const { getByTestId, container } = renderWithTheme(
       <NumberInput defaultValue={90} min={0} max={100} step={10} />
