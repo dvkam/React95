@@ -102,7 +102,7 @@ body {
   font-size: 0.875rem;
 }
 
-.headless-section {
+.custom-section {
   margin-top: 20px;
   padding: 12px;
   background: var(--kit95-canvas, #ffffff);
@@ -110,19 +110,19 @@ body {
   border: 1px solid var(--kit95-border-dark, #848584);
 }
 
-.headless-section h2 {
+.custom-section h2 {
   margin: 0 0 10px;
   font-size: 0.9375rem;
 }
 
-.headless-tablist {
+.custom-tablist {
   display: flex;
   gap: 6px;
   border-bottom: 1px solid var(--kit95-border-dark, #848584);
   padding-bottom: 6px;
 }
 
-.headless-tab {
+.custom-tab {
   font: inherit;
   padding: 4px 10px;
   background: transparent;
@@ -131,21 +131,21 @@ body {
   cursor: pointer;
 }
 
-.headless-tab[aria-selected='true'] {
+.custom-tab[aria-selected='true'] {
   background: var(--kit95-header-background, #060084);
   color: var(--kit95-header-text, #fefefe);
   border-color: var(--kit95-header-background, #060084);
 }
 
-.headless-panel {
+.custom-panel {
   padding-top: 10px;
 }
 
-.headless-panel[hidden] {
+.custom-panel[hidden] {
   display: none;
 }
 
-.headless-panel h3 {
+.custom-panel h3 {
   margin: 0 0 6px;
   font-size: 0.9375rem;
 }
@@ -176,20 +176,20 @@ body {
   font-size: 0.875rem;
 }
 
-.headless-number-root {
+.custom-number-root {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.headless-number-input {
+.custom-number-input {
   width: 84px;
   padding: 4px 6px;
   font: inherit;
   border: 1px solid var(--kit95-border-dark, #848584);
 }
 
-.headless-number-btn {
+.custom-number-btn {
   padding: 4px 8px;
   font: inherit;
   background: transparent;

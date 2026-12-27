@@ -1,12 +1,14 @@
 # Svelte 5 example for Kit95
 
-This example uses Svelte 5, Vite 8, and TypeScript 7.1 with `kit95/tabs/svelte`, `kit95/number-input/svelte`, and optional Windows 95 CSS from Kit95. It runs without React.
+This example uses Svelte 5, Vite 8, and TypeScript 7.1 with `kit95/tabs/svelte`, `kit95/number-input/svelte`, and Windows 95 CSS from Kit95. It runs without React.
+
+Tabs and NumberInput apply Kit95 classes by default. Keep the theme and control stylesheet imports. For custom markup without Kit95 classes, pass `styled: false`.
 
 ## Included exports
 
-- `kit95/tabs/svelte` (`createSvelteTabs` and `attachSvelteTabs`) for reactive keyed multi-row tabs and attachment-driven tabs over the shared headless core.
-- `kit95/number-input/svelte` (`createSvelteNumberInput` and `attachSvelteNumberInput`) for reactive and attachment-driven number inputs over the shared headless core.
-- `kit95/tabs.css` and `kit95/number-input.css` for optional Windows 95 styling, toggled live in the toolbar.
+- `kit95/tabs/svelte` (`createSvelteTabs` and `attachSvelteTabs`) for reactive keyed multi-row tabs and attachment-driven tabs.
+- `kit95/number-input/svelte` (`createSvelteNumberInput` and `attachSvelteNumberInput`) for reactive and attachment-driven number inputs.
+- `kit95/tabs.css` and `kit95/number-input.css` for Windows 95 styling, toggled live in the toolbar.
 - `kit95/themes/all.css` for all 59 themes, switched with `data-kit95-theme` on an ancestor element.
 - `kit95/button.css`, `kit95/checkbox.css`, `kit95/groupbox.css`, `kit95/anchor.css`, and `kit95/fonts/ms_sans_serif*.woff2`.
 

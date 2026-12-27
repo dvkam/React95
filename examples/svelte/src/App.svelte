@@ -108,7 +108,7 @@
 <div class="desktop" data-kit95-theme={selectedTheme}>
   <main class="shell">
     <header class="titlebar">
-      <h1>Kit95 Headless Controls (Svelte 5)</h1>
+      <h1>Kit95 controls for Svelte 5</h1>
       <div class="titlebar-controls">
         <label class="theme-picker">
           <span>Theme</span>
@@ -130,7 +130,7 @@
             bind:checked={useWin95Css}
           />
           <span class="kit95-checkbox__box" aria-hidden="true"></span>
-          <span class="kit95-checkbox__label">Use optional Windows 95 CSS</span>
+          <span class="kit95-checkbox__label">Use Windows 95 styles</span>
         </label>
       </div>
 
@@ -221,7 +221,7 @@
               </fieldset>
 
               <fieldset class="kit95-groupbox">
-                <legend>NumberInput (headless + optional CSS)</legend>
+                <legend>NumberInput</legend>
                 <form
                   class="number-form"
                   data-testid="number-input-form"
