@@ -48,7 +48,7 @@ In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 
 ### Vue example and standalone styles
 
-Vue 3 and other non-React apps can import the opt-in reset, standalone component stylesheets, and keyboard helper directly without installing `react`, `react-dom`, or `styled-components`:
+Vue 3 apps can import the Tabs adapter and standalone styles without installing `react`, `react-dom`, or `styled-components`:
 
 ```js
 import 'kit95/reset.css'; // optional
@@ -58,10 +58,10 @@ import 'kit95/button.css';
 import 'kit95/checkbox.css';
 import 'kit95/groupbox.css';
 import 'kit95/tabs.css';
-import { handleTabKeyDown } from 'kit95/tabs/keyboard';
+import { Tab, TabBody, Tabs } from 'kit95/tabs/vue';
 ```
 
-See [`examples/vue`](./examples/vue/README.md) for a working Vue 3.5 and Vite 8 app that switches themes with `data-react95-theme` and wires `handleTabKeyDown` to multi-row tabs.
+See [`examples/vue`](./examples/vue/README.md) for a working Vue 3.5 and Vite 8 app that switches themes with `data-react95-theme` and uses the Vue adapter for multi-row tabs.
 
 ### Angular standalone CSS example
 
@@ -81,7 +81,7 @@ See [`examples/angular`](./examples/angular/README.md) for an Angular 22 app tha
 
 ### Tabs in this fork
 
-Use `kit95/tabs/core` for framework-free behavior. For framework examples, see [Angular](./examples/angular/README.md), [Solid](./examples/solid/README.md), [Svelte](./examples/svelte/README.md) and the React example below.
+Use `kit95/tabs/core` for framework-free behavior. For framework examples, see [Vue](./examples/vue/README.md), [Angular](./examples/angular/README.md), [Solid](./examples/solid/README.md), [Svelte](./examples/svelte/README.md) and the React example below.
 
 The root React components in `kit95` still use `ThemeProvider`. React 19 adds the shared stylesheet once, so these consumers need no CSS imports.
 
