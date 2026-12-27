@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, realpathSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
 
+import { checkAssets, checkRequests, timeKey } from './control-budgets.mjs';
 import { extractTarGz, runPackageManager } from './portable.mjs';
 
 const examples = {
@@ -370,7 +371,17 @@ async function checkPrintLayout(page) {
   );
 }
 
-async function checkBrowser(browser, dist, check) {
+async function checkFirstFrame(page) {
+  await page.getByRole('tab', { name: 'General', selected: true }).focus();
+  await timeKey(page, 'ArrowRight', 'Paper', 1);
+  await timeKey(page, 'ArrowLeft', 'General', 1);
+  await page.getByRole('spinbutton', { name: 'Copies' }).focus();
+  await timeKey(page, 'ArrowUp', '4', 1);
+  await timeKey(page, 'ArrowDown', '2', 1);
+}
+
+async function checkBrowser(browser, dist, check, budgetName) {
+  const requests = [];
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   const errors = [];
@@ -381,15 +392,27 @@ async function checkBrowser(browser, dist, check) {
   // Serve only the production files. No server, dev middleware or downloads.
   await page.route('**/*', route => {
     const { origin, pathname } = new URL(route.request().url());
-    if (origin !== 'http://example.test') return route.abort();
-    return route.fulfill({
-      path: join(dist, pathname === '/' ? 'index.html' : pathname)
-    });
+    if (origin !== 'http://example.test') {
+      errors.push(route.request().url());
+      return route.abort();
+    }
+    const path = join(dist, pathname === '/' ? 'index.html' : pathname);
+    requests.push(path);
+    return route.fulfill({ path });
   });
   await page.goto('http://example.test/');
   assert.deepEqual(errors, []);
+  const initial = requests.length;
+  if (budgetName) await checkFirstFrame(page);
   await check(page);
   assert.deepEqual(errors, []);
+  if (budgetName) {
+    checkRequests(budgetName, initial, requests.length);
+    checkAssets(
+      budgetName,
+      requests.map(path => readFileSync(path))
+    );
+  }
   await page.close();
 }
 
@@ -442,7 +465,8 @@ export async function verifyExamples(archive, directory) {
         async page => {
           await checkControls(page);
           await checkPrintLayout(page);
-        }
+        },
+        name
       );
     }
   } finally {

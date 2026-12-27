@@ -1,11 +1,6 @@
+@import './Track.css';
+
 .kit95-slider {
-  display: inline-block;
-  position: relative;
-  touch-action: none;
-  text-align: start;
-  user-select: none;
-  width: var(--kit95-slider-size, 100%);
-  margin-bottom: 1.5rem;
   --kit95-slider-focus-size: 39px;
 }
 
@@ -19,58 +14,11 @@
   margin: 0 1.5rem 0 0;
 }
 
-.kit95-slider::before {
-  content: '';
-  position: absolute;
-  top: -2px;
-  left: -15px;
-  width: calc(100% + 30px);
-  height: var(--kit95-slider-focus-size);
-}
-
 .kit95-slider:where([data-orientation='vertical'])::before {
   left: -6px;
   top: -15px;
   width: var(--kit95-slider-focus-size);
   height: calc(100% + 30px);
-}
-
-.kit95-slider:where(:focus-within)::before {
-  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
-}
-
-/* The input supplies native keyboard focus, form and fieldset behavior. */
-.kit95-slider-input {
-  opacity: 0;
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-}
-
-.kit95-slider-groove {
-  box-sizing: border-box;
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 8px;
-  width: 100%;
-  border: 2px solid var(--kit95-border-dark, #848584);
-  border-right-color: var(--kit95-border-lightest, #fefefe);
-  border-bottom-color: var(--kit95-border-lightest, #fefefe);
-}
-
-.kit95-slider-groove::before {
-  position: absolute;
-  inset: 0;
-  content: '';
-  border: 2px solid var(--kit95-border-darkest, #0a0a0a);
-  border-right-color: var(--kit95-border-light, #dfdfdf);
-  border-bottom-color: var(--kit95-border-light, #dfdfdf);
-  box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.2);
 }
 
 :where(.kit95-slider[data-orientation='vertical']) > .kit95-slider-groove {
@@ -82,36 +30,6 @@
   width: 8px;
 }
 
-:where(.kit95-slider[data-variant='flat']) > .kit95-slider-groove {
-  border-color: var(--kit95-flat-light, #d8d8d8);
-  border-right-color: var(--kit95-canvas, #ffffff);
-  border-bottom-color: var(--kit95-canvas, #ffffff);
-}
-
-:where(.kit95-slider[data-variant='flat']) > .kit95-slider-groove::before {
-  border-color: var(--kit95-flat-dark, #9e9e9e);
-  border-right-color: var(--kit95-flat-light, #d8d8d8);
-  border-bottom-color: var(--kit95-flat-light, #d8d8d8);
-}
-
-.kit95-slider-thumb {
-  box-sizing: border-box;
-  display: inline-block;
-  position: relative;
-  color: var(--kit95-material-text, #0a0a0a);
-  background: var(--kit95-material, #c6c6c6);
-  border: 2px solid var(--kit95-border-lightest, #fefefe);
-  border-right-color: var(--kit95-border-darkest, #0a0a0a);
-  border-bottom-color: var(--kit95-border-darkest, #0a0a0a);
-  box-shadow:
-    inset 1px 1px 0 1px var(--kit95-border-light, #dfdfdf),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
-  height: 32px;
-  width: 18px;
-  top: 2px;
-  inset-inline-start: calc(var(--kit95-slider-position, 0%) - 9px);
-}
-
 :where(.kit95-slider[data-orientation='vertical']) > .kit95-slider-thumb {
   width: 32px;
   height: 18px;
@@ -119,14 +37,6 @@
   right: 2px;
   top: calc(100% - var(--kit95-slider-position, 0%));
   transform: translateY(-50%);
-}
-
-:where(.kit95-slider[data-variant='flat']) > .kit95-slider-thumb {
-  background: var(--kit95-flat-light, #d8d8d8);
-  border-color: var(--kit95-canvas, #ffffff);
-  outline: 2px solid var(--kit95-flat-dark, #9e9e9e);
-  outline-offset: -4px;
-  box-shadow: none;
 }
 
 .kit95-slider-tick {
@@ -163,27 +73,6 @@
   transform: translate(8px, 7px);
 }
 
-.kit95-slider:where([data-disabled], :has(> input:disabled)) {
-  pointer-events: none;
-}
-
-:where(.kit95-slider[data-disabled], .kit95-slider:has(> input:disabled))
-  > .kit95-slider-thumb {
-  --kit95-slider-hatch: linear-gradient(
-    45deg,
-    var(--kit95-material, #c6c6c6) 25%,
-    transparent 25%,
-    transparent 75%,
-    var(--kit95-material, #c6c6c6) 75%
-  );
-  background-image: var(--kit95-slider-hatch), var(--kit95-slider-hatch);
-  background-color: var(--kit95-border-lightest, #fefefe);
-  background-size: 4px 4px;
-  background-position:
-    0 0,
-    2px 2px;
-}
-
 :where(.kit95-slider[data-disabled], .kit95-slider:has(> input:disabled))
   > .kit95-slider-tick {
   color: var(--kit95-material-text-disabled, #848584);
@@ -193,10 +82,7 @@
 }
 
 @media (forced-colors: active) {
-  :where(.kit95-slider:has(> input:disabled)) > .kit95-slider-thumb,
-  :where(.kit95-slider:has(> input:disabled)) > .kit95-slider-tick,
-  :where(.kit95-slider:has(> input:disabled)) > .kit95-slider-groove,
-  :where(.kit95-slider:has(> input:disabled)) > .kit95-slider-groove::before {
+  :where(.kit95-slider:has(> input:disabled)) > .kit95-slider-tick {
     color: GrayText;
     border-color: GrayText;
     outline-color: GrayText;

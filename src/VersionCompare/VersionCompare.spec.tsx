@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
+import { injectStyle } from '../../test/injectStyle';
 import { mountVersionCompare, type VersionCompareOptions } from './dom';
 import { VersionCompare } from './VersionCompare';
+
+import comparisonCss from './VersionCompare.css?inline';
 
 function setup() {
   return {
@@ -39,6 +42,17 @@ function mount(mode: string, initial: VersionCompareOptions) {
     destroy: unmount
   };
 }
+
+it('loads the horizontal track without the tick or mark styles', () => {
+  expect(comparisonCss).not.toContain('.kit95-slider-tick');
+  expect(comparisonCss).not.toContain('.kit95-slider-mark');
+  onTestFinished(injectStyle(comparisonCss));
+  const { container } = render(<VersionCompare {...setup()} />);
+  expect(container.querySelector('.kit95-slider-thumb')).toHaveStyle({
+    width: '18px',
+    height: '32px'
+  });
+});
 
 it('preserves the controlled range when a host form resets', () => {
   const { container } = render(<form />);

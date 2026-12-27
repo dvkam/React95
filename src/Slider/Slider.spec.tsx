@@ -6,7 +6,7 @@ import { injectStyle } from '../../test/injectStyle';
 import { renderWithTheme, Touch } from '../../test/utils';
 import { Slider } from './Slider';
 
-import css from './Slider.css?raw';
+import css from './Slider.css?inline';
 
 beforeAll(() => injectStyle(css));
 

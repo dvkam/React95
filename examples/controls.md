@@ -145,3 +145,29 @@ node scripts/measure-controls.mjs ../kit95-apps --brotli
 The script runs the [same interactions](README.md#artwork-controls) from three cold browser contexts per app. Each snapshot counts HTTP/1.1 request and response bytes, including headers, at the local server. Compare initial load and the full interaction within each app. Totals include the framework runtime, app code, embedded images and styles. The fixtures use local data, so they measure no directory or file API traffic.
 
 Add `--tabs` or `--numbers` to measure keyboard response. Each trial warms up with two key presses per control, then records 20 more. The report pools 60 samples per control and app and gives the median and 95th percentile. Timing starts at keydown capture and ends on the first animation frame that sees the expected selection and focus or the updated input value. It includes frame scheduling and excludes paint and presentation. Run each revision with its own scripts and packed examples.
+
+### Performance budgets
+
+The packed example check in CI reuses the six production builds. Each Artwork page can make up to three requests on load and none during the workflow. The table covers the combined response bodies at gzip level 6 and Brotli quality 6, including the framework. Each limit leaves a few hundred bytes above the measured build for variation.
+
+| App        | Gzip limit in bytes | Brotli limit in bytes |
+| ---------- | ------------------: | --------------------: |
+| Plain HTML |              20,800 |                19,900 |
+| React      |              87,200 |                81,600 |
+| Vue        |              46,000 |                44,500 |
+| Angular    |              59,700 |                57,700 |
+| Solid      |              32,000 |                31,000 |
+| Svelte     |              33,700 |                32,700 |
+
+On each page, CI presses Right and Left Arrow on Tabs and Up and Down Arrow on Copies. The first animation frame callback after each keydown must see the expected selection and focus or the new number. This catches a one-frame delay even when a busy runner has a low frame rate.
+
+For a timed check, use a quiet machine with Chromium at 60 Hz. Run both commands against the unpacked examples from the previous section.
+
+```sh
+node scripts/measure-controls.mjs ../kit95-apps --check
+node scripts/measure-controls.mjs ../kit95-apps --check --brotli
+```
+
+Each command measures both controls. It fails if the 95th percentile exceeds 25 ms for either control in any app. This leaves room above the roughly 16 ms observed on a 60 Hz browser and catches the previous 32 ms Angular delay. Each cold run also has a wire limit of the listed body budget plus 3,000 bytes for HTTP headers in both directions. The three requests used about 2,350 bytes of headers in Chromium 156.
+
+Keep the workload fixed when comparing revisions. When adding a control to Artwork, record the change per app before revising [the limits](../scripts/control-budgets.mjs). The [store comparison](html/benchmark/frameworks/README.md) measures the separate 50% reduction goal.

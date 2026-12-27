@@ -240,16 +240,20 @@ describe('mountNumberInput', () => {
   });
 
   it('guards disabled and read-only state and rebinds to an external form', () => {
-    const { form, control, input, up, down, arrow } = setup();
+    const { host, form, control, input, up, down, arrow } = setup();
+    const root = host.firstElementChild;
     const other = document.createElement('form');
     other.id = 'external';
     document.body.append(other);
     onTestFinished(() => other.remove());
     control.update({ ...copies, disabled: true });
+    expect(root).toHaveAttribute('data-disabled');
     expect(input).toBeDisabled();
     expect(up).toBeDisabled();
     expect(new FormData(form).has('copies')).toBe(false);
     control.update({ ...copies, readOnly: true, styled: false });
+    expect(root).not.toHaveAttribute('data-disabled');
+    expect(root).toHaveAttribute('data-readonly');
     expect(input.readOnly).toBe(true);
     expect(down).toBeDisabled();
     expect(input).not.toHaveClass('kit95-number-input__input');
@@ -257,6 +261,7 @@ describe('mountNumberInput', () => {
     arrow('ArrowUp');
     expect(new FormData(form).get('copies')).toBe('2');
     control.update({ ...copies, form: 'external' });
+    expect(root).not.toHaveAttribute('data-readonly');
     expect(input.form).toBe(other);
     expect(up).toBeEnabled();
     up.click();
