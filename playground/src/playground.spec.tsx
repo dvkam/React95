@@ -9,6 +9,7 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as react95 from 'react95';
 import { renderToString } from 'react-dom/server';
+import * as styledComponents from 'styled-components';
 import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import { transformWithOxc } from 'vite';
 import original from '../../src/common/themes/original';
@@ -18,6 +19,7 @@ import {
   buildAppSetupSnippet,
   buildComponentJsxSnippet,
   buildManyOptions,
+  COMMAND_PALETTE_SNIPPET,
   DEMO_OPTIONS,
   SELECT_ARIA_LABEL,
   SELECT_MENU_MAX_HEIGHT,
@@ -35,9 +37,10 @@ import {
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
-async function compileSnippetToComponent(
-  source: string
-): Promise<React.ComponentType> {
+async function compileSnippetToComponent<T = React.ComponentType>(
+  source: string,
+  exportName = 'Example'
+): Promise<T> {
   const transformed = await transformWithOxc(source, 'snippet.tsx', {
     jsx: { runtime: 'automatic' }
   });
@@ -54,15 +57,25 @@ async function compileSnippetToComponent(
         return `const { ${mapped} } = __deps[${JSON.stringify(pkg)}];`;
       }
     )
-    .replace(/export\s+function\s+Example\b/, 'function Example');
+    .replace(
+      new RegExp(`export\\s+function\\s+${exportName}\\b`),
+      `function ${exportName}`
+    );
 
-  return runInNewContext(`(() => {\n${rewritten}\nreturn Example;\n})()`, {
-    __deps: {
-      react: React,
-      'react/jsx-runtime': jsxRuntime,
-      react95
+  return runInNewContext(
+    `(() => {\n${rewritten}\nreturn ${exportName};\n})()`,
+    {
+      window,
+      document,
+      HTMLElement,
+      __deps: {
+        react: React,
+        'react/jsx-runtime': jsxRuntime,
+        react95,
+        'styled-components': styledComponents
+      }
     }
-  }) as React.ComponentType;
+  ) as T;
 }
 
 function flushRaf() {
@@ -856,7 +869,8 @@ describe('React95 Playground regressions', () => {
         radioValue: 'compact',
         checkboxLabel: 'Enable "quoted" & <audio>'
       }),
-      'app-setup.tsx': buildAppSetupSnippet('select', 'tokyoDark')
+      'app-setup.tsx': buildAppSetupSnippet('select', 'tokyoDark'),
+      'command-palette.tsx': COMMAND_PALETTE_SNIPPET
     };
 
     const tempDir = mkdtempSync(join(tmpdir(), 'react95-snippets-'));
@@ -1113,6 +1127,246 @@ describe('React95 Playground regressions', () => {
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();
     unmountChoice();
+  });
+  it('matches the Docs copied command palette example to the documented keyboard and ARIA contract', async () => {
+    let copiedSnippet = '';
+    const writeText = vi.fn<(text: string) => Promise<void>>(text => {
+      copiedSnippet = text;
+      return Promise.resolve();
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText }
+    });
+
+    const { unmount: unmountApp } = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
+
+    const patternFieldset = screen
+      .getByText('Command palette pattern')
+      .closest('fieldset') as HTMLElement;
+    fireEvent.click(
+      within(patternFieldset).getByRole('button', { name: 'Copy' })
+    );
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(copiedSnippet).toBe(COMMAND_PALETTE_SNIPPET);
+    unmountApp();
+
+    const QuickCommand = await compileSnippetToComponent<
+      React.ComponentType<{ onRun: (id: string) => void }>
+    >(copiedSnippet, 'QuickCommand');
+
+    const ran: string[] = [];
+    const { unmount } = render(
+      <ThemeProvider theme={original}>
+        <button type='button'>Trigger</button>
+        <QuickCommand onRun={id => ran.push(id)} />
+      </ThemeProvider>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Trigger' });
+    trigger.focus();
+
+    // Polite live region stays mounted while closed so opening produces an update
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('');
+
+    // Hidden alertdialog, display:none ancestor wrapper, and closed <dialog role="alertdialog"> do not block Ctrl+K
+    const hiddenAlert = document.createElement('div');
+    hiddenAlert.setAttribute('role', 'alertdialog');
+    hiddenAlert.hidden = true;
+    document.body.appendChild(hiddenAlert);
+
+    const closedDialogAlert = document.createElement('dialog');
+    closedDialogAlert.setAttribute('role', 'alertdialog');
+    document.body.appendChild(closedDialogAlert);
+
+    const hiddenWrapper = document.createElement('div');
+    hiddenWrapper.style.display = 'none';
+    const wrappedAlert = document.createElement('div');
+    wrappedAlert.setAttribute('role', 'alertdialog');
+    const wrappedAlertBtn = document.createElement('button');
+    wrappedAlertBtn.type = 'button';
+    wrappedAlertBtn.textContent = 'Confirm wrapped alert';
+    wrappedAlert.appendChild(wrappedAlertBtn);
+    hiddenWrapper.appendChild(wrappedAlert);
+    document.body.appendChild(hiddenWrapper);
+
+    // Visible blocking alertdialog suppresses Ctrl+K
+    const alertEl = document.createElement('div');
+    alertEl.setAttribute('role', 'alertdialog');
+    document.body.appendChild(alertEl);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    alertEl.remove();
+
+    // Ctrl+K opens dialog in 0ms while hidden/closed/display:none-wrapped alerts remain mounted
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const dialog = screen.getByRole('dialog');
+    const input = within(dialog).getByRole('combobox', {
+      name: 'Filter commands'
+    });
+    expect(document.activeElement).toBe(input);
+    hiddenAlert.remove();
+    closedDialogAlert.remove();
+
+    // Grouped listbox and visible active selection
+    const listbox = within(dialog).getByRole('listbox', { name: 'Commands' });
+    const groups = within(listbox).getAllByRole('group');
+    expect(groups.length).toBe(3);
+    const options = within(listbox).getAllByRole('option');
+    expect(options.length).toBe(7);
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    expect(options[0]?.style.background).toBeTruthy();
+    expect(options[0]?.style.color).toBeTruthy();
+    expect(options[0]?.style.fontWeight).toBe('700');
+    expect(options[1]?.style.background).toBe('');
+
+    // Polite live region announces count and active option on open
+    expect(status).toHaveTextContent(
+      /7 commands\. Open Workbench, Views, 1 of 7/
+    );
+
+    // Navigation: Down, Up, End, Home, PageDown, PageUp + scrollIntoView
+    scrollIntoViewMock.mockClear();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[1]?.id);
+    expect(options[1]).toHaveAttribute('aria-selected', 'true');
+    expect(options[1]?.style.background).toBeTruthy();
+    expect(document.activeElement).toBe(input);
+    expect(scrollIntoViewMock).toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: 'End' });
+    expect(input.getAttribute('aria-activedescendant')).toBe(
+      options[options.length - 1]?.id
+    );
+    expect(status).toHaveTextContent(/7 of 7/);
+
+    fireEvent.keyDown(input, { key: 'Home' });
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0]?.id);
+
+    // Shift+End preserves filter text selection instead of jumping the list
+    fireEvent.keyDown(input, { key: 'End', shiftKey: true });
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0]?.id);
+
+    fireEvent.keyDown(input, { key: 'PageDown' });
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[4]?.id);
+
+    fireEvent.keyDown(input, { key: 'PageUp' });
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0]?.id);
+
+    // Nested directory via Enter and return via Backspace on empty input
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input.getAttribute('aria-activedescendant')).toContain(
+      'browse-themes'
+    );
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(within(dialog).getByText('C:\\Command\\themes')).toBeInTheDocument();
+    expect(within(listbox).getAllByRole('option').length).toBe(4);
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    expect(within(dialog).queryByText('C:\\Command\\themes')).toBeNull();
+    expect(within(listbox).getAllByRole('option').length).toBe(7);
+    expect(document.activeElement).toBe(input);
+
+    // Zero-match filter keeps listbox mounted and announces 0 commands
+    fireEvent.change(input, { target: { value: 'zzzz-no-match' } });
+    expect(within(dialog).getByRole('listbox')).toBeInTheDocument();
+    expect(input.getAttribute('aria-activedescendant')).toBeNull();
+    expect(status).toHaveTextContent('0 commands. No matching commands.');
+    fireEvent.change(input, { target: { value: '' } });
+
+    // Alert opened over active palette keeps Tab focus and receives Escape without closing palette
+    const overlayAlert = document.createElement('div');
+    overlayAlert.setAttribute('role', 'alertdialog');
+    const alertBtn = document.createElement('button');
+    alertBtn.type = 'button';
+    alertBtn.textContent = 'Confirm alert';
+    overlayAlert.appendChild(alertBtn);
+    document.body.appendChild(overlayAlert);
+
+    let alertEscapes = 0;
+    overlayAlert.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        alertEscapes += 1;
+      }
+    });
+    alertBtn.focus();
+    const tabEvent = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true
+    });
+    alertBtn.dispatchEvent(tabEvent);
+    expect(tabEvent.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(alertBtn);
+
+    fireEvent.keyDown(alertBtn, { key: 'Escape' });
+    expect(alertEscapes).toBe(1);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    overlayAlert.remove();
+
+    // Tab traps inside dialog (including from clicked scroll frame) and Escape from Close restores focus
+    // while the display:none alert wrapper remains mounted
+    const scrollFrame = listbox.parentElement as HTMLElement;
+    scrollFrame.focus();
+    const closeBtn = within(dialog).getByRole('button', { name: 'Close' });
+    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(document.activeElement).toBe(closeBtn);
+    input.focus();
+    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(document.activeElement).toBe(closeBtn);
+    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(input);
+    closeBtn.focus();
+    fireEvent.keyDown(closeBtn, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    // Reopen while display:none wrapper is mounted, then show the wrapper and verify alert takes priority
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const reopenedInput = screen.getByRole('combobox', {
+      name: 'Filter commands'
+    });
+    hiddenWrapper.style.display = 'block';
+    let wrappedAlertEscapes = 0;
+    wrappedAlert.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        wrappedAlertEscapes += 1;
+      }
+    });
+    wrappedAlertBtn.focus();
+    const wrappedTabEvent = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true
+    });
+    wrappedAlertBtn.dispatchEvent(wrappedTabEvent);
+    expect(wrappedTabEvent.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(wrappedAlertBtn);
+    fireEvent.keyDown(wrappedAlertBtn, { key: 'Escape' });
+    expect(wrappedAlertEscapes).toBe(1);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Hide wrapper again, run a command with Enter, verify callback + close + focus restore
+    hiddenWrapper.style.display = 'none';
+    reopenedInput.focus();
+    fireEvent.keyDown(reopenedInput, { key: 'Enter' });
+    expect(ran).toEqual(['open-workbench']);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    // Showing the wrapper while closed blocks Ctrl+K from reopening the palette
+    hiddenWrapper.style.display = 'block';
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    hiddenWrapper.remove();
+
+    unmount();
   });
 
   it('uses concise search hints and narrow-screen wrapping styles for modal and embedded command palettes', async () => {
