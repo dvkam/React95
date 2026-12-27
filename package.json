@@ -102,6 +102,10 @@
       "types": "./dist/Tabs/keyboard.d.ts",
       "import": "./dist/Tabs/keyboard.js"
     },
+    "./tabs/svelte": {
+      "types": "./dist/Tabs/svelte.d.ts",
+      "import": "./dist/Tabs/svelte.js"
+    },
     "./tabs.css": "./dist/tabs.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
@@ -199,7 +203,8 @@
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "styled-components": ">= 5.3.3"
+    "styled-components": ">= 5.3.3",
+    "svelte": "^5.0.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -209,6 +214,9 @@
       "optional": true
     },
     "styled-components": {
+      "optional": true
+    },
+    "svelte": {
       "optional": true
     }
   },

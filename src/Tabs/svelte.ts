@@ -1,0 +1,348 @@
+import {
+  TABS_CLASS_NAME,
+  TABS_CLASS_NAMES,
+  TAB_BODY_CLASS_NAME,
+  TAB_CLASS_NAME,
+  TAB_ROW_CLASS_NAME,
+  createTabsController,
+  createTabsState,
+  getTabAttributes,
+  getTabPanelAttributes,
+  getTabRowAttributes,
+  getTabsListAttributes,
+  handleTabKeyDown,
+  isTabDisabled,
+  isTabEnabled,
+  preserveTabFocus,
+  resolveNextTab,
+  type DomTabDescriptor,
+  type ResolvedTab,
+  type TabAttributeOptions,
+  type TabAttributes,
+  type TabDescriptor,
+  type TabKeyEvent,
+  type TabPanelAttributes,
+  type TabRowAttributes,
+  type TabsClassOptions,
+  type TabsController,
+  type TabsControllerOptions,
+  type TabsDirection,
+  type TabsListAttributes,
+  type TabsOrientation,
+  type TabsRow,
+  type TabsState,
+  type TabsStateOptions
+} from './core';
+
+export {
+  TABS_CLASS_NAME,
+  TABS_CLASS_NAMES,
+  TAB_BODY_CLASS_NAME,
+  TAB_CLASS_NAME,
+  TAB_ROW_CLASS_NAME,
+  handleTabKeyDown,
+  isTabDisabled,
+  isTabEnabled,
+  preserveTabFocus,
+  resolveNextTab
+};
+
+export type {
+  DomTabDescriptor,
+  ResolvedTab,
+  TabAttributeOptions,
+  TabAttributes,
+  TabDescriptor,
+  TabKeyEvent,
+  TabPanelAttributes,
+  TabRowAttributes,
+  TabsClassOptions,
+  TabsController,
+  TabsControllerOptions,
+  TabsDirection,
+  TabsListAttributes,
+  TabsOrientation,
+  TabsRow,
+  TabsState,
+  TabsStateOptions
+};
+
+export type SvelteTabsListProps = TabsListAttributes & {
+  readonly onkeydown: (event: KeyboardEvent) => void;
+};
+
+export type SvelteTabsListPropsOptions = TabsClassOptions & {
+  readonly onKeyDown?: (event: KeyboardEvent) => void;
+};
+
+export type SvelteTabPropsOptions<T = unknown> = TabAttributeOptions & {
+  readonly onClick?: (value: T, event: MouseEvent) => void;
+  readonly onMouseDown?: (event: MouseEvent) => void;
+};
+
+export type SvelteTabProps = TabAttributes & {
+  readonly 'data-tab-value'?: string;
+  readonly onmousedown: (event: MouseEvent) => void;
+  readonly onclick: (event: MouseEvent) => void;
+};
+
+export type SvelteTabsOptions<
+  T = unknown,
+  TItem extends TabDescriptor<T> = TabDescriptor<T>
+> = TabsStateOptions<T, TItem> & {
+  readonly styled?: boolean;
+  readonly className?: string;
+  readonly onChange?: (value: T, event?: Event) => void;
+  readonly onKeyDown?: (event: KeyboardEvent) => void;
+};
+
+export type SvelteTabs<
+  T = unknown,
+  TItem extends TabDescriptor<T> = TabDescriptor<T>
+> = {
+  readonly state: TabsState<T, TItem>;
+  readonly value: T | undefined;
+  readonly rowCount: number;
+  readonly isMultiRow: boolean;
+  readonly orientation: TabsOrientation;
+  readonly tabs: readonly ResolvedTab<T, TItem>[];
+  readonly logicalRows: readonly TabsRow<T, TItem>[];
+  readonly orderedRows: readonly TabsRow<T, TItem>[];
+  readonly selectedTab: ResolvedTab<T, TItem> | undefined;
+  readonly focusableTab: ResolvedTab<T, TItem> | undefined;
+  readonly listProps: SvelteTabsListProps;
+  readonly getListProps: (
+    options?: SvelteTabsListPropsOptions
+  ) => SvelteTabsListProps;
+  readonly getRowProps: (
+    row: Pick<TabsRow<T, TItem>, 'index'>,
+    options?: TabsClassOptions
+  ) => TabRowAttributes;
+  readonly getTabProps: (
+    tab: ResolvedTab<T, TItem>,
+    options?: SvelteTabPropsOptions<T>
+  ) => SvelteTabProps;
+  readonly getPanelProps: (
+    tab: Pick<ResolvedTab<T, TItem>, 'selected' | 'id' | 'panelId'>,
+    options?: TabsClassOptions
+  ) => TabPanelAttributes;
+  readonly select: (value: T, event?: Event) => boolean;
+  readonly resolveNext: (
+    key: string,
+    options?: { readonly direction?: TabsDirection }
+  ) => ResolvedTab<T, TItem> | undefined;
+  readonly onKeyDown: (event: KeyboardEvent) => HTMLElement | undefined;
+};
+
+export type SvelteTabsActionOptions = TabsControllerOptions;
+
+export type SvelteTabsAttachment = (node: HTMLElement) => () => void;
+
+export type SvelteTabsActionReturn = {
+  readonly update: (nextOptions?: SvelteTabsActionOptions) => void;
+  readonly destroy: () => void;
+};
+
+function toTabDataValue(value: unknown): string | undefined {
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  ) {
+    return String(value);
+  }
+  return undefined;
+}
+
+export function createSvelteTabs<
+  T = unknown,
+  TItem extends TabDescriptor<T> = TabDescriptor<T>
+>(options: SvelteTabsOptions<T, TItem>): SvelteTabs<T, TItem> {
+  const { styled = false, className, onChange, onKeyDown } = options;
+  const state = createTabsState(options);
+
+  const handleKeyDown = (
+    event: KeyboardEvent,
+    extraHandler?: (event: KeyboardEvent) => void
+  ): HTMLElement | undefined => {
+    onKeyDown?.(event);
+    extraHandler?.(event);
+    return handleTabKeyDown(event);
+  };
+
+  const select = (nextValue: T, event?: Event): boolean => {
+    const target = state.tabs.find(tab => tab.value === nextValue);
+    if (!target || !target.enabled) {
+      return false;
+    }
+    if (nextValue !== state.value) {
+      onChange?.(nextValue, event);
+    }
+    return true;
+  };
+
+  const getListProps = (
+    listOptions?: SvelteTabsListPropsOptions
+  ): SvelteTabsListProps => ({
+    ...getTabsListAttributes(state, {
+      styled: listOptions?.styled ?? styled,
+      className: listOptions?.className ?? className
+    }),
+    onkeydown: (event: KeyboardEvent) => {
+      handleKeyDown(event, listOptions?.onKeyDown);
+    }
+  });
+
+  const getRowProps = (
+    row: Pick<TabsRow<T, TItem>, 'index'>,
+    rowOptions?: TabsClassOptions
+  ): TabRowAttributes =>
+    getTabRowAttributes(row, {
+      styled: rowOptions?.styled ?? styled,
+      className: rowOptions?.className
+    });
+
+  const getTabProps = (
+    tab: ResolvedTab<T, TItem>,
+    tabOptions?: SvelteTabPropsOptions<T>
+  ): SvelteTabProps => {
+    const attrs = getTabAttributes(tab, {
+      ...tabOptions,
+      styled: tabOptions?.styled ?? styled
+    });
+    const dataValue = toTabDataValue(tab.value);
+
+    return {
+      ...attrs,
+      ...(dataValue !== undefined ? { 'data-tab-value': dataValue } : {}),
+      onmousedown: (event: MouseEvent) => {
+        if (tab.disabled) {
+          event.preventDefault();
+          return;
+        }
+        tabOptions?.onMouseDown?.(event);
+      },
+      onclick: (event: MouseEvent) => {
+        if (tab.disabled) {
+          event.preventDefault();
+          return;
+        }
+        tabOptions?.onClick?.(tab.value, event);
+        onChange?.(tab.value, event);
+      }
+    };
+  };
+
+  const getPanelProps = (
+    tab: Pick<ResolvedTab<T, TItem>, 'selected' | 'id' | 'panelId'>,
+    panelOptions?: TabsClassOptions
+  ): TabPanelAttributes =>
+    getTabPanelAttributes(tab, {
+      styled: panelOptions?.styled ?? styled,
+      className: panelOptions?.className
+    });
+
+  return {
+    state,
+    value: state.value,
+    rowCount: state.rowCount,
+    isMultiRow: state.isMultiRow,
+    orientation: state.orientation,
+    tabs: state.tabs,
+    logicalRows: state.logicalRows,
+    orderedRows: state.orderedRows,
+    selectedTab: state.selectedTab,
+    focusableTab: state.focusableTab,
+    listProps: getListProps(),
+    getListProps,
+    getRowProps,
+    getTabProps,
+    getPanelProps,
+    select,
+    resolveNext: (key, resolveOptions) => {
+      if (state.value === undefined) {
+        return undefined;
+      }
+      return resolveNextTab(state, state.value, key, resolveOptions);
+    },
+    onKeyDown: event => handleKeyDown(event)
+  };
+}
+
+export function attachSvelteTabs(
+  options: SvelteTabsActionOptions = {}
+): SvelteTabsAttachment {
+  return (node: HTMLElement) => {
+    if (!node.hasAttribute('role')) {
+      node.setAttribute('role', 'tablist');
+    }
+    const controller = createTabsController(node, options);
+    return () => {
+      controller.destroy();
+    };
+  };
+}
+
+export function svelteTabs(
+  node: HTMLElement,
+  options: SvelteTabsActionOptions = {}
+): SvelteTabsActionReturn {
+  let currentOptions: SvelteTabsActionOptions = options;
+  let suppressOnChange = false;
+
+  const createWrappedController = (
+    controllerOptions: SvelteTabsActionOptions
+  ): TabsController => {
+    if (!node.hasAttribute('role')) {
+      node.setAttribute('role', 'tablist');
+    }
+    return createTabsController(node, {
+      ...controllerOptions,
+      onChange: (value, tab, event) => {
+        if (suppressOnChange) {
+          return;
+        }
+        currentOptions.onChange?.(value, tab, event);
+      }
+    });
+  };
+
+  let controller = createWrappedController(options);
+
+  return {
+    update(nextOptions: SvelteTabsActionOptions = {}) {
+      const previous = currentOptions;
+      currentOptions = nextOptions;
+
+      const needsRecreate =
+        nextOptions.rows !== previous.rows ||
+        nextOptions.orientation !== previous.orientation ||
+        nextOptions.panels !== previous.panels ||
+        nextOptions.styled !== previous.styled;
+
+      if (needsRecreate) {
+        controller.destroy();
+        controller = createWrappedController(nextOptions);
+        return;
+      }
+
+      if (
+        nextOptions.value !== undefined &&
+        nextOptions.value !== controller.getValue()
+      ) {
+        suppressOnChange = true;
+        try {
+          controller.select(nextOptions.value);
+        } finally {
+          suppressOnChange = false;
+        }
+        return;
+      }
+
+      controller.sync();
+    },
+    destroy() {
+      controller.destroy();
+    }
+  };
+}

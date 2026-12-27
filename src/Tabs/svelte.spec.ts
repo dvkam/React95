@@ -1,0 +1,319 @@
+import {
+  TABS_CLASS_NAMES,
+  attachSvelteTabs,
+  createSvelteTabs,
+  svelteTabs
+} from './svelte';
+
+function requireEl(parent: ParentNode, selector: string): HTMLElement {
+  const el = parent.querySelector<HTMLElement>(selector);
+  if (!el) {
+    throw new Error(`Expected element matching ${selector}`);
+  }
+  return el;
+}
+
+describe('Tabs Svelte adapter', () => {
+  describe('createSvelteTabs', () => {
+    it('builds headless and styled attributes, keyed row ordering, and roving tabIndex', () => {
+      const items = [
+        { value: 'controls', label: 'Controls' },
+        { value: 'variants', label: 'Variants', disabled: true },
+        { value: 'themes', label: 'Themes' },
+        { value: 'printer', label: 'Printer', ariaDisabled: 'true' as const }
+      ];
+
+      const headless = createSvelteTabs({
+        items,
+        value: 'controls',
+        rows: 2,
+        idPrefix: 'demo'
+      });
+
+      expect(headless.isMultiRow).toBe(true);
+      expect(headless.orderedRows.map(row => row.index)).toEqual([1, 0]);
+      expect(headless.listProps.role).toBe('tablist');
+      expect(headless.listProps['data-multi-row']).toBe('true');
+      expect(headless.listProps.class).toBeUndefined();
+
+      const row0 = headless.orderedRows[1];
+      const firstTab = row0?.tabs[0];
+      const secondTab = row0?.tabs[1];
+      if (!row0 || !firstTab || !secondTab) {
+        throw new Error('Expected row 0 with two tabs');
+      }
+
+      expect(headless.getRowProps(row0)).toEqual({ 'data-row-index': '0' });
+
+      const firstTabProps = headless.getTabProps(firstTab);
+      expect(firstTabProps).toMatchObject({
+        role: 'tab',
+        id: 'demo-tab-0',
+        type: 'button',
+        'aria-selected': 'true',
+        'aria-controls': 'demo-panel-0',
+        'data-tab-value': 'controls',
+        tabindex: 0
+      });
+      expect(firstTabProps.class).toBeUndefined();
+
+      const disabledTabProps = headless.getTabProps(secondTab);
+      expect(disabledTabProps).toMatchObject({
+        role: 'tab',
+        disabled: true,
+        'data-disabled': '',
+        'aria-selected': 'false',
+        tabindex: -1
+      });
+
+      expect(headless.getPanelProps(firstTab)).toEqual({
+        role: 'tabpanel',
+        id: 'demo-panel-0',
+        'aria-labelledby': 'demo-tab-0'
+      });
+      expect(headless.getPanelProps(secondTab)).toEqual({
+        role: 'tabpanel',
+        id: 'demo-panel-1',
+        'aria-labelledby': 'demo-tab-1',
+        hidden: true
+      });
+
+      const styled = createSvelteTabs({
+        items,
+        value: 'controls',
+        rows: 2,
+        styled: true,
+        className: 'custom-tabs'
+      });
+      expect(styled.listProps.class).toBe(
+        `${TABS_CLASS_NAMES.list} custom-tabs`
+      );
+      expect(styled.getRowProps(row0).class).toBe(TABS_CLASS_NAMES.row);
+      expect(styled.getTabProps(firstTab).class).toBe(TABS_CLASS_NAMES.tab);
+      expect(styled.getPanelProps(firstTab).class).toBe(TABS_CLASS_NAMES.panel);
+    });
+
+    it('guards disabled tab mousedown/click and invokes callbacks for enabled tabs', () => {
+      const onChange = vi.fn();
+      const onClick = vi.fn();
+      const onMouseDown = vi.fn();
+
+      const tabs = createSvelteTabs({
+        items: [
+          { value: 'a' },
+          { value: 'b', disabled: true },
+          { value: 'c', ariaDisabled: 'true' as const }
+        ],
+        value: 'a',
+        onChange
+      });
+
+      const [tabA, tabB, tabC] = tabs.tabs;
+      if (!tabA || !tabB || !tabC) {
+        throw new Error('Expected three tabs');
+      }
+
+      const propsA = tabs.getTabProps(tabA, { onClick, onMouseDown });
+      const propsB = tabs.getTabProps(tabB, { onClick, onMouseDown });
+      const propsC = tabs.getTabProps(tabC, { onClick, onMouseDown });
+
+      const mouseDownDisabled = new MouseEvent('mousedown', {
+        cancelable: true
+      });
+      propsB.onmousedown(mouseDownDisabled);
+      expect(mouseDownDisabled.defaultPrevented).toBe(true);
+      expect(onMouseDown).not.toHaveBeenCalled();
+
+      const clickDisabled = new MouseEvent('click', { cancelable: true });
+      propsB.onclick(clickDisabled);
+      expect(clickDisabled.defaultPrevented).toBe(true);
+
+      const clickAriaDisabled = new MouseEvent('click', { cancelable: true });
+      propsC.onclick(clickAriaDisabled);
+      expect(clickAriaDisabled.defaultPrevented).toBe(true);
+      expect(onClick).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+
+      const mouseDownEnabled = new MouseEvent('mousedown', {
+        cancelable: true
+      });
+      propsA.onmousedown(mouseDownEnabled);
+      expect(mouseDownEnabled.defaultPrevented).toBe(false);
+      expect(onMouseDown).toHaveBeenCalledTimes(1);
+
+      const clickEnabled = new MouseEvent('click', { cancelable: true });
+      propsA.onclick(clickEnabled);
+      expect(onClick).toHaveBeenCalledWith('a', clickEnabled);
+      expect(onChange).toHaveBeenCalledWith('a', clickEnabled);
+    });
+
+    it('supports select(), resolveNext(), and keyboard handling through listProps.onkeydown', () => {
+      const onChange = vi.fn();
+      const onKeyDown = vi.fn();
+
+      const tabs = createSvelteTabs({
+        items: [
+          { value: 'a' },
+          { value: 'b', disabled: true },
+          { value: 'c' },
+          { value: 'd' }
+        ],
+        value: 'a',
+        rows: 2,
+        onChange,
+        onKeyDown
+      });
+
+      expect(tabs.select('b')).toBe(false);
+      expect(tabs.select('a')).toBe(true);
+      expect(onChange).not.toHaveBeenCalled();
+
+      expect(tabs.select('c')).toBe(true);
+      expect(onChange).toHaveBeenCalledWith('c', undefined);
+
+      expect(tabs.resolveNext('ArrowRight')?.value).toBe('c');
+      expect(tabs.resolveNext('ArrowDown')?.value).toBe('c');
+      expect(tabs.resolveNext('ArrowRight', { direction: 'rtl' })?.value).toBe(
+        'd'
+      );
+
+      document.body.innerHTML = `
+        <div role="tablist" data-multi-row="true">
+          <div data-row-index="0">
+            <button role="tab" type="button" data-tab-value="a">A</button>
+          </div>
+          <div data-row-index="1">
+            <button role="tab" type="button" data-tab-value="c">C</button>
+          </div>
+        </div>
+      `;
+      const tabA = requireEl(document, '[data-tab-value="a"]');
+      const tabC = requireEl(document, '[data-tab-value="c"]');
+      const clicked = vi.fn();
+      tabC.addEventListener('click', clicked);
+
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        bubbles: true,
+        cancelable: true
+      });
+      Object.defineProperty(event, 'target', { value: tabA });
+      tabs.listProps.onkeydown(event);
+
+      expect(onKeyDown).toHaveBeenCalledWith(event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(clicked).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('svelteTabs action', () => {
+    beforeEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('manages DOM attributes, updates without echoing onChange, and cleans up on destroy', () => {
+      document.body.innerHTML = `
+        <div id="wrap">
+          <div id="list">
+            <button type="button" id="t-one" role="tab" data-tab-value="one">One</button>
+            <button type="button" id="t-two" role="tab" data-tab-value="two" disabled>Two</button>
+            <button type="button" id="t-three" role="tab" data-tab-value="three">Three</button>
+            <button type="button" id="t-four" role="tab" data-tab-value="four">Four</button>
+          </div>
+          <div id="p-one" data-tab-panel="one">Panel 1</div>
+          <div id="p-two" data-tab-panel="two">Panel 2</div>
+          <div id="p-three" data-tab-panel="three">Panel 3</div>
+          <div id="p-four" data-tab-panel="four">Panel 4</div>
+        </div>
+      `;
+
+      const list = requireEl(document, '#list');
+      const onChangeFirst = vi.fn();
+      const action = svelteTabs(list, {
+        value: 'one',
+        rows: 2,
+        styled: true,
+        onChange: onChangeFirst
+      });
+
+      expect(list.classList.contains(TABS_CLASS_NAMES.list)).toBe(true);
+      expect(
+        Array.from(list.children).map(el => el.getAttribute('data-row-index'))
+      ).toEqual(['1', '0']);
+      expect(requireEl(document, '#p-one').hidden).toBe(false);
+      expect(requireEl(document, '#p-three').hidden).toBe(true);
+
+      // Programmatic update should move row 1 to bottom without firing onChange.
+      const onChangeSecond = vi.fn();
+      action.update({
+        value: 'three',
+        rows: 2,
+        styled: true,
+        onChange: onChangeSecond
+      });
+      expect(onChangeFirst).not.toHaveBeenCalled();
+      expect(onChangeSecond).not.toHaveBeenCalled();
+      expect(
+        Array.from(list.children).map(el => el.getAttribute('data-row-index'))
+      ).toEqual(['0', '1']);
+      expect(requireEl(document, '#p-three').hidden).toBe(false);
+
+      // User click uses the updated onChange callback.
+      requireEl(document, '#t-one').click();
+      expect(onChangeFirst).not.toHaveBeenCalled();
+      expect(onChangeSecond).toHaveBeenCalledWith(
+        'one',
+        requireEl(document, '#t-one'),
+        expect.any(MouseEvent)
+      );
+
+      // Disabled tab click is ignored.
+      onChangeSecond.mockClear();
+      requireEl(document, '#t-two').click();
+      expect(onChangeSecond).not.toHaveBeenCalled();
+
+      // Destroy removes listeners.
+      action.destroy();
+      requireEl(document, '#t-three').click();
+      expect(onChangeSecond).not.toHaveBeenCalled();
+    });
+
+    it('supports Svelte 5 {@attach} attachments via attachSvelteTabs', () => {
+      document.body.innerHTML = `
+        <div id="attach-wrap">
+          <div id="attach-list">
+            <button type="button" id="at-one" role="tab" data-tab-value="one">One</button>
+            <button type="button" id="at-two" role="tab" data-tab-value="two">Two</button>
+          </div>
+          <div id="ap-one" data-tab-panel="one">Panel 1</div>
+          <div id="ap-two" data-tab-panel="two">Panel 2</div>
+        </div>
+      `;
+
+      const list = requireEl(document, '#attach-list');
+      const onChange = vi.fn();
+      const cleanup = attachSvelteTabs({
+        value: 'one',
+        styled: true,
+        onChange
+      })(list);
+
+      expect(list.getAttribute('role')).toBe('tablist');
+      expect(requireEl(document, '#ap-one').hidden).toBe(false);
+      expect(requireEl(document, '#ap-two').hidden).toBe(true);
+
+      requireEl(document, '#at-two').click();
+      expect(onChange).toHaveBeenCalledWith(
+        'two',
+        requireEl(document, '#at-two'),
+        expect.any(MouseEvent)
+      );
+      expect(requireEl(document, '#ap-two').hidden).toBe(false);
+
+      onChange.mockClear();
+      cleanup();
+      requireEl(document, '#at-one').click();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+});
