@@ -273,10 +273,24 @@ export function SyncConflictsStudy({
     const result = commitDraftDecisions(files, drafts, serverOverrides);
     setFiles(result.nextFiles);
     setDrafts(result.nextDrafts);
-    runFilterQuery(result.nextFiles, filters, false);
 
     // Clear consumed server overrides for files that were updated to latest server revision
     if (result.staleIds.length > 0) {
+      const nextVisibleWithCurrentFilters = applyFilters(
+        result.nextFiles,
+        filters
+      );
+      const allStaleVisible = result.staleIds.every(id =>
+        nextVisibleWithCurrentFilters.some(f => f.id === id)
+      );
+      const effectiveFilters = allStaleVisible
+        ? filters
+        : createDefaultFilters();
+      if (!allStaleVisible) {
+        setFilters(effectiveFilters);
+      }
+      runFilterQuery(result.nextFiles, effectiveFilters, false);
+
       setServerOverrides(prev => {
         const next = { ...prev };
         for (const id of result.staleIds) {
@@ -304,6 +318,8 @@ export function SyncConflictsStudy({
       }
       return;
     }
+
+    runFilterQuery(result.nextFiles, filters, false);
 
     const count = result.committedIds.length;
     const bannerText = `Applied ${count} ${count === 1 ? 'decision' : 'decisions'}.`;

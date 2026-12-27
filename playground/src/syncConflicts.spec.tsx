@@ -354,6 +354,40 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
     expect(screen.getByText('All conflicts resolved')).toBeInTheDocument();
   });
 
+  it('Sync conflicts: resets restrictive filters when a filtered-out file fails commit with a stale revision', () => {
+    renderStudy();
+
+    // Draft a choice on poster.png (Owner: Me)
+    fireEvent.click(screen.getByRole('radio', { name: /Keep my copy/i }));
+
+    // Add filter Owner = Ada Perez so poster.png is filtered out and only budget.xlsx is shown
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    fireEvent.change(screen.getByLabelText('Field'), {
+      target: { value: 'owner' }
+    });
+    fireEvent.change(screen.getByLabelText('Value'), {
+      target: { value: 'Ada Perez' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(screen.getByText('1 of 4 files')).toBeInTheDocument();
+
+    // Draft a choice on budget.xlsx, simulate stale revision on poster.png, and apply both
+    fireEvent.click(
+      screen.getByRole('radio', { name: /Keep both as budget \(2\)\.xlsx/i })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate failure' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review choices…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 2 decisions' }));
+
+    // poster.png must be visible and selected for recovery (not hidden by Owner = Ada Perez)
+    expect(
+      screen.getByRole('heading', { name: 'poster.png' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Shared copy changed since you opened it')
+    ).toBeInTheDocument();
+  });
+
   it('Sync conflicts narrow mode: two-step navigation focuses detail heading, Back returns focus, and resizing preserves drafts', async () => {
     renderStudy({ initialNarrow: true });
 
