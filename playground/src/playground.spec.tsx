@@ -80,6 +80,13 @@ async function compileSnippetToComponent<T = React.ComponentType>(
   ) as T;
 }
 
+async function openExamples() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    await vi.dynamicImportSettled();
+  });
+}
+
 async function flushRaf() {
   return new Promise<void>(resolve => {
     window.requestAnimationFrame(() => resolve());
@@ -106,10 +113,10 @@ describe('Kit95 Playground regressions', () => {
       });
     }
 
-    beforeEach(() => {
+    beforeEach(async () => {
       vi.useFakeTimers();
       render(<App />);
-      fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+      await openExamples();
     });
 
     afterEach(() => {
@@ -234,7 +241,7 @@ describe('Kit95 Playground regressions', () => {
     expect(document.activeElement).toBe(startBtn);
 
     // 2. Shift+F10 context menu on Examples view
-    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    await openExamples();
     const ctxPad = screen.getByText(/Right-click here \(or Shift\+F10\)/i);
     ctxPad.focus();
     fireEvent.keyDown(ctxPad, { key: 'F10', shiftKey: true });
@@ -266,7 +273,7 @@ describe('Kit95 Playground regressions', () => {
     render(<App />);
 
     // Open blocking Confirm reset alert dialog
-    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    await openExamples();
     fireEvent.click(screen.getByRole('button', { name: 'Open alert dialog' }));
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
 
@@ -355,7 +362,7 @@ describe('Kit95 Playground regressions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close drawer' }));
 
     // 2. Examples -> Open Run / Command -> Open Theme studio
-    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    await openExamples();
     const openPaletteBtn = screen.getByRole('button', {
       name: 'Open Run / Command'
     });
@@ -439,7 +446,7 @@ describe('Kit95 Playground regressions', () => {
     }
   });
 
-  it('handles touch swipe dismissal on tray alerts and cleans up split-pane listeners on pointercancel', () => {
+  it('handles touch swipe dismissal on tray alerts and cleans up split-pane listeners on pointercancel', async () => {
     render(<App />);
 
     // Tray alert touch swipe right > 72px dismisses alert
@@ -456,7 +463,7 @@ describe('Kit95 Playground regressions', () => {
     expect(toast.getAttribute('data-closing')).toBe('true');
 
     // Split pane touch drag and pointercancel cleanup
-    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    await openExamples();
     const splitHandle = screen.getByRole('slider', {
       name: 'Resize panes'
     });
@@ -635,10 +642,10 @@ describe('Kit95 Playground regressions', () => {
     expect(reopenedInput.getAttribute('aria-activedescendant')).toBeTruthy();
   });
 
-  it('runs custom scoped commands and nested pages in the embedded ExamplesView command palette', () => {
+  it('runs custom scoped commands and nested pages in the embedded ExamplesView command palette', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    await openExamples();
     const embeddedInput = screen.getByRole('combobox', {
       name: 'Filter workspace commands'
     });
@@ -691,7 +698,7 @@ describe('Kit95 Playground regressions', () => {
     expect(screen.getByText('Workbench settings reset.')).toBeInTheDocument();
 
     // Embedded palette: Alt+Shift+W shortcut runs WIN.INI and active selection stays pinned to it
-    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    await openExamples();
     const embeddedInput = screen.getByRole('combobox', {
       name: 'Filter workspace commands'
     });
@@ -1497,7 +1504,7 @@ describe('Kit95 Playground regressions', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
 
     // Embedded command palette in Examples view
-    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    await openExamples();
     const embeddedInput = screen.getByRole<HTMLInputElement>('combobox', {
       name: 'Filter workspace commands'
     });
