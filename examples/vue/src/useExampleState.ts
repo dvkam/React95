@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 
 export type TabId = 'controls' | 'variants' | 'themes' | 'printer';
 
@@ -67,8 +67,30 @@ export function useExampleState() {
   );
 
   const flatChecked = ref(true);
-  const evenCount = ref(4);
-  const precisionValue = ref(0);
+  const initialCount = 4;
+  const initialPrecision = 0;
+  const evenCount = ref(initialCount);
+  const precisionValue = ref(initialPrecision);
+  const submittedValues = ref('');
+
+  function resetNumbers() {
+    evenCount.value = initialCount;
+    precisionValue.value = initialPrecision;
+    submittedValues.value = '';
+  }
+
+  async function submitNumbers(event: Event) {
+    const form = event.currentTarget;
+    if (!(form instanceof HTMLFormElement)) return;
+    await nextTick();
+    const data = new FormData(form);
+    const count = data.get('evenCount');
+    const precision = data.get('precision');
+    if (typeof count === 'string' && typeof precision === 'string') {
+      submittedValues.value = `Submitted ${count} and ${precision}`;
+    }
+  }
+
   const flatNumberValue = ref(3);
 
   function incrementClickCount() {
@@ -100,6 +122,9 @@ export function useExampleState() {
     flatChecked,
     evenCount,
     precisionValue,
+    submittedValues,
+    resetNumbers,
+    submitNumbers,
     flatNumberValue,
     incrementClickCount,
     toggleRaisedButton,

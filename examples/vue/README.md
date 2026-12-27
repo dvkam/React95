@@ -41,3 +41,17 @@ pnpm run build
 `pnpm run typecheck` runs plain `tsc --noEmit` with TypeScript 7.1 over the `.ts` files, including `src/useExampleState.ts`, without enabling external code execution.
 
 `pnpm run typecheck:templates` runs an experimental pilot of `@vue/content-mapper` via `tsconfig.mapper.json` with `--runExternalCode` to type-check `.vue` templates and `<script setup>` blocks. The mapper configuration stays separate from `tsconfig.json` so root Oxlint keeps passing without repository-wide external code execution, and the check runs in advisory CI until the alpha mapper proves reliable. `vue-tsc` 3.4 depends on `@volar/typescript` (`typescript <7`) and fails on `typescript/lib/tsc` under TypeScript 7.1.
+
+## Submitting a controlled number
+
+Vue updates the input after the current handler returns. A synchronous `FormData` read can still see the previous value. Wait for Vue to render before reading or submitting the form, including when a reset listener changes the model.
+
+```ts
+import { nextTick, type Ref } from 'vue';
+
+async function submitQuantity(form: HTMLFormElement, quantity: Ref<number>) {
+  quantity.value = 5;
+  await nextTick();
+  form.requestSubmit();
+}
+```

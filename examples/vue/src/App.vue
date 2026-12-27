@@ -19,6 +19,9 @@ const {
   flatChecked,
   evenCount,
   precisionValue,
+  submittedValues,
+  resetNumbers,
+  submitNumbers,
   flatNumberValue,
   incrementClickCount,
   toggleRaisedButton,
@@ -146,36 +149,45 @@ const {
               </div>
             </fieldset>
 
-            <fieldset class="kit95-groupbox">
-              <legend>Number inputs</legend>
-              <div class="row">
+            <form @submit.prevent="submitNumbers" @reset="resetNumbers">
+              <fieldset class="kit95-groupbox">
+                <legend>Number inputs</legend>
                 <div class="row">
-                  <label for="vue-even-count">Even (0–5, step 2)</label>
-                  <NumberInput
-                    id="vue-even-count"
-                    v-model="evenCount"
-                    name="evenCount"
-                    :min="0"
-                    :max="5"
-                    :step="2"
-                    :width="130"
-                  />
+                  <div class="row">
+                    <label for="vue-even-count">Even (0–5, step 2)</label>
+                    <NumberInput
+                      id="vue-even-count"
+                      v-model="evenCount"
+                      name="evenCount"
+                      :min="0"
+                      :max="5"
+                      :step="2"
+                      :width="130"
+                    />
+                  </div>
+                  <div class="row">
+                    <label for="vue-precision">Precision (0.001)</label>
+                    <NumberInput
+                      id="vue-precision"
+                      v-model="precisionValue"
+                      name="precision"
+                      :step="0.001"
+                      :width="130"
+                    />
+                  </div>
                 </div>
+                <p class="note">
+                  Values: even={{ evenCount }}, precision={{ precisionValue }}
+                </p>
                 <div class="row">
-                  <label for="vue-precision">Precision (0.001)</label>
-                  <NumberInput
-                    id="vue-precision"
-                    v-model="precisionValue"
-                    name="precision"
-                    :step="0.001"
-                    :width="130"
-                  />
+                  <button class="kit95-button" type="submit">
+                    Submit values
+                  </button>
+                  <button class="kit95-button" type="reset">Reset</button>
+                  <output>{{ submittedValues }}</output>
                 </div>
-              </div>
-              <p class="note">
-                Values: even={{ evenCount }}, precision={{ precisionValue }}
-              </p>
-            </fieldset>
+              </fieldset>
+            </form>
 
             <fieldset class="kit95-groupbox">
               <legend>Anchors</legend>
