@@ -154,6 +154,59 @@ describe('standalone Select', () => {
     ]);
   });
 
+  it('keeps native edits through inserts, moves and a change to the reset default', () => {
+    const onChange = vi.fn();
+    const tree = (values: string, defaultValue = 'b') => (
+      <form aria-label='Test'>
+        <SelectNative
+          name='letter'
+          defaultValue={defaultValue}
+          options={Array.from(values, value => ({ value }))}
+          onChange={onChange}
+        />
+      </form>
+    );
+    const { getByRole, rerender } = render(tree('abc'));
+    const form = getByRole('form') as HTMLFormElement;
+    const field = getByRole('combobox');
+    const read = () => new FormData(form).get('letter');
+    fireEvent.change(field, { target: { value: 'c' } });
+    rerender(tree('dabc'));
+    expect(read()).toBe('c');
+    rerender(tree('acdb'));
+    expect(read()).toBe('c');
+    form.reset();
+    expect(read()).toBe('b');
+    rerender(tree('bcad'));
+    expect(read()).toBe('b');
+    fireEvent.change(field, { target: { value: 'd' } });
+    rerender(tree('dbca', 'a'));
+    expect(read()).toBe('d');
+    form.reset();
+    expect(read()).toBe('a');
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves the selected duplicate across inserts and resets to the first match', () => {
+    const onChange = vi.fn();
+    const duplicate = { value: 'b', label: 'Second Beta' };
+    const tree = (rows: typeof options) => (
+      <form aria-label='Test'>
+        <SelectNative options={rows} defaultValue='b' onChange={onChange} />
+      </form>
+    );
+    const { getByRole, rerender } = render(tree([...options, duplicate]));
+    const field = getByRole('combobox') as HTMLSelectElement;
+    const form = getByRole('form') as HTMLFormElement;
+    fireEvent.change(field, { target: { selectedIndex: 3 } });
+    expect(onChange).toHaveBeenCalledWith(duplicate, expect.anything());
+    rerender(tree([{ value: 'd', label: 'Delta' }, ...options, duplicate]));
+    expect(field.selectedIndex).toBe(4);
+    form.reset();
+    expect(field.selectedIndex).toBe(2);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it('restores a native default and preserves a controlled selection on reset', () => {
     const ref = createRef<HTMLSelectElement>();
     const tree = (value: string) => (
