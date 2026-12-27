@@ -21,6 +21,8 @@ const SHIPPED_SUBPATHS: readonly string[] = [
   '.',
   './reset.css',
   './dist/reset.css',
+  './common.css',
+  './dist/common.css',
   './types',
   './dist/types',
   './anchor',

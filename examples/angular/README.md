@@ -1,13 +1,13 @@
-# Angular 22 standalone CSS example
+# Angular 22 Tabs adapter and standalone CSS example
 
-This example uses React95 static stylesheets, fonts, and the Tabs keyboard helper in an Angular 22 zoneless standalone app without installing `react`, `react-dom`, or `styled-components`.
+This example uses the `react95/tabs/angular` signal adapter over the headless Tabs core and static React95 stylesheets in an Angular 22 zoneless standalone app without installing `react`, `react-dom`, or `styled-components`.
 
 ## What it uses from `react95`
 
+- `createAngularTabs` from `react95/tabs/angular` for multi-row tab ordering, roving focus, ARIA attributes, disabled guards, and keyboard navigation
 - `react95/reset.css` for the opt-in global reset
 - `react95/themes/all.css` with runtime theme switching via `data-react95-theme`
 - `react95/anchor.css`, `react95/button.css`, `react95/checkbox.css`, `react95/groupbox.css`, and `react95/tabs.css`
-- `handleTabKeyDown` from `react95/tabs/keyboard` for multi-row tab keyboard navigation
 - `react95/fonts/ms_sans_serif.woff2` and `react95/fonts/ms_sans_serif_bold.woff2`
 
 ## Run locally
