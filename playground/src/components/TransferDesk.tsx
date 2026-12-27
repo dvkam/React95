@@ -1,36 +1,42 @@
-import { Button, Frame, Window, WindowHeader } from 'kit95';
+import {
+  Button,
+  FileDropField,
+  Frame,
+  TransferQueue,
+  Window,
+  WindowHeader
+} from 'kit95';
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
-  useState
+  useState,
+  useSyncExternalStore
 } from 'react';
 
+import {
+  validateFiles,
+  type FilePickResult,
+  type FileRejection
+} from '../../../src/FileDropField/core';
+import {
+  createTransferQueue,
+  coalesceBatchAnnouncement,
+  getBatchSummary,
+  type TransferAction,
+  type TransferAttempt,
+  type TransferAttemptEvent
+} from '../../../src/TransferQueue/core';
 import type { Theme, ThemeKey } from '../themes';
 import type { PlaygroundStatus } from '../types';
-import { FileDropField } from './FileDropField';
 import {
-  applyTransferEvent,
-  cancelTransferItem,
-  coalesceBatchAnnouncement,
   createInitialTransferItems,
   DEFAULT_ACCEPT,
   DEFAULT_MAX_BYTES,
-  enqueueTransferFiles,
-  type FilePickResult,
-  type FileRejection,
-  getBatchSummary,
-  getTransferThemeTokens,
-  removeTransferItem,
-  retryTransferItem,
-  startTransferAttempt,
-  type TransferAction,
-  type TransferAttemptEvent,
-  type TransferItem,
-  validateFiles
+  getTransferThemeTokens
 } from './transferCore';
-import { TransferQueue } from './TransferQueue';
 
 import transferDeskCss from './transferDesk.css?raw';
 
@@ -70,8 +76,13 @@ export function TransferDesk({
   onStatus,
   stepDelayMs = 260
 }: TransferDeskProps) {
-  const [items, setItems] = useState<TransferItem[]>(() =>
-    createInitialTransferItems()
+  const [queue] = useState(() =>
+    createTransferQueue(createInitialTransferItems())
+  );
+  const items = useSyncExternalStore(
+    queue.subscribe,
+    queue.getSnapshot,
+    queue.getSnapshot
   );
   const [rejections, setRejections] = useState<FileRejection[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>('tx-map');
@@ -84,16 +95,27 @@ export function TransferDesk({
   const [liveMessage, setLiveMessage] = useState('');
 
   const browseInputRef = useRef<HTMLInputElement | null>(null);
+  const reopenRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (restoreFocus.current) {
+      restoreFocus.current = false;
+      (windowOpen ? browseInputRef.current : reopenRef.current)?.focus();
+    }
+  }, [windowOpen]);
+
+  function closeTransfers() {
+    restoreFocus.current = true;
+    setWindowOpen(false);
+    onStatus?.('Transfers window hidden. Queue retained in background.');
+  }
+
   const timersRef = useRef<Set<number>>(new Set());
   const nextIdRef = useRef(1);
-  const itemsRef = useRef(items);
-  useEffect(() => {
-    itemsRef.current = items;
-  }, [items]);
-
-  const pendingOutcomesRef = useRef<
-    Array<{ name: string; outcome: 'uploaded' | 'failed' }>
-  >([]);
+  const pendingOutcomesRef = useRef(
+    new Map<string, { name: string; outcome: 'uploaded' | 'failed' }>()
+  );
+  const pendingFrame = useRef<number | null>(null);
   const coalesceTimerRef = useRef<number | null>(null);
 
   const folder = SHARED_FOLDERS[folderIndex] ?? SHARED_FOLDERS[0];
@@ -103,7 +125,10 @@ export function TransferDesk({
   const announce = useCallback((message: string) => {
     if (!message) return;
     setLiveMessage('');
-    requestAnimationFrame(() => {
+    if (pendingFrame.current !== null)
+      cancelAnimationFrame(pendingFrame.current);
+    pendingFrame.current = requestAnimationFrame(() => {
+      pendingFrame.current = null;
       setLiveMessage(message);
     });
   }, []);
@@ -117,280 +142,144 @@ export function TransferDesk({
       window.clearTimeout(coalesceTimerRef.current);
       coalesceTimerRef.current = null;
     }
-    pendingOutcomesRef.current = [];
+    pendingOutcomesRef.current.clear();
+    if (pendingFrame.current !== null)
+      cancelAnimationFrame(pendingFrame.current);
   }, []);
 
-  useEffect(() => clearAllTimers, [clearAllTimers]);
-
-  const scheduleTimer = useCallback((fn: () => void, delay: number) => {
-    const id = window.setTimeout(() => {
-      timersRef.current.delete(id);
-      fn();
-    }, delay);
-    timersRef.current.add(id);
-    return id;
-  }, []);
+  useEffect(
+    () => () => {
+      clearAllTimers();
+      queue.reset(createInitialTransferItems());
+    },
+    [clearAllTimers, queue]
+  );
 
   const queueOutcomeAnnouncement = useCallback(
-    (name: string, outcome: 'uploaded' | 'failed') => {
-      pendingOutcomesRef.current.push({ name, outcome });
+    (id: string, name: string, outcome: 'uploaded' | 'failed') => {
+      pendingOutcomesRef.current.set(id, { name, outcome });
       if (coalesceTimerRef.current !== null) {
         window.clearTimeout(coalesceTimerRef.current);
       }
       coalesceTimerRef.current = window.setTimeout(() => {
         coalesceTimerRef.current = null;
-        const batch = pendingOutcomesRef.current.splice(0);
-        const latestSummary = getBatchSummary(itemsRef.current);
+        const batch = Array.from(pendingOutcomesRef.current.values());
+        pendingOutcomesRef.current.clear();
+        const latestSummary = getBatchSummary(queue.getSnapshot());
         const message = coalesceBatchAnnouncement(batch, latestSummary);
         announce(message);
       }, 80);
     },
-    [announce]
+    [announce, queue]
   );
 
-  const dispatchEvent = useCallback(
-    (event: TransferAttemptEvent, itemName: string) => {
-      const result = applyTransferEvent(itemsRef.current, event);
-      if (!result.applied) return;
-      itemsRef.current = result.items;
-      setItems(result.items);
-      if (event.type === 'complete' || event.type === 'failed') {
-        const outcome = event.type === 'complete' ? 'uploaded' : 'failed';
-        queueOutcomeAnnouncement(itemName, outcome);
-        onStatus?.(current =>
-          typeof current !== 'string' &&
-          current.kind === 'retry' &&
-          current.id === event.id &&
-          current.attemptId === event.attemptId
-            ? { kind: 'outcome', text: `${itemName} ${outcome}.` }
-            : current
-        );
+  function report(attempt: TransferAttempt, event: TransferAttemptEvent) {
+    if (!attempt.report(event)) return;
+    if (event.type !== 'complete' && event.type !== 'failed') return;
+    const { id, attemptId, name } = attempt.item;
+    const outcome = event.type === 'complete' ? 'uploaded' : 'failed';
+    queueOutcomeAnnouncement(id, name, outcome);
+    onStatus?.(current =>
+      typeof current !== 'string' &&
+      current.kind === 'retry' &&
+      current.id === id &&
+      current.attemptId === attemptId
+        ? { kind: 'outcome', text: `${name} ${outcome}.` }
+        : current
+    );
+  }
+
+  function runSimulatedTransport(attempt: TransferAttempt, mode: FailureMode) {
+    const { item, signal } = attempt;
+    const total = item.size ?? item.total ?? 0;
+    function schedule(step: number, event: TransferAttemptEvent) {
+      const timer = window.setTimeout(() => {
+        timersRef.current.delete(timer);
+        signal.removeEventListener('abort', cancel);
+        report(attempt, event);
+      }, stepDelayMs * step);
+      function cancel() {
+        window.clearTimeout(timer);
+        timersRef.current.delete(timer);
       }
-    },
-    [onStatus, queueOutcomeAnnouncement]
-  );
-
-  const runSimulatedTransport = useCallback(
-    (
-      item: TransferItem,
-      mode: FailureMode,
-      options?: { injectStaleFailureForAttempt?: number }
-    ) => {
-      const total = item.total ?? item.size ?? 4_000_000;
-      const attemptId = item.attemptId;
-      const targetFolder = SHARED_FOLDERS[folderIndex] ?? SHARED_FOLDERS[0];
-
-      if (options?.injectStaleFailureForAttempt !== undefined) {
-        const staleAttempt = options.injectStaleFailureForAttempt;
-        scheduleTimer(() => {
-          dispatchEvent(
-            {
-              type: 'failed',
-              id: item.id,
-              attemptId: staleAttempt,
-              error: 'Stale timeout from previous attempt.'
-            },
-            item.name
-          );
-        }, stepDelayMs * 4);
-      }
-
-      if (mode === 'offline') {
-        scheduleTimer(() => {
-          dispatchEvent(
-            {
-              type: 'progress',
-              id: item.id,
-              attemptId,
-              sent: Math.round(total * 0.38),
-              total
-            },
-            item.name
-          );
-        }, stepDelayMs);
-        scheduleTimer(() => {
-          dispatchEvent(
-            {
-              type: 'failed',
-              id: item.id,
-              attemptId,
-              sent: Math.round(total * 0.38),
-              error: 'Connection lost. Check your connection.'
-            },
-            item.name
-          );
-        }, stepDelayMs * 2);
-        return;
-      }
-
-      scheduleTimer(() => {
-        dispatchEvent(
-          {
-            type: 'progress',
-            id: item.id,
-            attemptId,
-            sent: Math.round(total * 0.35),
-            total
-          },
-          item.name
-        );
-      }, stepDelayMs);
-
-      scheduleTimer(() => {
-        dispatchEvent(
-          {
-            type: 'progress',
-            id: item.id,
-            attemptId,
-            sent: Math.round(total * 0.78),
-            total
-          },
-          item.name
-        );
-      }, stepDelayMs * 2);
-
-      scheduleTimer(() => {
-        dispatchEvent(
-          {
-            type: 'processing',
-            id: item.id,
-            attemptId,
-            total
-          },
-          item.name
-        );
-      }, stepDelayMs * 3);
-
-      scheduleTimer(() => {
-        if (mode === 'verify') {
-          dispatchEvent(
-            {
-              type: 'failed',
-              id: item.id,
-              attemptId,
-              sent: total,
-              error: 'Verification failed. Checksum mismatch on server.'
-            },
-            item.name
-          );
-        } else {
-          dispatchEvent(
-            {
-              type: 'complete',
-              id: item.id,
-              attemptId,
-              destinationLabel: `${targetFolder} / ${item.name}`
-            },
-            item.name
-          );
-        }
-      }, stepDelayMs * 4);
-    },
-    [dispatchEvent, folderIndex, scheduleTimer, stepDelayMs]
-  );
-
-  const handlePick = useCallback(
-    (result: FilePickResult) => {
-      if (result.rejected.length > 0) {
-        setRejections(prev => [...prev, ...result.rejected]);
-      }
-
-      if (result.accepted.length > 0) {
-        const enqueued = enqueueTransferFiles(
-          itemsRef.current,
-          result.accepted,
-          () => {
-            nextIdRef.current += 1;
-            return `tx-added-${nextIdRef.current}`;
+      signal.addEventListener('abort', cancel, { once: true });
+      timersRef.current.add(timer);
+    }
+    if (mode === 'offline') {
+      schedule(1, { type: 'progress', sent: Math.round(total * 0.38), total });
+      schedule(2, {
+        type: 'failed',
+        error: 'Connection lost. Check your connection.'
+      });
+      // A late response from this attempt must never replace a retry.
+      schedule(7, {
+        type: 'failed',
+        error: 'Stale timeout from previous attempt.'
+      });
+      return;
+    }
+    schedule(1, { type: 'progress', sent: Math.round(total * 0.35), total });
+    schedule(2, { type: 'progress', sent: Math.round(total * 0.78), total });
+    schedule(3, { type: 'processing', total });
+    schedule(
+      4,
+      mode === 'verify'
+        ? {
+            type: 'failed',
+            error: 'Verification failed. Checksum mismatch on server.'
           }
-        );
-        let working = enqueued.items;
-        const startedItems: TransferItem[] = [];
-        for (const added of enqueued.added) {
-          const res = startTransferAttempt(working, added.id);
-          working = res.items;
-          if (res.started) startedItems.push(res.started);
-        }
-        itemsRef.current = working;
-        setItems(working);
+        : { type: 'complete', destinationLabel: `${folder} / ${item.name}` }
+    );
+  }
 
-        for (const started of startedItems) {
-          runSimulatedTransport(started, failureMode);
-        }
+  function handlePick(result: FilePickResult) {
+    if (result.rejected.length)
+      setRejections(previous => [...previous, ...result.rejected]);
+    if (result.accepted.length) {
+      for (const row of queue.enqueue(result.accepted)) {
+        const attempt = queue.start(row.id);
+        if (attempt) runSimulatedTransport(attempt, failureMode);
       }
+    }
+    if (result.summary) {
+      announce(result.summary);
+      onStatus?.({ kind: 'outcome', text: `Transfers: ${result.summary}` });
+    }
+  }
 
-      if (result.summary) {
-        announce(result.summary);
-        onStatus?.(`Transfers: ${result.summary}`);
-      }
-    },
-    [announce, failureMode, onStatus, runSimulatedTransport]
-  );
-
-  const handleAction = useCallback(
-    (id: string, action: TransferAction) => {
-      if (action === 'retry') {
-        const current = itemsRef.current.find(item => item.id === id);
-        if (current?.phase !== 'failed') return;
-        const previousAttemptId = current.attemptId;
-
-        const res = retryTransferItem(itemsRef.current, id);
-        if (!res.retried) return;
-        itemsRef.current = res.items;
-        setItems(res.items);
-
-        const retryMode: FailureMode =
-          failureMode === 'offline' ? 'none' : failureMode;
-        runSimulatedTransport(res.retried, retryMode, {
-          injectStaleFailureForAttempt: previousAttemptId
-        });
-        onStatus?.({
-          kind: 'retry',
-          text: `Retrying ${current.name}.`,
-          id,
-          attemptId: res.retried.attemptId
-        });
-        return;
-      }
-
-      if (action === 'cancel') {
-        const current = itemsRef.current.find(item => item.id === id);
-        const next = cancelTransferItem(itemsRef.current, id);
-        itemsRef.current = next;
-        setItems(next);
-        if (current) {
-          announce(`${current.name} cancelled.`);
-          onStatus?.(`Cancelled ${current.name}.`);
-        }
-        return;
-      }
-
-      if (action === 'remove') {
-        const current = itemsRef.current.find(item => item.id === id);
-        const next = removeTransferItem(itemsRef.current, id);
-        itemsRef.current = next;
-        setItems(next);
-        if (selectedId === id) {
-          setSelectedId(null);
-        }
-        if (current) {
-          announce(`${current.name} removed.`);
-          onStatus?.(`Removed ${current.name} from queue.`);
-        }
-        return;
-      }
-
-      if (action === 'open') {
-        const current = itemsRef.current.find(item => item.id === id);
-        if (current) {
-          onStatus?.(
-            `Opened ${current.destinationLabel ?? `${folder} / ${current.name}`}.`
-          );
-        }
-      }
-    },
-    [announce, failureMode, folder, onStatus, runSimulatedTransport, selectedId]
-  );
+  function handleAction(id: string, action: TransferAction) {
+    const current = queue.getSnapshot().find(item => item.id === id);
+    if (!current) return;
+    if (action === 'retry' && current.phase === 'failed') {
+      const attempt = queue.start(id);
+      if (!attempt) return;
+      pendingOutcomesRef.current.delete(id);
+      runSimulatedTransport(
+        attempt,
+        failureMode === 'offline' ? 'none' : failureMode
+      );
+      onStatus?.({
+        kind: 'retry',
+        text: `Retrying ${current.name}.`,
+        id,
+        attemptId: attempt.item.attemptId
+      });
+    } else if (action === 'cancel' && queue.cancel(id)) {
+      announce(`${current.name} cancelled.`);
+      onStatus?.({ kind: 'outcome', text: `Cancelled ${current.name}.` });
+    } else if (action === 'remove') {
+      pendingOutcomesRef.current.delete(id);
+      queue.remove(id);
+      if (selectedId === id) setSelectedId(null);
+      announce(`${current.name} removed.`);
+      onStatus?.({
+        kind: 'outcome',
+        text: `Removed ${current.name} from queue.`
+      });
+    } else if (action === 'open') {
+      onStatus?.(`Opened ${current.destinationLabel ?? current.name}.`);
+    }
+  }
 
   const handleAddMixedBatch = () => {
     const syntheticFiles = [
@@ -403,80 +292,58 @@ export function TransferDesk({
       accept: DEFAULT_ACCEPT,
       maxBytes: DEFAULT_MAX_BYTES,
       multiple: true,
-      existingNames: itemsRef.current.map(item => item.name)
+      existingNames: queue.getSnapshot().map(item => item.name)
     });
     handlePick(result);
   };
 
   const handleSimulateFailure = () => {
-    const activeItem = itemsRef.current.find(
-      item =>
-        item.phase === 'sending' ||
-        item.phase === 'sending-unknown' ||
-        item.phase === 'processing'
-    );
-    if (activeItem) {
-      dispatchEvent(
-        {
+    for (const item of queue.getSnapshot()) {
+      const attempt = queue.activeAttempt(item.id);
+      if (attempt) {
+        report(attempt, {
           type: 'failed',
-          id: activeItem.id,
-          attemptId: activeItem.attemptId,
           error: 'Connection lost. Check your connection.'
-        },
-        activeItem.name
-      );
-      onStatus?.(`Simulated connection failure for ${activeItem.name}.`);
-      return;
+        });
+        onStatus?.({
+          kind: 'outcome',
+          text: `Simulated connection failure for ${item.name}.`
+        });
+        return;
+      }
     }
-
-    const file = createSyntheticFile(
-      `diagram-${nextIdRef.current}.png`,
-      5_200_000,
-      'image/png'
-    );
-    const enqueued = enqueueTransferFiles(itemsRef.current, [file], () => {
-      nextIdRef.current += 1;
-      return `tx-fail-${nextIdRef.current}`;
-    });
-    const added = enqueued.added[0];
-    if (!added) return;
-    const res = startTransferAttempt(enqueued.items, added.id);
-    itemsRef.current = res.items;
-    setItems(res.items);
-    if (res.started) {
-      runSimulatedTransport(res.started, 'offline');
+    const [row] = queue.enqueue([
+      { name: `diagram-${nextIdRef.current++}.png`, size: 5_200_000 }
+    ]);
+    if (!row) return;
+    const attempt = queue.start(row.id);
+    if (attempt) {
+      runSimulatedTransport(attempt, 'offline');
       onStatus?.('Queued synthetic upload that will fail at 38%.');
     }
   };
 
   const handleReset = () => {
     clearAllTimers();
-    const initial = createInitialTransferItems();
-    itemsRef.current = initial;
-    setItems(initial);
+    queue.reset(createInitialTransferItems());
     setRejections([]);
     setSelectedId('tx-map');
     setFolderIndex(0);
     setFailureMode('none');
     setWindowOpen(true);
     announce('Transfer example reset.');
-    onStatus?.('Transfer Desk example reset.');
+    onStatus?.({ kind: 'outcome', text: 'Transfer Desk example reset.' });
   };
 
   const cssVars = {
     '--td-shell-bg': tokens.shellBg,
     '--td-shell-fg': tokens.shellFg,
-    '--td-well-bg': tokens.wellBg,
-    '--td-well-fg': tokens.wellFg,
-    '--td-selected-bg': tokens.selectedBg,
-    '--td-selected-fg': tokens.selectedFg,
-    '--td-selected-focus-outline': tokens.selectedFocusOutline,
-    '--td-focus-outline': tokens.focusOutline,
-    '--td-progress-fill': tokens.progressFill,
-    '--td-progress-border': tokens.progressBorder,
-    '--td-progress-track-bg': tokens.progressTrackBg,
-    '--td-error-fg': tokens.errorFg,
-    '--td-muted-fg': tokens.mutedFg,
+    '--kit95-transfer-shell-ink': tokens.shellFg,
+    '--kit95-transfer-ink': tokens.wellFg,
+    '--kit95-transfer-selection': tokens.selectedBg,
+    '--kit95-transfer-selection-ink': tokens.selectedFg,
+    '--kit95-transfer-fill': tokens.progressFill,
+    '--kit95-transfer-error': tokens.errorFg,
     '--td-border-light': tokens.borderLight,
     '--td-border-dark': tokens.borderDark,
     '--td-border-lightest': tokens.borderLightest,
@@ -591,12 +458,7 @@ export function TransferDesk({
                 size='sm'
                 className='td-close-x'
                 aria-label='Close transfers'
-                onClick={() => {
-                  setWindowOpen(false);
-                  onStatus?.(
-                    'Transfers window hidden. Queue retained in background.'
-                  );
-                }}
+                onClick={closeTransfers}
               >
                 ×
               </Button>
@@ -618,7 +480,10 @@ export function TransferDesk({
                       SHARED_FOLDERS[nextIdx] ?? SHARED_FOLDERS[0];
                     setFolderIndex(nextIdx);
                     announce(`Shared folder changed to ${nextFolder}.`);
-                    onStatus?.(`Shared folder changed to ${nextFolder}.`);
+                    onStatus?.({
+                      kind: 'outcome',
+                      text: `Shared folder changed to ${nextFolder}.`
+                    });
                   }}
                 >
                   Change…
@@ -635,7 +500,7 @@ export function TransferDesk({
                 onDismissRejection={id =>
                   setRejections(prev => prev.filter(item => item.id !== id))
                 }
-                browseInputRef={browseInputRef}
+                ref={browseInputRef}
                 announceInternally={false}
               />
 
@@ -647,6 +512,7 @@ export function TransferDesk({
                 }
                 onAction={handleAction}
                 browseFocusRef={browseInputRef}
+                announceInternally={false}
               />
 
               <div className='td-footer'>
@@ -657,12 +523,7 @@ export function TransferDesk({
                 <Button
                   type='button'
                   className='td-footer-close'
-                  onClick={() => {
-                    setWindowOpen(false);
-                    onStatus?.(
-                      'Transfers window hidden. Queue retained in background.'
-                    );
-                  }}
+                  onClick={closeTransfers}
                 >
                   Close
                 </Button>
@@ -672,13 +533,15 @@ export function TransferDesk({
         ) : (
           <div className='td-closed-banner'>
             <span>
-              Transfers hidden — queue retained ({summary.primaryText},{' '}
+              Transfers hidden. Queue retained ({summary.primaryText},{' '}
               {summary.secondaryText}).
             </span>
             <Button
               type='button'
               size='sm'
+              ref={reopenRef}
               onClick={() => {
+                restoreFocus.current = true;
                 setWindowOpen(true);
                 onStatus?.('Transfers window reopened with retained queue.');
               }}
