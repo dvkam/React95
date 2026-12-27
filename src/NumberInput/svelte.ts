@@ -313,6 +313,9 @@ export function createSvelteNumberInput(
         : Number.NaN;
       inputOptions?.onInput?.(nextValue, event);
       onInput?.(nextValue, event);
+      if (target?.validity.badInput) {
+        return;
+      }
       onChange?.(nextValue, event);
     },
     onblur: (event: FocusEvent) => {

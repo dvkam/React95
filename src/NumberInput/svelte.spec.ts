@@ -479,5 +479,54 @@ describe('NumberInput Svelte adapter', () => {
       await Promise.resolve();
       expect(els.root.hasAttribute('data-variant')).toBe(false);
     });
+
+    it('guards badInput intermediate typing in oninput while preserving intentional clears', () => {
+      let model: number | undefined = 4;
+      const onChange = vi.fn((next: number) => {
+        model = Number.isNaN(next) ? undefined : next;
+      });
+      const control = createSvelteNumberInput({
+        value: model,
+        onChange
+      });
+
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.value = '';
+      document.body.appendChild(input);
+
+      // Simulate typing '-' where the browser reports value === '' and validity.badInput === true.
+      Object.defineProperty(input, 'validity', {
+        configurable: true,
+        value: { badInput: true } as ValidityState
+      });
+      const partialEvent = new Event('input', { bubbles: true });
+      Object.defineProperty(partialEvent, 'currentTarget', { value: input });
+      control.inputProps.oninput(partialEvent);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(model).toBe(4);
+
+      // Completing '-2' with badInput === false emits -2.
+      Object.defineProperty(input, 'validity', {
+        configurable: true,
+        value: { badInput: false } as ValidityState
+      });
+      input.value = '-2';
+      const completeEvent = new Event('input', { bubbles: true });
+      Object.defineProperty(completeEvent, 'currentTarget', { value: input });
+      control.inputProps.oninput(completeEvent);
+      expect(onChange).toHaveBeenLastCalledWith(-2, completeEvent);
+      expect(model).toBe(-2);
+
+      // Intentionally clearing the field (value === '', badInput === false) still emits NaN.
+      onChange.mockClear();
+      input.value = '';
+      const clearEvent = new Event('input', { bubbles: true });
+      Object.defineProperty(clearEvent, 'currentTarget', { value: input });
+      control.inputProps.oninput(clearEvent);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(Number.isNaN(onChange.mock.calls[0]?.[0])).toBe(true);
+      expect(model).toBeUndefined();
+    });
   });
 });
