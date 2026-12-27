@@ -36,7 +36,7 @@ function minifyRawCss(): Plugin {
     enforce: 'pre',
     apply: 'build',
     load(id) {
-      if (!id.endsWith('.css?raw')) {
+      if (!id.endsWith('.css?raw') || id.endsWith('/reset.css?raw')) {
         return null;
       }
       const filePath = id.slice(0, -4);
@@ -101,15 +101,20 @@ export default defineConfig({
   plugins: [minifyRawCss(), copyStaticAssets()],
   build: {
     target: 'es2026',
+    cssCodeSplit: true,
+    cssMinify: 'lightningcss',
     sourcemap: true,
     minify: false,
     lib: {
       entry: {
         index: resolve(rootDir, 'src/index.ts'),
+        react: resolve(rootDir, 'src/react.ts'),
+        controls: resolve(rootDir, 'src/controls.css'),
         ...standaloneEntries,
         ...themeEntries
       },
-      formats: ['es']
+      formats: ['es'],
+      cssFileName: 'controls'
     },
     rolldownOptions: {
       external: id =>

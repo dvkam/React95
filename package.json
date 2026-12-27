@@ -41,6 +41,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./controls.css": "./dist/controls.css",
     "./reset.css": "./dist/reset.css",
     "./dist/reset.css": "./dist/reset.css",
     "./common.css": "./dist/common.css",
@@ -55,10 +60,18 @@
       "types": "./dist/Anchor/Anchor.d.ts",
       "import": "./dist/Anchor/Anchor.js"
     },
+    "./anchor/react": {
+      "types": "./dist/Anchor/Anchor.d.ts",
+      "import": "./dist/Anchor/Anchor.js"
+    },
     "./anchor.css": "./dist/Anchor/Anchor.css",
     "./Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
     "./dist/Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
     "./app-bar": {
+      "types": "./dist/AppBar/AppBar.d.ts",
+      "import": "./dist/AppBar/AppBar.js"
+    },
+    "./app-bar/react": {
       "types": "./dist/AppBar/AppBar.d.ts",
       "import": "./dist/AppBar/AppBar.js"
     },
@@ -69,10 +82,18 @@
       "types": "./dist/Avatar/Avatar.d.ts",
       "import": "./dist/Avatar/Avatar.js"
     },
+    "./avatar/react": {
+      "types": "./dist/Avatar/Avatar.d.ts",
+      "import": "./dist/Avatar/Avatar.js"
+    },
     "./avatar.css": "./dist/Avatar/Avatar.css",
     "./Avatar/Avatar.css": "./dist/Avatar/Avatar.css",
     "./dist/Avatar/Avatar.css": "./dist/Avatar/Avatar.css",
     "./button": {
+      "types": "./dist/Button/Button.d.ts",
+      "import": "./dist/Button/Button.js"
+    },
+    "./button/react": {
       "types": "./dist/Button/Button.d.ts",
       "import": "./dist/Button/Button.js"
     },
@@ -83,10 +104,18 @@
       "types": "./dist/Checkbox/Checkbox.d.ts",
       "import": "./dist/Checkbox/Checkbox.js"
     },
+    "./checkbox/react": {
+      "types": "./dist/Checkbox/Checkbox.d.ts",
+      "import": "./dist/Checkbox/Checkbox.js"
+    },
     "./checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./dist/Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./color-input": {
+      "types": "./dist/ColorInput/ColorInput.d.ts",
+      "import": "./dist/ColorInput/ColorInput.js"
+    },
+    "./color-input/react": {
       "types": "./dist/ColorInput/ColorInput.d.ts",
       "import": "./dist/ColorInput/ColorInput.js"
     },
@@ -97,10 +126,18 @@
       "types": "./dist/Counter/Counter.d.ts",
       "import": "./dist/Counter/Counter.js"
     },
+    "./counter/react": {
+      "types": "./dist/Counter/Counter.d.ts",
+      "import": "./dist/Counter/Counter.js"
+    },
     "./counter.css": "./dist/Counter/Counter.css",
     "./Counter/Counter.css": "./dist/Counter/Counter.css",
     "./dist/Counter/Counter.css": "./dist/Counter/Counter.css",
     "./date-picker": {
+      "types": "./dist/DatePicker/DatePickerStandalone.d.ts",
+      "import": "./dist/DatePicker/DatePickerStandalone.js"
+    },
+    "./date-picker/react": {
       "types": "./dist/DatePicker/DatePickerStandalone.d.ts",
       "import": "./dist/DatePicker/DatePickerStandalone.js"
     },
@@ -115,6 +152,10 @@
       "types": "./dist/FileDropField/FileDropField.d.ts",
       "import": "./dist/FileDropField/FileDropField.js"
     },
+    "./file-drop-field/react": {
+      "types": "./dist/FileDropField/FileDropField.d.ts",
+      "import": "./dist/FileDropField/FileDropField.js"
+    },
     "./file-drop-field/core": {
       "types": "./dist/FileDropField/core.d.ts",
       "import": "./dist/FileDropField/core.js"
@@ -126,10 +167,18 @@
       "types": "./dist/Frame/Frame.d.ts",
       "import": "./dist/Frame/Frame.js"
     },
+    "./frame/react": {
+      "types": "./dist/Frame/Frame.d.ts",
+      "import": "./dist/Frame/Frame.js"
+    },
     "./frame.css": "./dist/Frame/Frame.css",
     "./Frame/Frame.css": "./dist/Frame/Frame.css",
     "./dist/Frame/Frame.css": "./dist/Frame/Frame.css",
     "./groupbox": {
+      "types": "./dist/GroupBox/GroupBox.standalone.d.ts",
+      "import": "./dist/GroupBox/GroupBox.standalone.js"
+    },
+    "./groupbox/react": {
       "types": "./dist/GroupBox/GroupBox.standalone.d.ts",
       "import": "./dist/GroupBox/GroupBox.standalone.js"
     },
@@ -140,6 +189,10 @@
       "types": "./dist/Handle/Handle.d.ts",
       "import": "./dist/Handle/Handle.js"
     },
+    "./handle/react": {
+      "types": "./dist/Handle/Handle.d.ts",
+      "import": "./dist/Handle/Handle.js"
+    },
     "./handle.css": "./dist/Handle/Handle.css",
     "./Handle/Handle.css": "./dist/Handle/Handle.css",
     "./dist/Handle/Handle.css": "./dist/Handle/Handle.css",
@@ -147,10 +200,18 @@
       "types": "./dist/Hourglass/Hourglass.d.ts",
       "import": "./dist/Hourglass/Hourglass.js"
     },
+    "./hourglass/react": {
+      "types": "./dist/Hourglass/Hourglass.d.ts",
+      "import": "./dist/Hourglass/Hourglass.js"
+    },
     "./hourglass.css": "./dist/Hourglass/Hourglass.css",
     "./Hourglass/Hourglass.css": "./dist/Hourglass/Hourglass.css",
     "./dist/Hourglass/Hourglass.css": "./dist/Hourglass/Hourglass.css",
     "./menu-list": {
+      "types": "./dist/MenuList/MenuList.d.ts",
+      "import": "./dist/MenuList/MenuList.js"
+    },
+    "./menu-list/react": {
       "types": "./dist/MenuList/MenuList.d.ts",
       "import": "./dist/MenuList/MenuList.js"
     },
@@ -165,10 +226,18 @@
       "types": "./dist/Monitor/Monitor.d.ts",
       "import": "./dist/Monitor/Monitor.js"
     },
+    "./monitor/react": {
+      "types": "./dist/Monitor/Monitor.d.ts",
+      "import": "./dist/Monitor/Monitor.js"
+    },
     "./monitor.css": "./dist/Monitor/Monitor.css",
     "./Monitor/Monitor.css": "./dist/Monitor/Monitor.css",
     "./dist/Monitor/Monitor.css": "./dist/Monitor/Monitor.css",
     "./number-input": {
+      "types": "./dist/NumberInput/NumberInput.d.ts",
+      "import": "./dist/NumberInput/NumberInput.js"
+    },
+    "./number-input/react": {
       "types": "./dist/NumberInput/NumberInput.d.ts",
       "import": "./dist/NumberInput/NumberInput.js"
     },
@@ -199,10 +268,18 @@
       "types": "./dist/ProgressBar/ProgressBar.d.ts",
       "import": "./dist/ProgressBar/ProgressBar.js"
     },
+    "./progress-bar/react": {
+      "types": "./dist/ProgressBar/ProgressBar.d.ts",
+      "import": "./dist/ProgressBar/ProgressBar.js"
+    },
     "./progress-bar.css": "./dist/ProgressBar/ProgressBar.css",
     "./ProgressBar/ProgressBar.css": "./dist/ProgressBar/ProgressBar.css",
     "./dist/ProgressBar/ProgressBar.css": "./dist/ProgressBar/ProgressBar.css",
     "./radio": {
+      "types": "./dist/Radio/Radio.d.ts",
+      "import": "./dist/Radio/Radio.js"
+    },
+    "./radio/react": {
       "types": "./dist/Radio/Radio.d.ts",
       "import": "./dist/Radio/Radio.js"
     },
@@ -213,10 +290,18 @@
       "types": "./dist/ScrollView/ScrollView.d.ts",
       "import": "./dist/ScrollView/ScrollView.js"
     },
+    "./scrollview/react": {
+      "types": "./dist/ScrollView/ScrollView.d.ts",
+      "import": "./dist/ScrollView/ScrollView.js"
+    },
     "./scrollview.css": "./dist/ScrollView/ScrollView.css",
     "./ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
     "./dist/ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
     "./select": {
+      "types": "./dist/Select/SelectStandalone.d.ts",
+      "import": "./dist/Select/SelectStandalone.js"
+    },
+    "./select/react": {
       "types": "./dist/Select/SelectStandalone.d.ts",
       "import": "./dist/Select/SelectStandalone.js"
     },
@@ -231,10 +316,18 @@
       "types": "./dist/Separator/Separator.d.ts",
       "import": "./dist/Separator/Separator.js"
     },
+    "./separator/react": {
+      "types": "./dist/Separator/Separator.d.ts",
+      "import": "./dist/Separator/Separator.js"
+    },
     "./separator.css": "./dist/Separator/Separator.css",
     "./Separator/Separator.css": "./dist/Separator/Separator.css",
     "./dist/Separator/Separator.css": "./dist/Separator/Separator.css",
     "./slider": {
+      "types": "./dist/Slider/Slider.d.ts",
+      "import": "./dist/Slider/Slider.js"
+    },
+    "./slider/react": {
       "types": "./dist/Slider/Slider.d.ts",
       "import": "./dist/Slider/Slider.js"
     },
@@ -249,6 +342,10 @@
       "types": "./dist/Table/Table.d.ts",
       "import": "./dist/Table/Table.js"
     },
+    "./table/react": {
+      "types": "./dist/Table/Table.d.ts",
+      "import": "./dist/Table/Table.js"
+    },
     "./table/core": {
       "types": "./dist/Table/core.d.ts",
       "import": "./dist/Table/core.js"
@@ -257,6 +354,10 @@
     "./Table/Table.css": "./dist/Table/Table.css",
     "./dist/Table/Table.css": "./dist/Table/Table.css",
     "./tabs": {
+      "types": "./dist/Tabs/Tabs.d.ts",
+      "import": "./dist/Tabs/Tabs.js"
+    },
+    "./tabs/react": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
     },
@@ -289,6 +390,10 @@
       "types": "./dist/TextInput/TextInput.d.ts",
       "import": "./dist/TextInput/TextInput.js"
     },
+    "./text-input/react": {
+      "types": "./dist/TextInput/TextInput.d.ts",
+      "import": "./dist/TextInput/TextInput.js"
+    },
     "./text-input.css": "./dist/TextInput/TextInput.css",
     "./TextInput/TextInput.css": "./dist/TextInput/TextInput.css",
     "./dist/TextInput/TextInput.css": "./dist/TextInput/TextInput.css",
@@ -296,10 +401,18 @@
       "types": "./dist/Toolbar/Toolbar.d.ts",
       "import": "./dist/Toolbar/Toolbar.js"
     },
+    "./toolbar/react": {
+      "types": "./dist/Toolbar/Toolbar.d.ts",
+      "import": "./dist/Toolbar/Toolbar.js"
+    },
     "./toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./dist/Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./tooltip": {
+      "types": "./dist/Tooltip/Tooltip.d.ts",
+      "import": "./dist/Tooltip/Tooltip.js"
+    },
+    "./tooltip/react": {
       "types": "./dist/Tooltip/Tooltip.d.ts",
       "import": "./dist/Tooltip/Tooltip.js"
     },
@@ -314,6 +427,10 @@
       "types": "./dist/TransferQueue/TransferQueue.d.ts",
       "import": "./dist/TransferQueue/TransferQueue.js"
     },
+    "./transfer-queue/react": {
+      "types": "./dist/TransferQueue/TransferQueue.d.ts",
+      "import": "./dist/TransferQueue/TransferQueue.js"
+    },
     "./transfer-queue/core": {
       "types": "./dist/TransferQueue/core.d.ts",
       "import": "./dist/TransferQueue/core.js"
@@ -325,6 +442,10 @@
       "types": "./dist/TreeView/TreeView.d.ts",
       "import": "./dist/TreeView/TreeView.js"
     },
+    "./tree-view/react": {
+      "types": "./dist/TreeView/TreeView.d.ts",
+      "import": "./dist/TreeView/TreeView.js"
+    },
     "./tree-view/core": {
       "types": "./dist/TreeView/core.d.ts",
       "import": "./dist/TreeView/core.js"
@@ -333,6 +454,10 @@
     "./TreeView/TreeView.css": "./dist/TreeView/TreeView.css",
     "./dist/TreeView/TreeView.css": "./dist/TreeView/TreeView.css",
     "./window": {
+      "types": "./dist/Window/Window.d.ts",
+      "import": "./dist/Window/Window.js"
+    },
+    "./window/react": {
       "types": "./dist/Window/Window.d.ts",
       "import": "./dist/Window/Window.js"
     },

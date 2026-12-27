@@ -21,6 +21,8 @@ const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const SHIPPED_SUBPATHS: readonly string[] = [
   '.',
+  './react',
+  './controls.css',
   './reset.css',
   './dist/reset.css',
   './common.css',
@@ -190,6 +192,7 @@ describe('standalone-controls inventory', () => {
     );
     expect(findRemovedExportSubpaths(current, withoutWindow)).toEqual([
       './window',
+      './window/react',
       './window.css',
       './Window/Window.css',
       './dist/Window/Window.css'
@@ -230,6 +233,10 @@ describe('standalone-controls inventory', () => {
         types: './dist/ScrollView/ScrollView.d.ts',
         import: './dist/ScrollView/ScrollView.js'
       },
+      './scrollview/react': {
+        types: './dist/ScrollView/ScrollView.d.ts',
+        import: './dist/ScrollView/ScrollView.js'
+      },
       './scrollview.css': './dist/ScrollView/ScrollView.css',
       './ScrollView/ScrollView.css': './dist/ScrollView/ScrollView.css',
       './dist/ScrollView/ScrollView.css': './dist/ScrollView/ScrollView.css'
@@ -251,6 +258,10 @@ describe('standalone-controls inventory', () => {
     };
     expect(getControlPackageExports(generatedControl)).toEqual({
       './tabs': {
+        types: './dist/Tabs/Tabs.d.ts',
+        import: './dist/Tabs/Tabs.js'
+      },
+      './tabs/react': {
         types: './dist/Tabs/Tabs.d.ts',
         import: './dist/Tabs/Tabs.js'
       },
