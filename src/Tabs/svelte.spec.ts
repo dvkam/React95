@@ -509,5 +509,68 @@ describe('Tabs Svelte adapter', () => {
       expect(tabThree.classList.contains(TABS_CLASS_NAMES.tab)).toBe(false);
       expect(panelThree.classList.contains(TABS_CLASS_NAMES.panel)).toBe(false);
     });
+
+    it('preserves author-provided class-only .react95-tab-row containers on action and attachment cleanup', () => {
+      document.body.innerHTML = `
+        <div id="row-wrap">
+          <div id="row-list" class="author-list">
+            <div id="author-row-0" class="react95-tab-row author-row">
+              <button type="button" id="rt-one" role="tab" data-tab-value="one">One</button>
+              <button type="button" id="rt-two" role="tab" data-tab-value="two">Two</button>
+            </div>
+            <div id="author-row-1" class="react95-tab-row author-row">
+              <button type="button" id="rt-three" role="tab" data-tab-value="three">Three</button>
+              <button type="button" id="rt-four" role="tab" data-tab-value="four">Four</button>
+            </div>
+          </div>
+          <div id="rp-one" data-tab-panel="one">Panel 1</div>
+          <div id="rp-two" data-tab-panel="two">Panel 2</div>
+          <div id="rp-three" data-tab-panel="three">Panel 3</div>
+          <div id="rp-four" data-tab-panel="four">Panel 4</div>
+        </div>
+      `;
+
+      const list = requireEl(document, '#row-list');
+      const row0 = requireEl(document, '#author-row-0');
+      const row1 = requireEl(document, '#author-row-1');
+
+      // Action path: styled -> unstyled -> destroy keeps author row classes.
+      const action = svelteTabs(list, { value: 'one', rows: 2, styled: true });
+      expect(row0.getAttribute('data-row-index')).toBe('0');
+      expect(row1.getAttribute('data-row-index')).toBe('1');
+      expect(row0.classList.contains(TABS_CLASS_NAMES.row)).toBe(true);
+      expect(row1.classList.contains(TABS_CLASS_NAMES.row)).toBe(true);
+
+      action.update({ value: 'one', rows: 2, styled: false });
+      expect(row0.classList.contains(TABS_CLASS_NAMES.row)).toBe(true);
+      expect(row0.classList.contains('author-row')).toBe(true);
+      expect(row1.classList.contains(TABS_CLASS_NAMES.row)).toBe(true);
+      expect(row1.classList.contains('author-row')).toBe(true);
+      expect(list.classList.contains(TABS_CLASS_NAMES.list)).toBe(false);
+      action.destroy();
+      expect(row0.classList.contains(TABS_CLASS_NAMES.row)).toBe(true);
+      expect(row1.classList.contains(TABS_CLASS_NAMES.row)).toBe(true);
+
+      // Reset to fresh DOM to test class-only rows on the attachment path too.
+      list.appendChild(row0);
+      list.appendChild(row1);
+      row0.removeAttribute('data-row-index');
+      row1.removeAttribute('data-row-index');
+
+      const cleanupStyled = attachSvelteTabs({
+        value: 'one',
+        rows: 2,
+        styled: true
+      })(list);
+      expect(row0.getAttribute('data-row-index')).toBe('0');
+      expect(row1.getAttribute('data-row-index')).toBe('1');
+
+      cleanupStyled();
+      expect(row0.classList.contains(TABS_CLASS_NAMES.row)).toBe(true);
+      expect(row0.classList.contains('author-row')).toBe(true);
+      expect(row1.classList.contains(TABS_CLASS_NAMES.row)).toBe(true);
+      expect(row1.classList.contains('author-row')).toBe(true);
+      expect(list.classList.contains(TABS_CLASS_NAMES.list)).toBe(false);
+    });
   });
 });

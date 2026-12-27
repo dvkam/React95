@@ -307,8 +307,10 @@ function collectOwnedElements(
   readonly panels: HTMLElement[];
 } {
   const rows = Array.from(
-    node.querySelectorAll<HTMLElement>('[data-row-index]')
-  ).filter(row => row.closest('[role="tablist"]') === node);
+    node.querySelectorAll<HTMLElement>(
+      `:scope > [data-row-index], :scope > .${TAB_ROW_CLASS_NAME}`
+    )
+  );
 
   const tabs = Array.from(
     node.querySelectorAll<HTMLElement>('[role="tab"], [data-tab-value]')
