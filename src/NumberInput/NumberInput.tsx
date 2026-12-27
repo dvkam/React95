@@ -7,11 +7,11 @@ import {
   useState
 } from 'react';
 import type {
-  ChangeEvent,
   CSSProperties,
   ElementType,
   FocusEvent,
-  KeyboardEvent
+  KeyboardEvent,
+  SyntheticEvent
 } from 'react';
 
 import { Button } from '../Button/Button';
@@ -89,6 +89,12 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const inputRef = useRef<HTMLInputElement>(null);
     const buttonsRef = useRef<HTMLDivElement>(null);
     const pendingBlurCommitRef = useRef(false);
+    const controlledEdit = useRef(false);
+    // A parent update invalidates an unfinished draft.
+    const [draftFor, setDraftFor] = useState<number>();
+    if (draftFor !== undefined && !Object.is(draftFor, value)) {
+      setDraftFor(undefined);
+    }
     const [exit, setExit] = useState<symbol>();
     const pendingExit = useRef<symbol | undefined>(undefined);
     const latestControlledValueRef = useRef(value);
@@ -127,13 +133,33 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     );
 
     const handleInputChange = useCallback(
-      (e: ChangeEvent<HTMLInputElement>) => {
+      (e: SyntheticEvent<HTMLInputElement>) => {
         pendingExit.current = undefined;
         cancelPendingResetRef.current();
-        const newValue = parseNumberInputValue(e.target.value);
-        setValueState(newValue);
+        const newValue = parseNumberInputValue(e.currentTarget.value);
+        if (!isControlled) {
+          setValueState(newValue);
+          return;
+        }
+        // A partial number such as "-" also has an empty value. Let the
+        // browser keep that draft without reporting an intentional clear.
+        controlledEdit.current = true;
+        setDraftFor(e.currentTarget.validity.badInput ? value : undefined);
+        if (!e.currentTarget.validity.badInput) onChange?.(newValue);
       },
-      [setValueState]
+      [isControlled, onChange, setValueState, value]
+    );
+
+    // Clearing an incomplete number leaves input.value at "". React
+    // skips onChange in that case, but the browser still fires input.
+    const handleDraftInput = useCallback(
+      (event: SyntheticEvent<HTMLInputElement>) => {
+        const input = event.currentTarget;
+        if (input.value === '' && !input.validity.badInput) {
+          handleInputChange(event);
+        }
+      },
+      [handleInputChange]
     );
 
     const handleStep = useCallback(
@@ -157,6 +183,8 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           return;
         }
 
+        controlledEdit.current = false;
+        setDraftFor(undefined);
         setValueState(nextValue);
         onChange?.(nextValue);
       },
@@ -185,6 +213,12 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const leaveControl = useCallback(() => {
       pendingBlurCommitRef.current = false;
+      if (controlledEdit.current) {
+        controlledEdit.current = false;
+        setDraftFor(undefined);
+        flushPendingResetRef.current();
+        return;
+      }
       if (deferBlurIfResetDispatchingRef.current(commitBlur)) return;
       if (!flushPendingResetRef.current()) commitBlur();
     }, [commitBlur]);
@@ -301,6 +335,8 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         }
         pendingBlurCommitRef.current = false;
         if (isControlled) {
+          controlledEdit.current = false;
+          setDraftFor(undefined);
           const input = inputRef.current;
           if (input) {
             input.value = formatNumberInputValue(
@@ -360,7 +396,9 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const buttonVariant = variant === 'flat' ? 'flat' : 'raised';
     const inputValue =
-      valueDerived === undefined || Number.isNaN(valueDerived)
+      draftFor !== undefined ||
+      valueDerived === undefined ||
+      Number.isNaN(valueDerived)
         ? ''
         : valueDerived;
 
@@ -391,7 +429,12 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             min={min}
             name={name}
             onBlur={onBlur}
-            onChange={disabled ? undefined : handleInputChange}
+            onChange={disabled || readOnly ? undefined : handleInputChange}
+            onInput={
+              draftFor !== undefined && !disabled && !readOnly
+                ? handleDraftInput
+                : undefined
+            }
             onKeyDown={disabled ? undefined : handleInputKeyDown}
             readOnly={readOnly}
             ref={mergedRef}
