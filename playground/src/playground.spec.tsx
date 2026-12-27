@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,17 +8,16 @@ import { runInNewContext } from 'node:vm';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as kit95 from 'kit95';
 import * as React from 'react';
-import { renderToString } from 'react-dom/server';
 import * as jsxRuntime from 'react/jsx-runtime';
-import * as styledComponents from 'styled-components';
-import { ServerStyleSheet, ThemeProvider } from 'styled-components';
 import { transformWithOxc } from 'vite';
 
 import original from '../../src/common/themes/original';
 import { App } from './App';
+import { PlaygroundTheme } from './PlaygroundTheme';
 import {
   buildAppSetupSnippet,
   buildComponentJsxSnippet,
+  buildDocsSetupSnippet,
   buildManyOptions,
   COMMAND_PALETTE_SNIPPET,
   DEMO_OPTIONS,
@@ -29,7 +28,6 @@ import {
   TEXT_INPUT_MULTILINE_ARIA_LABEL,
   WORST_OPTIONS
 } from './snippets';
-import { PlaygroundGlobalStyles } from './styles';
 import {
   getContrastRatio,
   getReadableSelectedColors,
@@ -38,6 +36,7 @@ import {
 } from './themes';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const styleText = readFileSync(join(import.meta.dirname, 'styles.css'), 'utf8');
 
 async function compileSnippetToComponent<T = React.ComponentType>(
   source: string,
@@ -73,8 +72,7 @@ async function compileSnippetToComponent<T = React.ComponentType>(
       __deps: {
         react: React,
         'react/jsx-runtime': jsxRuntime,
-        kit95,
-        'styled-components': styledComponents
+        kit95
       }
     }
   ) as T;
@@ -592,15 +590,47 @@ describe('Kit95 Playground regressions', () => {
     expect(themeSelect.selectedOptions[0]?.textContent).toBe('Violet Dark');
     expect(screen.getByText('Theme: Violet Dark')).toBeInTheDocument();
 
-    // Docs install snippet includes @types/styled-components and command palette docs
+    // Docs use the selected theme stylesheet and show the command palette pattern.
     fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
     expect(
-      screen.getByText(/pnpm add -D @types\/styled-components/)
+      screen.getByText(/pnpm add .*react@19 react-dom@19/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/import 'kit95\/themes\/violetDark\.css'/)
     ).toBeInTheDocument();
     expect(screen.getByText('Command palette pattern')).toBeInTheDocument();
     expect(
       screen.getByText('Command palette keyboard and ARIA contract')
     ).toBeInTheDocument();
+  });
+
+  it('scopes every palette to the playground, including readable sidebar and selection colors', () => {
+    const view = (theme: typeof original) => (
+      <PlaygroundTheme theme={theme}>
+        <span>Preview</span>
+      </PlaygroundTheme>
+    );
+    const { rerender } = render(view(original));
+    const host = screen.getByText('Preview').parentElement;
+    if (!host) throw new Error('Missing theme scope');
+    for (const { theme } of THEME_ENTRIES) {
+      rerender(view(theme));
+      const selected = getReadableSelectedColors(theme);
+      const sidebar = getReadableSidebarColors(theme);
+      expect(host.dataset['kit95Theme']).toBe(theme.name);
+      const tokens = {
+        ...kit95.themeToCssVariables(theme),
+        '--pg-selected-bg': selected.bg,
+        '--pg-selected-fg': selected.fg,
+        '--pg-sidebar-bg': sidebar.bg,
+        '--pg-sidebar-fg': sidebar.fg
+      };
+      for (const [key, value] of Object.entries(tokens))
+        expect(host.style.getPropertyValue(key)).toBe(value);
+    }
+    expect(
+      document.documentElement.style.getPropertyValue('--kit95-material')
+    ).toBe('');
   });
 
   it('supports grouped results, fuzzy search highlights, nested pages with Backspace, Home/End/PageDown, and recent commands', async () => {
@@ -944,10 +974,9 @@ describe('Kit95 Playground regressions', () => {
       target: { value: 'tokyoDark' }
     });
     fireEvent.click(screen.getByRole('tab', { name: 'App setup' }));
-    expect(getCode()).toContain(
-      "import tokyoDark from 'kit95/dist/themes/tokyoDark';"
-    );
-    expect(getCode()).toContain('<ThemeProvider theme={tokyoDark}>');
+    expect(getCode()).toContain("import 'kit95/themes/tokyoDark.css';");
+    expect(getCode()).toContain("import 'kit95/controls.css';");
+    expect(getCode()).toContain("import 'kit95/reset.css';");
   });
 
   it('generates strict TypeScript-compilable snippets for every component, stress mode, and setup tab', () => {
@@ -1015,7 +1044,7 @@ describe('Kit95 Playground regressions', () => {
         options: [],
         value: ''
       }),
-      'select-many.tsx': buildComponentJsxSnippet({
+      'Example.tsx': buildComponentJsxSnippet({
         activeComponent: 'select',
         variant: 'default',
         disabled: false,
@@ -1044,6 +1073,7 @@ describe('Kit95 Playground regressions', () => {
         radioValue: 'compact',
         checkboxLabel: 'Enable "quoted" & <audio>'
       }),
+      'docs.tsx': buildDocsSetupSnippet('violetDark'),
       'app-setup.tsx': buildAppSetupSnippet('select', 'tokyoDark'),
       'command-palette.tsx': COMMAND_PALETTE_SNIPPET
     };
@@ -1078,17 +1108,15 @@ describe('Kit95 Playground regressions', () => {
               typeRoots: [join(REPO_ROOT, 'node_modules/@types')],
               paths: {
                 kit95: [join(REPO_ROOT, 'src/index.ts')],
-                'kit95/dist/themes/*': [
-                  join(REPO_ROOT, 'src/common/themes/*.ts')
-                ],
                 react: [join(REPO_ROOT, 'node_modules/@types/react')],
-                'react/*': [join(REPO_ROOT, 'node_modules/@types/react/*')],
-                'styled-components': [
-                  join(REPO_ROOT, 'node_modules/@types/styled-components')
-                ]
+                'react/*': [join(REPO_ROOT, 'node_modules/@types/react/*')]
               }
             },
-            include: ['./*.tsx', join(REPO_ROOT, 'types/**/*.d.ts')]
+            include: [
+              './*.tsx',
+              join(REPO_ROOT, 'types/**/*.d.ts'),
+              join(REPO_ROOT, 'node_modules/vite/client.d.ts')
+            ]
           },
           null,
           2
@@ -1135,9 +1163,9 @@ describe('Kit95 Playground regressions', () => {
       })
     );
     const { unmount: unmountMany } = render(
-      <ThemeProvider theme={original}>
+      <PlaygroundTheme theme={original}>
         <SelectManyExample />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     const manyTrigger = screen.getByRole('button', {
       name: SELECT_ARIA_LABEL
@@ -1162,9 +1190,9 @@ describe('Kit95 Playground regressions', () => {
       })
     );
     const { unmount: unmountEmpty } = render(
-      <ThemeProvider theme={original}>
+      <PlaygroundTheme theme={original}>
         <SelectEmptyExample />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     const emptyTrigger = screen.getByRole('button', {
       name: SELECT_ARIA_LABEL
@@ -1186,9 +1214,9 @@ describe('Kit95 Playground regressions', () => {
       })
     );
     const { unmount: unmountSingleInput } = render(
-      <ThemeProvider theme={original}>
+      <PlaygroundTheme theme={original}>
         <TextInputSingleExample />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     const singleInput = screen.getByRole<HTMLInputElement>('textbox', {
       name: TEXT_INPUT_ARIA_LABEL
@@ -1209,9 +1237,9 @@ describe('Kit95 Playground regressions', () => {
       })
     );
     const { unmount: unmountMultiInput } = render(
-      <ThemeProvider theme={original}>
+      <PlaygroundTheme theme={original}>
         <TextInputMultiExample />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     const multiInput = screen.getByRole<HTMLTextAreaElement>('textbox', {
       name: TEXT_INPUT_MULTILINE_ARIA_LABEL
@@ -1235,9 +1263,9 @@ describe('Kit95 Playground regressions', () => {
       })
     );
     const { unmount: unmountButtonMany } = render(
-      <ThemeProvider theme={original}>
+      <PlaygroundTheme theme={original}>
         <ButtonManyExample />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     const counterButton = screen.getByRole('button', {
       name: 'Apply changes (3 clicks)'
@@ -1256,9 +1284,9 @@ describe('Kit95 Playground regressions', () => {
       })
     );
     const { unmount: unmountTabs } = render(
-      <ThemeProvider theme={original}>
+      <PlaygroundTheme theme={original}>
         <TabsExample />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     expect(screen.getByRole('tab', { name: 'Network' })).toHaveAttribute(
       'aria-selected',
@@ -1290,9 +1318,9 @@ describe('Kit95 Playground regressions', () => {
       })
     );
     const { unmount: unmountChoice } = render(
-      <ThemeProvider theme={original}>
+      <PlaygroundTheme theme={original}>
         <ChoiceExample />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     const checkbox = screen.getByRole('checkbox', {
       name: 'Enable startup sound'
@@ -1333,10 +1361,10 @@ describe('Kit95 Playground regressions', () => {
 
     const ran: string[] = [];
     const { unmount } = render(
-      <ThemeProvider theme={original}>
+      <PlaygroundTheme theme={original}>
         <button type='button'>Trigger</button>
         <QuickCommand onRun={id => ran.push(id)} />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });
@@ -1578,28 +1606,15 @@ describe('Kit95 Playground regressions', () => {
     ).not.toBeNull();
 
     // Narrow-screen CSS wraps option rows, labels, and nested titles instead of clipping them
-    const sheet = new ServerStyleSheet();
-    try {
-      renderToString(
-        sheet.collectStyles(
-          <ThemeProvider theme={original}>
-            <PlaygroundGlobalStyles />
-          </ThemeProvider>
-        )
-      );
-      const styleText = sheet.getStyleTags();
-      expect(styleText).toMatch(
-        /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-cmdk-window\s+\.pg-window-title\s*\{[^}]*white-space:\s*normal/
-      );
-      expect(styleText).toMatch(
-        /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-cmdk-option\s*\{[^}]*flex-wrap:\s*wrap/
-      );
-      expect(styleText).toMatch(
-        /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-cmdk-option-label\s*\{[^}]*white-space:\s*normal/
-      );
-    } finally {
-      sheet.seal();
-    }
+    expect(styleText).toMatch(
+      /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-cmdk-window\s+\.pg-window-title\s*\{[^}]*white-space:\s*normal/
+    );
+    expect(styleText).toMatch(
+      /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-cmdk-option\s*\{[^}]*flex-wrap:\s*wrap/
+    );
+    expect(styleText).toMatch(
+      /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-cmdk-option-label\s*\{[^}]*white-space:\s*normal/
+    );
   });
 
   it('keeps the taskbar window button single-line and prevents tray wrapping on narrow screens', () => {
@@ -1618,27 +1633,14 @@ describe('Kit95 Playground regressions', () => {
       document.querySelector('.pg-taskbar-tray .pg-taskbar-clock')
     ).not.toBeNull();
 
-    const sheet = new ServerStyleSheet();
-    try {
-      renderToString(
-        sheet.collectStyles(
-          <ThemeProvider theme={original}>
-            <PlaygroundGlobalStyles />
-          </ThemeProvider>
-        )
-      );
-      const styleText = sheet.getStyleTags();
-      expect(styleText).toMatch(
-        /\.pg-taskbar-window-label\s*\{[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/
-      );
-      expect(styleText).toMatch(
-        /\.pg-taskbar-tray\s*\{[^}]*flex-shrink:\s*0[^}]*white-space:\s*nowrap/
-      );
-      expect(styleText).toMatch(
-        /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-taskbar-tray\s*\{[^}]*padding:\s*3px 6px/
-      );
-    } finally {
-      sheet.seal();
-    }
+    expect(styleText).toMatch(
+      /\.pg-taskbar-window-label\s*\{[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/
+    );
+    expect(styleText).toMatch(
+      /\.pg-taskbar-tray\s*\{[^}]*flex-shrink:\s*0[^}]*white-space:\s*nowrap/
+    );
+    expect(styleText).toMatch(
+      /@media\s*\(max-width:\s*860px\)\s*\{[\s\S]*?\.pg-taskbar-tray\s*\{[^}]*padding:\s*3px 6px/
+    );
   });
 });

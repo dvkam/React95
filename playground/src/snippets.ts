@@ -74,7 +74,7 @@ export const DEMO_TABS: TabPanelItem[] = [
   },
   {
     label: 'Display',
-    body: 'Resolution: 1024x768, 256 colors. Theme tokens come from ThemeProvider.'
+    body: 'The display uses 1024 × 768 and 256 colors. CSS variables set the theme.'
   },
   {
     label: 'Network',
@@ -93,7 +93,7 @@ export const WORST_TABS: TabPanelItem[] = [
   },
   {
     label: 'Display & color calibration',
-    body: 'Long worst-case display settings: 1024x768, 256-color palette fallback, 200% zoom scaling verification, and ThemeProvider token overrides.'
+    body: 'The display uses 1024 × 768, a fallback palette with 256 colors, 200% zoom and custom colors for the selected theme.'
   },
   {
     label: 'Network & TCP/IP adapters',
@@ -327,28 +327,38 @@ export function buildAppSetupSnippet(
   themeKey: ThemeKey
 ): string {
   const imports = COMP_IMPORT_MAP[activeComponent];
-  return `import type { ReactNode } from 'react';
-import { createGlobalStyle, ThemeProvider } from 'styled-components';
-import { styleReset } from 'kit95';
-import ${themeKey} from 'kit95/dist/themes/${themeKey}';
+  return `// Save the ${imports} code from Component JSX in Example.tsx.
+import { Example } from './Example';
+${buildStyleImports(themeKey)}
 
-const GlobalStyles = createGlobalStyle\`
-  \${styleReset}
-\`;
+export function App() {
+  return <Example />;
+}`;
+}
 
-export function App({ children }: { children?: ReactNode }) {
+export function buildDocsSetupSnippet(themeKey: ThemeKey) {
+  return `import { Button, Window, WindowHeader, WindowContent } from 'kit95';
+${buildStyleImports(themeKey)}
+
+export function App() {
   return (
-    <ThemeProvider theme={${themeKey}}>
-      <GlobalStyles />
-      {/* Render ${imports} inside <App> */}
-      {children}
-    </ThemeProvider>
+    <Window>
+      <WindowHeader>Hello Kit95</WindowHeader>
+      <WindowContent>
+        <Button primary>Continue</Button>
+      </WindowContent>
+    </Window>
   );
 }`;
 }
 
+function buildStyleImports(themeKey: ThemeKey) {
+  return `import 'kit95/reset.css';
+import 'kit95/themes/${themeKey}.css';
+import 'kit95/controls.css';`;
+}
+
 export const COMMAND_PALETTE_SNIPPET = `import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useTheme } from 'styled-components';
 import {
   Button,
   Frame,
@@ -451,11 +461,8 @@ export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
 
-  const theme = useTheme() as
-    | { hoverBackground?: string; materialTextInvert?: string }
-    | undefined;
-  const selectedBg = theme?.hoverBackground ?? '#060084';
-  const selectedFg = theme?.materialTextInvert ?? '#fefefe';
+  const selectedBg = 'var(--kit95-hover-background, #060084)';
+  const selectedFg = 'var(--kit95-material-text-invert, #fefefe)';
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

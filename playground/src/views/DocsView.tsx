@@ -11,7 +11,7 @@ import {
 } from 'kit95';
 import { useEffect, useRef, useState } from 'react';
 
-import { COMMAND_PALETTE_SNIPPET } from '../snippets';
+import { buildDocsSetupSnippet, COMMAND_PALETTE_SNIPPET } from '../snippets';
 import type { ThemeKey } from '../themes';
 
 export function DocsView({ themeKey }: { themeKey: ThemeKey }) {
@@ -42,62 +42,30 @@ export function DocsView({ themeKey }: { themeKey: ThemeKey }) {
     }
   };
 
-  const installSnippet = `# From a local clone of dvkam/React95 (unpublished fork, v0.1.0)
-pnpm install
+  const installSnippet = `# In a checkout of dvkam/React95 with Node 26
+pnpm install --frozen-lockfile
 pnpm run build
 pnpm pack
-# Copy the tarball to your app, then run these commands there:
-pnpm add ./kit95-0.1.0.tgz react react-dom styled-components@5.3.11
-pnpm add -D @types/styled-components
 
-# Run this playground from the repository root:
-pnpm run playground`;
+# Copy the tarball to your app and run this command there
+pnpm add ./kit95-0.1.0.tgz react@19 react-dom@19`;
 
-  const fontTypesSnippet = `// src/vite-env.d.ts (or src/assets.d.ts)
-/// <reference types="vite/client" />
-declare module '*.woff2' {
-  const src: string;
-  export default src;
+  const fontSnippet = `@font-face {
+  font-family: 'MS Sans Serif';
+  src: url('kit95/fonts/ms_sans_serif.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'MS Sans Serif';
+  src: url('kit95/fonts/ms_sans_serif_bold.woff2') format('woff2');
+  font-weight: bold;
+  font-display: swap;
+}
+body {
+  font-family: 'MS Sans Serif', 'Segoe UI', sans-serif;
 }`;
 
-  const setupSnippet = `import { createGlobalStyle, ThemeProvider } from 'styled-components';
-import { Button, Window, WindowHeader, WindowContent, styleReset } from 'kit95';
-import ${themeKey} from 'kit95/dist/themes/${themeKey}';
-import ms_sans_serif from 'kit95/dist/fonts/ms_sans_serif.woff2';
-import ms_sans_serif_bold from 'kit95/dist/fonts/ms_sans_serif_bold.woff2';
-
-const GlobalStyles = createGlobalStyle\`
-  \${styleReset}
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('\${ms_sans_serif}') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-  }
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('\${ms_sans_serif_bold}') format('woff2');
-    font-weight: bold;
-    font-style: normal;
-  }
-  body {
-    font-family: 'ms_sans_serif';
-  }
-\`;
-
-export function App() {
-  return (
-    <ThemeProvider theme={${themeKey}}>
-      <GlobalStyles />
-      <Window>
-        <WindowHeader>Hello Kit95</WindowHeader>
-        <WindowContent>
-          <Button primary>Continue</Button>
-        </WindowContent>
-      </Window>
-    </ThemeProvider>
-  );
-}`;
+  const setupSnippet = buildDocsSetupSnippet(themeKey);
 
   const commandPaletteSnippet = COMMAND_PALETTE_SNIPPET;
 
@@ -107,8 +75,9 @@ export function App() {
         <div>
           <h1>Docs and setup</h1>
           <p>
-            Installation, tested peer dependencies, font typings, ThemeProvider
-            setup, and interaction timing rules for the dvkam/React95 fork.
+            Install the local Kit95 package, choose a stylesheet and add the
+            bundled fonts. Run <code>pnpm run playground</code> in the checkout
+            to try these examples.
           </p>
         </div>
       </div>
@@ -125,12 +94,9 @@ export function App() {
           }}
         >
           <span style={{ fontSize: 12 }}>
-            Verified runtime: <strong>latest major React (React 19)</strong>,{' '}
-            <strong>react-dom</strong>,{' '}
-            <strong>styled-components@5.3.11</strong>, and{' '}
-            <strong>@types/styled-components</strong> for TypeScript (use 5.3.11
-            while the current styled-components 5 runtime remains; React 16
-            support is dropped).
+            This playground uses <strong>React 19</strong> and{' '}
+            <strong>React DOM 19</strong>. Build the package from the local
+            checkout before installing it in your app.
           </span>
           <Button
             size='sm'
@@ -149,7 +115,7 @@ export function App() {
         </Frame>
       </GroupBox>
 
-      <GroupBox label='TypeScript font asset declarations'>
+      <GroupBox label='Bundled fonts (optional)'>
         <div
           style={{
             display: 'flex',
@@ -161,13 +127,14 @@ export function App() {
           }}
         >
           <span style={{ fontSize: 12 }}>
-            Add Vite client types or a <code>*.woff2</code> module declaration
-            when importing bundled fonts in TypeScript.
+            Paste this CSS into your app stylesheet after the reset. Vite
+            resolves the package URLs. If you import fonts in TypeScript,
+            include <code>vite/client</code> in your types.
           </span>
           <Button
             size='sm'
             onClick={() => {
-              void copyText('fonts', fontTypesSnippet);
+              void copyText('fonts', fontSnippet);
             }}
           >
             {copiedId === 'fonts' ? 'Copied' : 'Copy'}
@@ -177,7 +144,7 @@ export function App() {
           variant='field'
           style={{ padding: 0, display: 'block', width: '100%' }}
         >
-          <pre className='pg-code-block'>{fontTypesSnippet}</pre>
+          <pre className='pg-code-block'>{fontSnippet}</pre>
         </Frame>
       </GroupBox>
 
@@ -185,10 +152,17 @@ export function App() {
         <div
           style={{
             display: 'flex',
-            justifyContent: 'flex-end',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 8,
             marginBottom: 6
           }}
         >
+          <span style={{ fontSize: 12 }}>
+            Change the playground theme to update this import. The reset is
+            optional.
+          </span>
           <Button
             size='sm'
             onClick={() => {

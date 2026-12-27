@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as kit95 from 'kit95';
-import { ThemeProvider } from 'styled-components';
 
 import original from '../../src/common/themes/original';
 import { App } from './App';
@@ -15,7 +14,7 @@ import {
   type PersonRef
 } from './components/shareAccessModel';
 import { ShareAccessStudy } from './components/ShareAccessStudy';
-import { PlaygroundGlobalStyles } from './styles';
+import { PlaygroundTheme } from './PlaygroundTheme';
 import {
   getContrastRatio,
   getReadableSelectedColors,
@@ -25,12 +24,7 @@ import {
 } from './themes';
 
 function renderWithTheme(ui: React.ReactElement) {
-  return render(
-    <ThemeProvider theme={original}>
-      <PlaygroundGlobalStyles />
-      {ui}
-    </ThemeProvider>
-  );
+  return render(<PlaygroundTheme theme={original}>{ui}</PlaygroundTheme>);
 }
 
 function flushRaf() {
@@ -40,7 +34,7 @@ function flushRaf() {
 }
 
 const STYLES_SOURCE = readFileSync(
-  resolve(import.meta.dirname, 'styles.ts'),
+  resolve(import.meta.dirname, 'styles.css'),
   'utf8'
 );
 
@@ -687,8 +681,7 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     if (!firstPerson) return;
     showFewerBtn.focus();
     rerender(
-      <ThemeProvider theme={original}>
-        <PlaygroundGlobalStyles />
+      <PlaygroundTheme theme={original}>
         <PresenceGroup
           people={[firstPerson]}
           connection='connected'
@@ -697,7 +690,7 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
           hasRefreshed
           onRefresh={onRefresh}
         />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     expect(
       screen.queryByRole('button', { name: 'Show fewer' })
@@ -707,8 +700,7 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
 
     // Reconnecting shows Status unknown with last-confirmed time, never Offline or Read only
     rerender(
-      <ThemeProvider theme={original}>
-        <PlaygroundGlobalStyles />
+      <PlaygroundTheme theme={original}>
         <PresenceGroup
           people={INITIAL_PRESENCE_PEOPLE}
           connection='reconnecting'
@@ -717,7 +709,7 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
           hasRefreshed
           onRefresh={onRefresh}
         />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     expect(screen.getByText(/Status unknown/i)).toBeInTheDocument();
     expect(screen.getByText(/Last confirmed 14:22/i)).toBeInTheDocument();
@@ -726,8 +718,7 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
 
     // Empty roster only claims "Only you are here" after a confirmed refresh
     rerender(
-      <ThemeProvider theme={original}>
-        <PlaygroundGlobalStyles />
+      <PlaygroundTheme theme={original}>
         <PresenceGroup
           people={[]}
           connection='connected'
@@ -736,13 +727,12 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
           hasRefreshed={false}
           onRefresh={onRefresh}
         />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     expect(screen.queryByText('Only you are here')).not.toBeInTheDocument();
 
     rerender(
-      <ThemeProvider theme={original}>
-        <PlaygroundGlobalStyles />
+      <PlaygroundTheme theme={original}>
         <PresenceGroup
           people={[]}
           connection='connected'
@@ -751,7 +741,7 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
           hasRefreshed
           onRefresh={onRefresh}
         />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
     expect(screen.getByText('Only you are here')).toBeInTheDocument();
 

@@ -2,16 +2,30 @@
 
 Run `pnpm run playground` from the repository root after installing the dependencies. Use `pnpm run build:playground` for the production files in `playground-dist/`.
 
-## Transfer measurements
+## Styles and themes
 
-The workbench loads **35,115 fewer bytes**. Opening Examples downloads the deferred controls. After a visit to all five views and one theme change, the saving is 14,977 bytes with caching disabled. Only the separate 59-theme test reached the 50% target.
+The [page](./index.html) loads the reset, Kit95 controls and [playground layout](./src/styles.css) from one stylesheet in production. The [theme wrapper](./src/PlaygroundTheme.tsx) sets the active palette on its own element with `themeToCssVariables`. This lets the app switch themes without replacing the stylesheet or changing the rest of the document.
 
-| Journey                         | Before at `a14a075` |     After | Requests before | Requests after | Savings |
-| ------------------------------- | ------------------: | --------: | --------------: | -------------: | ------: |
-| Initial workbench               |           191,570 B | 156,455 B |               4 |              4 |   18.3% |
-| All views with one theme switch |           205,899 B | 190,922 B |               6 |              5 |    7.3% |
-| All views with cacheable assets |           191,651 B | 191,030 B |               4 |              5 |    0.3% |
-| All views with all 59 themes    |         1,022,652 B | 190,922 B |             120 |              5 |   81.3% |
+In a React app with the packed library, import the theme you want once in the entry module. Omit the reset if your app supplies its own.
+
+```tsx
+import 'kit95/reset.css';
+import 'kit95/themes/original.css';
+import 'kit95/controls.css';
+```
+
+Open **App setup** in the workbench to copy the imports for the current theme. Save the **Component JSX** example in `Example.tsx` next to that file. **Docs** also includes a complete example and optional font declarations.
+
+## Earlier transfer measurements
+
+The font and theme changes in `3552b6a` saved **35,115 bytes** on the initial workbench. Opening Examples downloaded the deferred controls. After a visit to all five views and one theme change, the saving was 14,977 bytes with caching disabled. Only the separate 59-theme test reached the 50% target. These measurements predate the static control styles.
+
+| Journey                         | Before at `a14a075` | After at `3552b6a` | Requests before | Requests after | Savings |
+| ------------------------------- | ------------------: | -----------------: | --------------: | -------------: | ------: |
+| Initial workbench               |           191,570 B |          156,455 B |               4 |              4 |   18.3% |
+| All views with one theme switch |           205,899 B |          190,922 B |               6 |              5 |    7.3% |
+| All views with cacheable assets |           191,651 B |          191,030 B |               4 |              5 |    0.3% |
+| All views with all 59 themes    |         1,022,652 B |          190,922 B |             120 |              5 |   81.3% |
 
 The browser used to request both fonts again whenever the theme changed under `no-store`. The [page](./index.html) now declares the fonts once. Browsers that cache the fonts already avoid those repeat downloads. The cacheable run used `public, max-age=31536000, immutable` on hashed assets.
 

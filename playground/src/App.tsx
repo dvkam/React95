@@ -18,7 +18,6 @@ import {
   useRef,
   useState
 } from 'react';
-import { ThemeProvider } from 'styled-components';
 
 import { CommandPalette } from './components/CommandPalette';
 import { focusMainFallback } from './components/focus';
@@ -28,7 +27,7 @@ import {
   StartMenuPopover,
   TrayAlertStack
 } from './components/Overlays';
-import { PlaygroundGlobalStyles } from './styles';
+import { PlaygroundTheme } from './PlaygroundTheme';
 import {
   FEATURED_THEME_KEYS,
   getThemeByKey,
@@ -74,7 +73,7 @@ function formatClock(date: Date): string {
 const ALERT_MESSAGES: Record<AlertKind, { title: string; body: string }> = {
   info: {
     title: 'System notice',
-    body: 'Theme tokens updated through ThemeProvider.'
+    body: 'Theme colors updated.'
   },
   success: {
     title: 'Build complete',
@@ -330,8 +329,7 @@ export function App() {
   );
 
   return (
-    <ThemeProvider theme={activeTheme}>
-      <PlaygroundGlobalStyles />
+    <PlaygroundTheme theme={activeTheme}>
       <div
         className='pg-desktop'
         data-reduced-motion={reducedMotion ? 'true' : 'false'}
@@ -788,6 +786,6 @@ export function App() {
       />
 
       <TrayAlertStack alerts={alerts} onDismiss={handleDismissAlert} />
-    </ThemeProvider>
+    </PlaygroundTheme>
   );
 }

@@ -38,7 +38,7 @@ import {
   getTransferThemeTokens
 } from './transferCore';
 
-import transferDeskCss from './transferDesk.css?raw';
+import './transferDesk.css';
 
 export type StudyWidth = 'fluid' | '760' | '390' | '320';
 export type FailureMode = 'none' | 'offline' | 'verify';
@@ -354,7 +354,6 @@ export function TransferDesk({
 
   return (
     <div className='td-study-shell' style={cssVars}>
-      <style>{transferDeskCss}</style>
       <Frame variant='well' className='td-study-controls'>
         <div className='td-study-group' role='group' aria-label='Study width'>
           <span className='td-study-label'>Width:</span>

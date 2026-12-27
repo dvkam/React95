@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as kit95 from 'kit95';
-import { ThemeProvider } from 'styled-components';
 
 import highContrast from '../../src/common/themes/highContrast';
 import original from '../../src/common/themes/original';
@@ -16,7 +15,7 @@ import {
   type SyncConflictsQueryResolver
 } from './components/SyncConflictsStudy';
 import { VersionCompare } from './components/VersionCompare';
-import { PlaygroundGlobalStyles } from './styles';
+import { PlaygroundTheme } from './PlaygroundTheme';
 import { getContrastRatio, getReadableSelectedColors } from './themes';
 
 function flushRaf() {
@@ -30,10 +29,9 @@ function renderStudy(
   theme = original
 ) {
   return render(
-    <ThemeProvider theme={theme}>
-      <PlaygroundGlobalStyles />
+    <PlaygroundTheme theme={theme}>
       <SyncConflictsStudy theme={theme} {...props} />
-    </ThemeProvider>
+    </PlaygroundTheme>
   );
 }
 
@@ -192,8 +190,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
   it('VersionCompare: supports tap endpoints, 5% steps, range valuetext, Describe changes, RTL, and works without preview drag', () => {
     const onRevealChange = vi.fn();
     const { rerender } = render(
-      <ThemeProvider theme={original}>
-        <PlaygroundGlobalStyles />
+      <PlaygroundTheme theme={original}>
         <VersionCompare
           before={{
             label: 'My copy',
@@ -214,7 +211,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
           onRevealChange={onRevealChange}
           disablePreviewDrag
         />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
 
     const slider = screen.getByRole('slider');
@@ -257,8 +254,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
 
     // RTL mirrors clip-path origin
     rerender(
-      <ThemeProvider theme={original}>
-        <PlaygroundGlobalStyles />
+      <PlaygroundTheme theme={original}>
         <VersionCompare
           before={{
             label: 'My copy',
@@ -279,7 +275,7 @@ describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
           onRevealChange={onRevealChange}
           dir='rtl'
         />
-      </ThemeProvider>
+      </PlaygroundTheme>
     );
 
     const beforeImg = screen.getByAltText('Local poster');
