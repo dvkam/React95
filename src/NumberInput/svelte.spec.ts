@@ -1294,5 +1294,255 @@ describe('NumberInput Svelte adapter', () => {
 
       freshDetach();
     });
+
+    it('preserves uncontrolled clear across attachSvelteNumberInput reattachment while keeping an untouched empty field silent', () => {
+      document.body.innerHTML = `
+        <form id="unc-clear-reattach-form">
+          <div id="ucr-root" data-variant="default">
+            <input id="ucr-input" name="ucrCount" type="number" value="2" />
+            <button id="ucr-inc" type="button" data-number-input-action="increment">+</button>
+            <button id="ucr-dec" type="button" data-number-input-action="decrement">-</button>
+          </div>
+          <button id="ucr-outside" type="button">Outside</button>
+        </form>
+        <form id="unc-empty-reattach-form">
+          <div id="uer-root" data-variant="default">
+            <input id="uer-input" name="uerCount" type="number" />
+            <button id="uer-inc" type="button" data-number-input-action="increment">+</button>
+            <button id="uer-dec" type="button" data-number-input-action="decrement">-</button>
+          </div>
+          <button id="uer-outside" type="button">Outside</button>
+        </form>
+      `;
+
+      // 1. Uncontrolled value="2" -> clear -> Tab to Increment -> toggle styled (re-attach) -> Tab outside -> emits NaN once.
+      const clearForm = requireForm(document, '#unc-clear-reattach-form');
+      const clearRoot = requireEl(document, '#ucr-root');
+      const clearInput = requireInput(document, '#ucr-input');
+      const clearInc = requireButton(document, '#ucr-inc');
+      const clearOutside = requireButton(document, '#ucr-outside');
+      const onClearChange = vi.fn();
+
+      let detachClear = attachSvelteNumberInput({
+        styled: true,
+        onChange: onClearChange
+      })(clearRoot);
+      clearInput.focus();
+      clearInput.value = '';
+      clearInput.dispatchEvent(new Event('input', { bubbles: true }));
+      clearInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: clearInc })
+      );
+      clearInc.focus();
+
+      detachClear();
+      detachClear = attachSvelteNumberInput({
+        styled: false,
+        onChange: onClearChange
+      })(clearRoot);
+
+      expect(clearInput.value).toBe('');
+      expect(new FormData(clearForm).get('ucrCount')).toBe('');
+      expect(onClearChange).not.toHaveBeenCalled();
+
+      clearInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: clearOutside })
+      );
+      clearOutside.focus();
+      expect(onClearChange).toHaveBeenCalledTimes(1);
+      expect(Number.isNaN(onClearChange.mock.calls[0]?.[0])).toBe(true);
+      detachClear();
+
+      // 2. Untouched empty uncontrolled field -> Tab to Increment -> toggle styled (re-attach) -> Tab outside -> stays silent.
+      const emptyForm = requireForm(document, '#unc-empty-reattach-form');
+      const emptyRoot = requireEl(document, '#uer-root');
+      const emptyInput = requireInput(document, '#uer-input');
+      const emptyInc = requireButton(document, '#uer-inc');
+      const emptyOutside = requireButton(document, '#uer-outside');
+      const onEmptyChange = vi.fn();
+
+      let detachEmpty = attachSvelteNumberInput({
+        styled: true,
+        onChange: onEmptyChange
+      })(emptyRoot);
+      emptyInput.focus();
+      emptyInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: emptyInc })
+      );
+      emptyInc.focus();
+
+      detachEmpty();
+      detachEmpty = attachSvelteNumberInput({
+        styled: false,
+        onChange: onEmptyChange
+      })(emptyRoot);
+
+      expect(emptyInput.value).toBe('');
+      expect(new FormData(emptyForm).get('uerCount')).toBe('');
+
+      emptyInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: emptyOutside })
+      );
+      emptyOutside.focus();
+      expect(onEmptyChange).not.toHaveBeenCalled();
+      detachEmpty();
+    });
+
+    it('restores parent value when controlled props, attachment, or action re-attaches/updates during reset dispatch before native reset applies', async () => {
+      document.body.innerHTML = `
+        <form id="inflight-props-form">
+          <div id="ifp-root" data-variant="default">
+            <input id="ifp-input" name="ifpCount" type="number" value="9" />
+            <button id="ifp-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="ifp-out" type="button">Outside</button>
+        </form>
+        <form id="inflight-attach-form">
+          <div id="ifa-root" data-variant="default">
+            <input id="ifa-input" name="ifaCount" type="number" value="2" />
+            <button id="ifa-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="ifa-out" type="button">Outside</button>
+        </form>
+        <form id="inflight-action-form">
+          <div id="ifact-root" data-variant="default">
+            <input id="ifact-input" name="ifactCount" type="number" value="2" />
+            <button id="ifact-inc" type="button" data-number-input-action="increment">+</button>
+          </div>
+          <button id="ifact-out" type="button">Outside</button>
+        </form>
+      `;
+
+      // 1. Controlled createSvelteNumberInput props: parent updates 9 -> 5 (re-attaching) inside reset dispatch before native reset restores defaultValue="9".
+      const propsForm = requireForm(document, '#inflight-props-form');
+      const propsInput = requireInput(document, '#ifp-input');
+      const propsOut = requireButton(document, '#ifp-out');
+      const propsChanges: number[] = [];
+      const propsAt9 = createSvelteNumberInput({
+        value: 9,
+        onChange: v => propsChanges.push(v)
+      });
+      propsInput.value = '9';
+      let detachProps = mountInputAttachment(propsAt9.inputProps, propsInput);
+      propsInput.focus();
+
+      const propsResetListener = () => {
+        const nestedBlur = new FocusEvent('blur', { relatedTarget: propsOut });
+        Object.defineProperty(nestedBlur, 'currentTarget', {
+          value: propsInput
+        });
+        propsAt9.inputProps.onblur(nestedBlur);
+        // Simulate Svelte flushing parent update (9 -> 5) before native reset runs.
+        detachProps();
+        const propsAt5 = createSvelteNumberInput({
+          value: 5,
+          onChange: v => propsChanges.push(v)
+        });
+        propsInput.value = '5';
+        detachProps = mountInputAttachment(propsAt5.inputProps, propsInput);
+      };
+      propsForm.addEventListener('reset', propsResetListener);
+      propsForm.reset();
+      propsForm.removeEventListener('reset', propsResetListener);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(propsChanges).toEqual([]);
+      expect(propsInput.value).toBe('5');
+      expect(new FormData(propsForm).get('ifpCount')).toBe('5');
+      detachProps();
+
+      // 2. Controlled attachSvelteNumberInput: focus input -> spinner, parent updates 9 -> 5 (re-attaching) during reset dispatch before native reset restores value="2".
+      const attachForm = requireForm(document, '#inflight-attach-form');
+      const attachRoot = requireEl(document, '#ifa-root');
+      const attachInput = requireInput(document, '#ifa-input');
+      const attachInc = requireButton(document, '#ifa-inc');
+      const attachOut = requireButton(document, '#ifa-out');
+      const attachChanges: number[] = [];
+      let detachAttach = attachSvelteNumberInput({
+        value: 9,
+        onChange: v => attachChanges.push(v)
+      })(attachRoot);
+      attachInput.focus();
+      attachInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: attachInc })
+      );
+      attachInc.focus();
+
+      const attachResetListener = () => {
+        attachInc.dispatchEvent(
+          new FocusEvent('blur', { relatedTarget: attachOut })
+        );
+        attachOut.focus();
+        detachAttach();
+        detachAttach = attachSvelteNumberInput({
+          value: 5,
+          onChange: v => attachChanges.push(v)
+        })(attachRoot);
+      };
+      attachForm.addEventListener('reset', attachResetListener);
+      attachForm.reset();
+      attachForm.removeEventListener('reset', attachResetListener);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(attachChanges).toEqual([]);
+      expect(attachInput.value).toBe('5');
+      expect(new FormData(attachForm).get('ifaCount')).toBe('5');
+
+      // Spinner revisit afterward must stay silent.
+      attachInc.focus();
+      attachInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: attachOut })
+      );
+      attachOut.focus();
+      expect(attachChanges).toEqual([]);
+      detachAttach();
+
+      // 3. Controlled svelteNumberInput action: parent updates 9 -> 5 during reset dispatch before native reset restores value="2".
+      const actionForm = requireForm(document, '#inflight-action-form');
+      const actionRoot = requireEl(document, '#ifact-root');
+      const actionInput = requireInput(document, '#ifact-input');
+      const actionInc = requireButton(document, '#ifact-inc');
+      const actionOut = requireButton(document, '#ifact-out');
+      const actionChanges: number[] = [];
+      const action = svelteNumberInput(actionRoot, {
+        value: 9,
+        onChange: v => actionChanges.push(v)
+      });
+      actionInput.focus();
+      actionInput.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: actionInc })
+      );
+      actionInc.focus();
+
+      const actionResetListener = () => {
+        actionInc.dispatchEvent(
+          new FocusEvent('blur', { relatedTarget: actionOut })
+        );
+        actionOut.focus();
+        action.update({ value: 5, onChange: v => actionChanges.push(v) });
+      };
+      actionForm.addEventListener('reset', actionResetListener);
+      actionForm.reset();
+      actionForm.removeEventListener('reset', actionResetListener);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(actionChanges).toEqual([]);
+      expect(actionInput.value).toBe('5');
+      expect(new FormData(actionForm).get('ifactCount')).toBe('5');
+
+      actionInc.focus();
+      actionInc.dispatchEvent(
+        new FocusEvent('blur', { relatedTarget: actionOut })
+      );
+      actionOut.focus();
+      expect(actionChanges).toEqual([]);
+      action.destroy();
+    });
   });
 });

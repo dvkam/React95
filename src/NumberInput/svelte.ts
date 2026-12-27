@@ -206,6 +206,7 @@ type InputResetState = {
 };
 
 const inputResetStates = new WeakMap<HTMLInputElement, InputResetState>();
+const reattachInputResets = new WeakMap<HTMLInputElement, Event>();
 
 function cancelPendingInputReset(inputEl: HTMLInputElement | null): void {
   if (!inputEl) {
@@ -319,12 +320,33 @@ function createInputResetAttachment(
     };
     inputResetStates.set(targetInput, stateEntry);
     form?.addEventListener('reset', handler);
+    const inheritedReset = reattachInputResets.get(targetInput);
+    reattachInputResets.delete(targetInput);
+    if (inheritedReset && !inheritedReset.defaultPrevented) {
+      handler(inheritedReset);
+    }
     return () => {
+      const inFlightReset =
+        pendingTimer !== undefined &&
+        pendingEvent &&
+        !pendingEvent.defaultPrevented &&
+        pendingEvent.eventPhase !== Event.NONE &&
+        targetInput.isConnected
+          ? pendingEvent
+          : undefined;
       disposed = true;
       cancel();
       form?.removeEventListener('reset', handler);
       if (inputResetStates.get(targetInput) === stateEntry) {
         inputResetStates.delete(targetInput);
+      }
+      if (inFlightReset) {
+        reattachInputResets.set(targetInput, inFlightReset);
+        queueMicrotask(() => {
+          if (reattachInputResets.get(targetInput) === inFlightReset) {
+            reattachInputResets.delete(targetInput);
+          }
+        });
       }
     };
   };
@@ -700,9 +722,11 @@ type ControlledValueReader = () => {
 
 type ReattachSpinnerExit = {
   readonly activeSpinner: HTMLElement;
+  readonly hasValueOrEdited: boolean;
 };
 
 const reattachSpinnerExits = new WeakMap<HTMLElement, ReattachSpinnerExit>();
+const reattachInFlightResets = new WeakMap<HTMLElement, Event>();
 
 function createManagedNumberInputController(
   node: HTMLElement,
@@ -759,6 +783,9 @@ function createManagedNumberInputController(
     isSpinButtonTarget(inheritedEntry.activeSpinner)
   );
   let hasPendingSpinnerExit = inheritedSpinnerExit;
+  let hasValueOrEdited =
+    (inheritedSpinnerExit && Boolean(inheritedEntry?.hasValueOrEdited)) ||
+    !Number.isNaN(parseNumberInputValue(elements.input?.value ?? ''));
   let pendingDeferredSpinnerBlur: (() => void) | undefined;
 
   const controller = createNumberInputController(node, {
@@ -802,6 +829,7 @@ function createManagedNumberInputController(
   const boundForm = elements.input?.form ?? null;
   const onControlledInput = () => {
     cancelPendingReset();
+    hasValueOrEdited = true;
   };
   const onBeforeStepClick = () => {
     flushCompletedControlledReset();
@@ -844,6 +872,7 @@ function createManagedNumberInputController(
       const current = getControlledState();
       if (
         !Number.isNaN(parsed) ||
+        hasValueOrEdited ||
         (current.controlled && current.value !== undefined)
       ) {
         options.onChange?.(parsed, event);
@@ -879,7 +908,13 @@ function createManagedNumberInputController(
       inheritedSpinnerExit = false;
       const current = getControlledState();
       if (current.controlled) {
+        hasValueOrEdited =
+          current.value !== undefined && !Number.isNaN(current.value);
         controller.setValue(current.value);
+      } else {
+        hasValueOrEdited = !Number.isNaN(
+          parseNumberInputValue(elements.input?.value ?? '')
+        );
       }
     }, 0);
   };
@@ -897,12 +932,23 @@ function createManagedNumberInputController(
   elements.incrementButton?.addEventListener('blur', onButtonBlurForSpinner);
   elements.decrementButton?.addEventListener('blur', onButtonBlurForSpinner);
   boundForm?.addEventListener('reset', onControlledFormReset);
+  const inheritedReset = reattachInFlightResets.get(node);
+  reattachInFlightResets.delete(node);
+  if (inheritedReset && !inheritedReset.defaultPrevented) {
+    onControlledFormReset(inheritedReset);
+  }
 
   return {
     getValue: () => controller.getValue(),
     getState: () => controller.getState(),
     setValue: value => {
-      cancelPendingReset();
+      if (
+        pendingResetEvent === undefined ||
+        pendingResetEvent.eventPhase === Event.NONE
+      ) {
+        cancelPendingReset();
+      }
+      hasValueOrEdited = value !== undefined && !Number.isNaN(value);
       controller.setValue(value);
     },
     stepUp: count => {
@@ -925,6 +971,14 @@ function createManagedNumberInputController(
         node.isConnected &&
         activeEl instanceof HTMLElement &&
         isSpinButtonTarget(activeEl);
+      const inFlightReset =
+        pendingResetTimer !== undefined &&
+        pendingResetEvent &&
+        !pendingResetEvent.defaultPrevented &&
+        pendingResetEvent.eventPhase !== Event.NONE &&
+        node.isConnected
+          ? pendingResetEvent
+          : undefined;
       disposed = true;
       cancelPendingReset();
       elements.input?.removeEventListener('input', onControlledInput);
@@ -959,11 +1013,22 @@ function createManagedNumberInputController(
       }
       generatedClasses.clear();
       if (preserveSpinnerExit) {
-        const entry: ReattachSpinnerExit = { activeSpinner: activeEl };
+        const entry: ReattachSpinnerExit = {
+          activeSpinner: activeEl,
+          hasValueOrEdited
+        };
         reattachSpinnerExits.set(node, entry);
         queueMicrotask(() => {
           if (reattachSpinnerExits.get(node) === entry) {
             reattachSpinnerExits.delete(node);
+          }
+        });
+      }
+      if (inFlightReset) {
+        reattachInFlightResets.set(node, inFlightReset);
+        queueMicrotask(() => {
+          if (reattachInFlightResets.get(node) === inFlightReset) {
+            reattachInFlightResets.delete(node);
           }
         });
       }
