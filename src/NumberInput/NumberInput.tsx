@@ -1,12 +1,37 @@
-import { forwardRef, useCallback, useRef } from 'react';
-import type { ChangeEvent, CSSProperties, ElementType } from 'react';
+import {
+  forwardRef,
+  startTransition,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react';
+import type {
+  CSSProperties,
+  ElementType,
+  FocusEvent,
+  KeyboardEvent,
+  SyntheticEvent
+} from 'react';
 
 import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
+import { observeNumberInputResetReads } from './resetRead';
+import {
+  formatNumberInputValue,
+  NUMBER_INPUT_CLASS_NAME,
+  NUMBER_INPUT_CLASS_NAMES,
+  NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
+  NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
+  parseNumberInputValue,
+  stepNumberInputElement,
+  type NumberInputStepDirection,
+  type NumberInputVariant
+} from './step';
 
-export const NUMBER_INPUT_CLASS_NAME = 'kit95-number-input';
+export { NUMBER_INPUT_CLASS_NAME };
 
 type NumberInputProps = {
   'aria-describedby'?: string;
@@ -24,7 +49,7 @@ type NumberInputProps = {
   onChange?: (value: number) => void;
   style?: CSSProperties;
   value?: number;
-  variant?: 'default' | 'flat';
+  variant?: NumberInputVariant;
   width?: string | number;
 } & CommonStyledProps;
 
@@ -53,6 +78,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     },
     ref
   ) => {
+    const isControlled = value !== undefined;
     const [valueDerived, setValueState] = useControlledOrUncontrolled({
       defaultValue,
       onChange,
@@ -61,6 +87,23 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     });
 
     const inputRef = useRef<HTMLInputElement>(null);
+    const buttonsRef = useRef<HTMLDivElement>(null);
+    const pendingBlurCommitRef = useRef(false);
+    const controlledEdit = useRef(false);
+    // A parent update invalidates an unfinished draft.
+    const [draftFor, setDraftFor] = useState<number>();
+    if (draftFor !== undefined && !Object.is(draftFor, value)) {
+      setDraftFor(undefined);
+    }
+    const [exit, setExit] = useState<symbol>();
+    const pendingExit = useRef<symbol | undefined>(undefined);
+    const latestControlledValueRef = useRef(value);
+    const cancelPendingResetRef = useRef<() => void>(() => {});
+    const discardDeferredBlurRef = useRef<() => void>(() => {});
+    const flushPendingResetRef = useRef<() => boolean>(() => false);
+    const deferBlurIfResetDispatchingRef = useRef<
+      (commit: () => void) => boolean
+    >(() => false);
     const mergedRef = useCallback(
       (node: HTMLInputElement | null) => {
         inputRef.current = node;
@@ -90,50 +133,118 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     );
 
     const handleInputChange = useCallback(
-      (e: ChangeEvent<HTMLInputElement>) => {
-        const newValue = parseFloat(e.target.value);
-        setValueState(newValue);
+      (e: SyntheticEvent<HTMLInputElement>) => {
+        pendingExit.current = undefined;
+        cancelPendingResetRef.current();
+        const newValue = parseNumberInputValue(e.currentTarget.value);
+        if (!isControlled) {
+          setValueState(newValue);
+          return;
+        }
+        // A partial number such as "-" also has an empty value. Let the
+        // browser keep that draft without reporting an intentional clear.
+        controlledEdit.current = true;
+        setDraftFor(e.currentTarget.validity.badInput ? value : undefined);
+        if (!e.currentTarget.validity.badInput) onChange?.(newValue);
       },
-      [setValueState]
+      [isControlled, onChange, setValueState, value]
+    );
+
+    // Clearing an incomplete number leaves input.value at "". React
+    // skips onChange in that case, but the browser still fires input.
+    const handleDraftInput = useCallback(
+      (event: SyntheticEvent<HTMLInputElement>) => {
+        const input = event.currentTarget;
+        if (input.value === '' && !input.validity.badInput) {
+          handleInputChange(event);
+        }
+      },
+      [handleInputChange]
     );
 
     const handleStep = useCallback(
-      (direction: 'up' | 'down') => {
+      (direction: NumberInputStepDirection) => {
         const input = inputRef.current;
+        if (!flushPendingResetRef.current()) cancelPendingResetRef.current();
+        pendingExit.current = undefined;
+        pendingBlurCommitRef.current = false;
         if (!input) {
           return;
         }
 
-        const previousValue = input.value;
-        let nextValue = Number.NaN;
-        try {
-          if (direction === 'up') {
-            input.stepUp();
-          } else {
-            input.stepDown();
-          }
-          nextValue = input.valueAsNumber;
-        } catch {
-          return;
-        } finally {
-          input.value = previousValue;
-        }
-
-        if (Number.isNaN(nextValue)) {
+        const nextValue = stepNumberInputElement(input, direction);
+        if (nextValue === undefined) {
           return;
         }
 
+        controlledEdit.current = false;
+        setDraftFor(undefined);
         setValueState(nextValue);
         onChange?.(nextValue);
       },
       [onChange, setValueState]
     );
 
-    const onBlur = useCallback(() => {
-      if (valueDerived !== undefined) {
-        onChange?.(valueDerived);
+    // Blur is a discrete event. It can run ahead of an update the parent
+    // already scheduled. Report the prop React commits with the exit instead
+    // of echoing the previous render's value into the parent.
+    const commitBlur = useCallback(() => {
+      if (!isControlled) {
+        if (valueDerived !== undefined) onChange?.(valueDerived);
+        return;
       }
-    }, [onChange, valueDerived]);
+      if (!onChange) return;
+      const next = Symbol();
+      pendingExit.current = next;
+      startTransition(() => setExit(next));
+    }, [isControlled, onChange, valueDerived]);
+
+    useLayoutEffect(() => {
+      if (exit === undefined || pendingExit.current !== exit) return;
+      pendingExit.current = undefined;
+      if (value !== undefined) onChange?.(value);
+    }, [exit, onChange, value]);
+
+    const leaveControl = useCallback(() => {
+      pendingBlurCommitRef.current = false;
+      if (controlledEdit.current) {
+        controlledEdit.current = false;
+        setDraftFor(undefined);
+        flushPendingResetRef.current();
+        return;
+      }
+      if (deferBlurIfResetDispatchingRef.current(commitBlur)) return;
+      if (!flushPendingResetRef.current()) commitBlur();
+    }, [commitBlur]);
+
+    const onBlur = useCallback(
+      (e: FocusEvent<HTMLInputElement>) => {
+        if (
+          e.relatedTarget instanceof Node &&
+          buttonsRef.current?.contains(e.relatedTarget)
+        ) {
+          pendingBlurCommitRef.current = true;
+          return;
+        }
+        leaveControl();
+      },
+      [leaveControl]
+    );
+
+    const onButtonsBlur = useCallback(
+      (e: FocusEvent<HTMLDivElement>) => {
+        const related = e.relatedTarget;
+        if (related === inputRef.current) {
+          pendingBlurCommitRef.current = false;
+          return;
+        }
+        if (related instanceof Node && buttonsRef.current?.contains(related)) {
+          return;
+        }
+        if (pendingBlurCommitRef.current) leaveControl();
+      },
+      [leaveControl]
+    );
 
     const stepUp = useCallback(() => {
       handleStep('up');
@@ -142,6 +253,128 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const stepDown = useCallback(() => {
       handleStep('down');
     }, [handleStep]);
+
+    const handleInputKeyDown = useCallback(
+      (e: KeyboardEvent<HTMLInputElement>) => {
+        if (!isControlled) {
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          handleStep('up');
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          handleStep('down');
+        }
+      },
+      [handleStep, isControlled]
+    );
+
+    useLayoutEffect(() => {
+      latestControlledValueRef.current = value;
+      if (isControlled) {
+        discardDeferredBlurRef.current();
+      }
+    }, [isControlled, value]);
+
+    useLayoutEffect(() => {
+      const element = inputRef.current;
+      const form = element?.form;
+      if (!form) {
+        cancelPendingResetRef.current = () => {};
+        discardDeferredBlurRef.current = () => {};
+        flushPendingResetRef.current = () => false;
+        deferBlurIfResetDispatchingRef.current = () => false;
+        return undefined;
+      }
+      let cancelled = false;
+      let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
+      let pendingResetEvent: Event | null = null;
+      let deferredBlurCommit: (() => void) | null = null;
+
+      const discardDeferredBlur = () => {
+        deferredBlurCommit = null;
+      };
+
+      const cancelPendingReset = () => {
+        if (pendingResetTimer !== undefined) {
+          clearTimeout(pendingResetTimer);
+          pendingResetTimer = undefined;
+        }
+        pendingResetEvent = null;
+        deferredBlurCommit = null;
+      };
+
+      const deferBlurIfResetDispatching = (commit: () => void): boolean => {
+        if (pendingResetEvent !== null && pendingResetEvent.eventPhase !== 0) {
+          deferredBlurCommit = commit;
+          return true;
+        }
+        return false;
+      };
+
+      const flushPendingReset = (): boolean => {
+        const resetEvent = pendingResetEvent;
+        if (resetEvent !== null && resetEvent.eventPhase !== 0) {
+          return false;
+        }
+        const commitDeferredBlur = deferredBlurCommit;
+        cancelPendingReset();
+        if (cancelled || !resetEvent) {
+          return false;
+        }
+        if (resetEvent.defaultPrevented) {
+          commitDeferredBlur?.();
+          return false;
+        }
+        pendingBlurCommitRef.current = false;
+        if (isControlled) {
+          controlledEdit.current = false;
+          setDraftFor(undefined);
+        } else {
+          setValueState(defaultValue);
+        }
+        element.value = formatNumberInputValue(
+          isControlled ? latestControlledValueRef.current : defaultValue
+        );
+        return true;
+      };
+
+      cancelPendingResetRef.current = cancelPendingReset;
+      discardDeferredBlurRef.current = discardDeferredBlur;
+      flushPendingResetRef.current = flushPendingReset;
+      deferBlurIfResetDispatchingRef.current = deferBlurIfResetDispatching;
+
+      const stopObserving = observeNumberInputResetReads(element, () => {
+        if (
+          pendingResetEvent?.eventPhase !== Event.NONE ||
+          pendingResetEvent.defaultPrevented
+        )
+          return undefined;
+        return formatNumberInputValue(
+          isControlled ? latestControlledValueRef.current : defaultValue
+        );
+      });
+
+      const handleReset = (event: Event) => {
+        // A canceled second reset must leave the first reset's value intact.
+        flushPendingReset();
+        pendingExit.current = undefined;
+        pendingResetEvent = event;
+        pendingResetTimer = setTimeout(flushPendingReset, 0);
+      };
+      form.addEventListener('reset', handleReset, true);
+      return () => {
+        cancelled = true;
+        cancelPendingReset();
+        cancelPendingResetRef.current = () => {};
+        discardDeferredBlurRef.current = () => {};
+        flushPendingResetRef.current = () => false;
+        deferBlurIfResetDispatchingRef.current = () => false;
+        stopObserving();
+        form.removeEventListener('reset', handleReset, true);
+      };
+    }, [as, defaultValue, isControlled, setValueState]);
 
     const Component = as as ElementType;
     const hasRootClass =
@@ -154,7 +387,12 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       : NUMBER_INPUT_CLASS_NAME;
 
     const buttonVariant = variant === 'flat' ? 'flat' : 'raised';
-    const inputValue = Number.isNaN(valueDerived) ? '' : valueDerived;
+    const inputValue =
+      draftFor !== undefined ||
+      valueDerived === undefined ||
+      Number.isNaN(valueDerived)
+        ? ''
+        : valueDerived;
 
     return (
       <Component
@@ -169,21 +407,27 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         {...otherProps}
       >
         <div
-          className={`${NUMBER_INPUT_CLASS_NAME}__field`}
+          className={NUMBER_INPUT_CLASS_NAMES.field}
           data-testid={variant === 'flat' ? 'variant-flat' : 'variant-default'}
         >
           <input
             aria-describedby={ariaDescribedBy}
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
-            className={`${NUMBER_INPUT_CLASS_NAME}__input`}
+            className={NUMBER_INPUT_CLASS_NAMES.input}
             disabled={disabled}
             id={id}
             max={max}
             min={min}
             name={name}
             onBlur={onBlur}
-            onChange={disabled ? undefined : handleInputChange}
+            onChange={disabled || readOnly ? undefined : handleInputChange}
+            onInput={
+              draftFor !== undefined && !disabled && !readOnly
+                ? handleDraftInput
+                : undefined
+            }
+            onKeyDown={disabled ? undefined : handleInputKeyDown}
             readOnly={readOnly}
             ref={mergedRef}
             step={step}
@@ -191,10 +435,15 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             value={inputValue}
           />
         </div>
-        <div className={`${NUMBER_INPUT_CLASS_NAME}__buttons`}>
+        <div
+          className={NUMBER_INPUT_CLASS_NAMES.buttons}
+          onBlur={onButtonsBlur}
+          ref={buttonsRef}
+        >
           <Button
-            aria-label='Increment'
-            className={`${NUMBER_INPUT_CLASS_NAME}__button`}
+            aria-label={NUMBER_INPUT_DEFAULT_INCREMENT_LABEL}
+            className={NUMBER_INPUT_CLASS_NAMES.button}
+            data-number-input-action='increment'
             data-testid='increment'
             type='button'
             variant={buttonVariant}
@@ -202,13 +451,14 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             onClick={stepUp}
           >
             <span
-              className={`${NUMBER_INPUT_CLASS_NAME}__icon ${NUMBER_INPUT_CLASS_NAME}__icon--up`}
+              className={`${NUMBER_INPUT_CLASS_NAMES.icon} ${NUMBER_INPUT_CLASS_NAMES.iconUp}`}
               aria-hidden='true'
             />
           </Button>
           <Button
-            aria-label='Decrement'
-            className={`${NUMBER_INPUT_CLASS_NAME}__button`}
+            aria-label={NUMBER_INPUT_DEFAULT_DECREMENT_LABEL}
+            className={NUMBER_INPUT_CLASS_NAMES.button}
+            data-number-input-action='decrement'
             data-testid='decrement'
             type='button'
             variant={buttonVariant}
@@ -216,7 +466,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             onClick={stepDown}
           >
             <span
-              className={`${NUMBER_INPUT_CLASS_NAME}__icon ${NUMBER_INPUT_CLASS_NAME}__icon--down`}
+              className={`${NUMBER_INPUT_CLASS_NAMES.icon} ${NUMBER_INPUT_CLASS_NAMES.iconDown}`}
               aria-hidden='true'
             />
           </Button>

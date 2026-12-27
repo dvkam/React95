@@ -363,6 +363,25 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     slug: 'number-input',
     source: 'NumberInput/NumberInput.tsx',
     css: { kind: 'static', source: 'NumberInput/NumberInput.css' },
+    extraEntries: [
+      {
+        exportPath: './number-input/core',
+        source: 'NumberInput/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'createNumberInputController',
+          'createNumberInputState',
+          'formatNumberInputValue',
+          'getNumberInputButtonAttributes',
+          'getNumberInputFieldAttributes',
+          'getNumberInputInputAttributes',
+          'getNumberInputRootAttributes',
+          'parseNumberInputValue',
+          'stepNumberInputElement',
+          'stepNumberValue'
+        ]
+      }
+    ],
     components: ['NumberInput'],
     distinctFromRoot: ['NumberInput'],
     classNames: { NUMBER_INPUT_CLASS_NAME: 'kit95-number-input' },

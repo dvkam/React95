@@ -161,6 +161,10 @@
       "types": "./dist/NumberInput/NumberInput.d.ts",
       "import": "./dist/NumberInput/NumberInput.js"
     },
+    "./number-input/core": {
+      "types": "./dist/NumberInput/core.d.ts",
+      "import": "./dist/NumberInput/core.js"
+    },
     "./number-input.css": "./dist/NumberInput/NumberInput.css",
     "./NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
     "./dist/NumberInput/NumberInput.css": "./dist/NumberInput/NumberInput.css",
@@ -330,8 +334,7 @@
     "lint": "node scripts/lint.mjs",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
-    "format:check": "oxfmt --check",
-    "cz": "git-cz"
+    "format:check": "oxfmt --check"
   },
   "devDependencies": {
     "@angular/core": "^22.3.4",
@@ -345,12 +348,8 @@
     "@types/styled-components": "^5.1.25",
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "commitizen": "^4.2.5",
-    "cz-conventional-changelog": "^3.3.0",
-    "husky": "^8.0.1",
     "jest-styled-components": "^7.4.1",
     "jsdom": "^31.3.0",
-    "lint-staged": "^13.0.3",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
@@ -359,6 +358,7 @@
     "solid-js": "^2.0.6",
     "storybook": "11.1.0",
     "styled-components": "^5.3.5",
+    "svelte": "^5.63.0",
     "typescript": "7.1.2",
     "vite": "8.4.6",
     "vitest": "^5.1.2",
@@ -396,25 +396,6 @@
       "optional": true
     }
   },
-  "husky": {
-    "hooks": {
-      "pre-commit": "lint-staged"
-    }
-  },
-  "lint-staged": {
-    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
-      "oxlint --fix",
-      "oxfmt --no-error-on-unmatched-pattern"
-    ],
-    "*.{json,jsonc,md,mdx,css,scss,less,yml,yaml,html,vue,svelte,toml}": [
-      "oxfmt --no-error-on-unmatched-pattern"
-    ]
-  },
-  "config": {
-    "commitizen": {
-      "path": "./node_modules/cz-conventional-changelog"
-    }
-  },
   "devEngines": {
     "runtime": {
       "name": "node",
@@ -422,5 +403,5 @@
       "onFail": "error"
     }
   },
-  "packageManager": "pnpm@12.30.1"
+  "packageManager": "pnpm@12.31.0"
 }

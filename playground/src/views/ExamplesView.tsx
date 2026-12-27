@@ -246,16 +246,6 @@ export function ExamplesView({
 
   return (
     <>
-      <div className='pg-page-head'>
-        <div>
-          <h1>Working examples</h1>
-          <p>
-            Composed patterns built with real Kit95 components, keyboard
-            navigation, and motion timing rules.
-          </p>
-        </div>
-      </div>
-
       <GroupBox label='Transfer Desk (FileDropField and TransferQueue)'>
         <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
           Drop or browse PNG/PDF files up to 10 MB, inspect mixed rejections,
