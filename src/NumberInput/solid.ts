@@ -7,6 +7,7 @@ import {
   type Accessor
 } from 'solid-js';
 
+import { solidControl } from '../common/adapters/solid';
 import {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_CLASS_NAME,
@@ -37,6 +38,7 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
+import { mountNumberInput } from './dom';
 import { observeNumberInputResetReads } from './resetRead';
 
 export type MaybeAccessor<T> = T | Accessor<T>;
@@ -664,3 +666,7 @@ export {
   type NumberInputStepDirection,
   type NumberInputVariant
 };
+
+export type { NumberInputOptions } from './dom';
+export const createNumberInputRef =
+  /* @__PURE__ */ solidControl(mountNumberInput);

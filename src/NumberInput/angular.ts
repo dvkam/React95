@@ -7,6 +7,7 @@ import {
   type WritableSignal
 } from '@angular/core';
 
+import { angularControl } from '../common/adapters/angular';
 import {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_CLASS_NAMES,
@@ -31,6 +32,7 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
+import { mountNumberInput } from './dom';
 import { observeNumberInputResetReads } from './resetRead';
 
 export type AngularNumberInputInput<T> = T | Signal<T>;
@@ -806,3 +808,7 @@ export {
   type NumberInputStepDirection,
   type NumberInputVariant
 };
+
+export type { NumberInputOptions } from './dom';
+export const connectNumberInput =
+  /* @__PURE__ */ angularControl(mountNumberInput);

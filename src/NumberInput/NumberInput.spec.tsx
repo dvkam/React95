@@ -13,6 +13,62 @@ import numberInputCss from './NumberInput.css?raw';
 
 // TODO: should we pass number or string to callbacks?
 describe('<NumberInput />', () => {
+  it('forwards native validation and external form ownership to the field', () => {
+    const view = render(
+      <>
+        <form id='order' />
+        <NumberInput
+          form='order'
+          name='copies'
+          aria-label='Copies'
+          required
+          placeholder='Enter copies'
+          incrementLabel='More copies'
+          decrementLabel='Fewer copies'
+        />
+      </>
+    );
+    const form = view.container.querySelector('form') as HTMLFormElement;
+    const input = view.getByRole('spinbutton', { name: 'Copies' });
+    expect(input).toHaveAttribute('placeholder', 'Enter copies');
+    expect(input).toBeRequired();
+    expect(form.checkValidity()).toBe(false);
+    fireEvent.click(view.getByRole('button', { name: 'More copies' }));
+    expect(form.checkValidity()).toBe(true);
+    expect(new FormData(form).get('copies')).toBe('1');
+    fireEvent.click(view.getByRole('button', { name: 'Fewer copies' }));
+    expect(input).toHaveValue(0);
+  });
+
+  it('restores a required default before immediate validation or submission', () => {
+    const view = render(
+      <form>
+        <NumberInput
+          name='copies'
+          required
+          defaultValue={2}
+          min={0}
+          max={5}
+          step={2}
+        />
+      </form>
+    );
+    const form = view.container.querySelector('form') as HTMLFormElement;
+    const input = view.getByRole('spinbutton');
+    fireEvent.input(input, { target: { value: '3' } });
+    expect(form.checkValidity()).toBe(false);
+    form.reset();
+    expect(form.checkValidity()).toBe(true);
+    expect(new FormData(form).get('copies')).toBe('2');
+  });
+
+  it('leaves the field editable without spin actions for step="any"', () => {
+    const view = render(<NumberInput step='any' />);
+    expect(view.getByRole('spinbutton')).toBeEnabled();
+    expect(view.getByRole('button', { name: 'Increment' })).toBeDisabled();
+    expect(view.getByRole('button', { name: 'Decrement' })).toBeDisabled();
+  });
+
   it('should call onChange on spin buttons click', () => {
     const handleChange = vi.fn();
 

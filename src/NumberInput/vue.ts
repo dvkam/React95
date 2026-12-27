@@ -37,6 +37,7 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
+import { setNumberInputDefault } from './resetRead';
 
 export {
   NUMBER_INPUT_CLASS_NAME,
@@ -54,6 +55,9 @@ export type VueNumberInputProps = {
   readonly modelValue?: number | undefined;
   readonly value?: number | undefined;
   readonly defaultValue?: number | undefined;
+  readonly form?: string | undefined;
+  readonly placeholder?: string | undefined;
+  readonly required?: boolean | undefined;
   readonly min?: number | undefined;
   readonly max?: number | undefined;
   readonly step?: NumberInputStep | undefined;
@@ -230,6 +234,9 @@ export const NumberInput = defineComponent({
       type: Number as PropType<number | undefined>,
       default: undefined
     },
+    form: String,
+    placeholder: String,
+    required: Boolean,
     min: {
       type: Number as PropType<number | undefined>,
       default: undefined
@@ -448,6 +455,13 @@ export const NumberInput = defineComponent({
 
     const setInputElement = (el: unknown) => {
       const nextEl = el instanceof HTMLInputElement ? el : null;
+      // Vue mirrors its live value to the attribute on each patch.
+      if (nextEl) {
+        setNumberInputDefault(
+          nextEl,
+          isControlled.value ? currentValue.value : props.defaultValue
+        );
+      }
       if (nextEl === inputEl) {
         attachFormListener();
         return;
@@ -711,6 +725,9 @@ export const NumberInput = defineComponent({
             [
               h('input', {
                 ...inputAttrs,
+                form: props.form,
+                placeholder: props.placeholder,
+                required: props.required,
                 value: renderedInputValue,
                 ref: setInputElement,
                 onFocus: handleFocus,
