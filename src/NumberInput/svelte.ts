@@ -93,7 +93,9 @@ export type SvelteNumberInputInputProps = Omit<
   readonly oninput: (event: Event) => void;
   readonly onblur: (event: FocusEvent) => void;
   readonly onkeydown: (event: KeyboardEvent) => void;
-  readonly onfocus: (event: FocusEvent) => void;
+  readonly [key: symbol]:
+    | ((node: HTMLInputElement) => void | (() => void))
+    | undefined;
 };
 
 export type SvelteNumberInputButtonPropsOptions = NumberInputClassOptions & {
@@ -195,53 +197,84 @@ function findOwnedInput(button: Element | null): HTMLInputElement | null {
   );
 }
 
-const controlledResetGuards = new WeakMap<
+const CONTROLLED_RESET_ATTACHMENT_KEY = Symbol('@attach');
+
+type ControlledResetState = {
+  readonly cancel: () => void;
+  readonly flushOnBlur: () => boolean;
+};
+
+const controlledResetStates = new WeakMap<
   HTMLInputElement,
-  {
-    readonly form: HTMLFormElement;
-    readonly handler: (event: Event) => void;
-    readonly cancel: () => void;
-  }
+  ControlledResetState
 >();
 
-function registerControlledResetGuard(inputEl: HTMLInputElement | null): void {
+function cancelControlledReset(inputEl: HTMLInputElement | null): void {
   if (!inputEl) {
     return;
   }
-  const form = inputEl.form;
-  const existing = controlledResetGuards.get(inputEl);
-  if (existing) {
-    if (existing.form === form) {
-      return;
-    }
-    existing.cancel();
-    existing.form.removeEventListener('reset', existing.handler);
-    controlledResetGuards.delete(inputEl);
+  controlledResetStates.get(inputEl)?.cancel();
+}
+
+function flushControlledResetOnBlur(inputEl: HTMLInputElement | null): boolean {
+  if (!inputEl) {
+    return false;
   }
-  if (!form) {
-    return;
-  }
-  const targetInput = inputEl;
-  let pendingTimer: ReturnType<typeof setTimeout> | undefined;
-  const cancel = () => {
-    if (pendingTimer !== undefined) {
-      clearTimeout(pendingTimer);
-      pendingTimer = undefined;
-    }
-  };
-  const handler = (event: Event) => {
-    cancel();
-    const expectedValue = targetInput.value;
-    pendingTimer = setTimeout(() => {
-      pendingTimer = undefined;
-      if (event.defaultPrevented || !targetInput.isConnected) {
-        return;
+  return controlledResetStates.get(inputEl)?.flushOnBlur() ?? false;
+}
+
+function createControlledResetAttachment(
+  expectedValue: string
+): (node: HTMLInputElement) => () => void {
+  return (node: HTMLInputElement) => {
+    const targetInput = node;
+    const form = targetInput.form;
+    let disposed = false;
+    let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+    let pendingEvent: Event | undefined;
+    const cancel = () => {
+      if (pendingTimer !== undefined) {
+        clearTimeout(pendingTimer);
+        pendingTimer = undefined;
+      }
+      pendingEvent = undefined;
+    };
+    const flushOnBlur = () => {
+      if (pendingTimer === undefined) {
+        return false;
+      }
+      const event = pendingEvent;
+      cancel();
+      if (disposed || event?.defaultPrevented || !targetInput.isConnected) {
+        return false;
       }
       targetInput.value = expectedValue;
-    }, 0);
+      return true;
+    };
+    const handler = (event: Event) => {
+      cancel();
+      pendingEvent = event;
+      pendingTimer = setTimeout(() => {
+        pendingTimer = undefined;
+        pendingEvent = undefined;
+        if (disposed || event.defaultPrevented || !targetInput.isConnected) {
+          return;
+        }
+        targetInput.value = expectedValue;
+      }, 0);
+    };
+    const stateEntry: ControlledResetState = { cancel, flushOnBlur };
+    controlledResetStates.set(targetInput, stateEntry);
+    form?.addEventListener('reset', handler);
+    return () => {
+      disposed = true;
+      cancel();
+      form?.removeEventListener('reset', handler);
+      if (controlledResetStates.get(targetInput) === stateEntry) {
+        controlledResetStates.delete(targetInput);
+      }
+    };
   };
-  form.addEventListener('reset', handler);
-  controlledResetGuards.set(inputEl, { form, handler, cancel });
 }
 
 function hasOwnValueOption(options: object): boolean {
@@ -373,18 +406,12 @@ export function createSvelteNumberInput(
     return {
       ...restInputAttrs,
       ...valueProps,
-      onfocus: (event: FocusEvent) => {
-        if (!isControlled) {
-          return;
-        }
-        const target =
-          event.currentTarget instanceof HTMLInputElement
-            ? event.currentTarget
-            : event.target instanceof HTMLInputElement
-              ? event.target
-              : null;
-        registerControlledResetGuard(target);
-      },
+      ...(isControlled
+        ? {
+            [CONTROLLED_RESET_ATTACHMENT_KEY]:
+              createControlledResetAttachment(attrValue)
+          }
+        : {}),
       oninput: (event: Event) => {
         if (state.disabled || state.readOnly) {
           return;
@@ -396,7 +423,7 @@ export function createSvelteNumberInput(
               ? event.target
               : null;
         if (isControlled) {
-          registerControlledResetGuard(target);
+          cancelControlledReset(target);
         }
         const nextValue = target
           ? parseNumberInputValue(target.value)
@@ -417,8 +444,8 @@ export function createSvelteNumberInput(
             : event.target instanceof HTMLInputElement
               ? event.target
               : null;
-        if (isControlled) {
-          registerControlledResetGuard(inputEl);
+        if (isControlled && flushControlledResetOnBlur(inputEl)) {
+          return;
         }
         const rootEl = inputEl?.closest('[data-variant]');
         const related = event.relatedTarget;
@@ -458,7 +485,7 @@ export function createSvelteNumberInput(
             : event.target instanceof HTMLInputElement
               ? event.target
               : null;
-        registerControlledResetGuard(inputEl);
+        cancelControlledReset(inputEl);
         const nextValue = inputEl
           ? stepNumberInputElement(inputEl, direction)
           : stepValue(direction);
@@ -493,7 +520,7 @@ export function createSvelteNumberInput(
             : null;
       const inputEl = findOwnedInput(buttonEl);
       if (isControlled) {
-        registerControlledResetGuard(inputEl);
+        cancelControlledReset(inputEl);
       }
       const nextValue = inputEl
         ? stepNumberInputElement(inputEl, direction, 1, {
@@ -681,6 +708,9 @@ function createManagedNumberInputController(
     }
   };
   const boundForm = elements.input?.form ?? null;
+  const onControlledInput = () => {
+    cancelPendingReset();
+  };
   const onControlledFormReset = (event: Event) => {
     cancelPendingReset();
     pendingResetTimer = setTimeout(() => {
@@ -694,6 +724,7 @@ function createManagedNumberInputController(
       }
     }, 0);
   };
+  elements.input?.addEventListener('input', onControlledInput);
   boundForm?.addEventListener('reset', onControlledFormReset);
 
   return {
@@ -715,6 +746,7 @@ function createManagedNumberInputController(
     destroy: () => {
       disposed = true;
       cancelPendingReset();
+      elements.input?.removeEventListener('input', onControlledInput);
       boundForm?.removeEventListener('reset', onControlledFormReset);
       controller.destroy();
       for (const [el, classes] of generatedClasses) {

@@ -721,6 +721,19 @@ describe('NumberInput Svelte adapter', () => {
       cleanup3();
     });
 
+    function mountInputAttachment(
+      inputProps: ReturnType<typeof createSvelteNumberInput>['inputProps'],
+      input: HTMLInputElement
+    ): () => void {
+      const attachSymbol = Object.getOwnPropertySymbols(inputProps).find(
+        sym => sym.description === '@attach'
+      );
+      expect(attachSymbol).toBeDefined();
+      const attach = attachSymbol ? inputProps[attachSymbol] : undefined;
+      expect(typeof attach).toBe('function');
+      return attach?.(input) ?? (() => {});
+    }
+
     it('keeps controlled svelteNumberInput action and createSvelteNumberInput synced across form.reset() and canceled reset', async () => {
       document.body.innerHTML = `
         <form id="ctrl-action-form">
@@ -749,13 +762,10 @@ describe('NumberInput Svelte adapter', () => {
       action.update({ value: 5 });
       expect(actInput.value).toBe('5');
 
-      // Controlled createSvelteNumberInput edited to 5 registers its reset guard.
       const crOnChange = vi.fn();
       const cr = createSvelteNumberInput({ value: 5, onChange: crOnChange });
       crInput.value = '5';
-      const inputEvent = new Event('input', { bubbles: true });
-      Object.defineProperty(inputEvent, 'currentTarget', { value: crInput });
-      cr.inputProps.oninput(inputEvent);
+      const detachCr = mountInputAttachment(cr.inputProps, crInput);
 
       // Programmatic reset must keep both controlled inputs at 5.
       form.reset();
@@ -780,7 +790,96 @@ describe('NumberInput Svelte adapter', () => {
       expect(crInput.value).toBe('5');
 
       form.removeEventListener('reset', cancelReset);
+      detachCr();
       action.destroy();
+    });
+
+    it('handles reset before first focus, parent update during reset, newer edits, synchronous reset+blur, and unmount cleanup on controlled createSvelteNumberInput', async () => {
+      document.body.innerHTML = `
+        <form id="ctrl-lifecycle-form">
+          <div id="lc-root" data-variant="default">
+            <input id="lc-input" name="lcCount" type="number" />
+          </div>
+          <button id="lc-outside" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireEl<HTMLFormElement>(document, '#ctrl-lifecycle-form');
+      const input = requireEl<HTMLInputElement>(document, '#lc-input');
+      const outside = requireEl<HTMLButtonElement>(document, '#lc-outside');
+      const onChange = vi.fn();
+
+      // 1. Reset before first focus: initial model 4, defaultValue is empty.
+      const initial = createSvelteNumberInput({ value: 4, onChange });
+      input.value = initial.inputProps.value ?? '';
+      let detach = mountInputAttachment(initial.inputProps, input);
+
+      form.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(input.value).toBe('4');
+      expect(new FormData(form).get('lcCount')).toBe('4');
+
+      // 2. Parent update during reset (5 -> 9 before timer runs): must stay 9, not revert to 5.
+      detach();
+      const at5 = createSvelteNumberInput({ value: 5, onChange });
+      input.value = '5';
+      detach = mountInputAttachment(at5.inputProps, input);
+
+      form.reset();
+      // Parent updates bound value to 9 before setTimeout(0) fires (Svelte runs old cleanup + new attach).
+      detach();
+      const at9 = createSvelteNumberInput({ value: 9, onChange });
+      input.value = '9';
+      detach = mountInputAttachment(at9.inputProps, input);
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(input.value).toBe('9');
+      expect(new FormData(form).get('lcCount')).toBe('9');
+
+      // 3. Newer input edit during reset invalidates the pending reset write.
+      form.reset();
+      input.value = '7';
+      const editEvent = new Event('input', { bubbles: true });
+      Object.defineProperty(editEvent, 'currentTarget', { value: input });
+      at9.inputProps.oninput(editEvent);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(input.value).toBe('7');
+
+      // 4. Synchronous form.reset(); outside.focus() after editing to 5 must NOT emit NaN on blur.
+      detach();
+      onChange.mockClear();
+      const at5Again = createSvelteNumberInput({ value: 5, onChange });
+      input.value = '5';
+      detach = mountInputAttachment(at5Again.inputProps, input);
+      input.focus();
+
+      form.reset();
+      const blurEvent = new FocusEvent('blur', { relatedTarget: outside });
+      Object.defineProperty(blurEvent, 'currentTarget', { value: input });
+      at5Again.inputProps.onblur(blurEvent);
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input.value).toBe('5');
+      expect(new FormData(form).get('lcCount')).toBe('5');
+
+      // 5. Removal while form remains mounted cleans up the form listener.
+      const removeSpy = vi.spyOn(form, 'removeEventListener');
+      detach();
+      input.remove();
+      expect(removeSpy).toHaveBeenCalledWith('reset', expect.any(Function));
+      form.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(input.isConnected).toBe(false);
     });
   });
 });
