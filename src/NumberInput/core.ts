@@ -648,11 +648,24 @@ export function createNumberInputController(
     setManagedAttr(root, 'data-variant', options.variant);
   }
 
+  const addedClasses: Array<{
+    readonly el: HTMLElement;
+    readonly token: string;
+  }> = [];
+
+  const addManagedClass = (el: HTMLElement | null, token: string) => {
+    if (!el || el.classList.contains(token)) {
+      return;
+    }
+    el.classList.add(token);
+    addedClasses.push({ el, token });
+  };
+
   if (options.styled) {
-    root.classList.add(NUMBER_INPUT_CLASS_NAME);
-    input.classList.add(NUMBER_INPUT_INPUT_CLASS_NAME);
-    incrementButton?.classList.add(NUMBER_INPUT_BUTTON_CLASS_NAME);
-    decrementButton?.classList.add(NUMBER_INPUT_BUTTON_CLASS_NAME);
+    addManagedClass(root, NUMBER_INPUT_CLASS_NAME);
+    addManagedClass(input, NUMBER_INPUT_INPUT_CLASS_NAME);
+    addManagedClass(incrementButton, NUMBER_INPUT_BUTTON_CLASS_NAME);
+    addManagedClass(decrementButton, NUMBER_INPUT_BUTTON_CLASS_NAME);
   }
 
   const readState = (): NumberInputState => {
@@ -710,7 +723,12 @@ export function createNumberInputController(
     }
   };
 
+  let disposed = false;
+
   const sync = () => {
+    if (disposed) {
+      return;
+    }
     currentState = readState();
     if (currentState.disabled) {
       setManagedAttr(root, 'data-disabled', '');
@@ -730,6 +748,7 @@ export function createNumberInputController(
   };
 
   let pendingBlurCommit = false;
+  let hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
 
   const isSpinButtonTarget = (target: EventTarget | null): boolean =>
     target instanceof Node &&
@@ -778,7 +797,7 @@ export function createNumberInputController(
     pendingBlurCommit = false;
     sync();
     const parsed = parseNumberInputValue(input.value);
-    if (!Number.isNaN(parsed)) {
+    if (!Number.isNaN(parsed) || hasValueOrEdited) {
       options.onChange?.(parsed, event);
     }
   };
@@ -798,18 +817,22 @@ export function createNumberInputController(
     pendingBlurCommit = false;
     sync();
     const parsed = parseNumberInputValue(input.value);
-    if (!Number.isNaN(parsed)) {
+    if (!Number.isNaN(parsed) || hasValueOrEdited) {
       options.onChange?.(parsed, event);
     }
   };
 
   const onInputEvent = () => {
+    hasValueOrEdited = true;
     sync();
   };
 
   const boundForm = input.form;
   const onFormReset = () => {
     queueMicrotask(() => {
+      if (disposed) {
+        return;
+      }
       sync();
     });
   };
@@ -834,6 +857,7 @@ export function createNumberInputController(
       return currentState;
     },
     setValue: value => {
+      hasValueOrEdited = value !== undefined && !Number.isNaN(value);
       input.value = formatNumberInputValue(value);
       sync();
     },
@@ -841,6 +865,7 @@ export function createNumberInputController(
     stepDown: (count = 1) => performStep('down', count),
     sync,
     destroy: () => {
+      disposed = true;
       incrementButton?.removeEventListener('click', onIncrementClick);
       decrementButton?.removeEventListener('click', onDecrementClick);
       incrementButton?.removeEventListener('blur', onButtonBlur);
@@ -848,6 +873,9 @@ export function createNumberInputController(
       input.removeEventListener('blur', onInputBlur);
       input.removeEventListener('input', onInputEvent);
       boundForm?.removeEventListener('reset', onFormReset);
+      for (const { el, token } of addedClasses) {
+        el.classList.remove(token);
+      }
       for (const { el, name, previous } of managedAttrs) {
         if (previous === null) {
           el.removeAttribute(name);

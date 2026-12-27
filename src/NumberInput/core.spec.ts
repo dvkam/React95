@@ -521,5 +521,87 @@ describe('NumberInput headless core', () => {
         form.remove();
       }
     });
+
+    it('cleans up controller-added styling classes and ignores queued reset microtasks after destroy', async () => {
+      const form = document.createElement('form');
+      form.innerHTML = `
+        <div id="teardown" class="custom-root">
+          <input class="custom-input" name="qty" type="number" value="5" />
+          <button class="custom-btn"></button>
+          <button class="custom-btn ${NUMBER_INPUT_CLASS_NAMES.button}"></button>
+        </div>
+      `;
+      document.body.appendChild(form);
+      try {
+        const root = requireEl(form, '#teardown');
+        const input = requireInput(root, 'input');
+        const buttons = root.querySelectorAll<HTMLButtonElement>('button');
+        const inc = buttons[0];
+        const dec = buttons[1];
+        if (!inc || !dec) {
+          throw new Error('Expected two buttons');
+        }
+
+        const ctrl = createNumberInputController(root, {
+          styled: true,
+          variant: 'flat'
+        });
+
+        expect(root).toHaveClass('custom-root', NUMBER_INPUT_CLASS_NAME);
+        expect(input).toHaveClass(
+          'custom-input',
+          NUMBER_INPUT_CLASS_NAMES.input
+        );
+        expect(inc).toHaveClass('custom-btn', NUMBER_INPUT_CLASS_NAMES.button);
+        expect(dec).toHaveClass('custom-btn', NUMBER_INPUT_CLASS_NAMES.button);
+
+        // Reset immediately followed by synchronous destroy
+        form.reset();
+        ctrl.destroy();
+        await Promise.resolve();
+
+        // Pre-existing classes survive; controller-added classes and attributes are removed
+        expect(root).toHaveClass('custom-root');
+        expect(root).not.toHaveClass(NUMBER_INPUT_CLASS_NAME);
+        expect(root.hasAttribute('data-variant')).toBe(false);
+        expect(input).toHaveClass('custom-input');
+        expect(input).not.toHaveClass(NUMBER_INPUT_CLASS_NAMES.input);
+        expect(inc).toHaveClass('custom-btn');
+        expect(inc).not.toHaveClass(NUMBER_INPUT_CLASS_NAMES.button);
+        expect(inc.hasAttribute('type')).toBe(false);
+        expect(inc.hasAttribute('aria-label')).toBe(false);
+        expect(inc.hasAttribute('data-number-input-action')).toBe(false);
+        // Pre-existing kit95 button class on dec survives teardown
+        expect(dec).toHaveClass('custom-btn', NUMBER_INPUT_CLASS_NAMES.button);
+      } finally {
+        form.remove();
+      }
+    });
+
+    it('matches React empty-input blur contract (silent when untouched empty, emits NaN when cleared)', () => {
+      const root = document.createElement('div');
+      root.innerHTML = `<input type="number" /><button>+</button><button>-</button>`;
+      document.body.appendChild(root);
+      try {
+        const input = requireInput(root, 'input');
+        const onChange = vi.fn();
+        const ctrl = createNumberInputController(root, { onChange });
+
+        input.dispatchEvent(new FocusEvent('blur'));
+        expect(onChange).not.toHaveBeenCalled();
+
+        input.value = '5';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new FocusEvent('blur'));
+
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(Number.isNaN(onChange.mock.calls[0]?.[0])).toBe(true);
+        ctrl.destroy();
+      } finally {
+        root.remove();
+      }
+    });
   });
 });

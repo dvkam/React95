@@ -1,9 +1,10 @@
-import { forwardRef, useCallback, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useRef } from 'react';
 import type {
   ChangeEvent,
   CSSProperties,
   ElementType,
-  FocusEvent
+  FocusEvent,
+  KeyboardEvent
 } from 'react';
 
 import { Button } from '../Button/Button';
@@ -68,6 +69,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     },
     ref
   ) => {
+    const isControlled = value !== undefined;
     const [valueDerived, setValueState] = useControlledOrUncontrolled({
       defaultValue,
       onChange,
@@ -177,6 +179,39 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       handleStep('down');
     }, [handleStep]);
 
+    const handleInputKeyDown = useCallback(
+      (e: KeyboardEvent<HTMLInputElement>) => {
+        if (!isControlled) {
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          handleStep('up');
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          handleStep('down');
+        }
+      },
+      [handleStep, isControlled]
+    );
+
+    useEffect(() => {
+      if (isControlled) {
+        return undefined;
+      }
+      const form = inputRef.current?.form;
+      if (!form) {
+        return undefined;
+      }
+      const handleReset = () => {
+        setValueState(defaultValue);
+      };
+      form.addEventListener('reset', handleReset);
+      return () => {
+        form.removeEventListener('reset', handleReset);
+      };
+    }, [defaultValue, isControlled, setValueState]);
+
     const Component = as as ElementType;
     const hasRootClass =
       typeof className === 'string' &&
@@ -218,6 +253,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             name={name}
             onBlur={onBlur}
             onChange={disabled ? undefined : handleInputChange}
+            onKeyDown={disabled ? undefined : handleInputKeyDown}
             readOnly={readOnly}
             ref={mergedRef}
             step={step}
