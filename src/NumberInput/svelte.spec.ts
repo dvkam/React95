@@ -476,7 +476,9 @@ describe('NumberInput Svelte adapter', () => {
       // Queued form.reset() microtask after synchronous destroy must not re-apply managed attributes.
       form.reset();
       cleanup2();
-      await Promise.resolve();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
       expect(els.root.hasAttribute('data-variant')).toBe(false);
     });
 
@@ -555,7 +557,9 @@ describe('NumberInput Svelte adapter', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
       form.reset();
-      await Promise.resolve();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
       expect(input.value).toBe('');
       inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
       input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
@@ -570,7 +574,9 @@ describe('NumberInput Svelte adapter', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new FocusEvent('blur', { relatedTarget: inc }));
       form.reset();
-      await Promise.resolve();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
       expect(input.value).toBe('7');
       inc.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
       expect(onChange).toHaveBeenCalledTimes(1);
@@ -578,6 +584,203 @@ describe('NumberInput Svelte adapter', () => {
 
       form.removeEventListener('reset', cancelReset);
       cleanup();
+    });
+
+    it('commits DOM and FormData on uncontrolled createSvelteNumberInput clicks and preserves defaultValue on form reset', async () => {
+      const emitted: number[] = [];
+      const uncontrolledEmpty = createSvelteNumberInput({
+        name: 'qty',
+        min: 0,
+        max: 5,
+        step: 2,
+        onChange: next => {
+          emitted.push(next);
+        }
+      });
+
+      expect('value' in uncontrolledEmpty.inputProps).toBe(false);
+      expect(uncontrolledEmpty.inputProps.defaultValue).toBeUndefined();
+
+      document.body.innerHTML = `
+        <form id="uncontrolled-form">
+          <div id="u-root" data-variant="default">
+            <input id="u-input" name="qty" type="number" min="0" max="5" step="2" />
+            <button id="u-inc" type="button" data-number-input-action="increment">+</button>
+            <button id="u-dec" type="button" data-number-input-action="decrement">-</button>
+          </div>
+        </form>
+      `;
+      const form = requireEl<HTMLFormElement>(document, '#uncontrolled-form');
+      const input = requireEl<HTMLInputElement>(document, '#u-input');
+      const inc = requireEl<HTMLButtonElement>(document, '#u-inc');
+
+      const clickInc = () => {
+        const event = new MouseEvent('click', { bubbles: true });
+        Object.defineProperty(event, 'currentTarget', { value: inc });
+        uncontrolledEmpty.incrementButtonProps.onclick(event);
+      };
+
+      clickInc();
+      clickInc();
+      expect(emitted).toEqual([2, 4]);
+      expect(input.value).toBe('4');
+      expect(new FormData(form).get('qty')).toBe('4');
+
+      // Uncontrolled createSvelteNumberInput with defaultValue exposes defaultValue (not value) so form.reset() restores 4.
+      const uncontrolledDefault = createSvelteNumberInput({
+        name: 'qty',
+        defaultValue: 4,
+        min: 0,
+        max: 5,
+        step: 2
+      });
+      expect('value' in uncontrolledDefault.inputProps).toBe(false);
+      expect(uncontrolledDefault.inputProps.defaultValue).toBe('4');
+
+      input.defaultValue = uncontrolledDefault.inputProps.defaultValue ?? '';
+      input.value = '5';
+      form.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(input.value).toBe('4');
+      expect(new FormData(form).get('qty')).toBe('4');
+    });
+
+    it('clears DOM when controlled attachSvelteNumberInput transitions 4 -> undefined and restores controlled value across form resets', async () => {
+      document.body.innerHTML = `
+        <form id="ctrl-attach-form">
+          <div id="ca-root">
+            <input id="ca-input" name="count" type="number" min="0" max="5" step="2" value="4" />
+            <button id="ca-inc" type="button" data-number-input-action="increment">+</button>
+            <button id="ca-dec" type="button" data-number-input-action="decrement">-</button>
+          </div>
+          <button id="ca-outside" type="button">Outside</button>
+        </form>
+      `;
+
+      const form = requireEl<HTMLFormElement>(document, '#ctrl-attach-form');
+      const root = requireEl(document, '#ca-root');
+      const input = requireEl<HTMLInputElement>(document, '#ca-input');
+      const outside = requireEl<HTMLButtonElement>(document, '#ca-outside');
+      const onChange = vi.fn();
+
+      // Mount controlled at 4, then parent changes controlled value to undefined -> DOM must clear.
+      const cleanup1 = attachSvelteNumberInput({
+        value: 4,
+        min: 0,
+        max: 5,
+        step: 2,
+        onChange
+      })(root);
+      expect(input.value).toBe('4');
+      cleanup1();
+
+      const cleanup2 = attachSvelteNumberInput({
+        value: undefined,
+        min: 0,
+        max: 5,
+        step: 2,
+        onChange
+      })(root);
+      expect(input.value).toBe('');
+      expect(new FormData(form).get('count')).toBe('');
+      cleanup2();
+
+      // Controlled at 5: programmatic form.reset() restores 5 (not defaultValue 4), canceled reset keeps 5.
+      onChange.mockClear();
+      const cleanup3 = attachSvelteNumberInput({
+        value: 5,
+        min: 0,
+        max: 5,
+        step: 2,
+        onChange
+      })(root);
+      expect(input.value).toBe('5');
+
+      form.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(input.value).toBe('5');
+      expect(new FormData(form).get('count')).toBe('5');
+
+      const cancelReset = (event: Event) => {
+        event.preventDefault();
+      };
+      form.addEventListener('reset', cancelReset);
+      form.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(input.value).toBe('5');
+      form.removeEventListener('reset', cancelReset);
+
+      input.dispatchEvent(new FocusEvent('blur', { relatedTarget: outside }));
+      expect(onChange).toHaveBeenCalledWith(5, expect.any(FocusEvent));
+      cleanup3();
+    });
+
+    it('keeps controlled svelteNumberInput action and createSvelteNumberInput synced across form.reset() and canceled reset', async () => {
+      document.body.innerHTML = `
+        <form id="ctrl-action-form">
+          <div id="act-root">
+            <input id="act-input" name="actCount" type="number" value="4" />
+            <button id="act-inc" type="button" data-number-input-action="increment">+</button>
+            <button id="act-dec" type="button" data-number-input-action="decrement">-</button>
+          </div>
+          <div id="cr-root" data-variant="default">
+            <input id="cr-input" name="crCount" type="number" value="4" />
+            <button id="cr-inc" type="button" data-number-input-action="increment">+</button>
+            <button id="cr-dec" type="button" data-number-input-action="decrement">-</button>
+          </div>
+        </form>
+      `;
+
+      const form = requireEl<HTMLFormElement>(document, '#ctrl-action-form');
+      const actRoot = requireEl(document, '#act-root');
+      const actInput = requireEl<HTMLInputElement>(document, '#act-input');
+      const crInput = requireEl<HTMLInputElement>(document, '#cr-input');
+
+      const action = svelteNumberInput(actRoot, { value: 4 });
+      action.update({ value: undefined });
+      expect(actInput.value).toBe('');
+
+      action.update({ value: 5 });
+      expect(actInput.value).toBe('5');
+
+      // Controlled createSvelteNumberInput edited to 5 registers its reset guard.
+      const crOnChange = vi.fn();
+      const cr = createSvelteNumberInput({ value: 5, onChange: crOnChange });
+      crInput.value = '5';
+      const inputEvent = new Event('input', { bubbles: true });
+      Object.defineProperty(inputEvent, 'currentTarget', { value: crInput });
+      cr.inputProps.oninput(inputEvent);
+
+      // Programmatic reset must keep both controlled inputs at 5.
+      form.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(actInput.value).toBe('5');
+      expect(crInput.value).toBe('5');
+      expect(new FormData(form).get('actCount')).toBe('5');
+      expect(new FormData(form).get('crCount')).toBe('5');
+
+      // Canceled reset also keeps both at 5.
+      const cancelReset = (event: Event) => {
+        event.preventDefault();
+      };
+      form.addEventListener('reset', cancelReset);
+      form.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+      expect(actInput.value).toBe('5');
+      expect(crInput.value).toBe('5');
+
+      form.removeEventListener('reset', cancelReset);
+      action.destroy();
     });
   });
 });
