@@ -449,7 +449,7 @@ describe('NumberInput Angular adapter', () => {
     const canceledReset = new Event('reset', { cancelable: true });
     adapter.onReset(canceledReset);
     canceledReset.preventDefault();
-    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve, 0));
     expect(adapter.value()).toBe(5);
     expect(adapter.inputValue()).toBe('5');
 
@@ -460,7 +460,7 @@ describe('NumberInput Angular adapter', () => {
     );
     const acceptedReset = new Event('reset', { cancelable: true });
     adapter.onReset(acceptedReset);
-    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve, 0));
     expect(adapter.value()).toBeUndefined();
     expect(adapter.inputValue()).toBe('');
 
@@ -552,7 +552,7 @@ describe('NumberInput Angular adapter', () => {
 
       // Trigger native form.reset() (clobbers roInput1 -> '', roInput2 -> '4', writableInput -> '').
       form.reset();
-      await Promise.resolve();
+      await new Promise(resolve => setTimeout(resolve, 0));
 
       expect(roNoDefault.value()).toBe(4);
       expect(roInput1.value).toBe('4');
@@ -574,7 +574,7 @@ describe('NumberInput Angular adapter', () => {
         backingWithDefault.set(4);
       });
       form.reset();
-      await Promise.resolve();
+      await new Promise(resolve => setTimeout(resolve, 0));
       expect(roWithDefault.value()).toBe(4);
       expect(roInput2.value).toBe('4');
       expect(new FormData(form).get('roWithDefault')).toBe('4');
@@ -631,13 +631,107 @@ describe('NumberInput Angular adapter', () => {
       expect(adapter.value()).toBeUndefined();
       expect(onChange).not.toHaveBeenCalled();
 
-      await Promise.resolve();
+      await new Promise(resolve => setTimeout(resolve, 0));
       expect(input.value).toBe('');
       expect(adapter.value()).toBeUndefined();
       expect(onChange).not.toHaveBeenCalled();
     } finally {
       form.remove();
       outside.remove();
+    }
+  });
+
+  it('does not overwrite a sibling number input when the target field is absent from the resetting form', async () => {
+    const qtyBacking = signal<number | undefined>(99);
+    const qtyAdapter = createAngularNumberInput({
+      value: qtyBacking.asReadonly(),
+      id: 'qty',
+      name: 'quantity'
+    });
+    const unnamedBacking = signal<number | undefined>(77);
+    const unnamedAdapter = createAngularNumberInput({
+      value: unnamedBacking.asReadonly()
+    });
+
+    const form = document.createElement('form');
+    const qtyInput = document.createElement('input');
+    qtyInput.type = 'number';
+    qtyInput.id = 'qty';
+    qtyInput.name = 'quantity';
+    qtyInput.value = '99';
+
+    const priceInput = document.createElement('input');
+    priceInput.type = 'number';
+    priceInput.id = 'price';
+    priceInput.name = 'price';
+    priceInput.setAttribute('value', '10');
+    priceInput.value = '10';
+
+    form.append(qtyInput, priceInput);
+    document.body.appendChild(form);
+
+    try {
+      // Interact with quantity once so lastInput is populated, then remove the conditional field.
+      qtyAdapter.onInput({ target: qtyInput } as unknown as Event);
+      qtyInput.remove();
+
+      form.addEventListener('reset', event => {
+        qtyAdapter.onReset(event);
+        unnamedAdapter.onReset(event);
+      });
+
+      form.reset();
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      expect(priceInput.value).toBe('10');
+      expect(new FormData(form).get('price')).toBe('10');
+    } finally {
+      form.remove();
+    }
+  });
+
+  it('preserves uncontrolled edit on a later canceling reset listener and cancels stale reset on newer edits', async () => {
+    const adapter = createAngularNumberInput({
+      defaultValue: 2,
+      name: 'count'
+    });
+
+    const form = document.createElement('form');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.name = 'count';
+    input.setAttribute('value', adapter.defaultValue);
+    input.value = adapter.inputValue();
+    form.append(input);
+    document.body.appendChild(form);
+
+    try {
+      // Edit default 2 -> 7.
+      input.value = '7';
+      adapter.onInput({ target: input } as unknown as Event);
+      expect(adapter.value()).toBe(7);
+
+      // Simulate Blink's trusted Reset click where a microtask drains between listener 1 and listener 2.
+      const cancelableReset = new Event('reset', { cancelable: true });
+      adapter.onReset(cancelableReset, input);
+      await Promise.resolve();
+      cancelableReset.preventDefault();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(adapter.value()).toBe(7);
+      expect(adapter.inputValue()).toBe('7');
+      expect(input.value).toBe('7');
+
+      // Newer edit before a scheduled reset flushes cancels the stale reset.
+      const acceptedReset = new Event('reset', { cancelable: true });
+      adapter.onReset(acceptedReset, input);
+      input.value = '9';
+      adapter.onInput({ target: input } as unknown as Event);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(adapter.value()).toBe(9);
+      expect(adapter.inputValue()).toBe('9');
+      expect(input.value).toBe('9');
+    } finally {
+      form.remove();
     }
   });
 });

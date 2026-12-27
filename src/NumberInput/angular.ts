@@ -151,6 +151,16 @@ export function createAngularNumberInput(
   let lastInput: HTMLInputElement | null = null;
   let pendingResetEvent: Event | null = null;
   let pendingResetInput: HTMLInputElement | null = null;
+  let pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const cancelPendingReset = (): void => {
+    if (pendingResetTimer !== null) {
+      clearTimeout(pendingResetTimer);
+      pendingResetTimer = null;
+    }
+    pendingResetEvent = null;
+    pendingResetInput = null;
+  };
   const internalValue = signal<number | undefined>(initialValue);
   const draftInputValue = signal<string | null>(null);
   const value = computed<number | undefined>(() =>
@@ -251,6 +261,7 @@ export function createAngularNumberInput(
   };
 
   const setValue = (nextValue: number | undefined): void => {
+    cancelPendingReset();
     hasValueOrEdited = nextValue !== undefined && !Number.isNaN(nextValue);
     pendingBlurCommit = false;
     pendingBlurInput = null;
@@ -299,6 +310,7 @@ export function createAngularNumberInput(
       return undefined;
     }
 
+    cancelPendingReset();
     pendingBlurCommit = false;
     pendingBlurInput = null;
     draftInputValue.set(null);
@@ -330,6 +342,7 @@ export function createAngularNumberInput(
     if (target.value === '' && target.validity?.badInput) {
       return;
     }
+    cancelPendingReset();
     hasValueOrEdited = true;
     pendingBlurCommit = false;
     pendingBlurInput = null;
@@ -417,39 +430,31 @@ export function createAngularNumberInput(
     event?: Event,
     explicitInput?: HTMLInputElement | null
   ): HTMLInputElement | null => {
-    if (explicitInput) {
-      return explicitInput;
-    }
     const form = event?.target instanceof HTMLFormElement ? event.target : null;
-    if (lastInput && (!form || lastInput.form === form)) {
+    if (explicitInput) {
+      return !form || explicitInput.form === form ? explicitInput : null;
+    }
+    if (!form) {
       return lastInput;
     }
-    if (form) {
-      const current = state();
-      const inputs: HTMLInputElement[] = [];
-      for (const element of Array.from(form.elements)) {
-        if (element instanceof HTMLInputElement) {
-          inputs.push(element);
-        }
-      }
-      if (current.id) {
-        const byId = inputs.find(el => el.id === current.id);
-        if (byId) {
-          return byId;
-        }
-      }
-      if (current.name) {
-        const byName = inputs.filter(el => el.name === current.name);
-        if (byName.length === 1) {
-          return byName[0] ?? null;
-        }
-      }
-      const numberInputs = inputs.filter(el => el.type === 'number');
-      if (numberInputs.length === 1) {
-        return numberInputs[0] ?? null;
+    if (lastInput && lastInput.form === form) {
+      return lastInput;
+    }
+    const current = state();
+    const inputs: HTMLInputElement[] = [];
+    for (const element of Array.from(form.elements)) {
+      if (element instanceof HTMLInputElement) {
+        inputs.push(element);
       }
     }
-    return lastInput;
+    if (current.id) {
+      return inputs.find(el => el.id === current.id) ?? null;
+    }
+    if (current.name) {
+      const byName = inputs.filter(el => el.name === current.name);
+      return byName.length === 1 ? (byName[0] ?? null) : null;
+    }
+    return null;
   };
 
   const applyReset = (input: HTMLInputElement | null): void => {
@@ -470,13 +475,12 @@ export function createAngularNumberInput(
   };
 
   const flushPendingReset = (input?: HTMLInputElement | null): boolean => {
-    if (!pendingResetEvent) {
+    if (!pendingResetEvent || pendingResetEvent.eventPhase !== 0) {
       return false;
     }
     const resetEvent = pendingResetEvent;
     const resetInput = input ?? pendingResetInput;
-    pendingResetEvent = null;
-    pendingResetInput = null;
+    cancelPendingReset();
     if (resetEvent.defaultPrevented) {
       return false;
     }
@@ -546,29 +550,24 @@ export function createAngularNumberInput(
     if (input) {
       lastInput = input;
     }
+    cancelPendingReset();
     if (event) {
       if (event.defaultPrevented) {
         return;
       }
       pendingResetEvent = event;
       pendingResetInput = input ?? null;
-      queueMicrotask(() => {
+      pendingResetTimer = setTimeout(() => {
         if (pendingResetEvent !== event) {
           return;
         }
-        flushPendingReset(input);
-      });
-      if (isControlled) {
-        setTimeout(() => {
-          if (event.defaultPrevented) {
-            return;
-          }
-          const inputEl = resolveResetInput(event, input);
-          if (inputEl) {
-            inputEl.value = inputValue();
-          }
-        }, 0);
-      }
+        const resetInput = pendingResetInput;
+        cancelPendingReset();
+        if (event.defaultPrevented) {
+          return;
+        }
+        applyReset(resolveResetInput(event, resetInput));
+      }, 0);
       return;
     }
     applyReset(resolveResetInput(undefined, input));

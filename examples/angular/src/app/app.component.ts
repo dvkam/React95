@@ -202,10 +202,10 @@ export class AppComponent {
     this.evenCount.onReset(event);
     this.precisionInput.onReset(event);
     this.readOnlyInput.onReset(event);
-    queueMicrotask(() => {
+    setTimeout(() => {
       if (!event.defaultPrevented) {
         this.submittedForm.set(null);
       }
-    });
+    }, 0);
   }
 }
