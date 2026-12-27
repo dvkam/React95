@@ -51,6 +51,16 @@ export function openEditor(panel: HTMLElement, close: () => void) {
     }
   }
 
+  const form = field.form;
+  let resetValues: (() => void) | undefined;
+  function reset(event: Event) {
+    // Native selects reset after the event, without firing change.
+    queueMicrotask(() => {
+      if (!event.defaultPrevented) resetValues?.();
+    });
+  }
+  form?.addEventListener('reset', reset);
+
   function update(config: FilterBarAddConfig) {
     const previous = field.value;
     choices(field, config.fields);
@@ -64,7 +74,8 @@ export function openEditor(panel: HTMLElement, close: () => void) {
       apply.disabled = !field.value || !operator.value || !value.value;
     }
     refresh(previous !== field.value);
-    field.onchange = () => refresh(true);
+    resetValues = () => refresh(true);
+    field.onchange = resetValues;
     operator.onchange = value.onchange = () => refresh(false);
     apply.onclick = () => {
       const draft = {
@@ -88,6 +99,8 @@ export function openEditor(panel: HTMLElement, close: () => void) {
     update,
     focus: () => field.focus(),
     destroy() {
+      form?.removeEventListener('reset', reset);
+      resetValues = undefined;
       field.onchange = operator.onchange = value.onchange = null;
       apply.onclick = cancel.onclick = null;
       fields.onkeydown = actions.onkeydown = null;

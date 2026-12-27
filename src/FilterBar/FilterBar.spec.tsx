@@ -47,6 +47,26 @@ function mount(mode: string, initial: FilterBarOptions) {
 }
 
 describe.each(['react', 'dom'])('FilterBar %s', mode => {
+  it('refreshes dependent choices when a host form resets', async () => {
+    const initial = setup();
+    const bar = mount(mode, initial);
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    const field = screen.getByLabelText('Field');
+    fireEvent.change(field, { target: { value: 'Type' } });
+    expect(screen.getByLabelText('Value')).toHaveValue('PDF');
+    field.closest('form')?.reset();
+    await Promise.resolve();
+    expect(field).toHaveValue('Name');
+    expect(screen.getByLabelText('Value')).toHaveValue('Jo');
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(initial.addFilterConfig.onApply).toHaveBeenCalledWith({
+      field: 'Name',
+      operator: 'is',
+      value: 'Jo'
+    });
+    bar.destroy();
+  });
+
   it('updates the count and callbacks without losing the open draft or submitting a host form', () => {
     const initial = setup();
     const bar = mount(mode, initial);
@@ -78,6 +98,21 @@ describe.each(['react', 'dom'])('FilterBar %s', mode => {
     fireEvent.keyDown(screen.getByLabelText('Operator'), { key: 'Escape' });
     expect(add).toHaveFocus();
     expect(add).toHaveAttribute('aria-expanded', 'false');
+    bar.destroy();
+  });
+
+  it('uses the latest position after successive host removals', () => {
+    const data = setup();
+    data.filters.push({ id: 'D', label: 'D' });
+    const bar = mount(mode, data);
+    const chip = (name: string) =>
+      screen.getByRole('button', { name: name + ', remove filter' });
+    chip('A').focus();
+    fireEvent.click(chip('A'));
+    bar.update({ ...data, filters: data.filters.slice(1) });
+    expect(chip('B')).toHaveFocus();
+    bar.update({ ...data, filters: data.filters.slice(2) });
+    expect(chip('C')).toHaveFocus();
     bar.destroy();
   });
 

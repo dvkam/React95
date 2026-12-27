@@ -211,6 +211,7 @@ export function mountVersionCompare(
       endDrag = undefined;
     }
     if (draggable && !endDrag) endDrag = bindPreviewDrag(stage, () => current);
+    input.defaultValue = String(reveal);
     input.value = String(reveal);
     input.setAttribute('aria-label', view.rangeLabel);
     input.setAttribute('aria-valuetext', view.valueText);

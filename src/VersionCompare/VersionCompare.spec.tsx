@@ -40,6 +40,17 @@ function mount(mode: string, initial: VersionCompareOptions) {
   };
 }
 
+it('preserves the controlled range when a host form resets', () => {
+  const { container } = render(<form />);
+  const form = container.querySelector('form');
+  if (!form) throw new Error('Missing host form');
+  const control = mountVersionCompare(form, setup());
+  control.update({ ...setup(), reveal: 80 });
+  form.reset();
+  expect(screen.getByRole('slider')).toHaveValue('80');
+  control.destroy();
+});
+
 function action(name: string) {
   return screen.getByRole('button', { name });
 }

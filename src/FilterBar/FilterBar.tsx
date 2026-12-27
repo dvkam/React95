@@ -93,6 +93,11 @@ export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(
     const restore = useRef<(() => void) | null>(null);
     useLayoutEffect(() => {
       restore.current?.();
+      const node = list.current;
+      const active = node?.ownerDocument.activeElement;
+      if (node && active && node.contains(active)) {
+        restore.current = rememberFocus(node, active);
+      }
     });
     return (
       <div
