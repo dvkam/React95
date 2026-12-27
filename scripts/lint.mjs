@@ -15,7 +15,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 
 const DEFAULT_MAX_WARNINGS = 15;
 const TEMP_FILE_PREFIX = '.__oxlint_sfc_';
-const TEMP_FILE_IGNORE_GLOB = `**/${TEMP_FILE_PREFIX}*.ts`;
+const TEMP_FILE_IGNORE_GLOB = `**/${TEMP_FILE_PREFIX}*.{ts,tsx}`;
 
 const IGNORED_DIRS = new Set([
   '.angular',
@@ -44,7 +44,15 @@ const VALUE_FLAGS = new Set([
 
 const FIX_FLAGS = new Set(['--fix', '--fix-suggestions', '--fix-dangerously']);
 
-const SCRIPT_BLOCK_RE = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+const SCRIPT_TS_LANGS = new Set(['ts', 'tsx']);
+
+function loadFrameworkParsers() {
+  const reqRoot = createRequire(import.meta.url);
+  const reqVue = createRequire(reqRoot.resolve('vue/package.json'));
+  const { parse: parseVue } = reqVue('@vue/compiler-sfc');
+  const { parse: parseSvelte } = reqRoot('svelte/compiler');
+  return { parseVue, parseSvelte };
+}
 
 function resolveOxlintBin() {
   const require = createRequire(import.meta.url);
@@ -60,6 +68,7 @@ function resolveOxlintBin() {
 function parseCliArgs(argv) {
   let outputFormat = 'default';
   let maxWarnings = DEFAULT_MAX_WARNINGS;
+  let quiet = false;
   const sharedFlags = [];
   const step1OnlyFlags = [];
   const targets = [];
@@ -73,6 +82,10 @@ function parseCliArgs(argv) {
     }
     if (arg === '--') {
       afterDoubleDash = true;
+      continue;
+    }
+    if (arg === '--quiet' || arg === '-q') {
+      quiet = true;
       continue;
     }
     if (arg === '-f' || arg === '--format') {
@@ -123,7 +136,14 @@ function parseCliArgs(argv) {
     targets.push(arg);
   }
 
-  return { outputFormat, maxWarnings, sharedFlags, step1OnlyFlags, targets };
+  return {
+    outputFormat,
+    maxWarnings,
+    quiet,
+    sharedFlags,
+    step1OnlyFlags,
+    targets
+  };
 }
 
 function isSfcFile(filePath) {
@@ -167,31 +187,97 @@ function collectSfcFiles(rootDir, targets) {
   return out;
 }
 
-function extractTsScriptBlocks(source) {
-  const withoutComments = source.replace(/<!--[\s\S]*?-->/g, match =>
-    match.replace(/[^\r\n]/g, ' ')
-  );
-  const blocks = [];
-  for (const match of withoutComments.matchAll(SCRIPT_BLOCK_RE)) {
-    const attrs = match[1] ?? '';
-    const body = match[2] ?? '';
-    if (!/\blang\s*=\s*(?:["']tsx?["']|tsx?(?=[\s/>]|$))/i.test(attrs)) {
+function padToOffset(source, startOffset, body) {
+  const prefix = source.slice(0, startOffset).replace(/[^\r\n]/g, ' ');
+  return prefix + body;
+}
+
+function getSvelteScriptLang(scriptNode) {
+  const attrs = Array.isArray(scriptNode.attributes)
+    ? scriptNode.attributes
+    : [];
+  for (const attr of attrs) {
+    if (attr.type !== 'Attribute' || attr.name !== 'lang') {
       continue;
     }
-    const openTagEnd = (match.index ?? 0) + match[0].indexOf('>') + 1;
-    const lineOffset =
-      withoutComments.slice(0, openTagEnd).split(/\r?\n/).length - 1;
-    blocks.push({
-      content: '\n'.repeat(lineOffset) + body
-    });
+    if (Array.isArray(attr.value)) {
+      const text = attr.value
+        .filter(part => part.type === 'Text')
+        .map(part => String(part.data ?? part.raw ?? ''))
+        .join('')
+        .trim()
+        .toLowerCase();
+      return text;
+    }
+    if (
+      attr.value &&
+      typeof attr.value === 'object' &&
+      attr.value.type === 'Text'
+    ) {
+      return String(attr.value.data ?? attr.value.raw ?? '')
+        .trim()
+        .toLowerCase();
+    }
   }
+  return '';
+}
+
+function extractTsScriptBlocks(filePath, source, parsers) {
+  const blocks = [];
+
+  if (filePath.endsWith('.vue')) {
+    const { descriptor } = parsers.parseVue(source, { filename: filePath });
+    for (const block of [descriptor.script, descriptor.scriptSetup]) {
+      if (!block) {
+        continue;
+      }
+      const ext = String(block.lang ?? '')
+        .trim()
+        .toLowerCase();
+      if (!SCRIPT_TS_LANGS.has(ext) || !block.content.trim()) {
+        continue;
+      }
+      blocks.push({
+        content: padToOffset(source, block.loc.start.offset, block.content),
+        ext
+      });
+    }
+    return blocks;
+  }
+
+  if (filePath.endsWith('.svelte')) {
+    const ast = parsers.parseSvelte(source, {
+      filename: filePath,
+      modern: true
+    });
+    for (const scriptNode of [ast.module, ast.instance]) {
+      if (!scriptNode?.content) {
+        continue;
+      }
+      const ext = getSvelteScriptLang(scriptNode);
+      if (!SCRIPT_TS_LANGS.has(ext)) {
+        continue;
+      }
+      const start = scriptNode.content.start;
+      const end = scriptNode.content.end;
+      const body = source.slice(start, end);
+      if (!body.trim()) {
+        continue;
+      }
+      blocks.push({
+        content: padToOffset(source, start, body),
+        ext
+      });
+    }
+  }
+
   return blocks;
 }
 
-function createExclusiveTempFile(dir, base, index, content) {
+function createExclusiveTempFile(dir, base, index, content, ext) {
   for (let attempt = 0; attempt < 16; attempt++) {
     const token = randomBytes(8).toString('hex');
-    const tempName = `${TEMP_FILE_PREFIX}${process.pid}_${token}_${index}_${base}.ts`;
+    const tempName = `${TEMP_FILE_PREFIX}${process.pid}_${token}_${index}_${base}.${ext}`;
     const tempPath = join(dir, tempName);
     try {
       const fd = openSync(tempPath, 'wx');
@@ -312,8 +398,14 @@ function formatDefaultReport(diagnostics, warnings, errors, maxWarnings, meta) {
 
 const rootDir = process.cwd();
 const oxlintBin = resolveOxlintBin();
-const { outputFormat, maxWarnings, sharedFlags, step1OnlyFlags, targets } =
-  parseCliArgs(process.argv.slice(2));
+const {
+  outputFormat,
+  maxWarnings,
+  quiet,
+  sharedFlags,
+  step1OnlyFlags,
+  targets
+} = parseCliArgs(process.argv.slice(2));
 
 const step1Args = [
   '--ignore-pattern',
@@ -342,16 +434,21 @@ if (!step1.ok || !step1.report) {
 const sfcFiles = collectSfcFiles(rootDir, targets);
 const tempMappings = [];
 
+const parsers = sfcFiles.length > 0 ? loadFrameworkParsers() : null;
+
 try {
   for (const sfcFile of sfcFiles) {
     const source = readFileSync(sfcFile, 'utf8');
-    const blocks = extractTsScriptBlocks(source);
+    const blocks = parsers
+      ? extractTsScriptBlocks(sfcFile, source, parsers)
+      : [];
     blocks.forEach((block, index) => {
       const tempPath = createExclusiveTempFile(
         dirname(sfcFile),
         basename(sfcFile),
         index,
-        block.content
+        block.content,
+        block.ext
       );
       createdTempPaths.push(tempPath);
       const tempRel = relative(rootDir, tempPath);
@@ -447,8 +544,12 @@ try {
       }
     }
 
+    const outputDiagnostics = quiet
+      ? deduped.filter(d => d.severity === 'error')
+      : deduped;
+
     const mergedReport = {
-      diagnostics: deduped,
+      diagnostics: outputDiagnostics,
       number_of_files: step1.report.number_of_files ?? 0,
       number_of_rules: step1.report.number_of_rules ?? 0,
       threads_count: step1.report.threads_count ?? 1,
@@ -460,7 +561,7 @@ try {
     } else {
       process.stdout.write(
         formatDefaultReport(
-          deduped,
+          outputDiagnostics,
           warnings,
           errors,
           maxWarnings,
