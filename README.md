@@ -269,6 +269,8 @@ With `Select`, press Space, Up or Down to open the list. Home and End move to th
 
 A form reset restores an uncontrolled menu's default. A canceled reset leaves the choice alone. After `form.reset()` returns, `new FormData(form)` and form submissions use the restored choice, including when several fields share a name. The custom menu can update its displayed label on the next task. A controlled menu keeps the value supplied by its parent.
 
+Use unique values in `SelectNative` if you reorder choices. When several options share a value, `SelectNative` keeps their order within that value. A reset to that value chooses the first match.
+
 Applications with their own rendering code can import `getSelectState`, `getSelectKeyAction`, `moveSelectIndex` and `searchSelectOptions` from `kit95/select/core`. These functions run without React or the DOM. Keep the active option separate from the selected value until the user commits a choice.
 
 ### Text, color and radio inputs
