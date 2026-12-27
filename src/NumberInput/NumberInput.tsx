@@ -80,6 +80,8 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const inputRef = useRef<HTMLInputElement>(null);
     const buttonsRef = useRef<HTMLDivElement>(null);
     const pendingBlurCommitRef = useRef(false);
+    const cancelPendingResetRef = useRef<() => void>(() => {});
+    const flushPendingResetRef = useRef<() => boolean>(() => false);
     const mergedRef = useCallback(
       (node: HTMLInputElement | null) => {
         inputRef.current = node;
@@ -108,6 +110,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleInputChange = useCallback(
       (e: ChangeEvent<HTMLInputElement>) => {
+        cancelPendingResetRef.current();
         const newValue = parseNumberInputValue(e.target.value);
         setValueState(newValue);
       },
@@ -116,6 +119,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleStep = useCallback(
       (direction: NumberInputStepDirection) => {
+        cancelPendingResetRef.current();
         pendingBlurCommitRef.current = false;
         const input = inputRef.current;
         if (!input) {
@@ -135,6 +139,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const onBlur = useCallback(
       (e: FocusEvent<HTMLInputElement>) => {
+        if (flushPendingResetRef.current()) {
+          pendingBlurCommitRef.current = false;
+          return;
+        }
         if (
           e.relatedTarget instanceof Node &&
           buttonsRef.current?.contains(e.relatedTarget)
@@ -152,6 +160,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const onButtonsBlur = useCallback(
       (e: FocusEvent<HTMLDivElement>) => {
+        flushPendingResetRef.current();
         if (!pendingBlurCommitRef.current) {
           return;
         }
@@ -197,25 +206,53 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     useEffect(() => {
       if (isControlled) {
+        cancelPendingResetRef.current = () => {};
+        flushPendingResetRef.current = () => false;
         return undefined;
       }
       const form = inputRef.current?.form;
       if (!form) {
+        cancelPendingResetRef.current = () => {};
+        flushPendingResetRef.current = () => false;
         return undefined;
       }
       let cancelled = false;
+      let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
+      let pendingResetEvent: Event | null = null;
+
+      const cancelPendingReset = () => {
+        if (pendingResetTimer !== undefined) {
+          clearTimeout(pendingResetTimer);
+          pendingResetTimer = undefined;
+        }
+        pendingResetEvent = null;
+      };
+
+      const flushPendingReset = (): boolean => {
+        const resetEvent = pendingResetEvent;
+        cancelPendingReset();
+        if (cancelled || !resetEvent || resetEvent.defaultPrevented) {
+          return false;
+        }
+        pendingBlurCommitRef.current = false;
+        setValueState(defaultValue);
+        return true;
+      };
+
+      cancelPendingResetRef.current = cancelPendingReset;
+      flushPendingResetRef.current = flushPendingReset;
+
       const handleReset = (event: Event) => {
-        queueMicrotask(() => {
-          if (cancelled || event.defaultPrevented) {
-            return;
-          }
-          pendingBlurCommitRef.current = false;
-          setValueState(defaultValue);
-        });
+        cancelPendingReset();
+        pendingResetEvent = event;
+        pendingResetTimer = setTimeout(flushPendingReset, 0);
       };
       form.addEventListener('reset', handleReset);
       return () => {
         cancelled = true;
+        cancelPendingReset();
+        cancelPendingResetRef.current = () => {};
+        flushPendingResetRef.current = () => false;
         form.removeEventListener('reset', handleReset);
       };
     }, [defaultValue, isControlled, setValueState]);
