@@ -7,9 +7,12 @@ import {
 } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { connectFilterBar } from 'kit95/filter-bar/angular';
+import { connectPresenceGroup } from 'kit95/presence-group/angular';
+import { connectTokenField } from 'kit95/token-field/angular';
 import { connectVersionCompare } from 'kit95/version-compare/angular';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
+import { type Person, roster, search } from '../../shared/people';
 
 @Component({
   selector: 'app-root',
@@ -28,6 +31,9 @@ import { fileFilters, fileNames, revisions } from '../../shared/artwork';
         <p class="files">{{ filenames() }}</p>
         <h2>Pinned preview of ticket.svg</h2>
         <div #preview></div>
+        <h2>People</h2>
+        <div #presence></div>
+        <div #tokens></div>
       </section>
     }
   `
@@ -40,6 +46,12 @@ class Artwork {
   readonly filters = viewChild<ElementRef<HTMLElement>>('filters');
   readonly preview = viewChild<ElementRef<HTMLElement>>('preview');
 
+  readonly alone = signal(false);
+  readonly people = signal<Person[]>([]);
+  readonly query = signal('');
+  readonly presence = viewChild<ElementRef<HTMLElement>>('presence');
+  readonly tokens = viewChild<ElementRef<HTMLElement>>('tokens');
+
   constructor() {
     connectFilterBar(this.filters, () =>
       fileFilters(this.owner(), next => this.owner.set(next))
@@ -48,6 +60,16 @@ class Artwork {
       ...revisions,
       reveal: this.reveal(),
       onRevealChange: next => this.reveal.set(next)
+    }));
+    connectPresenceGroup(this.presence, () =>
+      roster(this.alone(), next => this.alone.set(next))
+    );
+    connectTokenField(this.tokens, () => ({
+      value: this.people(),
+      query: this.query(),
+      suggestions: search(this.query()),
+      onChange: next => this.people.set(next),
+      onQueryChange: next => this.query.set(next)
     }));
   }
 }

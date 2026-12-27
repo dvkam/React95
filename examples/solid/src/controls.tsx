@@ -1,5 +1,7 @@
 import { render } from '@solidjs/web';
 import { createFilterBar } from 'kit95/filter-bar/solid';
+import { createPresenceGroup } from 'kit95/presence-group/solid';
+import { createTokenField } from 'kit95/token-field/solid';
 import { createVersionCompare } from 'kit95/version-compare/solid';
 import { createSignal, Show } from 'solid-js';
 
@@ -7,20 +9,35 @@ import 'kit95/themes/original.css';
 import 'kit95/button.css';
 import 'kit95/filter-bar.css';
 import 'kit95/version-compare.css';
+import 'kit95/presence-group.css';
+import 'kit95/token-field.css';
 import '../../shared/artwork.css';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
+import { type Person, roster, search } from '../../shared/people';
 
 function Artwork() {
   const [visible, setVisible] = createSignal(true);
   const [owner, setOwner] = createSignal('Me');
   const [reveal, setReveal] = createSignal(50);
+  const [alone, setAlone] = createSignal(false);
+  const [people, setPeople] = createSignal<Person[]>([]);
+  const [query, setQuery] = createSignal('');
 
   const filters = createFilterBar(() => fileFilters(owner(), setOwner));
   const preview = createVersionCompare(() => ({
     ...revisions,
     reveal: reveal(),
     onRevealChange: setReveal
+  }));
+
+  const presence = createPresenceGroup(() => roster(alone(), setAlone));
+  const tokens = createTokenField(() => ({
+    value: people(),
+    query: query(),
+    suggestions: search(query()),
+    onChange: setPeople,
+    onQueryChange: setQuery
   }));
 
   return (
@@ -39,6 +56,9 @@ function Artwork() {
           <p class='files'>{fileNames(owner())}</p>
           <h2>Pinned preview of ticket.svg</h2>
           <div ref={preview} />
+          <h2>People</h2>
+          <div ref={presence} />
+          <div ref={tokens} />
         </section>
       </Show>
     </>

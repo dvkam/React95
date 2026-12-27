@@ -2,7 +2,7 @@ import { act, fireEvent, within } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
-import { FilterBar, VersionCompare } from '../../react';
+import { FilterBar, VersionCompare, TokenField, PresenceGroup } from '../../react';
 
 it('hydrates independent copies and preserves server controls and disclosure targets', async () => {
   const change = vi.fn();
@@ -29,6 +29,19 @@ it('hydrates independent copies and preserves server controls and disclosure tar
         reveal={30}
         onRevealChange={change}
       />
+      <PresenceGroup
+        people={[{id:'one',name:'Jo Lin',state:'Editing'}]}
+        connection='connected'
+        lastUpdated='12:30'
+        maxVisible={1}
+      />
+      <TokenField
+        query=''
+        value={[]}
+        suggestions={[]}
+        onChange={vi.fn()}
+        onQueryChange={vi.fn()}
+      />
     </section>
   ));
   const container = document.createElement('div');
@@ -38,6 +51,7 @@ it('hydrates independent copies and preserves server controls and disclosure tar
     const ids = [...container.querySelectorAll('[id]')].map(node => node.id);
     expect(new Set(ids).size).toBe(ids.length);
     const ranges = within(container).getAllByRole('slider');
+    const inputs = within(container).getAllByRole('combobox', {name:'Find a person'});
     const issues = vi.fn();
     const root = await act(() =>
       Promise.resolve(
@@ -47,6 +61,8 @@ it('hydrates independent copies and preserves server controls and disclosure tar
     try {
       expect(issues).not.toHaveBeenCalled();
       expect(ranges).toHaveLength(2);
+      expect(inputs).toHaveLength(2);
+      for (const input of inputs) expect(input).toBeInTheDocument();
       for (const range of ranges) expect(range).toBeInTheDocument();
       const groups = container.querySelectorAll('section');
       const [first, second] = groups;

@@ -23,3 +23,7 @@ Each example also builds the same Artwork page. The six apps share [local files 
 After installing an example, run `pnpm run build:controls` in its directory. Serve `dist/controls` as the site root, or `dist/controls/browser` for Angular. Run the default build first if you need both pages. It clears the output directory.
 
 Remove the owner filter with Enter. Open Add filter, choose Ada and apply. The file list should show only map.svg. Press End on the comparison slider. Open Describe changes, then hide and show the controls. The app keeps the owner and reveal percentage. The description closes when the control unmounts. The packed verifier checks these steps in all six builds.
+
+Under People, search for Sam. Two entries share a name. Check the email and team, then use an arrow key and Enter to add one. Backspace in the empty search field focuses the last Remove button. Enter removes the person. The verifier also sends composition events and checks that Enter leaves the selection unchanged during composition.
+
+Refresh switches between a local roster of three people and an empty roster. The people you picked stay selected. No invitations leave the page.

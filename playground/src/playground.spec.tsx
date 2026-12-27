@@ -388,26 +388,32 @@ describe('Kit95 Playground regressions', () => {
 
     it('opens the FilterBar example and moves focus to it', async () => {
       const table = openCatalog();
-      fireEvent.click(
-        within(table).getByRole('button', { name: 'Open FilterBar example' })
-      );
-      const panel = await screen.findByRole('group', {
-        name: /Sync conflicts with FilterBar/
-      });
+      fireEvent.click(within(table).getByRole('button', { name: 'Open FilterBar example' }));
+      const panel = await screen.findByRole('group', {name: /Sync conflicts with FilterBar/});
       await act(flushRaf);
       expect(panel).toHaveFocus();
     });
 
     it('opens the VersionCompare example and moves focus to it', async () => {
       const table = openCatalog();
-      fireEvent.click(
-        within(table).getByRole('button', {
-          name: 'Open VersionCompare example'
-        })
-      );
-      const panel = await screen.findByRole('group', {
-        name: /Sync conflicts with FilterBar/
-      });
+      fireEvent.click(within(table).getByRole('button', { name: 'Open VersionCompare example' }));
+      const panel = await screen.findByRole('group', {name: /Sync conflicts with FilterBar/});
+      await act(flushRaf);
+      expect(panel).toHaveFocus();
+    });
+
+    it('opens the TokenField example and moves focus to it', async () => {
+      const table = openCatalog();
+      fireEvent.click(within(table).getByRole('button', { name: 'Open TokenField example' }));
+      const panel = await screen.findByRole('group', {name: /Share access with TokenField/});
+      await act(flushRaf);
+      expect(panel).toHaveFocus();
+    });
+
+    it('opens the PresenceGroup example and moves focus to it', async () => {
+      const table = openCatalog();
+      fireEvent.click(within(table).getByRole('button', { name: 'Open PresenceGroup example' }));
+      const panel = await screen.findByRole('group', {name: /Share access with TokenField/});
       await act(flushRaf);
       expect(panel).toHaveFocus();
     });

@@ -24,9 +24,22 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     name: 'VersionCompare',
     group: 'Data',
     keyProps: 'before, after, description, reveal',
-    keyboardModel:
-      'Arrow keys adjust the split, Home and End show each version',
+    keyboardModel: 'Arrow keys adjust the split, Home and End show each version',
     example: 'sync'
+  },
+  {
+    name: 'TokenField',
+    group: 'Inputs',
+    keyProps: 'value, query, suggestions, onChange',
+    keyboardModel: 'Arrow keys highlight people, Enter adds, Escape closes',
+    example: 'share'
+  },
+  {
+    name: 'PresenceGroup',
+    group: 'Feedback',
+    keyProps: 'people, connection, onRefresh',
+    keyboardModel: 'Enter or Space toggles the full roster',
+    example: 'share'
   },
   {
     name: 'Button',
@@ -240,11 +253,9 @@ export function CatalogView({
                     <button
                       type='button'
                       aria-label={
-                        item.example
-                          ? `Open ${item.name} example`
-                          : item.workbenchId
-                            ? `Open ${item.name} in workbench`
-                            : `Inspect ${item.name}`
+                        item.example ? `Open ${item.name} example` : item.workbenchId
+                          ? `Open ${item.name} in workbench`
+                          : `Inspect ${item.name}`
                       }
                     >
                       {item.name}

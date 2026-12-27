@@ -59,7 +59,7 @@ function controlAdapters(slug: string, name: string): StandaloneExtraEntry[] {
     { framework: 'solid', binding: 'create' + name },
     { framework: 'svelte', binding: 'attach' + name },
     { framework: 'vue', binding: name }
-  ].map(({ framework, binding }) => ({
+  ].map(({framework, binding}) => ({
     exportPath: `./${slug}/${framework}`,
     source: `${name}/${framework}.ts`,
     frameworkNeutral: framework === 'dom',
@@ -478,6 +478,15 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'presence-group',
+    source: 'PresenceGroup/PresenceGroup.tsx',
+    css: { kind: 'static', source: 'PresenceGroup/PresenceGroup.css' },
+    extraEntries: controlAdapters('presence-group', 'PresenceGroup'),
+    components: ['PresenceGroup'],
+    propTypes: ['PresenceGroupProps'],
+    cssMarkers: ['.kit95-presence-group']
+  },
+  {
     slug: 'progress-bar',
     source: 'ProgressBar/ProgressBar.tsx',
     css: { kind: 'static', source: 'ProgressBar/ProgressBar.css' },
@@ -751,6 +760,15 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       props: { multiline: true, rows: 3, defaultValue: 'Notes' },
       expectedHtml: ['kit95-text-input', '<textarea', 'rows="3"', 'Notes']
     }
+  },
+  {
+    slug: 'token-field',
+    source: 'TokenField/TokenField.tsx',
+    css: { kind: 'static', source: 'TokenField/TokenField.css' },
+    extraEntries: controlAdapters('token-field', 'TokenField'),
+    components: ['TokenField'],
+    propTypes: ['TokenFieldProps'],
+    cssMarkers: ['.kit95-token-field']
   },
   {
     slug: 'toolbar',

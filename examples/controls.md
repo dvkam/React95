@@ -31,14 +31,14 @@ Call `bar.destroy()` when the page releases the host. For a working editor and p
 
 For each control, use its package path and the suffix in the table. For example, import `connectVersionCompare` from `kit95/version-compare/angular` and load `kit95/version-compare.css`.
 
-| App                    | FilterBar import           | How to render it                                                                                                                                      |
-| ---------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Plain HTML](html)     | `kit95/filter-bar/dom`     | `mountFilterBar(element, options)` returns `update` and `destroy`.                                                                                    |
-| [React 19](react)      | `kit95/filter-bar/react`   | `<FilterBar {...options} />` renders on the server and hydrates in the browser.                                                                       |
-| [Vue 3.5](vue)         | `kit95/filter-bar/vue`     | `<FilterBar :options="options" />` watches for a new options object.                                                                                  |
-| [Angular 22](angular)  | `kit95/filter-bar/angular` | Call `connectFilterBar(host, () => options())` in the constructor. Use a `viewChild<ElementRef<HTMLElement>>('host')` signal for `<div #host></div>`. |
-| [Solid 2](solid)       | `kit95/filter-bar/solid`   | Set `const filters = createFilterBar(() => options())` and render `<div ref={filters} />`.                                                            |
-| [Svelte 5.32+](svelte) | `kit95/filter-bar/svelte`  | Use `<div {@attach attachFilterBar(() => options)}></div>`.                                                                                           |
+| App | FilterBar import | How to render it |
+| --- | --- | --- |
+| [Plain HTML](html) | `kit95/filter-bar/dom` | `mountFilterBar(element, options)` returns `update` and `destroy`. |
+| [React 19](react) | `kit95/filter-bar/react` | `<FilterBar {...options} />` renders on the server and hydrates in the browser. |
+| [Vue 3.5](vue) | `kit95/filter-bar/vue` | `<FilterBar :options="options" />` watches for a new options object. |
+| [Angular 22](angular) | `kit95/filter-bar/angular` | Call `connectFilterBar(host, () => options())` in the constructor. Use a `viewChild<ElementRef<HTMLElement>>('host')` signal for `<div #host></div>`. |
+| [Solid 2](solid) | `kit95/filter-bar/solid` | Set `const filters = createFilterBar(() => options())` and render `<div ref={filters} />`. |
+| [Svelte 5.32+](svelte) | `kit95/filter-bar/svelte` | Use `<div {@attach attachFilterBar(() => options)}></div>`. |
 
 The Vue, Angular, Solid and Svelte adapters mount the DOM control in the browser and handle cleanup. Give them a fresh options object when state changes. Earlier Svelte 5 apps can use the DOM mount as an action.
 
@@ -53,6 +53,18 @@ Keep the last result count visible with `busy: true` while a search runs. Discar
 Pass `before` and `after` with a label, image URL (`src`), alt text, width and height. Describe the actual change in `description`. Store the value received by `onRevealChange` and pass it back as `reveal`. At 0% you see the after image. At 100% you see the before image.
 
 Home and End reach those endpoints. The step buttons move five percentage points. Set `disablePreviewDrag` to keep scrolling available over the preview. Different aspect ratios use separate fitted frames. A failed image gets a retry button. Use `onRetryPreview` to refresh its URL or reset an app-supplied `failed` flag.
+
+## TokenField
+
+Load `kit95/token-field.css`. The control keeps the search input separate from the list of selected people. Pass `value`, `query` and `suggestions`. Store the arrays from `onChange` and the draft from `onQueryChange`. Use a stable ID for each person and include their email address so people who share a name are distinguishable.
+
+Arrow keys highlight a suggestion. Enter adds it. Escape closes the list and keeps the query. Backspace in an empty input focuses the last removal button. For a remote directory, supply `busy`, `error` and `onRetry`. Apply only responses for the latest search.
+
+## PresenceGroup
+
+Load `kit95/presence-group.css`. Pass `people`, `connection`, `lastUpdated` and `maxVisible`. The roster shows initials if an avatar fails. The disclosure reveals additional people. Supply `onRefresh` to let users request a new snapshot and update the roster in your app. Keep access permissions separate from presence.
+
+See [the directory and snapshots](shared/people.ts) for example data.
 
 ## Measure the six example apps
 

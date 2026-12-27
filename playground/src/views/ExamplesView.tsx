@@ -20,12 +20,7 @@ import { ShareAccessStudy } from '../components/ShareAccessStudy';
 import { SyncConflictsStudy } from '../components/SyncConflictsStudy';
 import { TransferDesk } from '../components/TransferDesk';
 import type { Theme, ThemeKey } from '../themes';
-import type {
-  AlertKind,
-  ExampleId,
-  ModalConfig,
-  PlaygroundStatus
-} from '../types';
+import type { AlertKind, ExampleId, ModalConfig, PlaygroundStatus } from '../types';
 
 const WORKSPACE_DEMO_PAGES: CommandPage[] = [
   {
@@ -62,12 +57,12 @@ export function ExamplesView({
   overlayActive: boolean;
 }) {
   const sync = useRef<HTMLFieldSetElement>(null);
-
+  const share = useRef<HTMLFieldSetElement>(null);
   // The examples may load after the catalog row has left the DOM.
   useEffect(() => {
     if (!example || overlayActive) return;
     const frame = requestAnimationFrame(() => {
-      const fieldset = sync.current;
+      const fieldset = example === 'sync' ? sync.current : share.current;
       fieldset?.focus({ preventScroll: true });
       if (typeof fieldset?.scrollIntoView === 'function')
         fieldset.scrollIntoView({ block: 'start' });
@@ -285,11 +280,7 @@ export function ExamplesView({
         />
       </GroupBox>
 
-      <GroupBox
-        ref={sync}
-        tabIndex={-1}
-        label='Sync conflicts with FilterBar and VersionCompare'
-      >
+      <GroupBox ref={sync} tabIndex={-1} label='Sync conflicts with FilterBar and VersionCompare'>
         <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
           Filter conflicting files, compare image or document revisions without
           dragging, review exact replacements, and recover safely when a shared
@@ -457,7 +448,7 @@ export function ExamplesView({
         </GroupBox>
       </div>
 
-      <GroupBox label='Share access study (TokenField and PresenceGroup, example only)'>
+      <GroupBox ref={share} tabIndex={-1} label='Share access with TokenField and PresenceGroup'>
         <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
           Separates live presence from authoritative access permissions. Test
           directory disambiguation, stale response races, IME composition,

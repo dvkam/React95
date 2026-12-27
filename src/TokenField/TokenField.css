@@ -1,0 +1,286 @@
+@import '../Button/Button.css';
+
+.kit95-token-field {
+  --_shell: var(--kit95-material, #c6c6c6);
+  --_shell-ink: var(--kit95-material-text, #0a0a0a);
+  --_well: var(--kit95-canvas, white);
+  --_ink: var(--kit95-canvas-text, #0a0a0a);
+  --_selected: var(--kit95-hover-background, #060084);
+  --_selected-ink: var(--kit95-material-text-invert, #fefefe);
+  --_dark: var(--kit95-border-dark, #848584);
+  --_shadow: var(--kit95-border-darkest, #0a0a0a);
+  --_light: var(--kit95-border-light, #dfdfdf);
+  --_shine: var(--kit95-border-lightest, #fefefe);
+  position: relative;
+  container-type: inline-size;
+  min-width: 0;
+  background: var(--_shell);
+  color: var(--_shell-ink);
+  overflow-wrap: anywhere;
+}
+
+@supports (color: contrast-color(white)) {
+  .kit95-token-field {
+    --_ink: contrast-color(var(--_well));
+    --_shell-ink: contrast-color(var(--_shell));
+    --_selected-ink: contrast-color(var(--_selected));
+  }
+}
+
+.kit95-token-field * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.kit95-token-field [hidden] {
+  display: none;
+}
+
+.kit95-token-field__labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding-block-end: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kit95-token-field label {
+  font-weight: bold;
+}
+
+.kit95-token-field__well {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  min-height: 40px;
+  background: var(--_well);
+  color: var(--_ink);
+  border: 2px solid;
+  border-color: var(--_dark) var(--_shine) var(--_shine) var(--_dark);
+  box-shadow:
+    inset 1px 1px var(--_shadow),
+    inset -1px -1px var(--_light);
+  cursor: text;
+}
+
+.kit95-token-field ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.kit95-token-field li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.kit95-token-field__plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-start: 6px;
+  min-height: 28px;
+  max-width: 100%;
+  background: var(--_shell);
+  color: var(--_shell-ink);
+  border: 2px solid;
+  border-color: var(--_shine) var(--_shadow) var(--_shadow) var(--_shine);
+  box-shadow: inset -1px -1px var(--_dark);
+}
+
+.kit95-token-field li button {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: bold;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.kit95-token-field li button:active {
+  border-color: var(--_shadow) var(--_shine) var(--_shine) var(--_shadow);
+  padding-top: 2px;
+}
+
+.kit95-token-field li button:focus,
+.kit95-token-field input:focus {
+  outline: 2px dotted currentColor;
+  outline-offset: -3px;
+}
+
+.kit95-token-field [role='note'] {
+  line-height: 1.35;
+  padding: 2px 4px;
+  border-inline-start: 2px solid currentColor;
+}
+
+.kit95-token-field input {
+  flex: 1 1 12em;
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 2px 4px;
+}
+
+.kit95-token-field input::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
+.kit95-token-field__feedback,
+.kit95-token-field__listbox {
+  inset-block-start: calc(100% + 2px);
+  inset-inline: 0;
+  z-index: 20;
+  max-height: min(16em, 45dvh);
+  overflow-y: auto;
+  background: var(--_well);
+  color: var(--_ink);
+  border: 2px solid;
+  border-color: var(--_shine) var(--_shadow) var(--_shadow) var(--_shine);
+  box-shadow: 2px 2px 0 rgb(0 0 0 / 20%);
+}
+
+.kit95-token-field__listbox {
+  position: absolute;
+  padding: 2px;
+}
+
+.kit95-token-field [role='option'] {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1em minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: 4px 8px;
+  padding: 6px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.kit95-token-field [role='option'] bdi:first-of-type {
+  font-weight: bold;
+}
+
+.kit95-token-field [role='option'] span:last-child {
+  grid-column: 2 / -1;
+  justify-self: start;
+  padding: 1px 4px;
+  border: 1px solid currentColor;
+}
+
+.kit95-token-field [aria-disabled='true'] {
+  cursor: default;
+}
+
+.kit95-token-field [aria-selected='true'] {
+  background: var(--_selected);
+  color: var(--_selected-ink);
+  outline: 2px dotted currentColor;
+  outline-offset: -3px;
+}
+
+.kit95-token-field:dir(rtl) [role='option'] span:first-child {
+  transform: scaleX(-1);
+}
+
+.kit95-token-field__feedback {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+}
+
+.kit95-token-field__feedback[data-error] {
+  position: static;
+  margin-top: 6px;
+}
+
+.kit95-token-field__feedback button {
+  font: inherit;
+  color: var(--_shell-ink);
+  height: auto;
+  min-height: 28px;
+  max-width: 100%;
+  padding-block: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.kit95-token-field__feedback button:focus::after {
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
+
+.kit95-token-field [role='status'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@container (max-width: 30rem) {
+  .kit95-token-field [role='option'] {
+    grid-template-columns: 1em minmax(0, 1fr);
+  }
+
+  .kit95-token-field [role='option'] bdi {
+    grid-column: 2;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit95-token-field li button:hover:not(:active) {
+    border-color: var(--_shine) var(--_dark) var(--_dark) var(--_shine);
+  }
+
+  .kit95-token-field [aria-selected='false']:not([aria-disabled]):hover {
+    outline: 1px solid currentColor;
+    outline-offset: -2px;
+  }
+}
+
+@media (pointer: coarse) {
+  .kit95-token-field li button {
+    min-width: 44px;
+  }
+  .kit95-token-field button,
+  .kit95-token-field input,
+  .kit95-token-field [role='option'] {
+    min-height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit95-token-field__well,
+  .kit95-token-field__plate,
+  .kit95-token-field__listbox,
+  .kit95-token-field__feedback {
+    border-color: ButtonText;
+  }
+  .kit95-token-field [aria-selected='true'] {
+    background: Highlight;
+    color: HighlightText;
+    outline: 2px solid HighlightText;
+  }
+}
