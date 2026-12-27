@@ -721,12 +721,45 @@ describe('NumberInput Angular adapter', () => {
       expect(adapter.inputValue()).toBe('7');
       expect(input.value).toBe('7');
 
-      // Newer edit before a scheduled reset flushes cancels the stale reset.
-      const acceptedReset = new Event('reset', { cancelable: true });
-      adapter.onReset(acceptedReset, input);
+      // Newer edits right after form.reset() (setValue, stepDown, direct onInput) cancel the stale reset.
+      const uEmpty = createAngularNumberInput({ name: 'uEmpty' });
+      const uInit4 = createAngularNumberInput({
+        defaultValue: 4,
+        min: 0,
+        max: 10,
+        step: 2,
+        name: 'uInit4'
+      });
+      const uEmptyInput = document.createElement('input');
+      uEmptyInput.type = 'number';
+      uEmptyInput.name = 'uEmpty';
+      const uInit4Input = document.createElement('input');
+      uInit4Input.type = 'number';
+      uInit4Input.name = 'uInit4';
+      uInit4Input.min = '0';
+      uInit4Input.max = '10';
+      uInit4Input.step = '2';
+      uInit4Input.setAttribute('value', uInit4.defaultValue);
+      uInit4Input.value = uInit4.inputValue();
+      form.append(uEmptyInput, uInit4Input);
+
+      form.addEventListener('reset', event => {
+        adapter.onReset(event, input);
+        uEmpty.onReset(event, uEmptyInput);
+        uInit4.onReset(event, uInit4Input);
+      });
+
+      form.reset();
+      uEmpty.setValue(9);
+      expect(uInit4.stepDown(1, uInit4Input)).toBe(2);
       input.value = '9';
       adapter.onInput({ target: input } as unknown as Event);
+
       await new Promise(resolve => setTimeout(resolve, 0));
+      expect(uEmpty.value()).toBe(9);
+      expect(uEmpty.inputValue()).toBe('9');
+      expect(uInit4.value()).toBe(2);
+      expect(uInit4.inputValue()).toBe('2');
       expect(adapter.value()).toBe(9);
       expect(adapter.inputValue()).toBe('9');
       expect(input.value).toBe('9');
