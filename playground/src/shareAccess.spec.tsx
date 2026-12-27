@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as react95 from 'react95';
 import { ThemeProvider } from 'styled-components';
 import original from '../../src/common/themes/original';
+import { App } from './App';
 import { PresenceGroup } from './components/PresenceGroup';
 import { ShareAccessStudy } from './components/ShareAccessStudy';
 import {
@@ -343,22 +344,136 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     expect(screen.getByRole('button', { name: 'Send invite' })).toBeDisabled();
   });
 
-  it('resets directory suggestions when clearing the draft after a filtered search', () => {
-    renderWithTheme(<ShareAccessStudy />);
+  it('resets directory suggestions when clearing the draft while a delayed search is pending', async () => {
+    const resolvers = new Map<string, (people: PersonRef[]) => void>();
+    const directoryLookup = (q: string) =>
+      new Promise<PersonRef[]>(resolve => {
+        resolvers.set(q, resolve);
+      });
+
+    renderWithTheme(<ShareAccessStudy directoryLookup={directoryLookup} />);
 
     const input = screen.getByRole('combobox', { name: 'Find a person' });
     fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: 'zzzz-no-match' } });
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'sam' } });
 
+    // Clear draft while "sam" response is still in flight
     fireEvent.click(screen.getByRole('button', { name: 'Clear draft' }));
     expect(input).toHaveValue('');
+
+    // Resolve empty-query lookup first, then let stale "sam" arrive late
+    await act(async () => {
+      resolvers.get('')?.(filterDirectory(''));
+      resolvers.get('sam')?.(filterDirectory('sam'));
+      await Promise.resolve();
+    });
 
     fireEvent.focus(input);
     const listbox = screen.getByRole('listbox', {
       name: 'Directory suggestions'
     });
+    expect(within(listbox).getByText('Marta Nowak')).toBeInTheDocument();
     expect(within(listbox).getByText('Sam Bell')).toBeInTheDocument();
+  });
+
+  it('moves focus to permission select, recovers focus on Remove access, and disambiguates duplicate Sam Lee names', async () => {
+    renderWithTheme(<ShareAccessStudy />);
+
+    const input = screen.getByRole('combobox', { name: 'Find a person' });
+    // Invite the second Sam Lee (Legal) along with initial Jo Lin
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'sam.lee.legal' } });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send invite' }));
+
+    // Both Sam Lee accounts now have distinct edit control names
+    const changeDesignBtn = screen.getByRole('button', {
+      name: 'Change permission for Sam Lee (Design, sam.lee@example.org)'
+    });
+    const changeLegalBtn = screen.getByRole('button', {
+      name: 'Change permission for Sam Lee (Legal, sam.lee.legal@example.org)'
+    });
+    expect(changeDesignBtn).toBeInTheDocument();
+    expect(changeLegalBtn).toBeInTheDocument();
+
+    // Opening permission editor moves focus to the new permission selector
+    changeDesignBtn.focus();
+    fireEvent.click(changeDesignBtn);
+    await act(async () => {
+      await flushRaf();
+    });
+    const editSelect = screen.getByLabelText(
+      'New permission for Sam Lee (Design, sam.lee@example.org)'
+    );
+    expect(document.activeElement).toBe(editSelect);
+
+    // Removing Sam Lee (Design) moves focus to neighboring Change button (Jo Lin)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove access' }));
+    await act(async () => {
+      await flushRaf();
+    });
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Change permission for Jo Lin' })
+    );
+
+    // Remove remaining editable entries -> focus falls back to Find a person
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Change permission for Jo Lin' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remove access' }));
+    await act(async () => {
+      await flushRaf();
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Change permission for Sam Lee' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remove access' }));
+    await act(async () => {
+      await flushRaf();
+    });
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('yields focus trap to Command Palette (Ctrl+K) above Share access modal and keeps Close and Send invite reachable at 320px', async () => {
+    render(<App />);
+
+    // Switch to Examples view
+    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+
+    // Enable 320px narrow mode and open Share access as modal
+    fireEvent.click(screen.getByRole('button', { name: 'Narrow (320px)' }));
+    const openModalBtn = screen.getByRole('button', {
+      name: 'Open as modal dialog'
+    });
+    openModalBtn.focus();
+    fireEvent.click(openModalBtn);
+    await act(async () => {
+      await flushRaf();
+    });
+
+    const shareDialog = screen.getByRole('dialog', { name: 'Share access' });
+    expect(
+      within(shareDialog).getByRole('button', { name: 'Close share access' })
+    ).toBeInTheDocument();
+    expect(
+      within(shareDialog).getByRole('button', { name: 'Send invite' })
+    ).toBeInTheDocument();
+
+    // Open Command Palette via Ctrl+K on top of Share access modal
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    await act(async () => {
+      await flushRaf();
+    });
+
+    const cmdkDialog = screen.getByRole('dialog', { name: /Run \/ Command/i });
+    expect(cmdkDialog).toBeInTheDocument();
+    expect(cmdkDialog.contains(document.activeElement)).toBe(true);
+
+    // Tab stays trapped inside the topmost dialog (Command Palette), not Share access
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(cmdkDialog.contains(document.activeElement)).toBe(true);
+    expect(shareDialog.contains(document.activeElement)).toBe(false);
   });
 
   it('handles PresenceGroup initials, broken avatars, disconnect, empty refresh, and shrink focus safety', () => {

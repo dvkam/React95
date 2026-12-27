@@ -95,11 +95,12 @@ export function ShareAccessStudy({
   const latestRequestIdRef = useRef(0);
   const pendingTimersRef = useRef<number[]>([]);
   const modalWindowRef = useRef<HTMLDivElement | null>(null);
-  const modalInputRef = useRef<HTMLInputElement | null>(null);
+  const tokenInputRef = useRef<HTMLInputElement | null>(null);
+  const editPermSelectRef = useRef<HTMLSelectElement | null>(null);
   const changeBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useDialogFocusTrap(modalOpen, modalOpen && !overlayActive, modalWindowRef, {
-    initialFocusRef: modalInputRef
+    initialFocusRef: tokenInputRef
   });
 
   const clearPendingTimers = useCallback(() => {
@@ -273,10 +274,30 @@ export function ShareAccessStudy({
     }
   };
 
+  const duplicateAccessNames = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of currentAccess) {
+      counts.set(entry.person.name, (counts.get(entry.person.name) ?? 0) + 1);
+    }
+    return new Set(
+      Array.from(counts.entries())
+        .filter(([, count]) => count > 1)
+        .map(([name]) => name)
+    );
+  }, [currentAccess]);
+
+  const formatAccessPersonLabel = (person: PersonRef) =>
+    duplicateAccessNames.has(person.name)
+      ? `${person.name} (${person.team}, ${person.email})`
+      : person.name;
+
   const handleStartPermissionEdit = (entry: AccessEntry) => {
     if (entry.permission === 'Owner') return;
     setEditingAccessId(entry.person.id);
     setEditingPermission(entry.permission);
+    requestAnimationFrame(() => {
+      editPermSelectRef.current?.focus();
+    });
   };
 
   const handleConfirmPermissionEdit = (person: PersonRef) => {
@@ -294,12 +315,35 @@ export function ShareAccessStudy({
   };
 
   const handleRemoveAccess = (person: PersonRef) => {
+    const editableEntries = currentAccess.filter(
+      entry => entry.permission !== 'Owner'
+    );
+    const removedIdx = editableEntries.findIndex(
+      entry => entry.person.id === person.id
+    );
+    const remainingEditable = editableEntries.filter(
+      entry => entry.person.id !== person.id
+    );
+    const nextFocusEntry =
+      remainingEditable[removedIdx] ??
+      remainingEditable[Math.max(0, removedIdx - 1)];
+
     setCurrentAccess(prev => removeAccessEntry(prev, person.id));
     setEditingAccessId(null);
     const msg = `Removed access for ${person.name}.`;
     setFooterStatus(msg);
     setStudyAnnouncement(msg);
     onStatus?.(msg);
+    requestAnimationFrame(() => {
+      if (nextFocusEntry) {
+        const nextBtn = changeBtnRefs.current[nextFocusEntry.person.id];
+        if (nextBtn) {
+          nextBtn.focus();
+          return;
+        }
+      }
+      tokenInputRef.current?.focus();
+    });
   };
 
   const handleCancelPermissionEdit = (personId: string) => {
@@ -421,7 +465,7 @@ export function ShareAccessStudy({
             }}
             existingIds={existingAccessIds}
             errorById={inviteErrorsById}
-            inputRef={isModal ? modalInputRef : undefined}
+            inputRef={tokenInputRef}
           />
 
           <div className='pg-share-perm-row'>
@@ -459,6 +503,7 @@ export function ShareAccessStudy({
           <ul className='pg-share-access-list' aria-label='Current access'>
             {currentAccess.map(entry => {
               const isEditing = editingAccessId === entry.person.id;
+              const personLabel = formatAccessPersonLabel(entry.person);
               return (
                 <li key={entry.person.id} className='pg-share-access-item'>
                   <div className='pg-share-access-row'>
@@ -481,7 +526,7 @@ export function ShareAccessStudy({
                           }}
                           size='sm'
                           type='button'
-                          aria-label={`Change permission for ${entry.person.name}`}
+                          aria-label={`Change permission for ${personLabel}`}
                           onClick={() => handleStartPermissionEdit(entry)}
                         >
                           Change…
@@ -494,16 +539,17 @@ export function ShareAccessStudy({
                     <div
                       className='pg-share-confirm-box'
                       role='group'
-                      aria-label={`Confirm permission change for ${entry.person.name}`}
+                      aria-label={`Confirm permission change for ${personLabel}`}
                     >
                       <label
                         htmlFor={`${editPermSelectId}-${entry.person.id}`}
                         className='pg-share-confirm-label'
                       >
-                        New permission for {entry.person.name}
+                        New permission for {personLabel}
                       </label>
                       <div className='pg-share-confirm-actions'>
                         <select
+                          ref={editPermSelectRef}
                           id={`${editPermSelectId}-${entry.person.id}`}
                           className='pg-share-select'
                           value={editingPermission}
