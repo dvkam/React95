@@ -431,7 +431,7 @@ describe('Share access study (TokenField and PresenceGroup)', () => {
     expect(changeLegalBtn).toBeInTheDocument();
 
     // Opening permission editor moves focus to the new permission selector
-    changeDesignBtn.focus();
+    act(() => changeDesignBtn.focus());
     fireEvent.click(changeDesignBtn);
     await act(async () => {
       await flushRaf();
@@ -617,7 +617,7 @@ describe('Share access study (TokenField and PresenceGroup)', () => {
     const sendBtn = within(dialog).getByRole('button', { name: 'Send invite' });
     fireEvent.mouseDown(sendBtn);
     fireEvent.blur(input, { relatedTarget: sendBtn });
-    sendBtn.focus();
+    act(() => sendBtn.focus());
     fireEvent.mouseUp(sendBtn);
     fireEvent.click(sendBtn);
     await act(async () => {
