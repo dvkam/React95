@@ -1,28 +1,10 @@
 import { styleReset } from 'kit95';
 import { createGlobalStyle } from 'styled-components';
 
-import msSansSerif from '../../src/assets/fonts/dist/ms_sans_serif.woff2';
-import msSansSerifBold from '../../src/assets/fonts/dist/ms_sans_serif_bold.woff2';
 import { getReadableSelectedColors, getReadableSidebarColors } from './themes';
 
 export const PlaygroundGlobalStyles = createGlobalStyle`
   ${styleReset}
-
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('${msSansSerif}') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-  }
-
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('${msSansSerifBold}') format('woff2');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-  }
 
   :root {
     --r95-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
