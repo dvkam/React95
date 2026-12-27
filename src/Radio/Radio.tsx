@@ -1,8 +1,8 @@
 import { forwardRef } from 'react';
 import { css, type CSSProperties } from 'styled-components';
-import styled from '../common/styled';
 
 import { createFlatBoxStyles } from '../common';
+import styled from '../common/styled';
 import {
   getSwitchBaseThemeVars,
   LabelText,
@@ -12,9 +12,10 @@ import {
   StyledLabel,
   type SwitchLabelProps
 } from '../common/SwitchBase';
-import switchBaseCss from '../common/SwitchBase.css?raw';
 import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonStyledProps, Theme } from '../types';
+
+import switchBaseCss from '../common/SwitchBase.css?raw';
 
 type RadioVariant = 'default' | 'flat';
 

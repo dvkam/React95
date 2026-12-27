@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
 import { css } from 'styled-components';
-import styled from '../common/styled';
 
+import styled from '../common/styled';
 import { blockSizes } from '../common/system';
 import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonStyledProps } from '../types';
@@ -52,7 +52,7 @@ const WhiteBar = styled.div`
   color: ${({ theme }) => theme.materialText};
 `;
 
-const BlueBar = styled.div<Pick<ProgressBarProps, 'value'>>`
+const BlueBar = styled.div<{ value: ProgressBarProps['value'] }>`
   position: absolute;
   top: 2px;
   left: 2px;

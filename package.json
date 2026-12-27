@@ -112,6 +112,14 @@
       "types": "./dist/Tabs/solid.d.ts",
       "import": "./dist/Tabs/solid.js"
     },
+    "./tabs/svelte": {
+      "types": "./dist/Tabs/svelte.d.ts",
+      "import": "./dist/Tabs/svelte.js"
+    },
+    "./tabs/vue": {
+      "types": "./dist/Tabs/vue.d.ts",
+      "import": "./dist/Tabs/vue.js"
+    },
     "./tabs.css": "./dist/tabs.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
@@ -206,14 +214,17 @@
     "styled-components": "^5.3.5",
     "typescript": "7.1.2",
     "vite": "8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48"
   },
   "peerDependencies": {
     "@angular/core": "^22.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "solid-js": "^2.0.0",
-    "styled-components": ">= 5.3.3"
+    "styled-components": ">= 5.3.3",
+    "svelte": "^5.0.0",
+    "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
     "@angular/core": {
@@ -230,6 +241,12 @@
     },
     "styled-components": {
       "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
     }
   },
   "husky": {
@@ -240,10 +257,10 @@
   "lint-staged": {
     "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
       "oxlint --fix",
-      "oxfmt"
+      "oxfmt --no-error-on-unmatched-pattern"
     ],
-    "*.{json,md,mdx,css,yml,yaml,html}": [
-      "oxfmt"
+    "*.{json,jsonc,md,mdx,css,scss,less,yml,yaml,html,vue,svelte,toml}": [
+      "oxfmt --no-error-on-unmatched-pattern"
     ]
   },
   "config": {

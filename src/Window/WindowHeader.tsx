@@ -4,6 +4,7 @@ import {
   type HTMLAttributes,
   type ReactNode
 } from 'react';
+
 import type { CommonStyledProps } from '../types';
 
 export const WINDOW_HEADER_CLASS_NAME = 'react95-window-header';

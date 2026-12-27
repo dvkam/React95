@@ -9,12 +9,14 @@ import {
   Monitor,
   Tooltip
 } from 'react95';
+
 import {
   type CommandItem,
   type CommandPage,
   CommandPaletteDialog
 } from '../components/CommandPalette';
 import { KeyboardMenu, type KeyboardMenuEntry } from '../components/Overlays';
+import { ShareAccessStudy } from '../components/ShareAccessStudy';
 import { SyncConflictsStudy } from '../components/SyncConflictsStudy';
 import { TransferDesk } from '../components/TransferDesk';
 import type { Theme, ThemeKey } from '../themes';
@@ -436,6 +438,15 @@ export function ExamplesView({
           </div>
         </GroupBox>
       </div>
+
+      <GroupBox label='Share access study (TokenField and PresenceGroup, example only)'>
+        <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
+          Separates live presence from authoritative access permissions. Test
+          directory disambiguation, stale response races, IME composition,
+          partial invitation recovery, and roster disconnect/shrink behavior.
+        </p>
+        <ShareAccessStudy onStatus={onStatus} overlayActive={overlayActive} />
+      </GroupBox>
 
       <GroupBox label='Embedded command palette (custom commands and nested pages)'>
         <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>

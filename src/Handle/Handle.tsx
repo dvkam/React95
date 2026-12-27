@@ -1,7 +1,8 @@
 import React from 'react';
+
 import styled from '../common/styled';
-import type { CommonStyledProps } from '../types';
 import { getSize } from '../common/utils';
+import type { CommonStyledProps } from '../types';
 
 type HandleProps = {
   size?: string | number;

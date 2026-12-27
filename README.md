@@ -101,6 +101,7 @@ To use Tabs without styled-components, import from `react95/tabs` and load both 
 ```jsx
 import { useState } from 'react';
 import { Tab, TabBody, Tabs } from 'react95/tabs';
+
 import 'react95/themes/original.css';
 import 'react95/tabs.css';
 
@@ -245,14 +246,13 @@ Apply style reset, wrap your app with ThemeProvider with theme of your choice...
 
 ```jsx
 import React from 'react';
-import { createGlobalStyle, ThemeProvider } from 'styled-components';
-
 import { MenuList, MenuListItem, Separator, styleReset } from 'react95';
-// pick a theme of your choice
-import original from 'react95/dist/themes/original';
 // original Windows95 font (optionally)
 import ms_sans_serif from 'react95/dist/fonts/ms_sans_serif.woff2';
 import ms_sans_serif_bold from 'react95/dist/fonts/ms_sans_serif_bold.woff2';
+// pick a theme of your choice
+import original from 'react95/dist/themes/original';
+import { createGlobalStyle, ThemeProvider } from 'styled-components';
 
 const GlobalStyles = createGlobalStyle`
   ${styleReset}

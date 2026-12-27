@@ -10,6 +10,7 @@ import {
   Toolbar
 } from 'react95';
 import styled from 'styled-components';
+
 import logoIMG from '../assets/images/logo.png';
 
 const Wrapper = styled.div`

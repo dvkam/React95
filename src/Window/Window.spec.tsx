@@ -3,16 +3,17 @@ import { createRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import styled, { ServerStyleSheet, ThemeProvider } from 'styled-components';
 
+import { renderWithTheme } from '../../test/utils';
 import themes from '../common/themes';
 import { cssVarTheme, themeToCss } from '../common/themes/css';
-import { renderWithTheme } from '../../test/utils';
 import {
   WINDOW_CLASS_NAME,
   WINDOW_RESIZE_HANDLE_CLASS_NAME,
   Window
 } from './Window';
-import windowCss from './Window.css?raw';
 import { Window as RootWindow } from './WindowCompat';
+
+import windowCss from './Window.css?raw';
 
 describe('<Window />', () => {
   it('renders Window without ThemeProvider', () => {

@@ -5,19 +5,16 @@ import { Tooltip, type TooltipProps } from './Tooltip';
 const getProps = (
   props: Partial<TooltipProps> = {}
 ): Omit<TooltipProps, 'children'> => ({
-  className: props.className,
-  disableFocusListener: props.disableFocusListener,
-  disableMouseListener: props.disableMouseListener,
-  enterDelay: props.enterDelay !== undefined ? props.enterDelay : 0,
-  leaveDelay: props.leaveDelay !== undefined ? props.leaveDelay : 0,
+  enterDelay: 0,
+  leaveDelay: 0,
   onBlur: vi.fn(),
   onClose: vi.fn(),
   onFocus: vi.fn(),
   onMouseEnter: vi.fn(),
   onMouseLeave: vi.fn(),
   onOpen: vi.fn(),
-  style: props.style,
-  text: 'I am the tooltip'
+  text: 'I am the tooltip',
+  ...props
 });
 
 const renderTooltip = (props: Omit<TooltipProps, 'children'>) => (

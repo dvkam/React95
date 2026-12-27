@@ -1,6 +1,6 @@
-import { For, createSignal } from 'solid-js';
 import { createTabs } from 'react95/tabs/solid';
 import themes from 'react95/themes';
+import { For, createSignal } from 'solid-js';
 
 type StyledTabValue =
   | 'general'

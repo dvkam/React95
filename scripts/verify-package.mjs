@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import {
   execNodeCli,
   extractTarGz,
@@ -376,7 +377,8 @@ try {
     'solid-js',
     'styled-components',
     'typescript',
-    'vite'
+    'vite',
+    'vue'
   ]) {
     const srcDep = join(rootDir, 'node_modules', dep);
     if (existsSync(srcDep)) {
@@ -1245,7 +1247,9 @@ try {
     'react',
     'react-dom',
     'solid-js',
-    'styled-components'
+    'styled-components',
+    'svelte',
+    'vue'
   ]) {
     assert.ok(
       !existsSync(join(cssOnlyNodeModules, forbidden)),
@@ -1418,6 +1422,72 @@ assert.equal(
     }
   }
 
+  // Vue-only consumer: needs vue, but not react, react-dom, or styled-components.
+  const vueOnlyDir = join(workDir, 'consumer-vue-only');
+  const vueOnlyNodeModules = join(vueOnlyDir, 'node_modules');
+  mkdirSync(join(vueOnlyDir, 'src'), { recursive: true });
+  mkdirSync(vueOnlyNodeModules, { recursive: true });
+  extractTarGz(join(workDir, tgzFile), join(vueOnlyNodeModules, 'react95'), {
+    strip: 1
+  });
+  linkDirectory(
+    join(rootDir, 'node_modules', 'vue'),
+    join(vueOnlyNodeModules, 'vue')
+  );
+  writeFileSync(
+    join(vueOnlyDir, 'package.json'),
+    JSON.stringify(
+      { name: 'react95-vue-only-consumer', type: 'module' },
+      null,
+      2
+    )
+  );
+  writeFileSync(
+    join(vueOnlyDir, 'src/vue-check.mjs'),
+    `import assert from 'node:assert/strict';
+import { createSSRApp, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import { Tab, TabBody, Tabs, useTabs } from 'react95/tabs/vue';
+
+assert.equal(typeof useTabs, 'function');
+const app = createSSRApp({
+  render() {
+    return h('div', [
+      h(
+        Tabs,
+        { modelValue: 'a', rows: 2, idPrefix: 'ssr' },
+        {
+          default: () => [
+            h(Tab, { value: 'a' }, () => 'General'),
+            h(Tab, { value: 'b' }, () => 'Display'),
+            h(Tab, { value: 'c' }, () => 'Sound'),
+            h(Tab, { value: 'd', disabled: true }, () => 'Printer')
+          ]
+        }
+      ),
+      h(
+        TabBody,
+        { id: 'ssr-panel-0', tabId: 'ssr-tab-0', selected: true },
+        () => 'General panel'
+      )
+    ]);
+  }
+});
+const html = await renderToString(app);
+assert.ok(html.includes('role="tablist"'), html);
+assert.ok(html.includes('data-multi-row="true"'), html);
+assert.ok(html.includes('aria-selected="true"'), html);
+assert.ok(html.includes('aria-controls="ssr-panel-0"'), html);
+assert.ok(html.includes('aria-labelledby="ssr-tab-0"'), html);
+assert.ok(html.includes('react95-tab-body'), html);
+assert.ok(!html.includes('<style'), html);
+`
+  );
+  execFileSync(process.execPath, ['src/vue-check.mjs'], {
+    cwd: vueOnlyDir,
+    stdio: 'inherit'
+  });
+
   // Standalone React entries need React but not styled-components.
   linkDirectory(
     join(rootDir, 'node_modules', 'react'),
@@ -1508,8 +1578,18 @@ import {
 } from 'react95/dist/themes/css';
 import original from 'react95/themes/original';
 import originalDist from 'react95/dist/themes/original';
+import { createTabsController, createTabsState, type TabsStateOptions } from 'react95/tabs/core';
 
 ${standaloneTypeChecks.statements}
+export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) {
+  const { items, ...props } = options;
+  createTabsController(el, options);
+  for (const tab of createTabsState(options).tabs) {
+    if ('id' in tab) document.getElementById(tab.id);
+    if ('panelId' in tab) document.getElementById(tab.panelId);
+  }
+  return <Standalone_tabs_Tabs {...props} />;
+}
 const tabs = <Standalone_tabs_Tabs value={1}><Standalone_tabs_Tab value={1}>Settings</Standalone_tabs_Tab></Standalone_tabs_Tabs>;
 const panel = <Standalone_tabs_TabBody>Settings</Standalone_tabs_TabBody>;
 void [tabs, panel];
@@ -1730,6 +1810,9 @@ export function App() {
           moduleResolution: mode,
           jsx: 'react-jsx',
           strict: true,
+          exactOptionalPropertyTypes: true,
+          noPropertyAccessFromIndexSignature: true,
+          noUncheckedIndexedAccess: true,
           noEmit: true,
           skipLibCheck: true
         },

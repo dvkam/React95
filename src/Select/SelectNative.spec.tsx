@@ -1,6 +1,7 @@
 // Bsased on https://github.com/mui-org/material-ui
 
 import { fireEvent, screen } from '@testing-library/react';
+
 import { renderWithTheme } from '../../test/utils';
 import type { SelectOption } from './Select.types';
 import { SelectNative } from './SelectNative';

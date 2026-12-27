@@ -8,7 +8,6 @@ import {
 
 import { useId } from '../common/hooks/useId';
 import type { CommonStyledProps } from '../types';
-
 import {
   StyledDropdownMenu,
   StyledDropdownMenuItem,

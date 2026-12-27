@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
-import styled from 'styled-components';
-
 import type { Meta } from '@storybook/react-vite';
+import React, { useState } from 'react';
 import { Checkbox, GroupBox, ScrollView } from 'react95';
+import styled from 'styled-components';
 
 const Wrapper = styled.div`
   background: ${({ theme }) => theme.material};

@@ -1,5 +1,4 @@
 import { css } from 'styled-components';
-import styled from '../common/styled';
 
 import { Button } from '../Button/StyledButton';
 import {
@@ -8,10 +7,10 @@ import {
   createScrollbars,
   shadow as commonShadow
 } from '../common';
+import styled from '../common/styled';
 import { blockSizes } from '../common/system';
 import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
 import type { CommonThemeProps } from '../types';
-
 import type { SelectVariants } from './Select.types';
 
 type CommonSelectStyleProps = {

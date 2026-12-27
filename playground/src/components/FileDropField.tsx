@@ -6,6 +6,7 @@ import React, {
   useState
 } from 'react';
 import { Button } from 'react95';
+
 import {
   DEFAULT_ACCEPT,
   DEFAULT_MAX_BYTES,
@@ -97,9 +98,9 @@ export function FileDropField({
       accept,
       maxBytes,
       multiple,
-      existingNames,
       allowDuplicates,
-      validate
+      ...(existingNames && { existingNames }),
+      ...(validate && { validate })
     });
     if (!controlledRejections && result.rejected.length > 0) {
       setInternalRejections(prev => [...prev, ...result.rejected]);

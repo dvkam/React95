@@ -4,6 +4,7 @@ export default defineConfig({
   arrowParens: 'avoid',
   bracketSameLine: false,
   bracketSpacing: true,
+  embeddedLanguageFormatting: 'auto',
   endOfLine: 'lf',
   htmlWhitespaceSensitivity: 'css',
   insertFinalNewline: true,
@@ -13,9 +14,14 @@ export default defineConfig({
   quoteProps: 'as-needed',
   semi: true,
   singleQuote: true,
+  sortImports: {
+    sortSideEffects: false
+  },
+  sortPackageJson: true,
   tabWidth: 2,
   trailingComma: 'none',
   useTabs: false,
+  vueIndentScriptAndStyle: false,
   ignorePatterns: [
     'coverage',
     'dist',

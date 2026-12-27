@@ -1,7 +1,7 @@
 import { forwardRef, useState } from 'react';
-import styled from '../common/styled';
 
 import { shadow } from '../common';
+import styled from '../common/styled';
 import { isReactFocusEvent, isReactMouseEvent } from '../common/utils/events';
 import type { CommonStyledProps } from '../types';
 

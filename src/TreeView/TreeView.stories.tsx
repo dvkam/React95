@@ -2,6 +2,7 @@ import type { Meta } from '@storybook/react-vite';
 import { useCallback, useState } from 'react';
 import { GroupBox, type TreeLeaf, TreeView } from 'react95';
 import styled from 'styled-components';
+
 import { Button } from '../Button/Button';
 
 const Wrapper = styled.div`
@@ -158,7 +159,7 @@ export function DisabledTreeItems() {
   function disableSecondItem<T>(items: TreeLeaf<T>[]): TreeLeaf<T>[] {
     return items.map((item, index) => ({
       ...item,
-      items: item.items ? disableSecondItem(item.items) : undefined,
+      ...(item.items && { items: disableSecondItem(item.items) }),
       disabled: index === 1
     }));
   }

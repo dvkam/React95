@@ -233,6 +233,22 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
           'preserveTabFocus',
           'resolveNextTab'
         ]
+      },
+      {
+        exportPath: './tabs/svelte',
+        source: 'Tabs/svelte.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'attachSvelteTabs',
+          'createSvelteTabs',
+          'handleTabKeyDown',
+          'svelteTabs'
+        ]
+      },
+      {
+        exportPath: './tabs/vue',
+        source: 'Tabs/vue.ts',
+        namedExports: ['Tab', 'TabBody', 'Tabs', 'useTabs']
       }
     ],
     components: ['Tab', 'TabBody', 'Tabs'],

@@ -1,8 +1,9 @@
-import styleReset from '../dist/common/styleReset.js';
-import { tabsStyles } from '../dist/Tabs/styles.js';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import styleReset from '../dist/common/styleReset.js';
+import { tabsStyles } from '../dist/Tabs/styles.js';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(currentDir, '..');

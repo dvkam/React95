@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ThemeProvider } from 'styled-components';
 import {
   AppBar,
   Button,
@@ -11,6 +10,8 @@ import {
   Window,
   WindowHeader
 } from 'react95';
+import { ThemeProvider } from 'styled-components';
+
 import { CommandPalette } from './components/CommandPalette';
 import {
   EdgeDrawer,
@@ -113,11 +114,11 @@ export function App() {
   }, [activeView]);
 
   useEffect(() => {
-    document.documentElement.dataset.reducedMotion = reducedMotion
+    document.documentElement.dataset['reducedMotion'] = reducedMotion
       ? 'true'
       : 'false';
     return () => {
-      delete document.documentElement.dataset.reducedMotion;
+      delete document.documentElement.dataset['reducedMotion'];
     };
   }, [reducedMotion]);
 
