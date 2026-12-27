@@ -100,6 +100,17 @@
     "./counter.css": "./dist/Counter/Counter.css",
     "./Counter/Counter.css": "./dist/Counter/Counter.css",
     "./dist/Counter/Counter.css": "./dist/Counter/Counter.css",
+    "./date-picker": {
+      "types": "./dist/DatePicker/DatePickerStandalone.d.ts",
+      "import": "./dist/DatePicker/DatePickerStandalone.js"
+    },
+    "./date-picker/core": {
+      "types": "./dist/DatePicker/core.d.ts",
+      "import": "./dist/DatePicker/core.js"
+    },
+    "./date-picker.css": "./dist/DatePicker/DatePicker.css",
+    "./DatePicker/DatePicker.css": "./dist/DatePicker/DatePicker.css",
+    "./dist/DatePicker/DatePicker.css": "./dist/DatePicker/DatePicker.css",
     "./file-drop-field": {
       "types": "./dist/FileDropField/FileDropField.d.ts",
       "import": "./dist/FileDropField/FileDropField.js"
@@ -288,6 +299,17 @@
     "./toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./dist/Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
+    "./tooltip": {
+      "types": "./dist/Tooltip/Tooltip.d.ts",
+      "import": "./dist/Tooltip/Tooltip.js"
+    },
+    "./tooltip/core": {
+      "types": "./dist/Tooltip/core.d.ts",
+      "import": "./dist/Tooltip/core.js"
+    },
+    "./tooltip.css": "./dist/Tooltip/Tooltip.css",
+    "./Tooltip/Tooltip.css": "./dist/Tooltip/Tooltip.css",
+    "./dist/Tooltip/Tooltip.css": "./dist/Tooltip/Tooltip.css",
     "./transfer-queue": {
       "types": "./dist/TransferQueue/TransferQueue.d.ts",
       "import": "./dist/TransferQueue/TransferQueue.js"
@@ -299,6 +321,17 @@
     "./transfer-queue.css": "./dist/TransferQueue/TransferQueue.css",
     "./TransferQueue/TransferQueue.css": "./dist/TransferQueue/TransferQueue.css",
     "./dist/TransferQueue/TransferQueue.css": "./dist/TransferQueue/TransferQueue.css",
+    "./tree-view": {
+      "types": "./dist/TreeView/TreeView.d.ts",
+      "import": "./dist/TreeView/TreeView.js"
+    },
+    "./tree-view/core": {
+      "types": "./dist/TreeView/core.d.ts",
+      "import": "./dist/TreeView/core.js"
+    },
+    "./tree-view.css": "./dist/TreeView/TreeView.css",
+    "./TreeView/TreeView.css": "./dist/TreeView/TreeView.css",
+    "./dist/TreeView/TreeView.css": "./dist/TreeView/TreeView.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
       "import": "./dist/Window/Window.js"

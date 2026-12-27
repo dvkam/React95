@@ -248,6 +248,34 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
 
 Bundlers can import `handleTabKeyDown` from `kit95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
 
+### Experimental date picker
+
+`kit95/date-picker` exports `DatePicker`. Its stylesheet includes the styles for the window, fields and buttons. The root entry keeps the `DatePicker__UNSTABLE` name.
+
+```jsx
+import { DatePicker } from 'kit95/date-picker';
+import { useState } from 'react';
+
+import 'kit95/themes/original.css';
+import 'kit95/date-picker.css';
+
+function ReportDate() {
+  const [chosen, setChosen] = useState('2024-01-31');
+  return (
+    <>
+      <DatePicker date={chosen} onAccept={setChosen} />
+      <output>{chosen}</output>
+    </>
+  );
+}
+```
+
+`date` sets the initial day. If you omit it, the picker opens on today's UTC date. OK passes a `YYYY-MM-DD` string to `onAccept`. To enable Cancel, provide an `onCancel` click handler. The picker supports years 1 through 9999. Moving to a shorter month selects its last day if the previous day does not exist.
+
+Tab to the selected day. Left and Right move by one day, Up and Down by one week. Home and End go to Sunday and Saturday. Page Up and Page Down change months. Hold Shift with either key to change years.
+
+`kit95/date-picker/core` exports the calendar helpers without React. The `DatePickerDate` type uses months 1 through 12. `getDatePickerWeeks` returns six weeks of day numbers with `null` in cells outside the month.
+
 ### Select menus
 
 `Select` and `SelectNative` share one stylesheet. `Select` accepts typed option values and renders a listbox. `SelectNative` renders a browser select with string values.
@@ -618,6 +646,109 @@ import { createSliderController } from 'kit95/slider/core';
 
 const slider = createSliderController(document.querySelector('.kit95-slider'));
 // Call slider.destroy() when you remove the control.
+```
+
+### Tooltips
+
+Use a tooltip for extra detail. Keep the button name and essential instructions visible. The description stays open while the pointer or focus remains inside the trigger. Escape dismisses it without moving focus.
+
+```tsx
+import { Tooltip } from 'kit95/tooltip';
+
+import 'kit95/tooltip.css';
+
+export function PrintButton() {
+  return (
+    <Tooltip text='Print the current document' enterDelay={300}>
+      <button type='button' onClick={() => window.print()}>
+        Print
+      </button>
+    </Tooltip>
+  );
+}
+```
+
+With plain HTML, load the same CSS. Give the tooltip a unique ID. The controller adds that ID to the button's existing descriptions and keeps the label within the viewport.
+
+```html
+<div class="kit95-tooltip-trigger" id="print-action">
+  <span id="print-help" class="kit95-tooltip" role="tooltip" hidden>
+    Print the current document
+  </span>
+  <button type="button">Print</button>
+</div>
+```
+
+```js
+import { createTooltipController } from 'kit95/tooltip/core';
+
+const trigger = document.getElementById('print-action');
+const help = document.getElementById('print-help');
+const tooltip = createTooltipController(trigger, help, { enterDelay: 300 });
+trigger.querySelector('button').onclick = () => window.print();
+// Call tooltip.destroy() when you remove the trigger.
+```
+
+### TreeView
+
+Give the tree a name and each item a unique, stable ID. A branch has an `items` array. Use `expanded` and `selected` with `onNodeToggle` and `onNodeSelect` to control the tree.
+
+```jsx
+import { TreeView } from 'kit95/tree-view';
+
+import 'kit95/themes/original.css';
+import 'kit95/tree-view.css';
+
+const files = [
+  { id: 1, label: 'Mail', items: [{ id: 2, label: 'Letter.txt' }] }
+];
+
+function Inbox() {
+  return (
+    <TreeView
+      aria-label='Files'
+      tree={files}
+      defaultExpanded={[1]}
+      defaultSelected={2}
+    />
+  );
+}
+```
+
+Tab enters the tree once. Up and Down move between enabled items. Right opens a branch or enters it. Left closes a branch or moves to its parent. These two keys swap in right-to-left layouts. Home and End jump to the first and last items. Type a label prefix to find an item.
+
+The selected label now stays highlighted when focus moves. A dotted outline marks the focused label. Click, Enter or Space selects an item and toggles it if it has children. If a parent closes the focused branch, focus returns to the nearest visible ancestor.
+
+For plain HTML, load the same stylesheets and use the controller with native disclosures and buttons.
+
+```html
+<ul class="kit95-tree-view" id="files" role="tree" aria-label="Files">
+  <li class="kit95-tree-item" role="treeitem" aria-label="Mail">
+    <details class="kit95-tree-details" open>
+      <summary class="kit95-tree-summary">
+        <span class="kit95-tree-title">
+          <span class="kit95-tree-icon" aria-hidden="true"></span>
+          <span class="kit95-tree-text">Mail</span>
+        </span>
+      </summary>
+      <ul class="kit95-tree-group" role="group">
+        <li class="kit95-tree-item" role="treeitem" aria-selected="true">
+          <button type="button" class="kit95-tree-title">
+            <span class="kit95-tree-icon" aria-hidden="true"></span>
+            <span class="kit95-tree-text">Letter.txt</span>
+          </button>
+        </li>
+      </ul>
+    </details>
+  </li>
+</ul>
+```
+
+```js
+import { createTreeViewController } from 'kit95/tree-view/core';
+
+const tree = createTreeViewController(document.getElementById('files'));
+// Call tree.sync() after changing the markup and tree.destroy() on removal.
 ```
 
 ### Other React components

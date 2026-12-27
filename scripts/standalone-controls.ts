@@ -199,6 +199,41 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'date-picker',
+    source: 'DatePicker/DatePickerStandalone.tsx',
+    css: { kind: 'static', source: 'DatePicker/DatePicker.css' },
+    extraEntries: [
+      {
+        exportPath: './date-picker/core',
+        source: 'DatePicker/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'changeDatePickerMonth',
+          'formatDatePickerDate',
+          'getDatePickerWeeks',
+          'moveDatePickerDate',
+          'parseDatePickerDate'
+        ]
+      }
+    ],
+    components: ['DatePicker'],
+    classNames: { DATE_PICKER_CLASS_NAME: 'kit95-date-picker' },
+    propTypes: ['DatePickerProps'],
+    cssMarkers: ['.kit95-date-picker', '.kit95-date-picker__day'],
+    smokeCheck: {
+      component: 'DatePicker',
+      props: { date: '1995-08-24' },
+      expectedHtml: [
+        'kit95-date-picker',
+        'role="grid"',
+        'aria-label="August 1995"',
+        'aria-label="Year"',
+        'value="1995"',
+        'Thursday, August 24, 1995'
+      ]
+    }
+  },
+  {
     slug: 'file-drop-field',
     source: 'FileDropField/FileDropField.tsx',
     css: { kind: 'static', source: 'FileDropField/FileDropField.css' },
@@ -734,6 +769,38 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'tooltip',
+    source: 'Tooltip/Tooltip.tsx',
+    css: { kind: 'static', source: 'Tooltip/Tooltip.css' },
+    components: ['Tooltip'],
+    distinctFromRoot: ['Tooltip'],
+    extraEntries: [
+      {
+        exportPath: './tooltip/core',
+        source: 'Tooltip/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['createTooltipController', 'getTooltipPlacement']
+      }
+    ],
+    classNames: {
+      TOOLTIP_CLASS_NAME: 'kit95-tooltip',
+      TOOLTIP_TRIGGER_CLASS_NAME: 'kit95-tooltip-trigger'
+    },
+    propTypes: ['TooltipProps'],
+    cssMarkers: ['.kit95-tooltip-trigger', '.kit95-tooltip'],
+    smokeCheck: {
+      component: 'Tooltip',
+      props: { text: 'Save the document' },
+      children: 'Save',
+      expectedHtml: [
+        'class="kit95-tooltip-trigger"',
+        'role="tooltip"',
+        'Save the document',
+        'hidden'
+      ]
+    }
+  },
+  {
     slug: 'transfer-queue',
     source: 'TransferQueue/TransferQueue.tsx',
     css: { kind: 'static', source: 'TransferQueue/TransferQueue.css' },
@@ -769,6 +836,46 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       expectedHtml: [
         'aria-label="Transfer queue"',
         'No files in the transfer queue yet.'
+      ]
+    }
+  },
+  {
+    slug: 'tree-view',
+    source: 'TreeView/TreeView.tsx',
+    css: { kind: 'static', source: 'TreeView/TreeView.css' },
+    extraEntries: [
+      {
+        exportPath: './tree-view/core',
+        source: 'TreeView/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'createTreeViewController',
+          'getTreeViewTabStop',
+          'toggleTreeNode'
+        ]
+      }
+    ],
+    components: ['TreeView'],
+    distinctFromRoot: ['TreeView'],
+    classNames: { TREE_VIEW_CLASS_NAME: 'kit95-tree-view' },
+    propTypes: ['TreeViewProps', 'TreeLeaf'],
+    cssMarkers: ['.kit95-tree-view', '.kit95-tree-item'],
+    smokeCheck: {
+      component: 'TreeView',
+      props: {
+        tree: [
+          { id: 1, label: 'Files', items: [{ id: 2, label: 'Letter.txt' }] }
+        ],
+        defaultExpanded: [1],
+        defaultSelected: 2
+      },
+      expectedHtml: [
+        'class="kit95-tree-view"',
+        'role="tree"',
+        'aria-expanded="true"',
+        'role="group"',
+        'aria-selected="true"',
+        'Letter.txt'
       ]
     }
   },

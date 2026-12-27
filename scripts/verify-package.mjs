@@ -533,6 +533,9 @@ assert.deepEqual(originalDistJs, themes.original);
 
 ${standaloneRuntime.assertions}
 
+assert.ok(kit95.DatePicker__UNSTABLE);
+assert.notEqual(kit95.DatePicker__UNSTABLE, standalone_date_picker.DatePicker);
+
 const tableSheet = new ServerStyleSheet();
 try {
   const h = React.createElement;
@@ -935,6 +938,7 @@ try {
     'dist/Button/Button.css.js',
     'dist/Checkbox/Checkbox.css.js',
     'dist/ColorInput/ColorInput.css.js',
+    'dist/DatePicker/DatePicker.css.js',
     'dist/GroupBox/GroupBox.css.js',
     'dist/NumberInput/NumberInput.css.js',
     'dist/Radio/Radio.css.js',
@@ -954,6 +958,7 @@ try {
     'dist/Anchor/AnchorCompat.js',
     'dist/Checkbox/CheckboxCompat.js',
     'dist/ColorInput/ColorInputCompat.js',
+    'dist/DatePicker/DatePicker.js',
     'dist/GroupBox/GroupBox.js',
     'dist/NumberInput/NumberInputCompat.js',
     'dist/Radio/RadioCompat.js',
@@ -1778,6 +1783,15 @@ export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) 
 const tabs = <Standalone_tabs_Tabs value={1}><Standalone_tabs_Tab value={1}>Settings</Standalone_tabs_Tab></Standalone_tabs_Tabs>;
 const panel = <Standalone_tabs_TabBody>Settings</Standalone_tabs_TabBody>;
 void [tabs, panel];
+export const datePickerExample = <Standalone_date_picker_DatePicker
+  date="1995-08-24"
+  onAccept={chosen => { const date: string = chosen; void date; }}
+  onCancel={event => event.currentTarget.focus()}
+  ref={React.createRef<HTMLDivElement>()}
+/>;
+const chosenDay: number | undefined = extra_date_picker_core_parseDatePickerDate('1995-08-24')?.day;
+void chosenDay;
+
 const selectOptions = [{value: 1, label:'January'}];
 export const selectExamples = <>
   <Standalone_select_Select
