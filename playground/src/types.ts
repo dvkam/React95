@@ -1,5 +1,10 @@
 export type ViewId = 'workbench' | 'examples' | 'catalog' | 'themes' | 'docs';
 
+export type PlaygroundStatus =
+  | string
+  | { kind: 'retry'; text: string; id: string; attemptId: number }
+  | { kind: 'outcome'; text: string };
+
 export type WorkbenchComponentId =
   | 'button'
   | 'textInput'

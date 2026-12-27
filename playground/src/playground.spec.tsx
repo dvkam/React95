@@ -95,6 +95,110 @@ describe('Kit95 Playground regressions', () => {
     Element.prototype.scrollTo = vi.fn<() => void>();
   });
 
+  describe('Transfer Desk retry status', () => {
+    function finishRetry() {
+      // Commit the transport result before the delayed batch announcement.
+      act(() => {
+        vi.advanceTimersByTime(1040);
+      });
+      act(() => {
+        vi.advanceTimersByTime(160);
+      });
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each([
+      { verifyFail: false, outcome: 'uploaded', count: '3 of 3 uploaded' },
+      { verifyFail: true, outcome: 'failed', count: '2 of 3 uploaded' }
+    ])(
+      'shows $outcome and announces the result only in Transfers',
+      ({ verifyFail, outcome, count }) => {
+        if (verifyFail) {
+          fireEvent.click(screen.getByText('Verify fail'));
+        }
+        const bar = document.querySelector<HTMLElement>('.pg-statusbar');
+        const desk = document.querySelector<HTMLElement>('.td-study-shell');
+        if (!bar || !desk) {
+          throw new Error('Missing status bar or Transfer Desk');
+        }
+        const announcer = within(bar).getByRole('status');
+        const queue = within(desk).getByRole('status');
+        expect(bar).not.toHaveAttribute('aria-live');
+        expect(bar).not.toHaveAttribute('role', 'status');
+        expect(announcer).toHaveAttribute('aria-live', 'polite');
+        expect(queue).toHaveAttribute('aria-live', 'polite');
+
+        const observer = new MutationObserver(vi.fn());
+        observer.observe(bar, { attributeFilter: ['role', 'aria-live'] });
+        for (const region of [announcer, queue]) {
+          observer.observe(region, {
+            subtree: true,
+            attributeFilter: ['role', 'aria-live'],
+            childList: true,
+            characterData: true
+          });
+        }
+        function liveChanges() {
+          return observer.takeRecords().map(record => {
+            if (record.type === 'attributes') return record.attributeName;
+            const region = announcer.contains(record.target) ? 'bar' : 'queue';
+            const text =
+              record.type === 'characterData'
+                ? record.target.textContent
+                : Array.from(record.addedNodes, node => node.textContent).join(
+                    ''
+                  );
+            return [region, text];
+          });
+        }
+
+        fireEvent.click(screen.getByRole('button', { name: 'Retry map.png' }));
+        expect(liveChanges()).toEqual([['bar', 'Retrying map.png.']]);
+
+        finishRetry();
+
+        expect(bar).toHaveTextContent(`map.png ${outcome}.`);
+        expect(screen.getByText(count)).toBeInTheDocument();
+        expect(liveChanges()).toEqual([
+          ['bar', ''],
+          ['queue', expect.stringContaining(`map.png ${outcome}. ${count}.`)]
+        ]);
+
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Close transfers' })
+        );
+        expect(liveChanges()).toEqual([
+          ['bar', 'Transfers window hidden. Queue retained in background.']
+        ]);
+        expect(within(bar).getByRole('status')).toBe(announcer);
+        observer.disconnect();
+      }
+    );
+
+    it('keeps a newer playground status when the retry finishes', () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Retry map.png' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Tokyo Dark' }));
+      finishRetry();
+
+      expect(screen.getByText('All files uploaded')).toBeInTheDocument();
+      expect(
+        screen.getByText('Theme switched to Tokyo Dark.')
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('map.png uploaded. 3 of 3 uploaded.')
+      ).toBeInTheDocument();
+    });
+  });
+
   it('operates Start menu and Shift+F10 context menu with keyboard and restores focus', async () => {
     render(<App />);
 
