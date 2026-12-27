@@ -97,6 +97,20 @@ describe('NumberInput Angular adapter', () => {
     expect(precision.stepDown()).toBe(0.001);
     expect(precision.stepDown()).toBe(0);
     expect(onPrecisionChange).toHaveBeenLastCalledWith(0, undefined);
+
+    // Typing a negative fraction (-0.001) preserves the intermediate '-0' sign.
+    const precisionInput = document.createElement('input');
+    precisionInput.type = 'number';
+    precisionInput.step = '0.001';
+    precision.setValue(0.002);
+    precisionInput.value = '-0';
+    precision.onInput({ target: precisionInput } as unknown as Event);
+    expect(precision.inputValue()).toBe('-0');
+    expect(precision.inputAttrs().value).toBe('-0');
+    precisionInput.value = '-0.001';
+    precision.onInput({ target: precisionInput } as unknown as Event);
+    expect(precision.value()).toBe(-0.001);
+    expect(precision.inputValue()).toBe('-0.001');
   });
 
   it('supports reactive signal inputs for constraints, disabled, readOnly, and labels', () => {

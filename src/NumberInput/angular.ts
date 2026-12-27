@@ -140,6 +140,7 @@ export function createAngularNumberInput(
   const isControlled = options.value !== undefined;
   let hasValueOrEdited = initialValue !== undefined;
   const internalValue = signal<number | undefined>(initialValue);
+  const draftInputValue = signal<string | null>(null);
   const value = computed<number | undefined>(() =>
     normalizeFiniteNumber(options.value ? options.value() : internalValue())
   );
@@ -165,7 +166,7 @@ export function createAngularNumberInput(
     })
   );
 
-  const inputValue = computed(() => state().inputValue);
+  const inputValue = computed(() => draftInputValue() ?? state().inputValue);
 
   const mergeClassOptions = (
     override?: NumberInputClassOptions
@@ -180,9 +181,11 @@ export function createAngularNumberInput(
   const fieldAttrs = computed(() =>
     getCoreFieldAttributes({ styled: styled() })
   );
-  const inputAttrs = computed(() =>
-    getCoreInputAttributes(state(), { styled: styled() })
-  );
+  const inputAttrs = computed(() => {
+    const attrs = getCoreInputAttributes(state(), { styled: styled() });
+    const draft = draftInputValue();
+    return draft === null ? attrs : { ...attrs, value: draft };
+  });
   const buttonsClass = computed(() =>
     styled() ? NUMBER_INPUT_BUTTONS_CLASS_NAME : undefined
   );
@@ -205,8 +208,14 @@ export function createAngularNumberInput(
 
   const getInputAttributes = (
     classOptions?: NumberInputClassOptions
-  ): NumberInputInputAttributes =>
-    getCoreInputAttributes(state(), mergeClassOptions(classOptions));
+  ): NumberInputInputAttributes => {
+    const attrs = getCoreInputAttributes(
+      state(),
+      mergeClassOptions(classOptions)
+    );
+    const draft = draftInputValue();
+    return draft === null ? attrs : { ...attrs, value: draft };
+  };
 
   const getButtonAttributes = (
     direction: NumberInputStepDirection,
@@ -231,6 +240,7 @@ export function createAngularNumberInput(
 
   const setValue = (nextValue: number | undefined): void => {
     hasValueOrEdited = nextValue !== undefined && !Number.isNaN(nextValue);
+    draftInputValue.set(null);
     writeValue(nextValue);
   };
 
@@ -271,6 +281,7 @@ export function createAngularNumberInput(
       return undefined;
     }
 
+    draftInputValue.set(null);
     writeValue(nextValue);
     options.onChange?.(nextValue, event);
     return nextValue;
@@ -299,6 +310,7 @@ export function createAngularNumberInput(
       return;
     }
     hasValueOrEdited = true;
+    draftInputValue.set(target.value);
     const parsed = parseNumberInputValue(target.value);
     writeValue(Number.isNaN(parsed) ? undefined : parsed);
   };
@@ -347,6 +359,8 @@ export function createAngularNumberInput(
       }
     }
 
+    draftInputValue.set(null);
+
     const target = event.target;
     if (target instanceof HTMLInputElement) {
       const parsed = parseNumberInputValue(target.value);
@@ -373,6 +387,7 @@ export function createAngularNumberInput(
   ): number | undefined => step('down', 1, event, input);
 
   const onReset = (): void => {
+    draftInputValue.set(null);
     writeValue(options.defaultValue);
   };
 
