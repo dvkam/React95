@@ -1,0 +1,495 @@
+import {
+  Comment,
+  Fragment,
+  Text,
+  cloneVNode,
+  computed,
+  defineComponent,
+  h,
+  isVNode,
+  toValue,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type PropType,
+  type VNode
+} from 'vue';
+
+import {
+  TAB_BODY_CLASS_NAME,
+  createTabsState,
+  getTabAttributes,
+  getTabPanelAttributes,
+  getTabRowAttributes,
+  getTabsListAttributes,
+  handleTabKeyDown,
+  isTabDisabled,
+  type ResolvedTab,
+  type TabAttributeOptions,
+  type TabAttributes,
+  type TabDescriptor,
+  type TabPanelAttributes,
+  type TabRowAttributes,
+  type TabsClassOptions,
+  type TabsListAttributes,
+  type TabsOrientation,
+  type TabsRow,
+  type TabsState
+} from './core';
+
+export type VueTabsProps = {
+  readonly modelValue?: unknown;
+  readonly value?: unknown;
+  readonly rows?: number;
+  readonly orientation?: TabsOrientation;
+  readonly styled?: boolean;
+  readonly as?: string;
+  readonly idPrefix?: string;
+};
+
+export type VueTabProps = {
+  readonly value?: unknown;
+  readonly selected?: boolean;
+  readonly disabled?: boolean;
+  readonly ariaDisabled?: boolean | 'true' | 'false';
+  readonly hidden?: boolean;
+  readonly href?: string;
+  readonly type?: string;
+  readonly as?: string;
+  readonly styled?: boolean;
+  readonly id?: string;
+  readonly panelId?: string;
+  readonly tabindex?: number;
+};
+
+export type VueTabBodyProps = {
+  readonly as?: string;
+  readonly styled?: boolean;
+  readonly selected?: boolean;
+  readonly id?: string;
+  readonly tabId?: string;
+};
+
+export type UseTabsOptions<
+  T = unknown,
+  TItem extends TabDescriptor<T> = TabDescriptor<T>
+> = {
+  readonly items: MaybeRefOrGetter<readonly TItem[]>;
+  readonly value?: MaybeRefOrGetter<T | undefined>;
+  readonly rows?: MaybeRefOrGetter<number | undefined>;
+  readonly orientation?: MaybeRefOrGetter<TabsOrientation | undefined>;
+  readonly idPrefix?: MaybeRefOrGetter<string | undefined>;
+  readonly styled?: MaybeRefOrGetter<boolean | undefined>;
+};
+
+export type UseTabsReturn<
+  T = unknown,
+  TItem extends TabDescriptor<T> = TabDescriptor<T>
+> = {
+  readonly state: ComputedRef<TabsState<T, TItem>>;
+  readonly listAttrs: ComputedRef<TabsListAttributes>;
+  readonly getRowAttrs: (
+    row: Pick<TabsRow<T, TItem>, 'index'>,
+    options?: TabsClassOptions
+  ) => TabRowAttributes;
+  readonly getTabAttrs: (
+    tab: ResolvedTab<T, TItem>,
+    options?: TabAttributeOptions
+  ) => TabAttributes;
+  readonly getPanelAttrs: (
+    tab: Pick<ResolvedTab<T, TItem>, 'selected' | 'id' | 'panelId'>,
+    options?: TabsClassOptions
+  ) => TabPanelAttributes;
+  readonly onKeyDown: (event: KeyboardEvent) => HTMLElement | undefined;
+};
+
+type VueTabVNodeDescriptor = TabDescriptor<unknown> & {
+  readonly vnode: VNode;
+};
+
+function isVNodeBooleanPropTrue(value: unknown): boolean {
+  return value === true || value === '';
+}
+
+function normalizeAriaDisabled(
+  value: unknown
+): boolean | 'true' | 'false' | undefined {
+  if (value === true || value === 'true') {
+    return 'true';
+  }
+  if (value === false || value === 'false') {
+    return 'false';
+  }
+  return undefined;
+}
+
+function invokeAttrListener<TEvent>(handler: unknown, event: TEvent): void {
+  if (typeof handler === 'function') {
+    (handler as (e: TEvent) => void)(event);
+    return;
+  }
+  if (Array.isArray(handler)) {
+    for (const item of handler) {
+      if (typeof item === 'function') {
+        (item as (e: TEvent) => void)(event);
+      }
+    }
+  }
+}
+
+function flattenSlotVNodes(nodes: readonly VNode[] | undefined): VNode[] {
+  if (!nodes) {
+    return [];
+  }
+  const result: VNode[] = [];
+  for (const node of nodes) {
+    if (!isVNode(node) || node.type === Comment || node.type === Text) {
+      continue;
+    }
+    if (node.type === Fragment && Array.isArray(node.children)) {
+      result.push(
+        ...flattenSlotVNodes(node.children.filter(child => isVNode(child)))
+      );
+      continue;
+    }
+    result.push(node);
+  }
+  return result;
+}
+
+export function useTabs<
+  T = unknown,
+  TItem extends TabDescriptor<T> = TabDescriptor<T>
+>(options: UseTabsOptions<T, TItem>): UseTabsReturn<T, TItem> {
+  const state = computed(() =>
+    createTabsState<T, TItem>({
+      items: toValue(options.items),
+      value: toValue(options.value),
+      rows: toValue(options.rows),
+      orientation: toValue(options.orientation),
+      idPrefix: toValue(options.idPrefix)
+    })
+  );
+
+  const styled = computed(() => toValue(options.styled) ?? true);
+
+  const listAttrs = computed(() =>
+    getTabsListAttributes(state.value, { styled: styled.value })
+  );
+
+  return {
+    state,
+    listAttrs,
+    getRowAttrs: (row, rowOptions) =>
+      getTabRowAttributes(row, {
+        styled: rowOptions?.styled ?? styled.value,
+        className: rowOptions?.className
+      }),
+    getTabAttrs: (tab, tabOptions) =>
+      getTabAttributes(tab, {
+        ...tabOptions,
+        styled: tabOptions?.styled ?? styled.value
+      }),
+    getPanelAttrs: (tab, panelOptions) =>
+      getTabPanelAttributes(tab, {
+        styled: panelOptions?.styled ?? styled.value,
+        className: panelOptions?.className
+      }),
+    onKeyDown: (event: KeyboardEvent) => handleTabKeyDown(event)
+  };
+}
+
+export const Tabs = defineComponent({
+  name: 'Kit95Tabs',
+  inheritAttrs: false,
+  props: {
+    modelValue: {
+      type: null as unknown as PropType<unknown>
+    },
+    value: {
+      type: null as unknown as PropType<unknown>
+    },
+    rows: {
+      type: Number,
+      default: 1
+    },
+    orientation: {
+      type: String as PropType<TabsOrientation>,
+      default: 'horizontal'
+    },
+    styled: {
+      type: Boolean,
+      default: true
+    },
+    as: {
+      type: String,
+      default: 'div'
+    },
+    idPrefix: {
+      type: String as PropType<string | undefined>
+    }
+  },
+  emits: {
+    'update:modelValue': (_: unknown) => true,
+    change: (_: unknown, _1: MouseEvent) => true
+  },
+  setup(props, { attrs, emit, slots }) {
+    return () => {
+      const childVNodes = flattenSlotVNodes(slots.default?.());
+      const items: VueTabVNodeDescriptor[] = childVNodes.map(vnode => {
+        const vnodeProps = vnode.props ?? {};
+        const panelIdRaw = vnodeProps.panelId ?? vnodeProps['panel-id'];
+        return {
+          vnode,
+          value: vnodeProps.value,
+          disabled: isVNodeBooleanPropTrue(vnodeProps.disabled),
+          ariaDisabled: normalizeAriaDisabled(
+            vnodeProps.ariaDisabled ?? vnodeProps['aria-disabled']
+          ),
+          hidden: isVNodeBooleanPropTrue(vnodeProps.hidden),
+          id: typeof vnodeProps.id === 'string' ? vnodeProps.id : undefined,
+          panelId: typeof panelIdRaw === 'string' ? panelIdRaw : undefined
+        };
+      });
+
+      const activeValue =
+        props.modelValue !== undefined ? props.modelValue : props.value;
+
+      const tabsState = createTabsState<unknown, VueTabVNodeDescriptor>({
+        items,
+        value: activeValue,
+        rows: props.rows,
+        orientation: props.orientation,
+        idPrefix: props.idPrefix
+      });
+
+      const listAttrs = getTabsListAttributes(tabsState, {
+        styled: props.styled
+      });
+      const { class: attrClass, onKeydown, ...restAttrs } = attrs;
+
+      return h(
+        props.as,
+        {
+          ...restAttrs,
+          ...listAttrs,
+          class: [listAttrs.class, attrClass],
+          onKeydown: (event: KeyboardEvent) => {
+            invokeAttrListener(onKeydown, event);
+            handleTabKeyDown(event);
+          }
+        },
+        tabsState.orderedRows.map(row => {
+          const rowAttrs = getTabRowAttributes(row, { styled: props.styled });
+          return h(
+            'div',
+            {
+              key: row.index,
+              ...rowAttrs,
+              'data-testid': 'tab-row'
+            },
+            row.tabs.map(tab => {
+              const vnodeProps = tab.item.vnode.props ?? {};
+              return cloneVNode(tab.item.vnode, {
+                selected: tab.selected,
+                tabindex: tab.tabIndex,
+                ...(tab.id !== undefined ? { id: tab.id } : {}),
+                ...(tab.panelId !== undefined ? { panelId: tab.panelId } : {}),
+                ...(vnodeProps.styled === undefined
+                  ? { styled: props.styled }
+                  : {}),
+                onSelect: (tabValue: unknown, event: MouseEvent) => {
+                  emit('update:modelValue', tabValue);
+                  emit('change', tabValue, event);
+                }
+              });
+            })
+          );
+        })
+      );
+    };
+  }
+});
+
+export const Tab = defineComponent({
+  name: 'Kit95Tab',
+  inheritAttrs: false,
+  props: {
+    value: {
+      type: null as unknown as PropType<unknown>
+    },
+    selected: {
+      type: Boolean,
+      default: false
+    },
+    disabled: {
+      type: Boolean,
+      default: false
+    },
+    ariaDisabled: {
+      type: [Boolean, String] as PropType<
+        boolean | 'true' | 'false' | undefined
+      >,
+      default: undefined
+    },
+    hidden: {
+      type: Boolean,
+      default: false
+    },
+    href: {
+      type: String as PropType<string | undefined>
+    },
+    type: {
+      type: String as PropType<string | undefined>
+    },
+    as: {
+      type: String,
+      default: 'button'
+    },
+    styled: {
+      type: Boolean,
+      default: true
+    },
+    id: {
+      type: String as PropType<string | undefined>
+    },
+    panelId: {
+      type: String as PropType<string | undefined>
+    },
+    tabindex: {
+      type: Number as PropType<number | undefined>
+    }
+  },
+  emits: {
+    select: (_: unknown, _1: MouseEvent) => true
+  },
+  setup(props, { attrs, emit, slots }) {
+    return () => {
+      const {
+        class: attrClass,
+        onClick,
+        onMousedown,
+        'aria-disabled': attrAriaDisabled,
+        ...restAttrs
+      } = attrs;
+
+      const resolvedAriaDisabled =
+        props.ariaDisabled ?? normalizeAriaDisabled(attrAriaDisabled);
+      const isNativeButton = props.as === 'button';
+      const isNonButtonIntrinsic = !isNativeButton;
+      const isDisabled = isTabDisabled({
+        disabled: props.disabled,
+        ariaDisabled: resolvedAriaDisabled
+      });
+      const resolvedTabIndex: 0 | -1 =
+        props.tabindex === 0 || (props.tabindex === undefined && props.selected)
+          ? 0
+          : -1;
+
+      const tabAttrs = getTabAttributes(
+        {
+          selected: props.selected,
+          disabled: isDisabled,
+          hidden: props.hidden,
+          tabIndex: resolvedTabIndex,
+          id: props.id,
+          panelId: props.panelId,
+          item: {
+            disabled: props.disabled,
+            ariaDisabled: resolvedAriaDisabled
+          }
+        },
+        {
+          nativeButton: isNativeButton,
+          nonButtonIntrinsic: isNonButtonIntrinsic,
+          href: props.href,
+          type: props.type,
+          styled: props.styled
+        }
+      );
+
+      return h(
+        props.as,
+        {
+          ...restAttrs,
+          ...tabAttrs,
+          class: [tabAttrs.class, attrClass],
+          onMousedown: (event: MouseEvent) => {
+            if (isDisabled) {
+              event.preventDefault();
+              return;
+            }
+            invokeAttrListener(onMousedown, event);
+          },
+          onClick: (event: MouseEvent) => {
+            if (isDisabled) {
+              event.preventDefault();
+              return;
+            }
+            invokeAttrListener(onClick, event);
+            emit('select', props.value, event);
+          }
+        },
+        slots.default?.()
+      );
+    };
+  }
+});
+
+export const TabBody = defineComponent({
+  name: 'Kit95TabBody',
+  inheritAttrs: false,
+  props: {
+    as: {
+      type: String,
+      default: 'div'
+    },
+    styled: {
+      type: Boolean,
+      default: true
+    },
+    selected: {
+      type: Boolean as PropType<boolean | undefined>,
+      default: undefined
+    },
+    id: {
+      type: String as PropType<string | undefined>
+    },
+    tabId: {
+      type: String as PropType<string | undefined>
+    }
+  },
+  setup(props, { attrs, slots }) {
+    return () => {
+      const { class: attrClass, ...restAttrs } = attrs;
+      if (props.selected !== undefined || props.tabId !== undefined) {
+        const panelAttrs = getTabPanelAttributes(
+          {
+            selected: props.selected ?? true,
+            id: props.tabId,
+            panelId: props.id
+          },
+          { styled: props.styled }
+        );
+        return h(
+          props.as,
+          {
+            ...restAttrs,
+            ...panelAttrs,
+            class: [panelAttrs.class, attrClass]
+          },
+          slots.default?.()
+        );
+      }
+
+      return h(
+        props.as,
+        {
+          ...restAttrs,
+          ...(props.id !== undefined ? { id: props.id } : {}),
+          class: [props.styled ? TAB_BODY_CLASS_NAME : undefined, attrClass]
+        },
+        slots.default?.()
+      );
+    };
+  }
+});

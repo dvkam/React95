@@ -216,6 +216,11 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         source: 'Tabs/keyboard.ts',
         frameworkNeutral: true,
         namedExports: ['handleTabKeyDown']
+      },
+      {
+        exportPath: './tabs/vue',
+        source: 'Tabs/vue.ts',
+        namedExports: ['Tab', 'TabBody', 'Tabs', 'useTabs']
       }
     ],
     components: ['Tab', 'TabBody', 'Tabs'],

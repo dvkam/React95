@@ -102,6 +102,10 @@
       "types": "./dist/Tabs/keyboard.d.ts",
       "import": "./dist/Tabs/keyboard.js"
     },
+    "./tabs/vue": {
+      "types": "./dist/Tabs/vue.d.ts",
+      "import": "./dist/Tabs/vue.js"
+    },
     "./tabs.css": "./dist/tabs.css",
     "./window": {
       "types": "./dist/Window/Window.d.ts",
@@ -194,12 +198,14 @@
     "styled-components": "^5.3.5",
     "typescript": "7.1.2",
     "vite": "8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48"
   },
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "styled-components": ">= 5.3.3"
+    "styled-components": ">= 5.3.3",
+    "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -209,6 +215,9 @@
       "optional": true
     },
     "styled-components": {
+      "optional": true
+    },
+    "vue": {
       "optional": true
     }
   },
