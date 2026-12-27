@@ -1602,9 +1602,27 @@ import {
 } from 'kit95/dist/themes/css';
 import original from 'kit95/themes/original';
 import originalDist from 'kit95/dist/themes/original';
+import {
+  createNumberInputController,
+  createNumberInputState,
+  stepNumberValue,
+  type NumberInputStateOptions
+} from 'kit95/number-input/core';
 import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
 ${standaloneTypeChecks.statements}
+export function forwardNumberInput(
+  el: HTMLElement,
+  options: NumberInputStateOptions
+) {
+  createNumberInputController(el, options);
+  const state = createNumberInputState(options);
+  void stepNumberValue(state.value, 'up', {
+    min: state.min,
+    max: state.max,
+    step: state.step
+  });
+}
 export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) {
   const { items, ...props } = options;
   createTabsController(el, options);
