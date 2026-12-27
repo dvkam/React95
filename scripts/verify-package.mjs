@@ -383,6 +383,17 @@ try {
       linkDirectory(srcDep, join(consumerNodeModules, dep));
     }
   }
+  const srcAngularDir = join(rootDir, 'node_modules', '@angular');
+  if (existsSync(srcAngularDir)) {
+    const consumerAngularDir = join(consumerNodeModules, '@angular');
+    mkdirSync(consumerAngularDir, { recursive: true });
+    for (const entry of readdirSync(srcAngularDir)) {
+      linkDirectory(
+        join(srcAngularDir, entry),
+        join(consumerAngularDir, entry)
+      );
+    }
+  }
   const srcTypesDir = join(rootDir, 'node_modules', '@types');
   if (existsSync(srcTypesDir)) {
     const consumerTypesDir = join(consumerNodeModules, '@types');
@@ -407,6 +418,8 @@ try {
   const runtimeAssets = [
     'react95/reset.css',
     'react95/dist/reset.css',
+    'react95/common.css',
+    'react95/dist/common.css',
     ...standaloneCssAssetSpecifiers,
     'react95/fonts/ms_sans_serif.woff2',
     'react95/dist/fonts/ms_sans_serif.woff2',
@@ -667,6 +680,25 @@ assert.ok(
     html.includes('Inside')
 );
 
+const rootDisabledDivHtml = renderToStaticMarkup(
+  React.createElement(
+    ThemeProvider,
+    { theme: original },
+    React.createElement(
+      react95.Button,
+      { as: 'div', disabled: true },
+      'Disabled div'
+    )
+  )
+);
+assert.ok(
+  /^<div\\b[^>]*>/.test(rootDisabledDivHtml) &&
+    rootDisabledDivHtml.includes('aria-disabled="true"') &&
+    rootDisabledDivHtml.includes('data-disabled=""') &&
+    !/^<div\\b[^>]*\\sdisabled(?:=|\\s|>)/.test(rootDisabledDivHtml),
+  rootDisabledDivHtml
+);
+
 const StyledOverrideWindow = styled(react95.Window)\`
   padding: 20px;
   border: 6px solid rgb(1, 2, 3);
@@ -840,7 +872,7 @@ try {
   ).join('\n');
   writeFileSync(
     join(consumerDir, 'src/css-entry.js'),
-    `import 'react95/reset.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n${allStandaloneCssImports}\n`
+    `import 'react95/reset.css';\nimport 'react95/common.css';\nimport 'react95/themes/original.css';\nimport 'react95/dist/themes/all.css';\n${allStandaloneCssImports}\n`
   );
   execNodeCli(viteBin, ['build', '--outDir', 'dist-client'], {
     cwd: consumerDir,
@@ -856,6 +888,10 @@ try {
     .join('\n');
   assert.ok(
     bundledCss.includes('border-collapse:collapse') &&
+      bundledCss.includes('react95-border-window') &&
+      bundledCss.includes('react95-disabled-text') &&
+      bundledCss.includes('react95-focus-outline') &&
+      bundledCss.includes('react95-scrollbars') &&
       bundledCss.includes('--react95-material') &&
       bundledCss.includes('data-react95-theme'),
     'Bundled Vite CSS missing expected reset or --react95-* tokens'
@@ -868,6 +904,115 @@ try {
       );
     }
   }
+
+  // Verify raw CSS modules are minified and scoped compat entries stay pure
+  for (const rawCssModule of [
+    'dist/Anchor/Anchor.css.js',
+    'dist/Button/Button.css.js',
+    'dist/Checkbox/Checkbox.css.js',
+    'dist/GroupBox/GroupBox.css.js',
+    'dist/NumberInput/NumberInput.css.js',
+    'dist/ScrollView/ScrollView.css.js',
+    'dist/Window/Window.css.js',
+    'dist/common/SwitchBase.css.js'
+  ]) {
+    const content = readFileSync(join(pkgDir, rawCssModule), 'utf8');
+    assert.ok(
+      !content.includes('\\n'),
+      `Expected minified CSS string in ${rawCssModule}`
+    );
+  }
+  for (const compatModule of [
+    'dist/Anchor/AnchorCompat.js',
+    'dist/Checkbox/CheckboxCompat.js',
+    'dist/GroupBox/GroupBox.js',
+    'dist/NumberInput/NumberInputCompat.js',
+    'dist/ScrollView/ScrollViewCompat.js',
+    'dist/Window/WindowCompat.js'
+  ]) {
+    const content = readFileSync(join(pkgDir, compatModule), 'utf8');
+    assert.ok(
+      content.includes('/* @__PURE__ */ createScopedCompat('),
+      `Expected pure createScopedCompat call in ${compatModule}`
+    );
+    assert.ok(
+      !/^\w+\.displayName =/m.test(content),
+      `Unexpected top-level displayName assignment in ${compatModule}`
+    );
+  }
+
+  // Verify unused Anchor CSS is tree-shaken from a packed Tabs store consumer
+  const treeshakeDir = join(workDir, 'consumer-treeshake');
+  mkdirSync(join(treeshakeDir, 'src'), { recursive: true });
+  linkDirectory(consumerNodeModules, join(treeshakeDir, 'node_modules'));
+  writeFileSync(
+    join(treeshakeDir, 'index.html'),
+    '<!doctype html><html><body><div id="root"></div><script type="module" src="/src/tabs-store-entry.js"></script></body></html>'
+  );
+  writeFileSync(
+    join(treeshakeDir, 'src/tabs-store-entry.js'),
+    `import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { ThemeProvider } from 'styled-components';
+import original from 'react95/themes/original';
+import {
+  Checkbox,
+  GroupBox,
+  NumberInput,
+  Tab,
+  TabBody,
+  Tabs,
+  Window,
+  WindowContent,
+  WindowHeader
+} from 'react95';
+
+createRoot(document.getElementById('root')).render(
+  React.createElement(
+    ThemeProvider,
+    { theme: original },
+    React.createElement(
+      Window,
+      null,
+      React.createElement(WindowHeader, null, 'store.exe'),
+      React.createElement(
+        WindowContent,
+        null,
+        React.createElement(
+          Tabs,
+          { value: 0 },
+          React.createElement(Tab, { value: 0 }, 'Shoes')
+        ),
+        React.createElement(
+          TabBody,
+          null,
+          React.createElement(
+            GroupBox,
+            { label: 'Order:' },
+            React.createElement(NumberInput, { defaultValue: 0 }),
+            React.createElement(Checkbox, { label: 'Fast shipping' })
+          )
+        )
+      )
+    )
+  )
+);
+`
+  );
+  execNodeCli(viteBin, ['build', '--outDir', 'dist'], {
+    cwd: treeshakeDir,
+    stdio: 'inherit'
+  });
+  const treeshakeAssetsDir = join(treeshakeDir, 'dist', 'assets');
+  const treeshakeJs = readdirSync(treeshakeAssetsDir)
+    .filter(file => file.endsWith('.js'))
+    .map(file => readFileSync(join(treeshakeAssetsDir, file), 'utf8'))
+    .join('\n');
+  assert.ok(
+    !treeshakeJs.includes('.react95-anchor') &&
+      !treeshakeJs.includes('data-underline'),
+    'Unused Anchor styles leaked into packed Tabs store bundle'
+  );
 
   // Standalone controls consumer (React + react-dom only, NO styled-components)
   const standaloneDir = join(workDir, 'consumer-standalone-controls');
@@ -899,6 +1044,69 @@ try {
     buildStandaloneConsumerScript(STANDALONE_CONTROLS)
   );
   execFileSync(process.execPath, ['src/standalone-check.mjs'], {
+    cwd: standaloneDir,
+    stdio: 'inherit'
+  });
+  writeFileSync(
+    join(standaloneDir, 'src/button-polymorphic-check.mjs'),
+    `import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Button } from 'react95/button';
+
+const CustomAnchor = React.forwardRef((props, ref) => {
+  const { disabled: _1, type: _2, ...rest } = props;
+  return React.createElement('a', { ...rest, ref });
+});
+
+const disabledLinkHtml = renderToStaticMarkup(
+  React.createElement(
+    Button,
+    { as: 'a', disabled: true, href: '#disabled' },
+    'Disabled link'
+  )
+);
+assert.ok(
+  /^<a\\b[^>]*>/.test(disabledLinkHtml) &&
+    disabledLinkHtml.includes('aria-disabled="true"') &&
+    disabledLinkHtml.includes('data-disabled=""') &&
+    !/^<a\\b[^>]*\\shref(?:=|\\s|>)/.test(disabledLinkHtml) &&
+    !/^<a\\b[^>]*\\sdisabled(?:=|\\s|>)/.test(disabledLinkHtml) &&
+    !disabledLinkHtml.includes('type="button"'),
+  disabledLinkHtml
+);
+
+const disabledCustomLinkHtml = renderToStaticMarkup(
+  React.createElement(
+    Button,
+    { as: CustomAnchor, disabled: true, href: '#disabled-custom' },
+    'Disabled custom link'
+  )
+);
+assert.ok(
+  /^<a\\b[^>]*>/.test(disabledCustomLinkHtml) &&
+    disabledCustomLinkHtml.includes('aria-disabled="true"') &&
+    disabledCustomLinkHtml.includes('data-disabled=""') &&
+    !/^<a\\b[^>]*\\shref(?:=|\\s|>)/.test(disabledCustomLinkHtml) &&
+    !/^<a\\b[^>]*\\sdisabled(?:=|\\s|>)/.test(disabledCustomLinkHtml),
+  disabledCustomLinkHtml
+);
+
+const enabledCustomLinkHtml = renderToStaticMarkup(
+  React.createElement(
+    Button,
+    { as: CustomAnchor, href: '#enabled-custom' },
+    'Enabled custom link'
+  )
+);
+assert.ok(
+  enabledCustomLinkHtml.includes('href="#enabled-custom"') &&
+    !enabledCustomLinkHtml.includes('aria-disabled="true"'),
+  enabledCustomLinkHtml
+);
+`
+  );
+  execFileSync(process.execPath, ['src/button-polymorphic-check.mjs'], {
     cwd: standaloneDir,
     stdio: 'inherit'
   });
@@ -1033,6 +1241,7 @@ try {
   );
   const cssOnlyNodeModules = join(cssOnlyDir, 'node_modules');
   for (const forbidden of [
+    '@angular/core',
     'react',
     'react-dom',
     'solid-js',
@@ -1114,6 +1323,24 @@ assert.equal(
   readFileSync(fileURLToPath(import.meta.resolve('react95/dist/reset.css')), 'utf8'),
   resetCss,
   'react95/dist/reset.css does not match react95/reset.css'
+);
+const commonCss = readFileSync(
+  fileURLToPath(import.meta.resolve('react95/common.css')),
+  'utf8'
+);
+assert.ok(
+  commonCss.includes('.react95-border-window') &&
+    commonCss.includes('.react95-disabled-text') &&
+    commonCss.includes('.react95-focus-outline') &&
+    commonCss.includes('.react95-flat-box') &&
+    commonCss.includes('.react95-hatched') &&
+    commonCss.includes('.react95-scrollbars'),
+  'react95/common.css missing expected shared rules'
+);
+assert.equal(
+  readFileSync(fileURLToPath(import.meta.resolve('react95/dist/common.css')), 'utf8'),
+  commonCss,
+  'react95/dist/common.css does not match react95/common.css'
 );
 `
   );
@@ -1212,7 +1439,8 @@ assert.equal(
     buildStandaloneTypeChecksSource(STANDALONE_CONTROLS);
   writeFileSync(
     join(consumerDir, 'src/types-check.tsx'),
-    `import { ThemeProvider } from 'styled-components';
+    `import React from 'react';
+import { ThemeProvider } from 'styled-components';
 import {
   ANCHOR_CLASS_NAME,
   Anchor,
@@ -1367,6 +1595,36 @@ const controlClasses: string =
   standalone_scrollview_SCROLL_VIEW_CONTENT_CLASS_NAME;
 type _W = WindowsTheme;
 
+const CustomAnchor = React.forwardRef<
+  HTMLAnchorElement,
+  React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    disabled?: boolean;
+    type?: string;
+  }
+>(({ disabled: _1, type: _2, ...rest }, ref) => <a ref={ref} {...rest} />);
+const anchorRef = React.createRef<HTMLAnchorElement>();
+const divRef = React.createRef<HTMLDivElement>();
+const unparameterizedRootButtonProps: ButtonProps = {
+  as: 'div',
+  disabled: true
+};
+const unparameterizedStandaloneButtonProps: Standalone_button_ButtonProps = {
+  as: 'div',
+  disabled: true
+};
+const explicitRootAnchorButtonProps: ButtonProps<'a'> = {
+  as: 'a',
+  disabled: true,
+  href: '#explicit-root',
+  ref: anchorRef
+};
+const explicitStandaloneAnchorButtonProps: Standalone_button_ButtonProps<'a'> = {
+  as: 'a',
+  disabled: true,
+  href: '#explicit-standalone',
+  ref: anchorRef
+};
+
 export function App() {
   return (
     <ThemeProvider theme={t1 || t2 || t3 || t4}>
@@ -1388,8 +1646,46 @@ export function App() {
           <NumberInput {...numberInputProps} />
           <Standalone_number_input_NumberInput {...standaloneNumberInputProps} />
           <Button {...props}>OK</Button>
+          <Button {...unparameterizedRootButtonProps}>Root Props Div</Button>
+          <Button {...explicitRootAnchorButtonProps}>Root Explicit Anchor</Button>
+          <Button as='a' href='#root' ref={anchorRef} disabled>
+            Root Anchor
+          </Button>
+          <Button as='div' ref={divRef} disabled>
+            Root Div
+          </Button>
+          <Button as={CustomAnchor} href='#root-custom' ref={anchorRef} disabled>
+            Root Custom Anchor
+          </Button>
           <StyledButton {...props}>Styled</StyledButton>
-          <Standalone_button_Button {...standaloneProps}>Standalone</Standalone_button_Button>
+          <Standalone_button_Button {...standaloneProps}>
+            Standalone
+          </Standalone_button_Button>
+          <Standalone_button_Button {...unparameterizedStandaloneButtonProps}>
+            Standalone Props Div
+          </Standalone_button_Button>
+          <Standalone_button_Button {...explicitStandaloneAnchorButtonProps}>
+            Standalone Explicit Anchor
+          </Standalone_button_Button>
+          <Standalone_button_Button
+            as='a'
+            href='#standalone'
+            ref={anchorRef}
+            disabled
+          >
+            Standalone Anchor
+          </Standalone_button_Button>
+          <Standalone_button_Button as='div' ref={divRef} disabled>
+            Standalone Div
+          </Standalone_button_Button>
+          <Standalone_button_Button
+            as={CustomAnchor}
+            href='#standalone-custom'
+            ref={anchorRef}
+            disabled
+          >
+            Standalone Custom Anchor
+          </Standalone_button_Button>
           <Standalone_button_StyledButton {...standaloneProps}>
             Standalone Styled
           </Standalone_button_StyledButton>

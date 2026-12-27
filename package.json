@@ -42,6 +42,8 @@
     },
     "./reset.css": "./dist/reset.css",
     "./dist/reset.css": "./dist/reset.css",
+    "./common.css": "./dist/common.css",
+    "./dist/common.css": "./dist/common.css",
     "./types": {
       "types": "./dist/types.d.ts"
     },
@@ -93,6 +95,10 @@
     "./tabs": {
       "types": "./dist/Tabs/Tabs.d.ts",
       "import": "./dist/Tabs/Tabs.js"
+    },
+    "./tabs/angular": {
+      "types": "./dist/Tabs/angular.d.ts",
+      "import": "./dist/Tabs/angular.js"
     },
     "./tabs/core": {
       "types": "./dist/Tabs/core.d.ts",
@@ -173,6 +179,7 @@
     "cz": "git-cz"
   },
   "devDependencies": {
+    "@angular/core": "^22.3.4",
     "@storybook/addon-docs": "11.1.0",
     "@storybook/react-vite": "11.1.0",
     "@testing-library/jest-dom": "^8.0.0",
@@ -202,12 +209,16 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
+    "@angular/core": "^22.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "solid-js": "^2.0.0",
     "styled-components": ">= 5.3.3"
   },
   "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },

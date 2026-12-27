@@ -1,0 +1,19 @@
+# Enforce LF line endings for text files across platforms to match .editorconfig and oxfmt.
+* text=auto eol=lf
+
+# Keep Windows batch scripts as CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Preserve binary assets without line-ending or diff conversion.
+*.eot binary
+*.gif binary
+*.ico binary
+*.jpeg binary
+*.jpg binary
+*.png binary
+*.psd binary
+*.ttf binary
+*.webp binary
+*.woff binary
+*.woff2 binary
