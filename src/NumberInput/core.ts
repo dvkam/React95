@@ -751,6 +751,10 @@ export function createNumberInputController(
   let hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
   let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingResetEvent: Event | null = null;
+  let deferredBlurEvent: FocusEvent | null = null;
+
+  const isResetDispatching = (): boolean =>
+    pendingResetEvent !== null && pendingResetEvent.eventPhase !== 0;
 
   const cancelPendingReset = () => {
     if (pendingResetTimer !== undefined) {
@@ -758,17 +762,31 @@ export function createNumberInputController(
       pendingResetTimer = undefined;
     }
     pendingResetEvent = null;
+    deferredBlurEvent = null;
   };
 
-  const applyPendingReset = () => {
+  const applyPendingReset = (): boolean => {
     const resetEvent = pendingResetEvent;
+    const blurEvent = deferredBlurEvent;
     cancelPendingReset();
-    if (disposed || !resetEvent || resetEvent.defaultPrevented) {
-      return;
+    if (disposed || !resetEvent) {
+      return false;
+    }
+    if (resetEvent.defaultPrevented) {
+      if (blurEvent) {
+        pendingBlurCommit = false;
+        sync();
+        const parsed = parseNumberInputValue(input.value);
+        if (!Number.isNaN(parsed) || hasValueOrEdited) {
+          options.onChange?.(parsed, blurEvent);
+        }
+      }
+      return false;
     }
     pendingBlurCommit = false;
     hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
     sync();
+    return true;
   };
 
   const isSpinButtonTarget = (target: EventTarget | null): boolean =>
@@ -812,9 +830,16 @@ export function createNumberInputController(
   };
 
   const onInputBlur = (event: FocusEvent) => {
-    applyPendingReset();
     if (isSpinButtonTarget(event.relatedTarget)) {
       pendingBlurCommit = true;
+      return;
+    }
+    if (isResetDispatching()) {
+      deferredBlurEvent = event;
+      return;
+    }
+    if (applyPendingReset()) {
+      pendingBlurCommit = false;
       return;
     }
     pendingBlurCommit = false;
@@ -826,16 +851,22 @@ export function createNumberInputController(
   };
 
   const onButtonBlur = (event: FocusEvent) => {
-    applyPendingReset();
-    if (!pendingBlurCommit) {
-      return;
-    }
     const related = event.relatedTarget;
     if (related === input) {
       pendingBlurCommit = false;
       return;
     }
     if (isSpinButtonTarget(related)) {
+      return;
+    }
+    if (isResetDispatching()) {
+      if (pendingBlurCommit) {
+        deferredBlurEvent = event;
+      }
+      return;
+    }
+    applyPendingReset();
+    if (!pendingBlurCommit) {
       return;
     }
     pendingBlurCommit = false;

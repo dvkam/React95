@@ -82,6 +82,9 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const pendingBlurCommitRef = useRef(false);
     const cancelPendingResetRef = useRef<() => void>(() => {});
     const flushPendingResetRef = useRef<() => boolean>(() => false);
+    const deferBlurIfResetDispatchingRef = useRef<
+      (commit: () => void) => boolean
+    >(() => false);
     const mergedRef = useCallback(
       (node: HTMLInputElement | null) => {
         inputRef.current = node;
@@ -139,15 +142,25 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const onBlur = useCallback(
       (e: FocusEvent<HTMLInputElement>) => {
-        if (flushPendingResetRef.current()) {
-          pendingBlurCommitRef.current = false;
-          return;
-        }
         if (
           e.relatedTarget instanceof Node &&
           buttonsRef.current?.contains(e.relatedTarget)
         ) {
           pendingBlurCommitRef.current = true;
+          return;
+        }
+        if (
+          deferBlurIfResetDispatchingRef.current(() => {
+            pendingBlurCommitRef.current = false;
+            if (valueDerived !== undefined) {
+              onChange?.(valueDerived);
+            }
+          })
+        ) {
+          return;
+        }
+        if (flushPendingResetRef.current()) {
+          pendingBlurCommitRef.current = false;
           return;
         }
         pendingBlurCommitRef.current = false;
@@ -160,16 +173,29 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const onButtonsBlur = useCallback(
       (e: FocusEvent<HTMLDivElement>) => {
-        flushPendingResetRef.current();
-        if (!pendingBlurCommitRef.current) {
-          return;
-        }
         const related = e.relatedTarget;
         if (related === inputRef.current) {
           pendingBlurCommitRef.current = false;
           return;
         }
         if (related instanceof Node && buttonsRef.current?.contains(related)) {
+          return;
+        }
+        if (!pendingBlurCommitRef.current) {
+          return;
+        }
+        if (
+          deferBlurIfResetDispatchingRef.current(() => {
+            pendingBlurCommitRef.current = false;
+            if (valueDerived !== undefined) {
+              onChange?.(valueDerived);
+            }
+          })
+        ) {
+          return;
+        }
+        flushPendingResetRef.current();
+        if (!pendingBlurCommitRef.current) {
           return;
         }
         pendingBlurCommitRef.current = false;
@@ -208,17 +234,20 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       if (isControlled) {
         cancelPendingResetRef.current = () => {};
         flushPendingResetRef.current = () => false;
+        deferBlurIfResetDispatchingRef.current = () => false;
         return undefined;
       }
       const form = inputRef.current?.form;
       if (!form) {
         cancelPendingResetRef.current = () => {};
         flushPendingResetRef.current = () => false;
+        deferBlurIfResetDispatchingRef.current = () => false;
         return undefined;
       }
       let cancelled = false;
       let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
       let pendingResetEvent: Event | null = null;
+      let deferredBlurCommit: (() => void) | null = null;
 
       const cancelPendingReset = () => {
         if (pendingResetTimer !== undefined) {
@@ -226,12 +255,26 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           pendingResetTimer = undefined;
         }
         pendingResetEvent = null;
+        deferredBlurCommit = null;
+      };
+
+      const deferBlurIfResetDispatching = (commit: () => void): boolean => {
+        if (pendingResetEvent !== null && pendingResetEvent.eventPhase !== 0) {
+          deferredBlurCommit = commit;
+          return true;
+        }
+        return false;
       };
 
       const flushPendingReset = (): boolean => {
         const resetEvent = pendingResetEvent;
+        const commitDeferredBlur = deferredBlurCommit;
         cancelPendingReset();
-        if (cancelled || !resetEvent || resetEvent.defaultPrevented) {
+        if (cancelled || !resetEvent) {
+          return false;
+        }
+        if (resetEvent.defaultPrevented) {
+          commitDeferredBlur?.();
           return false;
         }
         pendingBlurCommitRef.current = false;
@@ -241,6 +284,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
       cancelPendingResetRef.current = cancelPendingReset;
       flushPendingResetRef.current = flushPendingReset;
+      deferBlurIfResetDispatchingRef.current = deferBlurIfResetDispatching;
 
       const handleReset = (event: Event) => {
         cancelPendingReset();
@@ -253,6 +297,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         cancelPendingReset();
         cancelPendingResetRef.current = () => {};
         flushPendingResetRef.current = () => false;
+        deferBlurIfResetDispatchingRef.current = () => false;
         form.removeEventListener('reset', handleReset);
       };
     }, [defaultValue, isControlled, setValueState]);

@@ -678,5 +678,84 @@ describe('NumberInput headless core', () => {
         form.remove();
       }
     });
+
+    it('defers blur during reset dispatch and handles synchronous post-reset blur for accepted and canceled resets', async () => {
+      const form = document.createElement('form');
+      form.innerHTML = `
+        <div id="dispatch-reset">
+          <input name="qty" type="number" value="2" />
+          <button data-number-input-action="increment">+</button>
+          <button data-number-input-action="decrement">-</button>
+        </div>
+        <button id="outside" type="button">Outside</button>
+      `;
+      document.body.appendChild(form);
+      try {
+        const root = requireEl(form, '#dispatch-reset');
+        const input = requireInput(root, 'input');
+        const inc = requireButton(
+          root,
+          '[data-number-input-action="increment"]'
+        );
+        const outside = requireButton(form, '#outside');
+        const onChange = vi.fn();
+        const ctrl = createNumberInputController(root, { onChange });
+
+        // 1. Focus moved outside DURING accepted reset dispatch (input focused) -> no stale 7
+        const blurInputOnReset = () => {
+          outside.focus();
+        };
+        form.addEventListener('reset', blurInputOnReset);
+        input.focus();
+        input.value = '7';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        form.reset();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('2');
+        expect(new FormData(form).get('qty')).toBe('2');
+        expect(onChange).not.toHaveBeenCalled();
+
+        // 2. Focus moved outside DURING later-canceled reset dispatch (spinner focused) -> keeps 7 and commits once
+        const cancelLater = (event: Event) => {
+          event.preventDefault();
+        };
+        form.addEventListener('reset', cancelLater);
+        input.focus();
+        input.value = '7';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        inc.focus();
+        form.reset();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('7');
+        expect(new FormData(form).get('qty')).toBe('7');
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledWith(7, expect.any(FocusEvent));
+
+        // 3. Synchronous form.reset(); outside.focus() immediately after return (accepted) -> no stale callback
+        form.removeEventListener('reset', blurInputOnReset);
+        form.removeEventListener('reset', cancelLater);
+        onChange.mockClear();
+        input.focus();
+        input.value = '7';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        inc.focus();
+        form.reset();
+        outside.focus();
+        await new Promise(resolve => {
+          setTimeout(resolve, 0);
+        });
+        expect(input.value).toBe('2');
+        expect(new FormData(form).get('qty')).toBe('2');
+        expect(onChange).not.toHaveBeenCalled();
+
+        ctrl.destroy();
+      } finally {
+        form.remove();
+      }
+    });
   });
 });

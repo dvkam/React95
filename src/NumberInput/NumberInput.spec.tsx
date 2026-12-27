@@ -389,6 +389,129 @@ describe('<NumberInput />', () => {
     }
   });
 
+  it('defers blur during reset dispatch and handles synchronous post-reset blur in React', async () => {
+    // 1. Focus moved outside DURING accepted reset dispatch (input focused) -> submits 2, no stale 7
+    const acceptedChange = vi.fn();
+    const accepted = renderWithTheme(
+      <form>
+        <NumberInput
+          aria-label='Dispatch accepted'
+          name='qty'
+          defaultValue={2}
+          onChange={acceptedChange}
+        />
+        <button type='button'>Outside</button>
+      </form>
+    );
+    const acceptedForm = accepted.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const acceptedInput = accepted.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const acceptedOutside = accepted.getByText('Outside');
+    const moveFocusAccepted = () => {
+      acceptedOutside.focus();
+    };
+    acceptedForm.addEventListener('reset', moveFocusAccepted);
+
+    acceptedInput.focus();
+    fireEvent.change(acceptedInput, { target: { value: '7' } });
+    await act(async () => {
+      acceptedForm.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(acceptedInput.value).toBe('2');
+    expect(new FormData(acceptedForm).get('qty')).toBe('2');
+    expect(acceptedChange).not.toHaveBeenCalled();
+    acceptedForm.removeEventListener('reset', moveFocusAccepted);
+    accepted.unmount();
+
+    // 2. Focus moved outside DURING later-canceled reset dispatch (spinner focused) -> submits 7, commits 7 once
+    const canceledChange = vi.fn();
+    const canceled = renderWithTheme(
+      <form
+        onReset={e => {
+          e.preventDefault();
+        }}
+      >
+        <NumberInput
+          aria-label='Dispatch canceled'
+          name='qty'
+          defaultValue={2}
+          onChange={canceledChange}
+        />
+        <button type='button'>Outside</button>
+      </form>
+    );
+    const canceledForm = canceled.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const canceledInput = canceled.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const canceledInc = canceled.getByTestId('increment');
+    const canceledOutside = canceled.getByText('Outside');
+    const moveFocusCanceled = () => {
+      canceledOutside.focus();
+    };
+    canceledForm.addEventListener('reset', moveFocusCanceled);
+
+    canceledInput.focus();
+    fireEvent.change(canceledInput, { target: { value: '7' } });
+    canceledInc.focus();
+    await act(async () => {
+      canceledForm.reset();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(canceledInput.value).toBe('7');
+    expect(new FormData(canceledForm).get('qty')).toBe('7');
+    expect(canceledChange).toHaveBeenCalledTimes(1);
+    expect(canceledChange).toHaveBeenCalledWith(7);
+    canceledForm.removeEventListener('reset', moveFocusCanceled);
+    canceled.unmount();
+
+    // 3. Synchronous form.reset(); outside.focus() immediately after return (accepted) -> submits 2, no stale callback
+    const syncChange = vi.fn();
+    const syncView = renderWithTheme(
+      <form>
+        <NumberInput
+          aria-label='Sync post reset'
+          name='qty'
+          defaultValue={2}
+          onChange={syncChange}
+        />
+        <button type='button'>Outside</button>
+      </form>
+    );
+    const syncForm = syncView.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const syncInput = syncView.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+    const syncInc = syncView.getByTestId('increment');
+    const syncOutside = syncView.getByText('Outside');
+
+    syncInput.focus();
+    fireEvent.change(syncInput, { target: { value: '7' } });
+    syncInc.focus();
+    await act(async () => {
+      syncForm.reset();
+      syncOutside.focus();
+      await new Promise(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(syncInput.value).toBe('2');
+    expect(new FormData(syncForm).get('qty')).toBe('2');
+    expect(syncChange).not.toHaveBeenCalled();
+  });
+
   it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {
     const handleChange = vi.fn();
     const { container } = renderWithTheme(
