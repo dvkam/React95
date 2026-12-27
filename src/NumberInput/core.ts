@@ -568,7 +568,8 @@ export function createNumberInputController(
 ): NumberInputController {
   const input =
     options.input ??
-    root.querySelector<HTMLInputElement>('input[type="number"], input');
+    root.querySelector<HTMLInputElement>('input[type="number"]') ??
+    root.querySelector<HTMLInputElement>('input');
   if (!input) {
     throw new Error(
       'createNumberInputController requires an <input> element inside the root element or via options.input.'
