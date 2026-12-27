@@ -18,13 +18,17 @@ import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
-import { observeNumberInputResetReads } from './resetRead';
+import {
+  observeNumberInputResetReads,
+  setNumberInputDefault
+} from './resetRead';
 import {
   formatNumberInputValue,
   NUMBER_INPUT_CLASS_NAME,
   NUMBER_INPUT_CLASS_NAMES,
   NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
   NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
+  numberInputStepKey,
   parseNumberInputValue,
   stepNumberInputElement,
   type NumberInputStepDirection,
@@ -38,14 +42,19 @@ type NumberInputProps = {
   'aria-label'?: string;
   'aria-labelledby'?: string;
   className?: string;
+  decrementLabel?: string;
   defaultValue?: number;
   disabled?: boolean;
+  form?: string;
   id?: string;
+  incrementLabel?: string;
   max?: number;
   min?: number;
   name?: string;
+  placeholder?: string;
   readOnly?: boolean;
-  step?: number;
+  required?: boolean;
+  step?: number | 'any';
   onChange?: (value: number) => void;
   style?: CSSProperties;
   value?: number;
@@ -61,14 +70,19 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       'aria-labelledby': ariaLabelledBy,
       as = 'div',
       className,
+      decrementLabel = NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
       defaultValue,
       disabled = false,
+      form,
       id,
+      incrementLabel = NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
       max,
       min,
       name,
       onChange,
+      placeholder,
       readOnly = false,
+      required,
       step = 1,
       style,
       value,
@@ -256,18 +270,11 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleInputKeyDown = useCallback(
       (e: KeyboardEvent<HTMLInputElement>) => {
-        if (!isControlled) {
-          return;
-        }
-        if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          handleStep('up');
-        } else if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          handleStep('down');
-        }
+        if (e.nativeEvent.isComposing || readOnly) return;
+        const direction = numberInputStepKey(e, step, isControlled);
+        if (direction) handleStep(direction);
       },
-      [handleStep, isControlled]
+      [handleStep, isControlled, readOnly, step]
     );
 
     useLayoutEffect(() => {
@@ -359,6 +366,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       const handleReset = (event: Event) => {
         // A canceled second reset must leave the first reset's value intact.
         flushPendingReset();
+        setNumberInputDefault(
+          element,
+          isControlled ? latestControlledValueRef.current : defaultValue
+        );
         pendingExit.current = undefined;
         pendingResetEvent = event;
         pendingResetTimer = setTimeout(flushPendingReset, 0);
@@ -374,7 +385,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         stopObserving();
         form.removeEventListener('reset', handleReset, true);
       };
-    }, [as, defaultValue, isControlled, setValueState]);
+    }, [as, defaultValue, form, isControlled, setValueState]);
 
     const Component = as as ElementType;
     const hasRootClass =
@@ -386,6 +397,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         : `${NUMBER_INPUT_CLASS_NAME} ${className}`
       : NUMBER_INPUT_CLASS_NAME;
 
+    const buttonsDisabled = disabled || readOnly || step === 'any';
     const buttonVariant = variant === 'flat' ? 'flat' : 'raised';
     const inputValue =
       draftFor !== undefined ||
@@ -416,6 +428,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             aria-labelledby={ariaLabelledBy}
             className={NUMBER_INPUT_CLASS_NAMES.input}
             disabled={disabled}
+            form={form}
             id={id}
             max={max}
             min={min}
@@ -428,7 +441,9 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
                 : undefined
             }
             onKeyDown={disabled ? undefined : handleInputKeyDown}
+            placeholder={placeholder}
             readOnly={readOnly}
+            required={required}
             ref={mergedRef}
             step={step}
             type='number'
@@ -441,13 +456,13 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           ref={buttonsRef}
         >
           <Button
-            aria-label={NUMBER_INPUT_DEFAULT_INCREMENT_LABEL}
+            aria-label={incrementLabel}
             className={NUMBER_INPUT_CLASS_NAMES.button}
             data-number-input-action='increment'
             data-testid='increment'
             type='button'
             variant={buttonVariant}
-            disabled={disabled || readOnly}
+            disabled={buttonsDisabled}
             onClick={stepUp}
           >
             <span
@@ -456,13 +471,13 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
             />
           </Button>
           <Button
-            aria-label={NUMBER_INPUT_DEFAULT_DECREMENT_LABEL}
+            aria-label={decrementLabel}
             className={NUMBER_INPUT_CLASS_NAMES.button}
             data-number-input-action='decrement'
             data-testid='decrement'
             type='button'
             variant={buttonVariant}
-            disabled={disabled || readOnly}
+            disabled={buttonsDisabled}
             onClick={stepDown}
           >
             <span

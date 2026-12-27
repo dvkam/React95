@@ -7,6 +7,7 @@ import {
   type WritableSignal
 } from '@angular/core';
 
+import { angularControl } from '../common/adapters/angular';
 import {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_CLASS_NAMES,
@@ -31,7 +32,9 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
+import { mountNumberInput } from './dom';
 import { observeNumberInputResetReads } from './resetRead';
+import { numberInputStepKey } from './step';
 
 export type AngularNumberInputInput<T> = T | Signal<T>;
 
@@ -440,23 +443,14 @@ export function createAngularNumberInput(
     event: KeyboardEvent,
     input?: HTMLInputElement | null
   ): void => {
-    if (!isControlled) {
-      return;
-    }
     const current = state();
-    if (current.disabled || current.readOnly) {
-      return;
-    }
+    if (event.isComposing || current.disabled || current.readOnly) return;
+    const direction = numberInputStepKey(event, current.step, isControlled);
+    if (!direction) return;
     const resolvedInput =
       input ?? (event.target instanceof HTMLInputElement ? event.target : null);
     rememberInput(resolvedInput);
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      step('up', 1, event, resolvedInput);
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      step('down', 1, event, resolvedInput);
-    }
+    step(direction, 1, event, resolvedInput);
   };
 
   const isSpinButtonTarget = (
@@ -806,3 +800,7 @@ export {
   type NumberInputStepDirection,
   type NumberInputVariant
 };
+
+export type { NumberInputOptions } from './dom';
+export const connectNumberInput =
+  /* @__PURE__ */ angularControl(mountNumberInput);

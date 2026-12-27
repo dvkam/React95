@@ -29,3 +29,5 @@ Under People, search for Sam. Two entries share a name. Check the email and team
 Refresh switches between a local roster of three people and an empty roster. The people you picked stay selected. No invitations leave the page.
 
 Under Print settings, press Right Arrow on General. Focus skips the disabled Print tab and lands on Paper. Tab moves to its panel. Hide and show the controls to check that Paper stays selected.
+
+Copies starts at 2. Up Arrow steps to 4. The maximum is 5, so another step stays at 4. Enter 3 to check step validation, then clear the field to check required validation. Reset restores 2 immediately, including in form data.

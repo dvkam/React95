@@ -25,6 +25,19 @@ export const NUMBER_INPUT_DEFAULT_DECREMENT_LABEL = 'Decrement';
 export type NumberInputVariant = 'default' | 'flat';
 export type NumberInputStepDirection = 'up' | 'down';
 
+// Browsers may increment by one on ArrowUp even when stepUp() rejects "any".
+export function numberInputStepKey(
+  event: Pick<KeyboardEvent, 'key' | 'defaultPrevented' | 'preventDefault'>,
+  step: number | 'any',
+  managed: boolean
+): NumberInputStepDirection | undefined {
+  if (event.defaultPrevented || (!managed && step !== 'any')) return;
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+  event.preventDefault();
+  if (step === 'any') return;
+  return event.key === 'ArrowUp' ? 'up' : 'down';
+}
+
 export function normalizeZero(value: number): number {
   return Object.is(value, -0) ? 0 : value;
 }

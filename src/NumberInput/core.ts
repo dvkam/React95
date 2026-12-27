@@ -387,7 +387,7 @@ export function createNumberInputState(
     stepBase: resolveFiniteNumber(options.stepBase),
     disabled,
     readOnly,
-    buttonsDisabled: disabled || readOnly,
+    buttonsDisabled: disabled || readOnly || options.step === 'any',
     variant,
     id: options.id,
     name: options.name,
@@ -833,7 +833,6 @@ export function createNumberInputController(
     if (!resetting) {
       applyPendingReset();
     }
-    pendingBlurCommit = false;
     const previousValue = input.value;
     const nextValue = stepNumberInputElement(input, direction, count, {
       commit: true
@@ -841,6 +840,7 @@ export function createNumberInputController(
     if (nextValue === undefined) {
       return undefined;
     }
+    pendingBlurCommit = false;
     const hasValue = !Number.isNaN(nextValue);
     if (resetting) {
       deferredBlurEvent = null;

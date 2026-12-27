@@ -73,6 +73,40 @@ For controlled selection, pass `value` and return the new value from `onChange` 
 
 The existing `kit95/tabs/svelte` helpers still work without the Svelte runtime. Use the attachment entry with Svelte 5.32 or later.
 
+## NumberInput
+
+Put a host inside a form and give the field a visible label. This example uses `<label for="copies">Copies</label><div id="quantity"></div>`.
+
+```js
+import 'kit95/themes/original.css';
+import 'kit95/number-input.css';
+import { mountNumberInput } from 'kit95/number-input/dom';
+
+const quantity = mountNumberInput(document.getElementById('quantity'), {
+  id: 'copies',
+  name: 'copies',
+  defaultValue: 2,
+  min: 0,
+  max: 5,
+  step: 2,
+  required: true
+});
+```
+
+With `defaultValue`, the browser owns the live value. A reset returns to the default. Use `name` for submission and `form` to associate an external form by ID. The native input checks required, range and step constraints. Use `step: 'any'` to accept arbitrary decimals and disable stepping.
+
+For a controlled DOM mount, pass `value` and call `quantity.update(options)` with the accepted value. `onInput` reports edits and steps. Clearing the field reports `NaN`. `onChange` reports a step or a commit when focus leaves. Call `quantity.destroy()` when removing the host.
+
+| App     | Import                                                          | Example                                               |
+| ------- | --------------------------------------------------------------- | ----------------------------------------------------- |
+| React   | `NumberInput` from `kit95/number-input/react`                   | [Use defaultValue](react/controls/main.tsx)           |
+| Vue     | `NumberInput` from `kit95/number-input/vue`                     | [Bind field props](vue/src/Artwork.vue)               |
+| Angular | `connectNumberInput` from `kit95/number-input/angular`          | [Connect a viewChild signal](angular/src/controls.ts) |
+| Solid   | `createNumberInputRef` from `kit95/number-input/solid`          | [Attach the ref to a host](solid/src/controls.tsx)    |
+| Svelte  | `attachNumberInput` from `kit95/number-input/svelte/attachment` | [Attach the control](svelte/src/Artwork.svelte)       |
+
+Use the same `kit95/number-input.css` in every app. The existing `kit95/number-input/svelte` entry remains available for custom templates.
+
 ## FilterBar
 
 Use stable filter IDs. Add `addFilterConfig` to show the built-in editor or supply your own trigger through `addTriggerSlot`. Apply commits a draft. Escape cancels it. Removing a filter moves focus to the next filter, the previous filter or the add button.
@@ -104,8 +138,10 @@ Use Node 26 and Chrome. Set `CHROMIUM_PATH` for another Chromium executable. Fro
 ```sh
 pnpm run build
 pnpm run verify:package --examples ../kit95-apps
-node scripts/measure-controls.mjs ../kit95-apps
+node scripts/measure-controls.mjs ../kit95-apps --tabs --numbers
 node scripts/measure-controls.mjs ../kit95-apps --brotli
 ```
 
 The script runs the [same interactions](README.md#artwork-controls) from three cold browser contexts per app. Each snapshot counts HTTP/1.1 request and response bytes, including headers, at the local server. Compare initial load and the full interaction within each app. Totals include the framework runtime, app code, embedded images and styles. The fixtures use local data, so they measure no directory or file API traffic.
+
+Add `--tabs` or `--numbers` to measure keyboard response. Each trial warms up with two key presses per control, then records 20 more. The report pools 60 samples per control and app and gives the median and 95th percentile. Timing starts at keydown capture and ends on the first animation frame that sees the expected selection and focus or the updated input value. It includes frame scheduling and excludes paint and presentation. Run each revision with its own scripts and packed examples.

@@ -74,6 +74,92 @@ async function flushMacrotask(): Promise<void> {
 }
 
 describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
+  it('forwards native validation and external form ownership to the field', async () => {
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('div', [
+            h('form', { id: 'order' }),
+            h(NumberInput, {
+              form: 'order',
+              name: 'copies',
+              ariaLabel: 'Copies',
+              required: true,
+              placeholder: 'Enter copies'
+            })
+          ]);
+        }
+      })
+    );
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    expect(input).toHaveAttribute('placeholder', 'Enter copies');
+    expect(input).toBeRequired();
+    expect(form.checkValidity()).toBe(false);
+    requireButton(container, 'button').click();
+    await nextTick();
+    expect(form.checkValidity()).toBe(true);
+    expect(new FormData(form).get('copies')).toBe('1');
+    form.reset();
+    expect(new FormData(form).get('copies')).toBe('');
+    expect(input).toHaveValue(null);
+    unmount();
+  });
+
+  it('restores a required default before immediate validation or submission', async () => {
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h('div', [
+            h('form', { id: 'order' }),
+            h(NumberInput, {
+              form: 'order',
+              name: 'copies',
+              required: true,
+              defaultValue: 2,
+              min: 0,
+              max: 5,
+              step: 2
+            })
+          ]);
+        }
+      })
+    );
+    const form = requireForm(container, 'form');
+    const input = requireInput(container, 'input');
+    requireButton(container, 'button').click();
+    await nextTick();
+    expect(new FormData(form).get('copies')).toBe('4');
+    expect(input.defaultValue).toBe('2');
+    form.reset();
+    expect(new FormData(form).get('copies')).toBe('2');
+    input.value = '3';
+    input.dispatchEvent(new Event('input'));
+    await nextTick();
+    expect(form.checkValidity()).toBe(false);
+    form.reset();
+    expect(form.checkValidity()).toBe(true);
+    expect(new FormData(form).get('copies')).toBe('2');
+    unmount();
+  });
+
+  it('keeps an unrestricted step editable without arrow or button stepping', () => {
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render: () => h(NumberInput, { defaultValue: 2, step: 'any' })
+      })
+    );
+    const input = requireInput(container, 'input');
+    expect(input).toBeEnabled();
+    expect(requireButton(container, 'button')).toBeDisabled();
+    for (const key of ['ArrowUp', 'ArrowDown']) {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true });
+      input.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    }
+    unmount();
+  });
+
   it('stops at 4 when min is 0, max is 5, and step is 2', async () => {
     const onChange = vi.fn();
     const model = ref(4);

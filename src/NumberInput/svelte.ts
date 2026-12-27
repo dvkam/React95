@@ -35,6 +35,7 @@ import {
   type NumberInputVariant
 } from './core';
 import { observeNumberInputResetReads } from './resetRead';
+import { numberInputStepKey } from './step';
 
 export {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
@@ -580,19 +581,9 @@ export function createSvelteNumberInput(
       onkeydown: (event: KeyboardEvent) => {
         inputOptions?.onKeyDown?.(event);
         onKeyDown?.(event);
-        if (event.defaultPrevented || !isControlled || state.buttonsDisabled) {
-          return;
-        }
-        const direction: NumberInputStepDirection | null =
-          event.key === 'ArrowUp'
-            ? 'up'
-            : event.key === 'ArrowDown'
-              ? 'down'
-              : null;
-        if (!direction) {
-          return;
-        }
-        event.preventDefault();
+        if (event.isComposing || state.disabled || state.readOnly) return;
+        const direction = numberInputStepKey(event, state.step, isControlled);
+        if (!direction) return;
         const inputEl =
           event.currentTarget instanceof HTMLInputElement
             ? event.currentTarget

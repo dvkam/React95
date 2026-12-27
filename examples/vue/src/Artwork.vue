@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { FilterBar } from 'kit95/filter-bar/vue';
+import { NumberInput } from 'kit95/number-input/vue';
 import { PresenceGroup } from 'kit95/presence-group/vue';
 import { Tab, TabBody, Tabs } from 'kit95/tabs/vue';
 import { TokenField } from 'kit95/token-field/vue';
@@ -8,7 +9,7 @@ import { computed, ref } from 'vue';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
 import { type Person, roster, search } from '../../shared/people';
-import { printTabs } from '../../shared/print';
+import { copies, printTabs } from '../../shared/print';
 
 const tab = ref('general');
 const visible = ref(true);
@@ -84,5 +85,10 @@ const tokens = computed(() => ({
     >
       {{ item.panel }}
     </TabBody>
+    <form class="copies" method="dialog">
+      <label for="copies">Copies</label>
+      <NumberInput v-bind="copies" />
+      <button type="reset" class="kit95-button">Reset</button>
+    </form>
   </section>
 </template>

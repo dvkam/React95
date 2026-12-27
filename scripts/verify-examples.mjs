@@ -149,6 +149,62 @@ async function checkPrintTabs(page) {
   await paper.and(page.locator(':focus')).waitFor();
 }
 
+async function checkCopies(page) {
+  const input = page.getByRole('spinbutton', { name: 'Copies' });
+  await checkValue(input, '2');
+  assert.equal(
+    await page
+      .locator('.kit95-number-input__field')
+      .evaluate(node => getComputedStyle(node).display),
+    'flex'
+  );
+  await input.press('ArrowUp');
+  await checkValue(input, '4');
+  assert.equal(
+    await input.evaluate(field => getComputedStyle(field).outlineStyle),
+    'dotted'
+  );
+  await input.press('ArrowUp');
+  await checkValue(input, '4');
+  await page.getByRole('button', { name: 'Decrement', exact: true }).click();
+  await checkValue(input, '2');
+  await page.getByRole('button', { name: 'Increment', exact: true }).click();
+  await checkValue(input, '4');
+
+  // Native form reads and validation can happen before a framework rerenders.
+  const submit = field => {
+    const form = field.form;
+    let value = null;
+    const record = event => {
+      event.preventDefault();
+      value = new FormData(form).get(field.name);
+    };
+    form.addEventListener('submit', record);
+    form.requestSubmit();
+    form.removeEventListener('submit', record);
+    return value;
+  };
+  assert.equal(await input.evaluate(submit), '4');
+  await input.fill('3');
+  assert.ok(await input.evaluate(field => field.validity.stepMismatch));
+  assert.equal(await input.evaluate(submit), null);
+  await input.fill('');
+  assert.ok(await input.evaluate(field => field.validity.valueMissing));
+  assert.equal(await input.evaluate(submit), null);
+  assert.deepEqual(
+    await input.evaluate(field => {
+      field.form.reset();
+      return [field.checkValidity(), new FormData(field.form).get(field.name)];
+    }),
+    [true, '2']
+  );
+  await checkValue(input, '2');
+  await input.press('ArrowDown');
+  await checkValue(input, '0');
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await checkValue(input, '2');
+}
+
 async function checkPeople(page) {
   const input = page.getByRole('combobox', { name: 'Find a person' });
   const selected = page.getByRole('option', { selected: true });
@@ -250,10 +306,12 @@ export async function checkControls(page) {
   await change.waitFor();
   await checkPeople(page);
   await checkPrintTabs(page);
+  await checkCopies(page);
 
   // Remounting closes local disclosures and retains the app state.
   await button('Hide controls').press('Enter');
   await filters.waitFor({ state: 'detached' });
+  await page.locator('input[name=copies]').waitFor({ state: 'detached' });
   await page
     .getByRole('tablist', { includeHidden: true })
     .waitFor({ state: 'detached' });
@@ -264,6 +322,7 @@ export async function checkControls(page) {
   await page.locator('input[type="range"]').waitFor({ state: 'detached' });
   await button('Show controls').press('Enter');
   await button(/Owner, Ada, remove filter/i).waitFor();
+  await checkValue(page.getByRole('spinbutton', { name: 'Copies' }), '2');
   await page.getByRole('tab', { name: 'Paper', selected: true }).waitFor();
   await end.waitFor();
   await button('Remove Sam Lee').waitFor();
@@ -276,6 +335,39 @@ export async function checkControls(page) {
   assert.equal(await change.isVisible(), false);
   await slider.press('Home');
   await slider.and(page.locator('[aria-valuetext^="0%"]')).waitFor();
+}
+
+async function checkPrintLayout(page) {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.evaluate(() => {
+    document.documentElement.dir = 'rtl';
+  });
+  const paper = page.getByRole('tab', { name: 'Paper', selected: true });
+  await paper.press('ArrowRight');
+  await page
+    .getByRole('tab', { name: 'General', selected: true })
+    .and(page.locator(':focus'))
+    .waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    ),
+    'Print settings overflow at 320px'
+  );
+  await page.emulateMedia({ forcedColors: 'active' });
+  const copies = page.getByRole('spinbutton', { name: 'Copies' });
+  await copies.press('ArrowUp');
+  await checkValue(copies, '4');
+  assert.equal(
+    await copies.evaluate(field => getComputedStyle(field).outlineStyle),
+    'solid'
+  );
+  // Forced colors can turn the transparent sides of CSS triangles into blocks.
+  const icon = page.locator('.kit95-number-input__icon--up');
+  assert.equal(
+    await icon.evaluate(el => getComputedStyle(el).borderLeftColor),
+    'rgba(0, 0, 0, 0)'
+  );
 }
 
 async function checkBrowser(browser, dist, check) {
@@ -347,7 +439,10 @@ export async function verifyExamples(archive, directory) {
       await checkBrowser(
         browser,
         join(dist, 'controls', output),
-        checkControls
+        async page => {
+          await checkControls(page);
+          await checkPrintLayout(page);
+        }
       );
     }
   } finally {

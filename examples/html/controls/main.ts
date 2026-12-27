@@ -1,4 +1,5 @@
 import { mountFilterBar } from 'kit95/filter-bar/dom';
+import { mountNumberInput } from 'kit95/number-input/dom';
 import { mountPresenceGroup } from 'kit95/presence-group/dom';
 import { mountTabs } from 'kit95/tabs/dom';
 import { mountTokenField } from 'kit95/token-field/dom';
@@ -10,12 +11,13 @@ import 'kit95/filter-bar.css';
 import 'kit95/version-compare.css';
 import 'kit95/presence-group.css';
 import 'kit95/token-field.css';
+import 'kit95/number-input.css';
 import 'kit95/tabs.css';
 import '../../shared/artwork.css';
 
 import { fileFilters, fileNames, revisions } from '../../shared/artwork';
 import { type Person, roster, search } from '../../shared/people';
-import { printSettings } from '../../shared/print';
+import { copies, printSettings } from '../../shared/print';
 
 function element(id: string) {
   const target = document.getElementById(id);
@@ -50,6 +52,7 @@ function showControls() {
   );
   const tokens = mountTokenField(element('tokens'), tokenOptions());
 
+  const quantity = mountNumberInput(element('quantity'), copies);
   const settings = mountTabs(
     element('settings'),
     printSettings(tab, selectTab)
@@ -103,6 +106,7 @@ function showControls() {
     presence.destroy();
     tokens.destroy();
     settings.destroy();
+    quantity.destroy();
   };
 }
 

@@ -6,14 +6,13 @@ Kit95 supplies the Windows 95 design. An app chooses a theme, loads the control 
 
 All 34 families have static CSS and React components. The table counts a framework adapter only when the package exports one for that family. Styling native HTML with a stylesheet is useful, but it does not supply an adapter.
 
-| Families                                                                                     | Available outside React                                                                                                                              |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FilterBar, VersionCompare, TokenField, PresenceGroup, Tabs                                   | Kit95 renders the complete control in plain JavaScript, Vue, Angular, Solid and Svelte. See the [styled controls guide](./examples/controls.md).     |
-| NumberInput                                                                                  | Vue renders components. Angular, Solid and Svelte supply bindings for application templates. Plain JavaScript controllers attach to existing markup. |
-| DatePicker, FileDropField, MenuList, Select, Slider, Table, Tooltip, TransferQueue, TreeView | Shared helpers or controllers under `/core`. The app supplies markup and connects the behavior.                                                      |
-| The other 19 families                                                                        | Stylesheets for HTML. No dedicated framework adapters yet.                                                                                           |
+| Families                                                                                     | Available outside React                                                                                                                          |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FilterBar, VersionCompare, TokenField, PresenceGroup, Tabs, NumberInput                      | Kit95 renders the complete control in plain JavaScript, Vue, Angular, Solid and Svelte. See the [styled controls guide](./examples/controls.md). |
+| DatePicker, FileDropField, MenuList, Select, Slider, Table, Tooltip, TransferQueue, TreeView | Shared helpers or controllers under `/core`. The app supplies markup and connects the behavior.                                                  |
+| The other 19 families                                                                        | Stylesheets for HTML. No dedicated framework adapters yet.                                                                                       |
 
-FilterBar, VersionCompare, TokenField and PresenceGroup support React server rendering and hydration. React and Vue render Tabs with their own components. Plain JavaScript, Angular, Solid and Svelte mount the controls in the browser. A client mount does not establish server rendering support.
+FilterBar, VersionCompare, TokenField and PresenceGroup support React server rendering and hydration. React and Vue render Tabs and NumberInput with their own components. Plain JavaScript, Angular, Solid and Svelte mount the controls in the browser. A client mount does not establish server rendering support.
 
 ## Adding an interactive control
 
