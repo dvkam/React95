@@ -203,11 +203,18 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       if (!form) {
         return undefined;
       }
-      const handleReset = () => {
-        setValueState(defaultValue);
+      let cancelled = false;
+      const handleReset = (event: Event) => {
+        queueMicrotask(() => {
+          if (cancelled || event.defaultPrevented) {
+            return;
+          }
+          setValueState(defaultValue);
+        });
       };
       form.addEventListener('reset', handleReset);
       return () => {
+        cancelled = true;
         form.removeEventListener('reset', handleReset);
       };
     }, [defaultValue, isControlled, setValueState]);

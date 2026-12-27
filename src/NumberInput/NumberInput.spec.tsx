@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { ServerStyleSheet, ThemeProvider } from 'styled-components';
@@ -134,7 +134,7 @@ describe('<NumberInput />', () => {
     expect(handleChange).toHaveBeenCalledWith(42);
   });
 
-  it('resets uncontrolled React NumberInput value on form.reset()', () => {
+  it('resets uncontrolled React NumberInput value on form.reset() unless canceled by onReset', async () => {
     const { container, getByTestId } = renderWithTheme(
       <form>
         <NumberInput
@@ -155,9 +155,39 @@ describe('<NumberInput />', () => {
     expect(input.value).toBe('4');
     expect(new FormData(form).get('qty')).toBe('4');
 
-    fireEvent.reset(form);
+    await act(async () => {
+      form.reset();
+      await Promise.resolve();
+    });
     expect(input.value).toBe('2');
     expect(new FormData(form).get('qty')).toBe('2');
+
+    // Canceled reset preserves edited value
+    const canceled = renderWithTheme(
+      <form
+        onReset={e => {
+          e.preventDefault();
+        }}
+      >
+        <NumberInput aria-label='Canceled' name='canceled' defaultValue={2} />
+      </form>
+    );
+    const canceledForm = canceled.container.querySelector(
+      'form'
+    ) as HTMLFormElement;
+    const canceledInput = canceled.container.querySelector(
+      'input'
+    ) as HTMLInputElement;
+
+    fireEvent.change(canceledInput, { target: { value: '7' } });
+    expect(canceledInput.value).toBe('7');
+
+    await act(async () => {
+      canceledForm.reset();
+      await Promise.resolve();
+    });
+    expect(canceledInput.value).toBe('7');
+    expect(new FormData(canceledForm).get('canceled')).toBe('7');
   });
 
   it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {
