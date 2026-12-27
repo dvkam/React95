@@ -231,7 +231,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       : NUMBER_INPUT_CLASS_NAME;
 
     const buttonVariant = variant === 'flat' ? 'flat' : 'raised';
-    const inputValue = Number.isNaN(valueDerived) ? '' : valueDerived;
+    const inputValue =
+      valueDerived === undefined || Number.isNaN(valueDerived)
+        ? ''
+        : valueDerived;
 
     return (
       <Component

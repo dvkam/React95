@@ -257,6 +257,83 @@ describe('<NumberInput />', () => {
     expect(canceledChange).toHaveBeenCalledWith(7);
   });
 
+  it('resets uncontrolled React NumberInput without defaultValue to empty without controlled/uncontrolled warnings', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const handleChange = vi.fn();
+      const { container, getByTestId, getByText, unmount } = renderWithTheme(
+        <form>
+          <NumberInput
+            aria-label='Optional quantity'
+            name='qty'
+            onChange={handleChange}
+          />
+          <button type='button'>Next</button>
+        </form>
+      );
+      const form = container.querySelector('form') as HTMLFormElement;
+      const input = container.querySelector('input') as HTMLInputElement;
+      const incrementButton = getByTestId('increment');
+      const nextButton = getByText('Next');
+
+      fireEvent.change(input, { target: { value: '5' } });
+      fireEvent.blur(input, { relatedTarget: incrementButton });
+      await act(async () => {
+        form.reset();
+        await Promise.resolve();
+      });
+      expect(input.value).toBe('');
+      expect(new FormData(form).get('qty')).toBe('');
+      fireEvent.blur(incrementButton, { relatedTarget: nextButton });
+      expect(handleChange).not.toHaveBeenCalled();
+      unmount();
+
+      // Canceled reset keeps 5 and commits once on exit
+      const canceledChange = vi.fn();
+      const canceled = renderWithTheme(
+        <form
+          onReset={e => {
+            e.preventDefault();
+          }}
+        >
+          <NumberInput
+            aria-label='Optional canceled'
+            name='canceled'
+            onChange={canceledChange}
+          />
+          <button type='button'>Outside</button>
+        </form>
+      );
+      const canceledForm = canceled.container.querySelector(
+        'form'
+      ) as HTMLFormElement;
+      const canceledInput = canceled.container.querySelector(
+        'input'
+      ) as HTMLInputElement;
+      const canceledInc = canceled.getByTestId('increment');
+      const outsideButton = canceled.getByText('Outside');
+
+      fireEvent.change(canceledInput, { target: { value: '5' } });
+      fireEvent.blur(canceledInput, { relatedTarget: canceledInc });
+      await act(async () => {
+        canceledForm.reset();
+        await Promise.resolve();
+      });
+      expect(canceledInput.value).toBe('5');
+      expect(new FormData(canceledForm).get('canceled')).toBe('5');
+      fireEvent.blur(canceledInc, { relatedTarget: outsideButton });
+      expect(canceledChange).toHaveBeenCalledTimes(1);
+      expect(canceledChange).toHaveBeenCalledWith(5);
+
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(warnSpy).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+      warnSpy.mockRestore();
+    }
+  });
+
   it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {
     const handleChange = vi.fn();
     const { container } = renderWithTheme(
