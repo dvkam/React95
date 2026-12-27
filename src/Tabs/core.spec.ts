@@ -196,6 +196,59 @@ describe('Tabs headless core', () => {
   });
 
   describe('handleTabKeyDown DOM resilience', () => {
+    it('reads vertical orientation from markup without ARIA property reflection', () => {
+      const list = document.createElement('div');
+      list.setAttribute('role', 'tablist');
+      list.setAttribute('aria-orientation', 'vertical');
+      Object.defineProperty(list, 'ariaOrientation', { value: undefined });
+      list.innerHTML = `
+        <button role="tab">One</button>
+        <button role="tab">Two</button>
+      `;
+      document.body.appendChild(list);
+      try {
+        list.addEventListener('keydown', handleTabKeyDown);
+        requireEl(list, 'button').dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+        );
+        expect(list.lastElementChild).toHaveFocus();
+      } finally {
+        list.remove();
+      }
+    });
+
+    it('restores focus by value after replacement but stops after a new pointer action', async () => {
+      const list = document.createElement('div');
+      list.setAttribute('role', 'tablist');
+      list.innerHTML = `
+        <button role="tab" aria-selected="true">One</button>
+        <button role="tab" data-tab-value="two">Two</button>
+      `;
+      document.body.appendChild(list);
+      try {
+        list.addEventListener('keydown', handleTabKeyDown);
+        const first = requireEl(list, '[aria-selected="true"]');
+        const second = requireEl(list, '[data-tab-value="two"]');
+        second.addEventListener('click', () =>
+          second.replaceWith(second.cloneNode(true))
+        );
+        first.focus();
+        first.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+        );
+        const replacement = requireEl(list, '[data-tab-value="two"]');
+        expect(replacement).not.toBe(second);
+        expect(replacement).toHaveFocus();
+
+        document.dispatchEvent(new Event('pointerdown'));
+        replacement.blur();
+        await Promise.resolve();
+        expect(document.body).toHaveFocus();
+      } finally {
+        list.remove();
+      }
+    });
+
     it('navigates flat role=tab children without .react95-tab-row wrappers', () => {
       const container = document.createElement('div');
       container.innerHTML = `

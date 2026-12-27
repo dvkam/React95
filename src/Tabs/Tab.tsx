@@ -1,7 +1,8 @@
 import { forwardRef } from 'react';
 
 import type { CommonStyledProps } from '../types';
-import { getTabAttributes, isTabDisabled } from './core';
+import { TAB_CLASS_NAME } from './core';
+import { getTabControlAttributes, isTabDisabled } from './layout';
 
 type TabProps = {
   children?: React.ReactNode;
@@ -13,6 +14,8 @@ type TabProps = {
   value?: any;
 } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'value'> &
   CommonStyledProps;
+
+const preventDefault = (event: React.MouseEvent) => event.preventDefault();
 
 const Tab = forwardRef<HTMLButtonElement, TabProps>(
   (
@@ -32,57 +35,37 @@ const Tab = forwardRef<HTMLButtonElement, TabProps>(
     },
     ref
   ) => {
-    const isNativeButton = Component === 'button';
-    const isNonButtonIntrinsic =
-      typeof Component === 'string' && !isNativeButton;
     const item = {
-      ...(disabled !== undefined && { disabled }),
-      ...(ariaDisabled !== undefined && { ariaDisabled })
+      disabled: disabled ?? false,
+      ...(ariaDisabled !== undefined && { ariaDisabled }),
+      type,
+      href
     };
     const isDisabled = isTabDisabled(item);
-    const attrs = getTabAttributes(
-      {
-        selected,
-        disabled: isDisabled,
-        hidden: Boolean(otherProps.hidden),
-        tabIndex: otherProps.tabIndex === 0 ? 0 : -1,
-        item
-      },
-      {
-        nativeButton: isNativeButton,
-        nonButtonIntrinsic: isNonButtonIntrinsic,
-        ...(href !== undefined && { href }),
-        ...(type !== undefined && { type }),
-        styled: true,
-        ...(className !== undefined && { className })
-      }
+    const nativeButton = Component === 'button';
+    const attrs = getTabControlAttributes(
+      item,
+      selected,
+      isDisabled,
+      nativeButton,
+      typeof Component === 'string' && !nativeButton
     );
 
     return (
       <Component
-        role={attrs.role}
+        role='tab'
         {...otherProps}
-        className={attrs.class}
-        href={attrs.href}
-        type={attrs.type}
-        disabled={attrs.disabled}
-        aria-disabled={attrs['aria-disabled']}
-        data-disabled={attrs['data-disabled']}
-        aria-selected={attrs['aria-selected']}
-        onMouseDown={(e: React.MouseEvent<HTMLButtonElement>) => {
-          if (isDisabled) {
-            e.preventDefault();
-            return;
-          }
-          onMouseDown?.(e);
-        }}
-        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-          if (isDisabled) {
-            e.preventDefault();
-            return;
-          }
-          onClick?.(value, e);
-        }}
+        className={
+          className ? `${TAB_CLASS_NAME} ${className}` : TAB_CLASS_NAME
+        }
+        {...attrs}
+        onMouseDown={isDisabled ? preventDefault : onMouseDown}
+        onClick={
+          isDisabled
+            ? preventDefault
+            : (event: React.MouseEvent<HTMLButtonElement>) =>
+                onClick?.(value, event)
+        }
         ref={ref}
       >
         {children}

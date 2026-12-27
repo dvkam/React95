@@ -1,3 +1,12 @@
+import {
+  getTabControlAttributes,
+  isTabDisabled,
+  isTabEnabled,
+  mapTabRows
+} from './layout';
+
+export { isTabDisabled, isTabEnabled };
+
 export const TABS_CLASS_NAME = 'react95-tabs';
 export const TAB_ROW_CLASS_NAME = 'react95-tab-row';
 export const TAB_CLASS_NAME = 'react95-tab';
@@ -183,118 +192,59 @@ function joinClassNames(
   return joined.length > 0 ? joined : undefined;
 }
 
-function normalizeRowCount(rows: number | undefined): number {
-  if (rows === undefined || !Number.isFinite(rows)) {
-    return 1;
-  }
-  return Math.max(1, Math.floor(rows));
-}
-
-function splitIntoChunks<T>(items: readonly T[], parts: number): T[][] {
-  const remaining = [...items];
-  const result: T[][] = [];
-  for (let i = parts; i > 0; i -= 1) {
-    result.push(remaining.splice(0, Math.ceil(remaining.length / i)));
-  }
-  return result;
-}
-
-function isTabsKeyboardKey(key: string): key is TabsKeyboardKey {
-  return (TABS_KEYBOARD_KEYS as readonly string[]).includes(key);
-}
-
-export function isTabDisabled(
-  tab: Pick<TabDescriptor, 'disabled' | 'ariaDisabled'>
-): boolean {
-  return (
-    Boolean(tab.disabled) ||
-    tab.ariaDisabled === true ||
-    tab.ariaDisabled === 'true'
-  );
-}
-
-export function isTabEnabled(
-  tab: Pick<TabDescriptor, 'disabled' | 'ariaDisabled' | 'hidden'>
-): boolean {
-  return !isTabDisabled(tab) && !tab.hidden;
-}
+const keyboardKeys: readonly string[] = TABS_KEYBOARD_KEYS;
 
 export function createTabsState<
   T = unknown,
   TItem extends TabDescriptor<T> = TabDescriptor<T>
 >(options: TabsStateOptions<T, TItem>): TabsState<T, TItem> {
-  const rowCount = normalizeRowCount(options.rows);
-  const orientation: TabsOrientation = options.orientation ?? 'horizontal';
-  const { items, value, idPrefix } = options;
-
-  const preliminary = items.map((item, index) => {
-    const disabled = isTabDisabled(item);
-    const hidden = Boolean(item.hidden);
-    const enabled = !disabled && !hidden;
-    const selected = item.value === value;
-    const id = item.id ?? (idPrefix ? `${idPrefix}-tab-${index}` : undefined);
-    const panelId =
-      item.panelId ?? (idPrefix ? `${idPrefix}-panel-${index}` : undefined);
-    return {
-      item,
-      value: item.value,
-      index,
-      selected,
-      disabled,
-      hidden,
-      enabled,
-      ...(id !== undefined && { id }),
-      ...(panelId !== undefined && { panelId })
-    };
-  });
-
-  const focusablePreliminary =
-    preliminary.find(tab => tab.enabled && tab.selected) ??
-    preliminary.find(tab => tab.enabled);
-
-  const chunked = splitIntoChunks(preliminary, rowCount);
-  const flatTabs: ResolvedTab<T, TItem>[] = [];
-  const logicalRows: TabsRow<T, TItem>[] = chunked.map((chunk, rowIndex) => {
-    const rowTabs: ResolvedTab<T, TItem>[] = chunk.map((entry, columnIndex) => {
-      const resolved: ResolvedTab<T, TItem> = {
-        ...entry,
+  const {
+    items,
+    value,
+    rows = 1,
+    idPrefix,
+    orientation = 'horizontal'
+  } = options;
+  const tabs: ResolvedTab<T, TItem>[] = [];
+  const { logicalRows, orderedRows } = mapTabRows(
+    items,
+    value,
+    rows,
+    (item, selected, tabIndex, rowIndex, columnIndex) => {
+      const index = tabs.length;
+      const disabled = isTabDisabled(item);
+      const hidden = Boolean(item.hidden);
+      const id = item.id ?? (idPrefix ? `${idPrefix}-tab-${index}` : undefined);
+      const panelId =
+        item.panelId ?? (idPrefix ? `${idPrefix}-panel-${index}` : undefined);
+      const tab = {
+        item,
+        value: item.value,
+        index,
         rowIndex,
         columnIndex,
-        tabIndex: entry === focusablePreliminary ? 0 : -1
+        selected,
+        tabIndex,
+        disabled,
+        hidden,
+        enabled: !disabled && !hidden,
+        ...(id !== undefined && { id }),
+        ...(panelId !== undefined && { panelId })
       };
-      flatTabs.push(resolved);
-      return resolved;
-    });
-
-    return {
-      index: rowIndex,
-      tabs: rowTabs,
-      hasSelected: rowTabs.some(tab => tab.selected)
-    };
-  });
-
-  const orderedRows = [...logicalRows];
-  const selectedRowIndex = orderedRows.findIndex(row => row.hasSelected);
-  if (selectedRowIndex >= 0) {
-    const [selectedRow] = orderedRows.splice(selectedRowIndex, 1);
-    if (selectedRow) {
-      orderedRows.push(selectedRow);
+      tabs.push(tab);
+      return tab;
     }
-  }
-
-  const selectedTab = flatTabs.find(tab => tab.selected);
-  const focusableTab = flatTabs.find(tab => tab.tabIndex === 0);
-
+  );
   return {
     value,
-    rowCount,
-    isMultiRow: rowCount > 1,
+    rowCount: logicalRows.length,
+    isMultiRow: logicalRows.length > 1,
     orientation,
-    tabs: flatTabs,
+    tabs,
     logicalRows,
     orderedRows,
-    selectedTab,
-    focusableTab
+    selectedTab: tabs.find(tab => tab.selected),
+    focusableTab: tabs.find(tab => tab.tabIndex === 0)
   };
 }
 
@@ -307,7 +257,7 @@ export function resolveNextTab<
   key: string,
   options?: { readonly direction?: TabsDirection }
 ): ResolvedTab<T, TItem> | undefined {
-  if (!isTabsKeyboardKey(key)) {
+  if (!keyboardKeys.includes(key)) {
     return undefined;
   }
 
@@ -392,43 +342,36 @@ export function getTabAttributes(
   },
   options?: TabAttributeOptions
 ): TabAttributes {
-  const nativeButton = options?.nativeButton ?? true;
-  const nonButtonIntrinsic = options?.nonButtonIntrinsic ?? false;
-  const rawDisabled =
-    tab.item !== undefined ? Boolean(tab.item.disabled) : tab.disabled;
-  const rawAriaDisabled = tab.item?.ariaDisabled;
-  const isDisabled = tab.disabled;
-  const resolvedAriaDisabled =
-    rawAriaDisabled !== undefined
-      ? rawAriaDisabled === true || rawAriaDisabled === 'true'
-        ? 'true'
-        : 'false'
-      : !nativeButton && rawDisabled
-        ? 'true'
-        : undefined;
+  const control = getTabControlAttributes(
+    {
+      disabled: tab.item ? Boolean(tab.item.disabled) : tab.disabled,
+      ariaDisabled: tab.item?.ariaDisabled,
+      type: options?.type,
+      href: options?.href
+    },
+    tab.selected,
+    tab.disabled,
+    options?.nativeButton ?? true,
+    options?.nonButtonIntrinsic ?? false
+  );
   const className = joinClassNames(
     options?.styled ? TAB_CLASS_NAME : undefined,
     options?.className
   );
-  const type = nativeButton ? (options?.type ?? 'button') : options?.type;
-  const href = isDisabled ? undefined : options?.href;
-  const disabledAttr = nonButtonIntrinsic
-    ? undefined
-    : rawDisabled || undefined;
 
   return {
     role: 'tab',
     ...(tab.id !== undefined ? { id: tab.id } : {}),
     ...(className ? { class: className } : {}),
-    ...(type !== undefined ? { type } : {}),
-    ...(href !== undefined ? { href } : {}),
-    ...(disabledAttr !== undefined ? { disabled: disabledAttr } : {}),
-    ...(resolvedAriaDisabled !== undefined
-      ? { 'aria-disabled': resolvedAriaDisabled }
+    ...(control.type !== undefined ? { type: control.type } : {}),
+    ...(control.href !== undefined ? { href: control.href } : {}),
+    ...(control.disabled ? { disabled: true } : {}),
+    ...(control['aria-disabled']
+      ? { 'aria-disabled': control['aria-disabled'] }
       : {}),
-    'aria-selected': tab.selected ? 'true' : 'false',
+    'aria-selected': control['aria-selected'],
     ...(tab.panelId !== undefined ? { 'aria-controls': tab.panelId } : {}),
-    ...(rawDisabled ? { 'data-disabled': '' as const } : {}),
+    ...(control['data-disabled'] !== undefined ? { 'data-disabled': '' } : {}),
     ...(tab.hidden ? { hidden: true } : {}),
     tabindex: tab.tabIndex
   };
@@ -452,88 +395,39 @@ export function getTabPanelAttributes(
 }
 
 function getRowSortIndex(row: HTMLElement, fallbackIndex: number): number {
-  const raw = row.dataset['rowIndex'];
-  if (raw === undefined || raw === '') {
-    return fallbackIndex;
-  }
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) ? parsed : fallbackIndex;
+  const index = Number(row.dataset['rowIndex'] || fallbackIndex);
+  return Number.isFinite(index) ? index : fallbackIndex;
 }
 
-function collectDomTabRows(list: HTMLElement): HTMLElement[][] {
-  const rowElements = Array.from(
-    list.querySelectorAll<HTMLElement>(ROW_CONTAINER_SELECTOR)
+function ownedTabs(
+  list: HTMLElement,
+  container = list,
+  selector = ENABLED_TAB_SELECTOR
+) {
+  return [...container.querySelectorAll<HTMLElement>(selector)].filter(
+    tab => tab.closest('[role="tablist"]') === list
   );
+}
 
-  if (rowElements.length > 0) {
-    return rowElements
-      .map((row, domIndex) => ({
-        row,
-        sortIndex: getRowSortIndex(row, domIndex),
-        domIndex
-      }))
-      .sort((a, b) => a.sortIndex - b.sortIndex || a.domIndex - b.domIndex)
-      .map(({ row }) =>
-        Array.from(
-          row.querySelectorAll<HTMLElement>(ENABLED_TAB_SELECTOR)
-        ).filter(tab => tab.closest('[role="tablist"]') === list)
-      )
-      .filter(tabs => tabs.length > 0);
-  }
-
-  const flatTabs = Array.from(
-    list.querySelectorAll<HTMLElement>(ENABLED_TAB_SELECTOR)
-  ).filter(tab => tab.closest('[role="tablist"]') === list);
-
-  return flatTabs.length > 0 ? [flatTabs] : [];
+function collectDomTabRows(list: HTMLElement, selector = ENABLED_TAB_SELECTOR) {
+  const rows = Array.from(
+    list.querySelectorAll<HTMLElement>(ROW_CONTAINER_SELECTOR),
+    (row, index) => ({
+      index: getRowSortIndex(row, index),
+      tabs: ownedTabs(list, row, selector)
+    })
+  );
+  return rows.length
+    ? rows
+        .sort((a, b) => a.index - b.index)
+        .map(row => row.tabs)
+        .filter(row => row.length)
+    : [ownedTabs(list, list, selector)];
 }
 
 function isFocusDropped(doc: Document): boolean {
   const active = doc.activeElement;
-  return (
-    active === null || active === doc.body || active === doc.documentElement
-  );
-}
-
-function resolveFocusTarget(
-  list: HTMLElement,
-  preferred: HTMLElement,
-  tabId: string | null,
-  tabValue: string | null
-): HTMLElement | null {
-  if (preferred.isConnected && preferred.closest('[role="tablist"]') === list) {
-    return preferred;
-  }
-  if (tabId) {
-    const byId = list.ownerDocument.getElementById(tabId);
-    if (
-      byId instanceof HTMLElement &&
-      byId.matches(ENABLED_TAB_SELECTOR) &&
-      byId.closest('[role="tablist"]') === list
-    ) {
-      return byId;
-    }
-  }
-  if (tabValue !== null) {
-    const byValue = Array.from(
-      list.querySelectorAll<HTMLElement>(ENABLED_TAB_SELECTOR)
-    ).find(
-      tab =>
-        tab.closest('[role="tablist"]') === list &&
-        tab.dataset['tabValue'] === tabValue
-    );
-    if (byValue) {
-      return byValue;
-    }
-  }
-  const selected = Array.from(
-    list.querySelectorAll<HTMLElement>(ENABLED_TAB_SELECTOR)
-  ).find(
-    tab =>
-      tab.closest('[role="tablist"]') === list &&
-      tab.getAttribute('aria-selected') === 'true'
-  );
-  return selected ?? null;
+  return !active || active === doc.body || active === doc.documentElement;
 }
 
 export function preserveTabFocus(
@@ -541,104 +435,98 @@ export function preserveTabFocus(
   target: HTMLElement,
   triggerEvent?: unknown
 ): () => void {
+  return watchTabFocus(list, target, triggerEvent);
+}
+
+function watchTabFocus(
+  list: HTMLElement,
+  target: HTMLElement,
+  triggerEvent: unknown,
+  activate = false
+) {
   activeFocusRestorers.get(list)?.();
-
   const doc = list.ownerDocument;
-  const tabId = target.id || null;
-  const tabValue = target.dataset['tabValue'] ?? null;
-  let cleaned = false;
-  let observer: MutationObserver | undefined;
-  let rafId: number | undefined;
+  const {
+    id,
+    dataset: { tabValue }
+  } = target;
+  const controller = new AbortController();
+  const { signal } = controller;
 
-  const cleanup = () => {
-    if (cleaned) {
-      return;
-    }
-    cleaned = true;
-    observer?.disconnect();
-    if (rafId !== undefined && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(rafId);
-    }
-    doc.removeEventListener('pointerdown', onUserInteraction, true);
-    doc.removeEventListener('keydown', onUserInteraction, true);
-    if (activeFocusRestorers.get(list) === cleanup) {
-      activeFocusRestorers.delete(list);
-    }
-  };
-
-  const onUserInteraction = (event: Event) => {
-    if (event === triggerEvent) {
-      return;
-    }
-    cleanup();
-  };
-
-  const restoreIfDropped = () => {
-    if (cleaned) {
-      return;
-    }
-    if (!list.isConnected) {
-      cleanup();
-      return;
-    }
-    if (isFocusDropped(doc)) {
-      const candidate = resolveFocusTarget(list, target, tabId, tabValue);
-      if (candidate) {
-        candidate.focus();
-        candidate.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-      }
-    }
-  };
-
-  if (typeof MutationObserver === 'function') {
-    observer = new MutationObserver(() => {
-      restoreIfDropped();
-    });
-    observer.observe(list, { childList: true, subtree: true });
+  function resolveTarget() {
+    if (target.closest('[role="tablist"]') === list) return target;
+    const tabs = ownedTabs(list);
+    return (
+      (id && tabs.find(tab => tab.id === id)) ||
+      (tabValue !== undefined &&
+        tabs.find(tab => tab.dataset['tabValue'] === tabValue)) ||
+      tabs.find(tab => tab.matches('[aria-selected="true"]'))
+    );
   }
 
-  doc.addEventListener('pointerdown', onUserInteraction, true);
-  doc.addEventListener('keydown', onUserInteraction, true);
+  function restore(scroll = false) {
+    if (signal.aborted) return;
+    if (!list.isConnected) return cleanup();
+    const dropped = isFocusDropped(doc);
+    if (dropped || scroll) {
+      const tab = resolveTarget();
+      if (dropped) tab?.focus();
+      tab?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
+  }
 
+  function cleanup() {
+    if (signal.aborted) return;
+    controller.abort();
+    observer?.disconnect();
+    activeFocusRestorers.delete(list);
+  }
+
+  const observer =
+    typeof MutationObserver === 'function'
+      ? new MutationObserver(() => restore())
+      : undefined;
+  observer?.observe(list, { childList: true, subtree: true });
+  for (const type of ['pointerdown', 'keydown']) {
+    doc.addEventListener(
+      type,
+      event => {
+        if (event !== triggerEvent) cleanup();
+      },
+      { signal, capture: true }
+    );
+  }
   activeFocusRestorers.set(list, cleanup);
 
-  queueMicrotask(() => {
-    restoreIfDropped();
-    if (!cleaned && list.isConnected) {
-      const current = resolveFocusTarget(list, target, tabId, tabValue);
-      current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    }
+  // Frameworks may move the active row synchronously or during the next render.
+  queueMicrotask(() => restore(true));
+  (globalThis.requestAnimationFrame ?? queueMicrotask)(() => {
+    restore();
+    cleanup();
   });
-
-  if (typeof requestAnimationFrame === 'function') {
-    rafId = requestAnimationFrame(() => {
-      restoreIfDropped();
-      cleanup();
-    });
-  } else {
-    queueMicrotask(() => {
-      cleanup();
-    });
+  if (activate) {
+    target.focus();
+    target.click();
+    restore();
   }
-
   return cleanup;
 }
 
 export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
-  const { key, target, altKey, ctrlKey, metaKey, defaultPrevented } = event;
+  const { key, target } = event;
   if (
-    !isTabsKeyboardKey(key) ||
-    defaultPrevented ||
-    altKey ||
-    ctrlKey ||
-    metaKey ||
+    !keyboardKeys.includes(key) ||
+    event.defaultPrevented ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
     !(target instanceof HTMLElement)
   ) {
     return undefined;
   }
 
   const list = target.closest<HTMLElement>('[role="tablist"]');
-  if (!list || !target.matches('[role="tab"]')) {
+  if (!list) {
     return undefined;
   }
 
@@ -663,7 +551,7 @@ export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
     const column = rows[row]?.indexOf(target) ?? 0;
     next = adjacent?.[column] ?? adjacent?.at(-1);
   } else {
-    if (vertical && list.getAttribute('aria-orientation') !== 'vertical') {
+    if (vertical && !list.matches('[aria-orientation="vertical"]')) {
       return undefined;
     }
     const rtl = !vertical && getComputedStyle(list).direction === 'rtl';
@@ -672,18 +560,7 @@ export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
 
   event.preventDefault();
   if (next && next !== target) {
-    preserveTabFocus(list, next, event);
-    next.focus();
-    next.click();
-    if (isFocusDropped(list.ownerDocument)) {
-      const candidate = resolveFocusTarget(
-        list,
-        next,
-        next.id || null,
-        next.dataset['tabValue'] ?? null
-      );
-      candidate?.focus();
-    }
+    watchTabFocus(list, next, event, true);
     return next;
   }
 
@@ -718,35 +595,11 @@ function collectDomTabDescriptors(
   list: HTMLElement,
   managedAriaDisabled?: ReadonlySet<HTMLElement>
 ): DomTabDescriptor[] {
-  const rowElements = Array.from(
-    list.querySelectorAll<HTMLElement>(ROW_CONTAINER_SELECTOR)
-  );
-  const allOwnedTabs = Array.from(
-    list.querySelectorAll<HTMLElement>('[role="tab"]')
-  ).filter(tab => tab.closest('[role="tablist"]') === list);
+  const selector = '[role="tab"]';
+  const rawTabs = new Set(collectDomTabRows(list, selector).flat());
+  for (const tab of ownedTabs(list, list, selector)) rawTabs.add(tab);
 
-  let rawTabs: HTMLElement[];
-  if (rowElements.length > 0) {
-    const groupedTabs = rowElements
-      .map((row, domIndex) => ({
-        row,
-        sortIndex: getRowSortIndex(row, domIndex),
-        domIndex
-      }))
-      .sort((a, b) => a.sortIndex - b.sortIndex || a.domIndex - b.domIndex)
-      .flatMap(({ row }) =>
-        Array.from(row.querySelectorAll<HTMLElement>('[role="tab"]')).filter(
-          tab => tab.closest('[role="tablist"]') === list
-        )
-      );
-    const groupedSet = new Set(groupedTabs);
-    const ungroupedTabs = allOwnedTabs.filter(tab => !groupedSet.has(tab));
-    rawTabs = [...groupedTabs, ...ungroupedTabs];
-  } else {
-    rawTabs = allOwnedTabs;
-  }
-
-  return rawTabs.map((element, index) => {
+  return Array.from(rawTabs, (element, index) => {
     const { disabled, ariaDisabled } = isDomElementDisabled(
       element,
       managedAriaDisabled
