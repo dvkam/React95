@@ -1021,6 +1021,94 @@ describe('<NumberInput />', () => {
     }
   });
 
+  it('accepts controlled edits and clears after reset without repeating them on blur', () => {
+    const changes: number[] = [];
+    function Parent() {
+      const [value, setValue] = useState(9);
+      return (
+        <form>
+          <NumberInput
+            name='qty'
+            value={value}
+            onChange={next => {
+              changes.push(next);
+              setValue(next);
+            }}
+          />
+        </form>
+      );
+    }
+    const view = render(<Parent />);
+    const form = view.container.firstChild as HTMLFormElement;
+    const input = view.getByRole('spinbutton') as HTMLInputElement;
+
+    input.focus();
+    form.reset();
+    fireEvent.input(input, { target: { value: '7' } });
+    expect(input.value).toBe('7');
+    expect(new FormData(form).get('qty')).toBe('7');
+    act(() => input.blur());
+    expect(changes).toEqual([7]);
+
+    input.focus();
+    fireEvent.input(input, { target: { value: '' } });
+    expect(new FormData(form).get('qty')).toBe('');
+    view.getByTestId('increment').focus();
+    act(() => view.getByTestId('increment').blur());
+    expect(changes).toEqual([7, Number.NaN]);
+  });
+
+  it('keeps an incomplete controlled number distinct from an intentional clear', () => {
+    const changes: number[] = [];
+    function Parent() {
+      const [value, setValue] = useState(5);
+      return (
+        <NumberInput
+          value={value}
+          onChange={next => {
+            changes.push(next);
+            setValue(next);
+          }}
+        />
+      );
+    }
+    const view = render(<Parent />);
+    const input = view.getByRole('spinbutton') as HTMLInputElement;
+    const badInput = vi.spyOn(input.validity, 'badInput', 'get');
+    input.focus();
+    badInput.mockReturnValue(true);
+    fireEvent.input(input, { target: { value: '' } });
+    expect(changes).toEqual([]);
+    badInput.mockReturnValue(false);
+    fireEvent.input(input, { target: { value: '-3' } });
+    expect(input.value).toBe('-3');
+    expect(changes).toEqual([-3]);
+
+    badInput.mockReturnValue(true);
+    fireEvent.input(input, { target: { value: '' } });
+    badInput.mockReturnValue(false);
+    fireEvent.input(input, { target: { value: '' } });
+    act(() => input.blur());
+    expect(input.value).toBe('');
+    expect(changes).toEqual([-3, Number.NaN]);
+    badInput.mockRestore();
+  });
+
+  it('discards an incomplete draft when a parent replaces the value', () => {
+    const onChange = vi.fn();
+    const view = render(<NumberInput value={3} onChange={onChange} />);
+    const input = view.getByRole('spinbutton') as HTMLInputElement;
+    const badInput = vi.spyOn(input.validity, 'badInput', 'get');
+    badInput.mockReturnValue(true);
+    fireEvent.input(input, { target: { value: '' } });
+    badInput.mockRestore();
+    view.rerender(<NumberInput value={5} onChange={onChange} />);
+    expect(input.value).toBe('5');
+    view.rerender(<NumberInput value={3} onChange={onChange} />);
+    expect(input.value).toBe('3');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('supports ArrowUp and ArrowDown keyboard stepping in controlled mode', () => {
     const handleChange = vi.fn();
     const { container } = renderWithTheme(
