@@ -1,101 +1,25 @@
-import { forwardRef, useMemo } from 'react';
-import { css } from 'styled-components';
+import { forwardRef } from 'react';
 
-import {
-  createDisabledTextStyles,
-  createFlatBoxStyles,
-  createScrollbars
-} from '../common';
-import styled from '../common/styled';
-import { blockSizes } from '../common/system';
+import { mergeClassName } from '../common/layout';
 import { noOp } from '../common/utils';
-import { StyledScrollView } from '../ScrollView/ScrollViewCompat';
-import type { CommonStyledProps, CommonThemeProps } from '../types';
+import type { CommonStyledProps } from '../types';
 
-type TextInputInputProps = {
-  multiline?: false | undefined;
-  onChange?: React.ChangeEventHandler<HTMLInputElement>;
-  /** @default text */
-  type?: React.HTMLInputTypeAttribute;
-} & Omit<
-  React.InputHTMLAttributes<HTMLInputElement>,
-  'className' | 'disabled' | 'style' | 'type'
->;
-
-type TextInputTextAreaProps = {
-  multiline: true;
-  onChange?: React.ChangeEventHandler<HTMLTextAreaElement>;
-} & Omit<
-  React.TextareaHTMLAttributes<HTMLTextAreaElement>,
-  'className' | 'disabled' | 'style' | 'type'
->;
+export const TEXT_INPUT_CLASS_NAME = 'kit95-text-input';
 
 type TextInputProps = {
-  className?: string;
-  disabled?: boolean;
   fullWidth?: boolean;
-  multiline?: boolean;
   shadow?: boolean;
-  style?: React.CSSProperties;
   variant?: 'default' | 'flat';
-} & (TextInputInputProps | TextInputTextAreaProps) &
-  CommonStyledProps;
-
-type WrapperProps = Pick<TextInputProps, 'fullWidth' | 'variant'> &
-  CommonThemeProps;
-
-const sharedWrapperStyles = css<WrapperProps>`
-  display: flex;
-  align-items: center;
-  width: ${({ fullWidth }) => (fullWidth ? '100%' : 'auto')};
-  min-height: ${blockSizes.md};
-`;
-
-const Wrapper = styled(StyledScrollView).attrs({
-  'data-testid': 'variant-default'
-})<WrapperProps>`
-  ${sharedWrapperStyles}
-  background: ${({ $disabled, theme }) =>
-    $disabled ? theme.material : theme.canvas};
-`;
-
-const FlatWrapper = styled.div.attrs({
-  'data-testid': 'variant-flat'
-})<WrapperProps>`
-  ${createFlatBoxStyles()}
-  ${sharedWrapperStyles}
-  position: relative;
-`;
-
-type InputProps = Pick<TextInputProps, 'disabled' | 'fullWidth' | 'variant'>;
-
-const sharedInputStyles = css<InputProps>`
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  outline: none;
-  border: none;
-  background: none;
-  font-size: 1rem;
-  min-height: 27px;
-  font-family: inherit;
-  color: ${({ theme }) => theme.canvasText};
-  ${({ disabled, variant }) =>
-    variant !== 'flat' && disabled && createDisabledTextStyles()}
-`;
-
-const StyledTextInput = styled.input<InputProps>`
-  ${sharedInputStyles}
-  padding: 0 8px;
-`;
-
-const StyledTextArea = styled.textarea<InputProps>`
-  ${sharedInputStyles}
-  padding: 8px;
-  resize: none;
-  ${({ variant }) => createScrollbars(variant)}
-`;
+} & CommonStyledProps &
+  (
+    | ({
+        multiline?: false | undefined;
+      } & React.InputHTMLAttributes<HTMLInputElement>)
+    | ({
+        multiline: true;
+        type?: never;
+      } & React.TextareaHTMLAttributes<HTMLTextAreaElement>)
+  );
 
 const TextInput = forwardRef<
   HTMLInputElement | HTMLTextAreaElement,
@@ -103,54 +27,49 @@ const TextInput = forwardRef<
 >(
   (
     {
+      as,
       className,
       disabled = false,
       fullWidth = false,
+      multiline = false,
       onChange = noOp,
+      readOnly,
       shadow = true,
       style,
+      type = 'text',
       variant = 'default',
-      ...otherProps
+      ...props
     },
     ref
   ) => {
-    const WrapperComponent = variant === 'flat' ? FlatWrapper : Wrapper;
-
-    const field = useMemo(
-      () =>
-        otherProps.multiline ? (
-          <StyledTextArea
-            disabled={disabled}
-            onChange={disabled ? undefined : onChange}
-            readOnly={disabled}
-            ref={ref}
-            variant={variant}
-            {...otherProps}
-          />
-        ) : (
-          <StyledTextInput
-            disabled={disabled}
-            onChange={disabled ? undefined : onChange}
-            readOnly={disabled}
-            ref={ref}
-            type={otherProps.type ?? 'text'}
-            variant={variant}
-            {...otherProps}
-          />
-        ),
-      [disabled, onChange, otherProps, ref, variant]
-    );
+    const Field = (as ??
+      (multiline ? 'textarea' : 'input')) as React.ElementType;
+    const frameClass =
+      variant === 'flat'
+        ? className
+        : mergeClassName('kit95-scrollview', className);
 
     return (
-      <WrapperComponent
-        className={className}
-        fullWidth={fullWidth}
-        $disabled={disabled}
-        shadow={shadow}
+      <div
+        className={mergeClassName(TEXT_INPUT_CLASS_NAME, frameClass)}
+        data-disabled={disabled ? '' : undefined}
+        data-full-width={fullWidth ? '' : undefined}
+        data-shadow={shadow ? undefined : 'false'}
+        data-testid={`variant-${variant}`}
+        data-variant={variant}
         style={style}
       >
-        {field}
-      </WrapperComponent>
+        <Field
+          {...props}
+          className='kit95-text-input__field'
+          data-multiline={multiline ? '' : undefined}
+          disabled={disabled}
+          onChange={disabled ? undefined : onChange}
+          readOnly={readOnly ?? disabled}
+          ref={ref}
+          type={multiline ? undefined : type}
+        />
+      </div>
     );
   }
 );

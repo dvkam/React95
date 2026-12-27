@@ -166,6 +166,26 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'color-input',
+    source: 'ColorInput/ColorInput.tsx',
+    css: { kind: 'static', source: 'ColorInput/ColorInput.css' },
+    components: ['ColorInput'],
+    distinctFromRoot: ['ColorInput'],
+    classNames: { COLOR_INPUT_CLASS_NAME: 'kit95-color-input' },
+    propTypes: ['ColorInputProps'],
+    cssMarkers: ['.kit95-color-input', '.kit95-color-input__preview'],
+    smokeCheck: {
+      component: 'ColorInput',
+      props: { defaultValue: '#135790', name: 'accent' },
+      expectedHtml: [
+        'kit95-color-input',
+        'type="color"',
+        'value="#135790"',
+        'kit95-separator'
+      ]
+    }
+  },
+  {
     slug: 'counter',
     source: 'Counter/Counter.tsx',
     css: { kind: 'static', source: 'Counter/Counter.css' },
@@ -268,6 +288,36 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     }
   },
   {
+    slug: 'menu-list',
+    source: 'MenuList/MenuList.tsx',
+    css: { kind: 'static', source: 'MenuList/MenuList.css' },
+    components: ['MenuList', 'MenuListItem'],
+    distinctFromRoot: ['MenuList', 'MenuListItem'],
+    extraEntries: [
+      {
+        exportPath: './menu-list/core',
+        source: 'MenuList/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['createMenuController']
+      }
+    ],
+    classNames: {
+      MENU_LIST_CLASS_NAME: 'kit95-menu-list',
+      MENU_LIST_ITEM_CLASS_NAME: 'kit95-menu-item'
+    },
+    propTypes: ['MenuListProps', 'MenuListItemProps'],
+    cssMarkers: ['.kit95-menu-list', '.kit95-menu-item'],
+    smokeCheck: {
+      component: 'MenuList',
+      props: { inline: true, 'aria-label': 'Edit' },
+      expectedHtml: [
+        'kit95-menu-list',
+        'role="menu"',
+        'aria-orientation="horizontal"'
+      ]
+    }
+  },
+  {
     slug: 'monitor',
     source: 'Monitor/Monitor.tsx',
     css: { kind: 'static', source: 'Monitor/Monitor.css' },
@@ -286,6 +336,57 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     slug: 'number-input',
     source: 'NumberInput/NumberInput.tsx',
     css: { kind: 'static', source: 'NumberInput/NumberInput.css' },
+    extraEntries: [
+      {
+        exportPath: './number-input/angular',
+        source: 'NumberInput/angular.ts',
+        namedExports: ['createAngularNumberInput']
+      },
+      {
+        exportPath: './number-input/core',
+        source: 'NumberInput/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'createNumberInputController',
+          'createNumberInputState',
+          'formatNumberInputValue',
+          'getNumberInputButtonAttributes',
+          'getNumberInputFieldAttributes',
+          'getNumberInputInputAttributes',
+          'getNumberInputRootAttributes',
+          'parseNumberInputValue',
+          'stepNumberInputElement',
+          'stepNumberValue'
+        ]
+      },
+      {
+        exportPath: './number-input/solid',
+        source: 'NumberInput/solid.ts',
+        namedExports: [
+          'createNumberInput',
+          'formatNumberInputValue',
+          'parseNumberInputValue',
+          'stepNumberInputElement',
+          'stepNumberValue'
+        ]
+      },
+      {
+        exportPath: './number-input/svelte',
+        source: 'NumberInput/svelte.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'attachSvelteNumberInput',
+          'createSvelteNumberInput',
+          'stepNumberValue',
+          'svelteNumberInput'
+        ]
+      },
+      {
+        exportPath: './number-input/vue',
+        source: 'NumberInput/vue.ts',
+        namedExports: ['NumberInput', 'useNumberInput']
+      }
+    ],
     components: ['NumberInput'],
     distinctFromRoot: ['NumberInput'],
     classNames: { NUMBER_INPUT_CLASS_NAME: 'kit95-number-input' },
@@ -298,6 +399,46 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'kit95-number-input',
         'aria-label="Increment"',
         'aria-label="Decrement"'
+      ]
+    }
+  },
+  {
+    slug: 'progress-bar',
+    source: 'ProgressBar/ProgressBar.tsx',
+    css: { kind: 'static', source: 'ProgressBar/ProgressBar.css' },
+    components: ['ProgressBar'],
+    distinctFromRoot: ['ProgressBar'],
+    classNames: { PROGRESS_BAR_CLASS_NAME: 'kit95-progress-bar' },
+    propTypes: ['ProgressBarProps'],
+    cssMarkers: ['.kit95-progress-bar', '.kit95-progress-bar__track'],
+    smokeCheck: {
+      component: 'ProgressBar',
+      props: { value: 45, variant: 'tile', 'aria-label': 'Copying files' },
+      expectedHtml: [
+        'kit95-progress-bar',
+        'role="progressbar"',
+        'aria-valuenow="45"'
+      ]
+    }
+  },
+  {
+    slug: 'radio',
+    source: 'Radio/Radio.tsx',
+    css: { kind: 'static', source: 'Radio/Radio.css' },
+    components: ['Radio'],
+    distinctFromRoot: ['Radio'],
+    classNames: { RADIO_CLASS_NAME: 'kit95-radio' },
+    propTypes: ['RadioProps'],
+    cssMarkers: ['.kit95-radio', '.kit95-radio__box'],
+    smokeCheck: {
+      component: 'Radio',
+      props: { label: 'Enable', defaultChecked: true, value: false },
+      expectedHtml: [
+        'kit95-radio',
+        'type="radio"',
+        'value="false"',
+        'checked=""',
+        'Enable'
       ]
     }
   },
@@ -322,6 +463,45 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'class="kit95-scrollview-content"',
         'data-shadow="false"',
         'Standalone Scroll'
+      ]
+    }
+  },
+  {
+    slug: 'select',
+    source: 'Select/SelectStandalone.tsx',
+    css: { kind: 'static', source: 'Select/Select.css' },
+    extraEntries: [
+      {
+        exportPath: './select/core',
+        source: 'Select/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'getSelectKeyAction',
+          'getSelectState',
+          'moveSelectIndex',
+          'searchSelectOptions'
+        ]
+      }
+    ],
+    components: ['Select', 'SelectNative'],
+    distinctFromRoot: ['Select', 'SelectNative'],
+    classNames: { SELECT_CLASS_NAME: 'kit95-select' },
+    propTypes: ['SelectProps', 'SelectNativeProps', 'SelectRef'],
+    cssMarkers: [
+      '.kit95-select',
+      '.kit95-select__menu',
+      '.kit95-select__native'
+    ],
+    smokeCheck: {
+      component: 'Select',
+      props: { name: 'month', defaultValue: '3', 'aria-label': 'Month' },
+      expectedHtml: [
+        'kit95-select',
+        'type="hidden"',
+        'value="3"',
+        'role="button"',
+        'aria-label="Month"',
+        'aria-haspopup="listbox"'
       ]
     }
   },
@@ -371,6 +551,54 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'aria-valuenow="25"',
         'name="volume"'
       ]
+    }
+  },
+  {
+    slug: 'table',
+    source: 'Table/Table.tsx',
+    css: { kind: 'static', source: 'Table/Table.css' },
+    components: [
+      'Table',
+      'TableBody',
+      'TableHead',
+      'TableRow',
+      'TableDataCell',
+      'TableHeadCell'
+    ],
+    distinctFromRoot: [
+      'Table',
+      'TableBody',
+      'TableHead',
+      'TableRow',
+      'TableDataCell',
+      'TableHeadCell'
+    ],
+    extraEntries: [
+      {
+        exportPath: './table/core',
+        source: 'Table/core.ts',
+        frameworkNeutral: true,
+        namedExports: ['nextTableSort', 'getTableSortAttributes']
+      }
+    ],
+    classNames: { TABLE_CLASS_NAME: 'kit95-table' },
+    propTypes: [
+      'TableProps',
+      'TableBodyProps',
+      'TableHeadProps',
+      'TableRowProps',
+      'TableDataCellProps',
+      'TableHeadCellProps'
+    ],
+    cssMarkers: [
+      '.kit95-table-frame',
+      '.kit95-table-row',
+      '.kit95-table-heading'
+    ],
+    smokeCheck: {
+      component: 'Table',
+      props: { 'aria-label': 'Documents' },
+      expectedHtml: ['kit95-table-frame', '<table', 'aria-label="Documents"']
     }
   },
   {
@@ -448,6 +676,21 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       component: 'TabBody',
       children: 'Settings',
       expectedHtml: ['kit95-tab-body', 'Settings']
+    }
+  },
+  {
+    slug: 'text-input',
+    source: 'TextInput/TextInput.tsx',
+    css: { kind: 'static', source: 'TextInput/TextInput.css' },
+    components: ['TextInput'],
+    distinctFromRoot: ['TextInput'],
+    classNames: { TEXT_INPUT_CLASS_NAME: 'kit95-text-input' },
+    propTypes: ['TextInputProps'],
+    cssMarkers: ['.kit95-text-input', '.kit95-text-input__field'],
+    smokeCheck: {
+      component: 'TextInput',
+      props: { multiline: true, rows: 3, defaultValue: 'Notes' },
+      expectedHtml: ['kit95-text-input', '<textarea', 'rows="3"', 'Notes']
     }
   },
   {

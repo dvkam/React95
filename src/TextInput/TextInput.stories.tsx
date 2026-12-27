@@ -39,6 +39,7 @@ export function Default() {
     <div style={{ width: '100%', maxWidth: 400 }}>
       <div style={{ display: 'flex' }}>
         <TextInput
+          aria-label='Title'
           value={state.value}
           placeholder='Type here...'
           onChange={handleChange}
@@ -49,11 +50,23 @@ export function Default() {
         </Button>
       </div>
       <br />
-      <TextInput defaultValue='Disabled' disabled fullWidth />
-      <br />
-      <TextInput multiline rows={4} defaultValue={loremIpsum} fullWidth />
+      <TextInput
+        aria-label='Disabled title'
+        defaultValue='Disabled'
+        disabled
+        fullWidth
+      />
       <br />
       <TextInput
+        aria-label='Notes'
+        multiline
+        rows={4}
+        defaultValue={loremIpsum}
+        fullWidth
+      />
+      <br />
+      <TextInput
+        aria-label='Disabled notes'
         multiline
         disabled
         rows={4}
@@ -77,6 +90,7 @@ export function Flat() {
       </p>
       <br />
       <TextInput
+        aria-label='Title'
         variant='flat'
         placeholder='type here...'
         width={150}
@@ -85,6 +99,7 @@ export function Flat() {
       />
       <br />
       <TextInput
+        aria-label='Disabled title'
         id='disabled'
         variant='flat'
         placeholder='Disabled'
@@ -95,6 +110,7 @@ export function Flat() {
       />
       <br />
       <TextInput
+        aria-label='Notes'
         multiline
         variant='flat'
         rows={4}
@@ -104,6 +120,7 @@ export function Flat() {
       />
       <br />
       <TextInput
+        aria-label='Disabled notes'
         multiline
         variant='flat'
         disabled

@@ -1,9 +1,9 @@
-import { forwardRef } from 'react';
+import { forwardRef, type ElementType } from 'react';
 
-import { createDisabledTextStyles } from '../common';
-import styled from '../common/styled';
-import { blockSizes } from '../common/system';
+import { mergeClassName, type LayoutComponent } from '../common/layout';
 import type { CommonStyledProps, Sizes } from '../types';
+
+export const MENU_LIST_ITEM_CLASS_NAME = 'kit95-menu-item';
 
 type MenuListItemProps = {
   disabled?: boolean;
@@ -13,80 +13,52 @@ type MenuListItemProps = {
 } & React.HTMLAttributes<HTMLLIElement> &
   CommonStyledProps;
 
-export const StyledMenuListItem = styled.li<{
-  $disabled?: boolean;
-  square?: boolean;
-  primary?: boolean;
-  size: Sizes;
-}>`
-  box-sizing: border-box;
-
-  display: flex;
-  align-items: center;
-  position: relative;
-  height: ${props => blockSizes[props.size]};
-  width: ${props => (props.square ? blockSizes[props.size] : 'auto')};
-  padding: 0 8px;
-  font-size: 1rem;
-  white-space: nowrap;
-  justify-content: ${props =>
-    props.square ? 'space-around' : 'space-between'};
-  text-align: center;
-  line-height: ${props => blockSizes[props.size]};
-  color: ${({ theme }) => theme.materialText};
-  pointer-events: ${({ $disabled }) => ($disabled ? 'none' : 'auto')};
-  font-weight: ${({ primary }) => (primary ? 'bold' : 'normal')};
-  &:hover {
-    ${({ theme, $disabled }) =>
-      !$disabled &&
-      `
-        color: ${theme.materialTextInvert};
-        background: ${theme.hoverBackground};
-      `}
-
-    cursor: default;
-  }
-  ${props => props.$disabled && createDisabledTextStyles()}
-`;
-
 const MenuListItem = forwardRef<HTMLLIElement, MenuListItemProps>(
   (
     {
-      size = 'lg',
+      as = 'li',
+      className,
       disabled,
-      // tabIndex: tabIndexProp,
-      square,
-      children,
-      onClick,
       primary,
-      ...otherProps
+      size = 'lg',
+      square,
+      onClick,
+      role = 'menuitem',
+      'aria-disabled': ariaDisabled,
+      tabIndex,
+      ...props
     },
     ref
   ) => {
-    // let tabIndex;
-    // if (!disabled) {
-    //   tabIndex = tabIndexProp !== undefined ? tabIndexProp : -1;
-    // }
-
+    const Component = as as ElementType;
+    const isButton =
+      as === 'button' || ('$target' in props && props.$target === 'button');
+    const blocked =
+      disabled || ariaDisabled === true || ariaDisabled === 'true';
     return (
-      <StyledMenuListItem
-        $disabled={disabled}
-        size={size}
-        square={square}
-        onClick={disabled ? undefined : onClick}
-        primary={primary}
-        // tabIndex={tabIndex}
-        role='menuitem'
+      <Component
+        {...(isButton ? { type: 'button' } : {})}
+        {...props}
         ref={ref}
-        aria-disabled={disabled}
-        {...otherProps}
-      >
-        {children}
-      </StyledMenuListItem>
+        role={role}
+        className={mergeClassName(MENU_LIST_ITEM_CLASS_NAME, className)}
+        aria-disabled={blocked ? true : (ariaDisabled ?? disabled)}
+        tabIndex={blocked ? -1 : tabIndex}
+        data-primary={primary ? '' : undefined}
+        data-square={square ? '' : undefined}
+        data-size={size}
+        onClick={
+          blocked
+            ? (event: React.MouseEvent) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            : onClick
+        }
+      />
     );
   }
-);
+) as LayoutComponent<HTMLLIElement, MenuListItemProps>;
 
 MenuListItem.displayName = 'MenuListItem';
-
 export { MenuListItem, type MenuListItemProps };

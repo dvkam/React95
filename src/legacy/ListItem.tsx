@@ -2,7 +2,7 @@ import {
   MenuListItem,
   type MenuListItemProps,
   StyledMenuListItem
-} from '../MenuList/MenuList';
+} from '../MenuList/MenuListCompat';
 
 /** @deprecated Use `MenuListItemProps` */
 export type ListItemProps = MenuListItemProps;

@@ -533,6 +533,27 @@ assert.deepEqual(originalDistJs, themes.original);
 
 ${standaloneRuntime.assertions}
 
+const tableSheet = new ServerStyleSheet();
+try {
+  const h = React.createElement;
+  const html = renderToStaticMarkup(tableSheet.collectStyles(
+    h(ThemeProvider, { theme: original },
+      h(kit95.Table, null,
+        h(kit95.TableHead, null, h(kit95.TableRow, null,
+          h(kit95.TableHeadCell, { sort: 'asc', onSort() {} }, 'Name'))),
+        h(kit95.TableBody, null, h(kit95.TableRow, null,
+          h(kit95.TableDataCell, null, 'Notes')))))
+  ));
+  assert.ok(html.includes('aria-sort="ascending"') && html.includes('type="button"'), html);
+  const css = tableSheet.getStyleTags();
+  for (const rule of ['border-collapse:collapse', 'display:table-header-group', 'display:table-row-group',
+    'display:table-row;', 'padding:0 8px', 'outline-offset:-6px']) {
+    assert.ok(css.includes(rule), 'Missing packed table style ' + rule);
+  }
+} finally {
+  tableSheet.seal();
+}
+
 const numberInputSheet = new ServerStyleSheet();
 try {
   const CustomNumberInput = styled(kit95.NumberInput)\`
@@ -913,9 +934,13 @@ try {
     'dist/Anchor/Anchor.css.js',
     'dist/Button/Button.css.js',
     'dist/Checkbox/Checkbox.css.js',
+    'dist/ColorInput/ColorInput.css.js',
     'dist/GroupBox/GroupBox.css.js',
     'dist/NumberInput/NumberInput.css.js',
+    'dist/Radio/Radio.css.js',
     'dist/ScrollView/ScrollView.css.js',
+    'dist/Select/Select.css.js',
+    'dist/TextInput/TextInput.css.js',
     'dist/Window/Window.css.js',
     'dist/common/SwitchBase.css.js'
   ]) {
@@ -928,9 +953,13 @@ try {
   for (const compatModule of [
     'dist/Anchor/AnchorCompat.js',
     'dist/Checkbox/CheckboxCompat.js',
+    'dist/ColorInput/ColorInputCompat.js',
     'dist/GroupBox/GroupBox.js',
     'dist/NumberInput/NumberInputCompat.js',
+    'dist/Radio/RadioCompat.js',
     'dist/ScrollView/ScrollViewCompat.js',
+    'dist/Select/Select.js',
+    'dist/TextInput/TextInputCompat.js',
     'dist/Window/WindowCompat.js'
   ]) {
     const content = readFileSync(join(pkgDir, compatModule), 'utf8');
@@ -1143,23 +1172,37 @@ assert.ok(
     join(solidOnlyDir, 'src/solid-ssr-check.mjs'),
     `import assert from 'node:assert/strict';
 import { createRoot } from 'solid-js';
+import {
+  createNumberInput,
+  NUMBER_INPUT_CLASS_NAMES
+} from 'kit95/number-input/solid';
 import { createTabs, TABS_CLASS_NAMES } from 'kit95/tabs/solid';
 
 assert.equal(TABS_CLASS_NAMES.list, 'kit95-tabs');
+assert.equal(NUMBER_INPUT_CLASS_NAMES.root, 'kit95-number-input');
 let dispose = () => {};
-const tabs = createRoot(cleanup => {
+const { tabs, numberInput } = createRoot(cleanup => {
   dispose = cleanup;
-  return createTabs({
-    items: [
-      { value: 'a', label: 'A' },
-      { value: 'b', label: 'B' },
-      { value: 'c', label: 'C' },
-      { value: 'd', label: 'D' }
-    ],
-    defaultValue: 'a',
-    rows: 2,
-    styled: true
-  });
+  return {
+    tabs: createTabs({
+      items: [
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+        { value: 'c', label: 'C' },
+        { value: 'd', label: 'D' }
+      ],
+      defaultValue: 'a',
+      rows: 2,
+      styled: true
+    }),
+    numberInput: createNumberInput({
+      defaultValue: 4,
+      min: 0,
+      max: 5,
+      step: 2,
+      styled: true
+    })
+  };
 });
 assert.equal(tabs.value(), 'a');
 assert.equal(tabs.isMultiRow(), true);
@@ -1168,6 +1211,9 @@ assert.deepEqual(
   [1, 0]
 );
 assert.equal(tabs.getListProps().class, 'kit95-tabs');
+assert.equal(numberInput.value(), 4);
+assert.equal(numberInput.getRootProps().class, 'kit95-number-input');
+assert.equal(numberInput.getIncrementButtonProps()['aria-label'], 'Increment');
 dispose();
 `
   );
@@ -1179,23 +1225,41 @@ dispose();
     join(solidOnlyDir, 'src/solid-check.mjs'),
     `import assert from 'node:assert/strict';
 import { createRoot, flush } from 'solid-js';
+import {
+  createNumberInput,
+  NUMBER_INPUT_CLASS_NAMES
+} from 'kit95/number-input/solid';
 import { createTabs, TABS_CLASS_NAMES } from 'kit95/tabs/solid';
 
 assert.equal(TABS_CLASS_NAMES.list, 'kit95-tabs');
+assert.equal(NUMBER_INPUT_CLASS_NAMES.root, 'kit95-number-input');
 let dispose = () => {};
-const tabs = createRoot(cleanup => {
+const { tabs, offGrid, precision } = createRoot(cleanup => {
   dispose = cleanup;
-  return createTabs({
-    items: [
-      { value: 'a', label: 'A' },
-      { value: 'b', label: 'B' },
-      { value: 'c', label: 'C' },
-      { value: 'd', label: 'D' }
-    ],
-    defaultValue: 'a',
-    rows: 2,
-    styled: true
-  });
+  return {
+    tabs: createTabs({
+      items: [
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+        { value: 'c', label: 'C' },
+        { value: 'd', label: 'D' }
+      ],
+      defaultValue: 'a',
+      rows: 2,
+      styled: true
+    }),
+    offGrid: createNumberInput({
+      defaultValue: 4,
+      min: 0,
+      max: 5,
+      step: 2,
+      styled: true
+    }),
+    precision: createNumberInput({
+      defaultValue: 0,
+      step: 0.001
+    })
+  };
 });
 try {
   assert.equal(tabs.value(), 'a');
@@ -1212,6 +1276,24 @@ try {
     tabs.orderedRows().map(row => row.index),
     [0, 1]
   );
+
+  assert.equal(offGrid.getRootProps().class, 'kit95-number-input');
+  assert.equal(offGrid.stepUp(), 4);
+  flush();
+  assert.equal(offGrid.value(), 4);
+  assert.equal(offGrid.stepDown(), 2);
+  flush();
+  assert.equal(offGrid.value(), 2);
+
+  assert.equal(precision.getRootProps().class, undefined);
+  assert.equal(precision.stepUp(), 0.001);
+  flush();
+  assert.equal(precision.stepUp(), 0.002);
+  flush();
+  assert.equal(precision.value(), 0.002);
+  assert.equal(precision.stepDown(), 0.001);
+  flush();
+  assert.equal(precision.value(), 0.001);
 } finally {
   dispose();
 }
@@ -1444,9 +1526,14 @@ assert.equal(
     `import assert from 'node:assert/strict';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import {
+  NumberInput as VueNumberInput,
+  useNumberInput
+} from 'kit95/number-input/vue';
 import { Tab, TabBody, Tabs, useTabs } from 'kit95/tabs/vue';
 
 assert.equal(typeof useTabs, 'function');
+assert.equal(typeof useNumberInput, 'function');
 const app = createSSRApp({
   render() {
     return h('div', [
@@ -1466,7 +1553,23 @@ const app = createSSRApp({
         TabBody,
         { id: 'ssr-panel-0', tabId: 'ssr-tab-0', selected: true },
         () => 'General panel'
-      )
+      ),
+      h(VueNumberInput, {
+        modelValue: 4,
+        min: 0,
+        max: 5,
+        step: 2,
+        width: 130,
+        name: 'evenCount',
+        'aria-label': 'Even count'
+      }),
+      h(VueNumberInput, {
+        defaultValue: 0.001,
+        step: 0.001,
+        styled: false,
+        id: 'headless-qty',
+        'aria-label': 'Headless precision'
+      })
     ]);
   }
 });
@@ -1477,6 +1580,12 @@ assert.ok(html.includes('aria-selected="true"'), html);
 assert.ok(html.includes('aria-controls="ssr-panel-0"'), html);
 assert.ok(html.includes('aria-labelledby="ssr-tab-0"'), html);
 assert.ok(html.includes('kit95-tab-body'), html);
+assert.ok(html.includes('kit95-number-input'), html);
+assert.ok(html.includes('aria-label="Even count"'), html);
+assert.ok(html.includes('aria-label="Increment"'), html);
+assert.ok(html.includes('aria-label="Decrement"'), html);
+assert.ok(html.includes('id="headless-qty"'), html);
+assert.ok(html.includes('step="0.001"'), html);
 assert.ok(!html.includes('<style'), html);
 `
   );
@@ -1575,9 +1684,88 @@ import {
 } from 'kit95/dist/themes/css';
 import original from 'kit95/themes/original';
 import originalDist from 'kit95/dist/themes/original';
+import {
+  createAngularNumberInput,
+  type AngularNumberInputOptions
+} from 'kit95/number-input/angular';
+import {
+  createNumberInputController,
+  createNumberInputState,
+  stepNumberValue,
+  type NumberInputStateOptions
+} from 'kit95/number-input/core';
+import {
+  NumberInput as VueNumberInput,
+  useNumberInput,
+  type UseNumberInputOptions,
+  type VueNumberInputProps
+} from 'kit95/number-input/vue';
+import {
+  attachSvelteNumberInput,
+  createSvelteNumberInput,
+  svelteNumberInput,
+  type SvelteNumberInputOptions
+} from 'kit95/number-input/svelte';
 import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
 ${standaloneTypeChecks.statements}
+export function forwardAngularNumberInput(options: AngularNumberInputOptions) {
+  const adapter = createAngularNumberInput(options);
+  void [
+    adapter.value(),
+    adapter.inputValue(),
+    adapter.rootAttrs(),
+    adapter.fieldAttrs(),
+    adapter.inputAttrs(),
+    adapter.incrementButtonAttrs(),
+    adapter.decrementButtonAttrs()
+  ];
+}
+export function forwardNumberInput(
+  el: HTMLElement,
+  options: NumberInputStateOptions
+) {
+  createNumberInputController(el, options);
+  const state = createNumberInputState(options);
+  void stepNumberValue(state.value, 'up', {
+    min: state.min,
+    max: state.max,
+    step: state.step
+  });
+  const vueProps: VueNumberInputProps = {
+    modelValue: state.value,
+    min: state.min,
+    max: state.max,
+    step: state.step,
+    styled: false
+  };
+  const vueOpts: UseNumberInputOptions = {
+    value: () => state.value,
+    step: state.step
+  };
+  const vueNumberInput = useNumberInput(vueOpts);
+  void [VueNumberInput, vueProps, vueNumberInput.state.value.inputValue];
+}
+export function forwardSvelteNumberInput(
+  el: HTMLElement,
+  options: SvelteNumberInputOptions
+) {
+  const ni = createSvelteNumberInput(options);
+  void [
+    ni.rootProps,
+    ni.fieldProps,
+    ni.inputProps,
+    ni.buttonsProps,
+    ni.incrementButtonProps,
+    ni.decrementButtonProps,
+    ni.getIconProps('up')
+  ];
+  const cleanup = attachSvelteNumberInput(options)(el);
+  cleanup();
+  const action = svelteNumberInput(el, options);
+  action.update(options);
+  action.destroy();
+}
 export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) {
   const { items, ...props } = options;
   createTabsController(el, options);
@@ -1590,6 +1778,49 @@ export function forwardTabs(el: HTMLElement, options: TabsStateOptions<string>) 
 const tabs = <Standalone_tabs_Tabs value={1}><Standalone_tabs_Tab value={1}>Settings</Standalone_tabs_Tab></Standalone_tabs_Tabs>;
 const panel = <Standalone_tabs_TabBody>Settings</Standalone_tabs_TabBody>;
 void [tabs, panel];
+const selectOptions = [{value: 1, label:'January'}];
+export const selectExamples = <>
+  <Standalone_select_Select
+    options={selectOptions}
+    defaultValue={1}
+    ref={React.createRef<Standalone_select_SelectRef>()}
+    onChange={option => { const month: number = option.value; void month; }}
+  />
+  <Standalone_select_SelectNative
+    options={[{value:'1',label:'January'}]}
+    ref={React.createRef<HTMLSelectElement>()}
+    onChange={option => { const month: string = option.value; void month; }}
+  />
+</>;
+const monthState = extra_select_core_getSelectState(selectOptions, 1);
+const monthValue: number | undefined = monthState.selectedOption?.value;
+void monthValue;
+
+export const inputExamples = <>
+  <Standalone_text_input_TextInput
+    type="search"
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => event.currentTarget.select()}
+  />
+  <Standalone_text_input_TextInput
+    multiline
+    rows={3}
+    ref={React.createRef<HTMLTextAreaElement>()}
+    onChange={event => { const rows: number = event.currentTarget.rows; void rows; }}
+  />
+  <Standalone_radio_Radio
+    label={0}
+    value={false}
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => { const checked: boolean = event.currentTarget.checked; void checked; }}
+  />
+  <Standalone_color_input_ColorInput
+    defaultValue="#008080"
+    ref={React.createRef<HTMLInputElement>()}
+    onChange={event => { const color: string = event.currentTarget.value; void color; }}
+  />
+</>;
+
 const color: Color = original.material;
 const t1: Theme = themes.original;
 const t2: DistTheme = originalDist;

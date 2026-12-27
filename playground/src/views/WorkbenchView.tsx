@@ -508,6 +508,7 @@ export function WorkbenchView({
                   }}
                 >
                   <ProgressBar
+                    aria-label='Copying files'
                     variant={progressVariant}
                     value={progressValue}
                     hideValue={progressHideValue}

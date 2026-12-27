@@ -149,3 +149,51 @@ body {
   margin: 0 0 6px;
   font-size: 0.9375rem;
 }
+
+.number-section {
+  margin-top: 20px;
+}
+
+.number-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.number-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.number-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.number-label {
+  font-size: 0.875rem;
+}
+
+.headless-number-root {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.headless-number-input {
+  width: 84px;
+  padding: 4px 6px;
+  font: inherit;
+  border: 1px solid var(--kit95-border-dark, #848584);
+}
+
+.headless-number-btn {
+  padding: 4px 8px;
+  font: inherit;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--kit95-border-dark, #848584);
+  cursor: pointer;
+}

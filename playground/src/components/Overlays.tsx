@@ -195,7 +195,12 @@ export function KeyboardMenu({
             : undefined
         }
       >
-        <MenuList role='menu' aria-label={ariaLabel} style={{ minWidth }}>
+        <MenuList
+          manageFocus={false}
+          role='menu'
+          aria-label={ariaLabel}
+          style={{ minWidth }}
+        >
           {items.map(entry => {
             if (entry.separator) {
               return <Separator key={entry.id} />;

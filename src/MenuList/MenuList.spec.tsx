@@ -1,5 +1,9 @@
+import { injectStyle } from '../../test/injectStyle';
 import { renderWithTheme } from '../../test/utils';
 import { MenuList } from './MenuList';
+
+import css from './MenuList.css?raw';
+beforeAll(() => injectStyle(css));
 
 describe('<MenuList />', () => {
   it('renders MenuList', () => {
@@ -29,8 +33,8 @@ describe('<MenuList />', () => {
       const { container } = renderWithTheme(<MenuList inline />);
       const menuList = container.firstElementChild;
 
-      expect(menuList).toHaveStyleRule('display', 'inline-flex');
-      expect(menuList).toHaveStyleRule('align-items', 'center');
+      expect(menuList).toHaveStyle({ display: 'inline-flex' });
+      expect(menuList).toHaveStyle({ 'align-items': 'center' });
     });
   });
   describe('prop: fullWidth', () => {
@@ -38,7 +42,7 @@ describe('<MenuList />', () => {
       const { container } = renderWithTheme(<MenuList fullWidth />);
       const menuList = container.firstElementChild;
 
-      expect(menuList).toHaveStyleRule('width', '100%');
+      expect(menuList).toHaveStyle({ width: '100%' });
     });
   });
 });

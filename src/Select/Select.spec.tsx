@@ -28,15 +28,13 @@ describe('<Select />', () => {
 
     const button = screen.getByTestId('select-button');
     expect(button).toBeInTheDocument();
-    // we render styled.button, but as='div'
-    // because it's used only for aesthetic purposes
     expect(button.tagName).not.toBe('BUTTON');
     expect(button.firstChild).toHaveAttribute('data-testid', 'select-icon');
   });
 
-  it('the trigger is in tab order', () => {
+  it('keeps the trigger in document order', () => {
     renderWithTheme(<Select defaultValue={10} options={options} />);
-    expect(screen.getByRole('button')).toHaveProperty('tabIndex', 1);
+    expect(screen.getByRole('button')).toHaveProperty('tabIndex', 0);
   });
 
   it('should accept null child', () => {

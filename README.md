@@ -46,6 +46,10 @@ import 'kit95/reset.css';
 
 In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 
+### Plain HTML example
+
+The [HTML store](./examples/html/README.md) uses native form controls, Kit95 styles and `kit95/tabs/core`. Its browser benchmark compares total HTTP bytes for the same store with HTML, React root imports and standalone React imports.
+
 ### Vue example and standalone styles
 
 Vue 3 apps can import the Tabs adapter and standalone styles without installing `react`, `react-dom`, or `styled-components`:
@@ -78,6 +82,25 @@ Angular 22 apps can import the opt-in reset, themes, standalone component styles
 ```
 
 See [`examples/angular`](./examples/angular/README.md) for an Angular 22 app that switches themes with `data-kit95-theme` and uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
+
+### Submitting a controlled NumberInput in React
+
+Import `NumberInput` from `kit95/number-input`. With a controlled `value`, update the parent in `onChange` as the user types. A clear reports `Number.NaN`. Keep that value to display an empty controlled field. A partial number such as a minus sign leaves the parent value alone.
+
+When focus leaves the field or a spin button, React can still have a parent update in its queue. The control waits for React to commit that update before it reports a blur through `onChange`. An accepted form reset discards the pending blur.
+
+A browser submission reads the rendered field. If the same event handler changes the parent value and submits the form, commit the change first. The same rule applies to `new FormData(form)`.
+
+```jsx
+import { flushSync } from 'react-dom';
+
+function submitFive(form, setQuantity) {
+  flushSync(() => setQuantity(5));
+  form.requestSubmit();
+}
+```
+
+If a reset listener changes the quantity and you submit right after the reset, call `flushSync(() => form.reset())` before `form.requestSubmit()`. This lets the browser restore the native default before React renders the new value. The browser checks constraints before it fires the submit event, so an invalid native default can block submission if it remains in the field.
 
 ### Tabs in this fork
 
@@ -225,6 +248,90 @@ For plain HTML, serve the CSS and keyboard module from the build. Left and Right
 
 Bundlers can import `handleTabKeyDown` from `kit95/tabs/keyboard` without React. Keep `data-row-index` stable when moving rows. React handles this for you when you set `rows` above one.
 
+### Select menus
+
+`Select` and `SelectNative` share one stylesheet. `Select` accepts typed option values and renders a listbox. `SelectNative` renders a browser select with string values.
+
+```jsx
+import { Select, SelectNative } from 'kit95/select';
+
+import 'kit95/themes/original.css';
+import 'kit95/select.css';
+
+const months = [
+  { value: 1, label: 'January' },
+  { value: 2, label: 'February' }
+];
+
+function ReportDates() {
+  return (
+    <form>
+      <Select
+        aria-label='Start month'
+        name='start'
+        options={months}
+        defaultValue={1}
+        width={160}
+      />
+      <SelectNative
+        aria-label='End month'
+        name='end'
+        options={months.map(month => ({
+          ...month,
+          value: String(month.value)
+        }))}
+        defaultValue='2'
+        width={160}
+      />
+    </form>
+  );
+}
+```
+
+With `Select`, press Space, Up or Down to open the list. Home and End move to the first and last options. Enter selects the active option. Escape closes the list and keeps the previous value. Type a prefix to find an option, or repeat its first letter to cycle through matches.
+
+A form reset restores an uncontrolled menu's default. A canceled reset leaves the choice alone. After `form.reset()` returns, `new FormData(form)` and form submissions use the restored choice, including when several fields share a name. The custom menu can update its displayed label on the next task. A controlled menu keeps the value supplied by its parent.
+
+Use unique values in `SelectNative` if you reorder choices. When several options share a value, `SelectNative` keeps their order within that value. A reset to that value chooses the first match.
+
+Applications with their own rendering code can import `getSelectState`, `getSelectKeyAction`, `moveSelectIndex` and `searchSelectOptions` from `kit95/select/core`. These functions run without React or the DOM. Keep the active option separate from the selected value until the user commits a choice.
+
+### Text, color and radio inputs
+
+Each React 19 import has a matching stylesheet. The color picker includes its own button and separator styles. You can use these imports without `styled-components` or `ThemeProvider`.
+
+```jsx
+import { ColorInput } from 'kit95/color-input';
+import { Radio } from 'kit95/radio';
+import { TextInput } from 'kit95/text-input';
+
+import 'kit95/themes/original.css';
+import 'kit95/color-input.css';
+import 'kit95/radio.css';
+import 'kit95/text-input.css';
+
+function Preferences() {
+  return (
+    <form>
+      <label htmlFor='notes'>Notes</label>
+      <TextInput id='notes' name='notes' multiline rows={3} />
+      <fieldset>
+        <legend>Notifications</legend>
+        <Radio name='alerts' value='all' label='All' defaultChecked />
+        <Radio name='alerts' value='none' label='None' />
+      </fieldset>
+      <label htmlFor='accent'>Accent color</label>
+      <ColorInput id='accent' name='accent' defaultValue='#008080' />
+      <button type='reset'>Reset</button>
+    </form>
+  );
+}
+```
+
+All three controls forward refs to the native input. With `multiline`, the ref points to a textarea. Use a six-digit hex color for `ColorInput`. Radios with the same `name` form a group. Arrow keys move the selection, and a form reset restores `defaultChecked`.
+
+The root `kit95` import still uses `ThemeProvider` and includes `TextField` and `StyledColorInput`.
+
 ### GroupBox in this fork
 
 When `GroupBox` renders its default native `<fieldset>` with `disabled`, it sets the native `disabled` attribute alongside `aria-disabled="true"` and `data-disabled`. Descendant form controls outside the first `<legend>` become non-interactive and are excluded from form submission. Controls placed inside `label` remain inside the first `<legend>`, so an interactive `Checkbox` in the legend can still re-enable the group. Earlier versions applied only visual disabled styling. Pass `aria-disabled="true"` without `disabled` if you need visual disabled styling without disabling descendant controls.
@@ -332,7 +439,136 @@ Plain HTML uses the same stylesheets. For an image avatar, add `data-image` and 
 </div>
 ```
 
-Repeat the `data-digit` span for each digit. Its text gives screen readers the number. CSS lights the seven segments or shows the text in forced colors. Counters now keep the digits in order in right-to-left layouts. The hourglass shows its first frame when the user requests reduced motion.
+Repeat the `data-digit` span for each digit. Its text gives screen readers the number. CSS lights the seven segments or shows the text in forced colors. Counters keep the digits in order in right-to-left layouts. For a minus sign or decimal point, omit the seven `i` elements. The hourglass shows its first frame when the user requests reduced motion.
+
+### Progress bars
+
+Import `kit95/progress-bar.css` to draw a progress bar without JavaScript. Keep the visual percentage and `aria-valuenow` in sync. The tile variant rounds to the nearest 17px block as the container changes width.
+
+```html
+<div
+  class="kit95-progress-bar"
+  role="progressbar"
+  aria-label="Copying files"
+  aria-valuenow="45"
+  data-variant="tile"
+  style="--kit95-progress-value: 45%"
+>
+  <span class="kit95-progress-bar__track" aria-hidden="true">
+    <span class="kit95-progress-bar__value"></span>
+  </span>
+</div>
+```
+
+For a continuous bar, omit `data-variant`. Put `45%` inside the value span and set its `data-label="45%"` to keep the number readable on both sides of the fill.
+
+React sets these values for you. This import needs React and the stylesheet.
+
+```jsx
+import { ProgressBar } from 'kit95/progress-bar';
+
+import 'kit95/progress-bar.css';
+
+export function CopyStatus({ percent }) {
+  return <ProgressBar aria-label='Copying files' value={percent} />;
+}
+```
+
+Values outside 0 to 100 stop at the nearest endpoint. Omit `value` when the total is unknown. The bar stays empty and omits `aria-valuenow`. The `hideValue` prop hides the text and keeps the percentage available to assistive technology. The root import and the `Progress` alias still use your React theme.
+
+### Sortable tables
+
+Load `kit95/table.css` to style a native table. Keep the table in a `.kit95-table-frame` so wide columns can scroll without moving the whole page. Use a button inside a sortable heading. Enter and Space activate the button without custom key handlers.
+
+```html
+<div class="kit95-table-frame">
+  <table class="kit95-table" aria-label="Files">
+    <thead class="kit95-table-head">
+      <tr class="kit95-table-row">
+        <th class="kit95-table-heading" scope="col" aria-sort="ascending">
+          <button type="button" class="kit95-table-sort">
+            Name <span aria-hidden="true">▲</span>
+          </button>
+        </th>
+      </tr>
+    </thead>
+    <tbody class="kit95-table-body">
+      <tr class="kit95-table-row">
+        <td class="kit95-table-cell">Readme.txt</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+The example shows the current order. To change it, keep the active column and direction in your application. Call `nextTableSort(column, current)` from `kit95/table/core` when a user activates a sort button. It starts a new column in ascending order and reverses the current column. Reorder your rows with the returned direction and update the headers with `getTableSortAttributes(direction)`. Omit `aria-sort` on inactive headings.
+
+React apps can import all six parts from `kit95/table` and load the same CSS. With a text label, pass `onSort` to render a native button. Pass `sort` only for the active column. Omit `onSort` when you supply your own controls.
+
+```tsx
+import { TableHeadCell } from 'kit95/table';
+import { nextTableSort, type TableSort } from 'kit95/table/core';
+
+import 'kit95/table.css';
+
+export function NameHeading({
+  sort,
+  onChange
+}: {
+  sort: TableSort<'name' | 'size'>;
+  onChange: (sort: TableSort<'name' | 'size'>) => void;
+}) {
+  return (
+    <TableHeadCell
+      scope='col'
+      sort={sort.column === 'name' ? sort.direction : null}
+      onSort={() => onChange(nextTableSort('name', sort))}
+    >
+      Name
+    </TableHeadCell>
+  );
+}
+```
+
+The [Table story](./src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers.
+
+### Keyboard menus
+
+Load `kit95/menu-list.css` and your theme. Give each menu a label. Tab enters the menu once. Arrow keys move between enabled items. Type the start of a label to find a command. Enter and Space activate it. A popup owner handles Escape and returns focus to the trigger.
+
+```html
+<ul class="kit95-menu-list" id="file-actions" role="menu" aria-label="File">
+  <li class="kit95-menu-item" role="menuitem" tabindex="0">Open</li>
+  <li class="kit95-menu-item" role="menuitem" aria-disabled="true">Save</li>
+  <li class="kit95-menu-item" role="menuitem">Print</li>
+</ul>
+```
+
+```js
+import { createMenuController } from 'kit95/menu-list/core';
+
+const menu = document.getElementById('file-actions');
+const controller = createMenuController(menu);
+// Register click handlers for your commands.
+// Call controller.destroy() when you remove the menu.
+```
+
+React attaches the controller for you. Set `inline` for horizontal navigation. If your app already controls focus, pass `manageFocus={false}`.
+
+```tsx
+import { MenuList, MenuListItem } from 'kit95/menu-list';
+
+import 'kit95/menu-list.css';
+
+export function PrintMenu() {
+  return (
+    <MenuList aria-label='Document'>
+      <MenuListItem onClick={() => window.print()}>Print</MenuListItem>
+      <MenuListItem disabled>Print selection</MenuListItem>
+    </MenuList>
+  );
+}
+```
 
 ### Slider
 
