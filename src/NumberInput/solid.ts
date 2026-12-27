@@ -215,8 +215,14 @@ export function createNumberInput(
 
   const flushPendingReset = (): boolean => {
     const resetEvent = pendingResetEvent;
+    if (!resetEvent) {
+      return false;
+    }
+    if (resetEvent.eventPhase !== 0) {
+      return !resetEvent.defaultPrevented;
+    }
     cancelPendingReset();
-    if (disposed || !resetEvent || resetEvent.defaultPrevented || !inputEl) {
+    if (disposed || resetEvent.defaultPrevented || !inputEl) {
       return false;
     }
     if (isControlled) {

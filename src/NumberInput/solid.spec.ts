@@ -1001,4 +1001,47 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
     runCase(false);
     runCase(true);
   });
+
+  it('keeps reset pending when a later reset listener moves focus during dispatch', async () => {
+    const form = document.createElement('form');
+    const outside = document.createElement('button');
+    outside.type = 'button';
+    document.body.append(form, outside);
+    const onChange = vi.fn();
+
+    const { result: adapter, dispose } = mountInRoot(() =>
+      createNumberInput({
+        name: 'emptyField',
+        ariaLabel: 'Empty field',
+        onChange
+      })
+    );
+
+    try {
+      const dom = mountNumberInputDom(adapter, form);
+      form.addEventListener('reset', () => {
+        outside.focus();
+      });
+
+      dom.input.focus();
+      dom.input.value = '5';
+      dom.input.dispatchEvent(new Event('input', { bubbles: true }));
+      flush();
+      expect(adapter.value()).toBe(5);
+      onChange.mockClear();
+
+      form.reset();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(adapter.value()).toBeUndefined();
+      expect(dom.input.value).toBe('');
+      expect(new FormData(form).get('emptyField')).toBe('');
+    } finally {
+      form.remove();
+      outside.remove();
+      dispose();
+    }
+  });
 });
