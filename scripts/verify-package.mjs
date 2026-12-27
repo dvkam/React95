@@ -373,6 +373,7 @@ try {
   for (const dep of [
     'react',
     'react-dom',
+    'solid-js',
     'styled-components',
     'typescript',
     'vite'
@@ -902,7 +903,119 @@ try {
     stdio: 'inherit'
   });
 
-  // Fresh default npm install in a CSS-only consumer (no React, react-dom, or styled-components)
+  // Solid-only consumer (solid-js only, NO react, react-dom, or styled-components)
+  const solidOnlyDir = join(workDir, 'consumer-solid-only');
+  const solidOnlyNodeModules = join(solidOnlyDir, 'node_modules');
+  mkdirSync(join(solidOnlyDir, 'src'), { recursive: true });
+  mkdirSync(solidOnlyNodeModules, { recursive: true });
+  const solidOnlyPkgDir = join(solidOnlyNodeModules, 'react95');
+  extractTarGz(join(workDir, tgzFile), solidOnlyPkgDir, { strip: 1 });
+  linkDirectory(
+    join(rootDir, 'node_modules', 'solid-js'),
+    join(solidOnlyNodeModules, 'solid-js')
+  );
+  for (const forbidden of ['react', 'react-dom', 'styled-components']) {
+    assert.ok(
+      !existsSync(join(solidOnlyNodeModules, forbidden)),
+      `Solid-only consumer unexpectedly has ${forbidden}`
+    );
+  }
+  writeFileSync(
+    join(solidOnlyDir, 'package.json'),
+    JSON.stringify(
+      { name: 'react95-solid-only-consumer', type: 'module' },
+      null,
+      2
+    )
+  );
+  writeFileSync(
+    join(solidOnlyDir, 'src/solid-ssr-check.mjs'),
+    `import assert from 'node:assert/strict';
+import { createRoot } from 'solid-js';
+import { createTabs, TABS_CLASS_NAMES } from 'react95/tabs/solid';
+
+assert.equal(TABS_CLASS_NAMES.list, 'react95-tabs');
+let dispose = () => {};
+const tabs = createRoot(cleanup => {
+  dispose = cleanup;
+  return createTabs({
+    items: [
+      { value: 'a', label: 'A' },
+      { value: 'b', label: 'B' },
+      { value: 'c', label: 'C' },
+      { value: 'd', label: 'D' }
+    ],
+    defaultValue: 'a',
+    rows: 2,
+    styled: true
+  });
+});
+assert.equal(tabs.value(), 'a');
+assert.equal(tabs.isMultiRow(), true);
+assert.deepEqual(
+  tabs.orderedRows().map(row => row.index),
+  [1, 0]
+);
+assert.equal(tabs.getListProps().class, 'react95-tabs');
+dispose();
+`
+  );
+  execFileSync(process.execPath, ['src/solid-ssr-check.mjs'], {
+    cwd: solidOnlyDir,
+    stdio: 'inherit'
+  });
+  writeFileSync(
+    join(solidOnlyDir, 'src/solid-check.mjs'),
+    `import assert from 'node:assert/strict';
+import { createRoot, flush } from 'solid-js';
+import { createTabs, TABS_CLASS_NAMES } from 'react95/tabs/solid';
+
+assert.equal(TABS_CLASS_NAMES.list, 'react95-tabs');
+let dispose = () => {};
+const tabs = createRoot(cleanup => {
+  dispose = cleanup;
+  return createTabs({
+    items: [
+      { value: 'a', label: 'A' },
+      { value: 'b', label: 'B' },
+      { value: 'c', label: 'C' },
+      { value: 'd', label: 'D' }
+    ],
+    defaultValue: 'a',
+    rows: 2,
+    styled: true
+  });
+});
+try {
+  assert.equal(tabs.value(), 'a');
+  assert.equal(tabs.isMultiRow(), true);
+  assert.deepEqual(
+    tabs.orderedRows().map(row => row.index),
+    [1, 0]
+  );
+  assert.equal(tabs.getListProps().class, 'react95-tabs');
+  assert.equal(tabs.select('c'), true);
+  flush();
+  assert.equal(tabs.value(), 'c');
+  assert.deepEqual(
+    tabs.orderedRows().map(row => row.index),
+    [0, 1]
+  );
+} finally {
+  dispose();
+}
+`
+  );
+  execFileSync(
+    process.execPath,
+    ['--conditions=browser', 'src/solid-check.mjs'],
+    {
+      cwd: solidOnlyDir,
+      stdio: 'inherit'
+    }
+  );
+
+  // Fresh default npm install in a CSS-only consumer (no React, react-dom, solid-js, or styled-components)
   const cssOnlyDir = join(workDir, 'consumer-css-only');
   mkdirSync(join(cssOnlyDir, 'src'), { recursive: true });
   writeFileSync(
@@ -919,7 +1032,12 @@ try {
     { cwd: cssOnlyDir, stdio: 'inherit' }
   );
   const cssOnlyNodeModules = join(cssOnlyDir, 'node_modules');
-  for (const forbidden of ['react', 'react-dom', 'styled-components']) {
+  for (const forbidden of [
+    'react',
+    'react-dom',
+    'solid-js',
+    'styled-components'
+  ]) {
     assert.ok(
       !existsSync(join(cssOnlyNodeModules, forbidden)),
       `Default npm install unexpectedly pulled in ${forbidden}`
