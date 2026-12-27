@@ -66,6 +66,7 @@ export type NumberInputState = {
   readonly min: number | undefined;
   readonly max: number | undefined;
   readonly step: NumberInputStep;
+  readonly stepBase: number | undefined;
   readonly disabled: boolean;
   readonly readOnly: boolean;
   readonly buttonsDisabled: boolean;
@@ -382,6 +383,7 @@ export function createNumberInputState(
     min: resolveFiniteNumber(options.min),
     max: resolveFiniteNumber(options.max),
     step: resolveStep(options.step),
+    stepBase: resolveFiniteNumber(options.stepBase),
     disabled,
     readOnly,
     buttonsDisabled: disabled || readOnly,
