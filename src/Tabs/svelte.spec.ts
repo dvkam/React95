@@ -572,5 +572,267 @@ describe('Tabs Svelte adapter', () => {
       expect(row1.classList.contains('author-row')).toBe(true);
       expect(list.classList.contains(TABS_CLASS_NAMES.list)).toBe(false);
     });
+
+    it('appends and selects a new tab in a single update when rows: 2 generates rows for both svelteTabs and attachSvelteTabs', () => {
+      const setupFixture = (prefix: string) => {
+        document.body.innerHTML = `
+          <div id="${prefix}-wrap">
+            <div id="${prefix}-list">
+              <button type="button" id="${prefix}-a" role="tab" data-tab-value="a">A</button>
+              <button type="button" id="${prefix}-b" role="tab" data-tab-value="b">B</button>
+              <button type="button" id="${prefix}-c" role="tab" data-tab-value="c">C</button>
+              <button type="button" id="${prefix}-d" role="tab" data-tab-value="d">D</button>
+            </div>
+            <div id="${prefix}-pa" data-tab-panel="a">Panel A</div>
+            <div id="${prefix}-pb" data-tab-panel="b">Panel B</div>
+            <div id="${prefix}-pc" data-tab-panel="c">Panel C</div>
+            <div id="${prefix}-pd" data-tab-panel="d">Panel D</div>
+          </div>
+        `;
+        const wrap = requireEl(document, `#${prefix}-wrap`);
+        const list = requireEl(document, `#${prefix}-list`);
+        const appendE = () => {
+          const tabE = document.createElement('button');
+          tabE.type = 'button';
+          tabE.id = `${prefix}-e`;
+          tabE.setAttribute('role', 'tab');
+          tabE.dataset.tabValue = 'e';
+          tabE.textContent = 'E';
+          list.appendChild(tabE);
+
+          const panelE = document.createElement('div');
+          panelE.id = `${prefix}-pe`;
+          panelE.dataset.tabPanel = 'e';
+          panelE.textContent = 'Panel E';
+          wrap.appendChild(panelE);
+          return { tabE, panelE };
+        };
+        return { list, appendE };
+      };
+
+      // 1. svelteTabs action path.
+      const actionFixture = setupFixture('act');
+      const actionOnChange = vi.fn();
+      const action = svelteTabs(actionFixture.list, {
+        value: 'a',
+        rows: 2,
+        styled: true,
+        onChange: actionOnChange
+      });
+
+      const { tabE: actTabE, panelE: actPanelE } = actionFixture.appendE();
+      action.update({
+        value: 'e',
+        rows: 2,
+        styled: true,
+        onChange: actionOnChange
+      });
+
+      const actTabA = requireEl(document, '#act-a');
+      const actPanelA = requireEl(document, '#act-pa');
+      expect(actionOnChange).not.toHaveBeenCalled();
+      expect(actTabE.getAttribute('aria-selected')).toBe('true');
+      expect(actTabE.tabIndex).toBe(0);
+      expect(actTabA.getAttribute('aria-selected')).toBe('false');
+      expect(actTabA.tabIndex).toBe(-1);
+      expect(actPanelE.hidden).toBe(false);
+      expect(actPanelA.hidden).toBe(true);
+      expect(actTabE.parentElement?.hasAttribute('data-row-index')).toBe(true);
+      expect(actionFixture.list.lastElementChild?.contains(actTabE)).toBe(true);
+
+      action.destroy();
+      expect(actTabE.classList.contains(TABS_CLASS_NAMES.tab)).toBe(false);
+      expect(actPanelE.classList.contains(TABS_CLASS_NAMES.panel)).toBe(false);
+
+      // 2. attachSvelteTabs attachment path.
+      const attachFixture = setupFixture('att');
+      const attachOnChange = vi.fn();
+      const cleanupFirst = attachSvelteTabs({
+        value: 'a',
+        rows: 2,
+        styled: true,
+        onChange: attachOnChange
+      })(attachFixture.list);
+
+      cleanupFirst();
+      const { tabE: attTabE, panelE: attPanelE } = attachFixture.appendE();
+      const cleanupSecond = attachSvelteTabs({
+        value: 'e',
+        rows: 2,
+        styled: true,
+        onChange: attachOnChange
+      })(attachFixture.list);
+
+      const attTabA = requireEl(document, '#att-a');
+      const attPanelA = requireEl(document, '#att-pa');
+      expect(attachOnChange).not.toHaveBeenCalled();
+      expect(attTabE.getAttribute('aria-selected')).toBe('true');
+      expect(attTabE.tabIndex).toBe(0);
+      expect(attTabA.getAttribute('aria-selected')).toBe('false');
+      expect(attTabA.tabIndex).toBe(-1);
+      expect(attPanelE.hidden).toBe(false);
+      expect(attPanelA.hidden).toBe(true);
+      expect(attTabE.parentElement?.hasAttribute('data-row-index')).toBe(true);
+      expect(attachFixture.list.lastElementChild?.contains(attTabE)).toBe(true);
+
+      cleanupSecond();
+      expect(attTabE.classList.contains(TABS_CLASS_NAMES.tab)).toBe(false);
+      expect(attPanelE.classList.contains(TABS_CLASS_NAMES.panel)).toBe(false);
+    });
+
+    it('tracks and cleans up classes added during click-driven sync on appended tabs without removing author classes', () => {
+      const setupFixture = (prefix: string) => {
+        document.body.innerHTML = `
+          <div id="${prefix}-wrap">
+            <div id="${prefix}-list" class="author-list">
+              <button type="button" id="${prefix}-a" class="author-tab" role="tab" data-tab-value="a">A</button>
+              <button type="button" id="${prefix}-b" class="author-tab react95-tab" role="tab" data-tab-value="b">B</button>
+              <button type="button" id="${prefix}-c" class="author-tab" role="tab" data-tab-value="c">C</button>
+              <button type="button" id="${prefix}-d" class="author-tab" role="tab" data-tab-value="d">D</button>
+            </div>
+            <div id="${prefix}-pa" class="author-panel" data-tab-panel="a">Panel A</div>
+            <div id="${prefix}-pb" class="author-panel react95-tab-body" data-tab-panel="b">Panel B</div>
+            <div id="${prefix}-pc" class="author-panel" data-tab-panel="c">Panel C</div>
+            <div id="${prefix}-pd" class="author-panel" data-tab-panel="d">Panel D</div>
+          </div>
+        `;
+        const wrap = requireEl(document, `#${prefix}-wrap`);
+        const list = requireEl(document, `#${prefix}-list`);
+        const appendTabs = () => {
+          const tabE = document.createElement('button');
+          tabE.type = 'button';
+          tabE.id = `${prefix}-e`;
+          tabE.className = 'author-tab';
+          tabE.setAttribute('role', 'tab');
+          tabE.dataset.tabValue = 'e';
+          tabE.textContent = 'E';
+          list.appendChild(tabE);
+
+          const panelE = document.createElement('div');
+          panelE.id = `${prefix}-pe`;
+          panelE.className = 'author-panel';
+          panelE.dataset.tabPanel = 'e';
+          panelE.textContent = 'Panel E';
+          wrap.appendChild(panelE);
+
+          const tabF = document.createElement('button');
+          tabF.type = 'button';
+          tabF.id = `${prefix}-f`;
+          tabF.className = 'author-tab react95-tab';
+          tabF.setAttribute('role', 'tab');
+          tabF.dataset.tabValue = 'f';
+          tabF.textContent = 'F';
+          list.appendChild(tabF);
+
+          const panelF = document.createElement('div');
+          panelF.id = `${prefix}-pf`;
+          panelF.className = 'author-panel react95-tab-body';
+          panelF.dataset.tabPanel = 'f';
+          panelF.textContent = 'Panel F';
+          wrap.appendChild(panelF);
+
+          return { tabE, panelE, tabF, panelF };
+        };
+        return { list, appendTabs };
+      };
+
+      // 1. svelteTabs action path.
+      const act = setupFixture('clk-act');
+      const action = svelteTabs(act.list, {
+        value: 'a',
+        rows: 2,
+        styled: true
+      });
+      const actAppended = act.appendTabs();
+      requireEl(document, '#clk-act-c').click();
+
+      expect(actAppended.tabE.classList.contains(TABS_CLASS_NAMES.tab)).toBe(
+        true
+      );
+      expect(
+        actAppended.panelE.classList.contains(TABS_CLASS_NAMES.panel)
+      ).toBe(true);
+
+      action.update({ value: 'c', rows: 2, styled: false });
+      expect(act.list.classList.contains(TABS_CLASS_NAMES.list)).toBe(false);
+      expect(act.list.classList.contains('author-list')).toBe(true);
+      expect(actAppended.tabE.classList.contains(TABS_CLASS_NAMES.tab)).toBe(
+        false
+      );
+      expect(actAppended.tabE.classList.contains('author-tab')).toBe(true);
+      expect(
+        actAppended.panelE.classList.contains(TABS_CLASS_NAMES.panel)
+      ).toBe(false);
+      expect(actAppended.panelE.classList.contains('author-panel')).toBe(true);
+      expect(
+        requireEl(document, '#clk-act-b').classList.contains(
+          TABS_CLASS_NAMES.tab
+        )
+      ).toBe(true);
+      expect(
+        requireEl(document, '#clk-act-pb').classList.contains(
+          TABS_CLASS_NAMES.panel
+        )
+      ).toBe(true);
+      expect(actAppended.tabF.classList.contains(TABS_CLASS_NAMES.tab)).toBe(
+        true
+      );
+      expect(
+        actAppended.panelF.classList.contains(TABS_CLASS_NAMES.panel)
+      ).toBe(true);
+      action.destroy();
+
+      // 2. attachSvelteTabs attachment path.
+      const att = setupFixture('clk-att');
+      const cleanupStyled = attachSvelteTabs({
+        value: 'a',
+        rows: 2,
+        styled: true
+      })(att.list);
+      const attAppended = att.appendTabs();
+      requireEl(document, '#clk-att-c').click();
+
+      expect(attAppended.tabE.classList.contains(TABS_CLASS_NAMES.tab)).toBe(
+        true
+      );
+      expect(
+        attAppended.panelE.classList.contains(TABS_CLASS_NAMES.panel)
+      ).toBe(true);
+
+      cleanupStyled();
+      const cleanupUnstyled = attachSvelteTabs({
+        value: 'c',
+        rows: 2,
+        styled: false
+      })(att.list);
+
+      expect(att.list.classList.contains(TABS_CLASS_NAMES.list)).toBe(false);
+      expect(att.list.classList.contains('author-list')).toBe(true);
+      expect(attAppended.tabE.classList.contains(TABS_CLASS_NAMES.tab)).toBe(
+        false
+      );
+      expect(attAppended.tabE.classList.contains('author-tab')).toBe(true);
+      expect(
+        attAppended.panelE.classList.contains(TABS_CLASS_NAMES.panel)
+      ).toBe(false);
+      expect(attAppended.panelE.classList.contains('author-panel')).toBe(true);
+      expect(
+        requireEl(document, '#clk-att-b').classList.contains(
+          TABS_CLASS_NAMES.tab
+        )
+      ).toBe(true);
+      expect(
+        requireEl(document, '#clk-att-pb').classList.contains(
+          TABS_CLASS_NAMES.panel
+        )
+      ).toBe(true);
+      expect(attAppended.tabF.classList.contains(TABS_CLASS_NAMES.tab)).toBe(
+        true
+      );
+      expect(
+        attAppended.panelF.classList.contains(TABS_CLASS_NAMES.panel)
+      ).toBe(true);
+      cleanupUnstyled();
+    });
   });
 });

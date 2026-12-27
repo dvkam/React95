@@ -429,9 +429,41 @@ function createManagedTabsController(
     }
   };
 
+  let pendingClickBefore: ReturnType<typeof recordBefore> | null = null;
+
+  const flushPendingClick = () => {
+    if (!pendingClickBefore) {
+      return;
+    }
+    const before = pendingClickBefore;
+    pendingClickBefore = null;
+    trackAdded(before);
+  };
+
+  const onBeforeClick = () => {
+    clearStaleGeneratedDataDisabled();
+    pendingClickBefore = recordBefore();
+  };
+
+  const onAfterClick = () => {
+    flushPendingClick();
+  };
+
+  node.addEventListener('click', onBeforeClick, true);
+
   const beforeInit = recordBefore();
-  const controller = createTabsController(node, options);
+  const controller = createTabsController(node, {
+    ...options,
+    onChange: options.onChange
+      ? (value, tab, event) => {
+          flushPendingClick();
+          options.onChange?.(value, tab, event);
+        }
+      : undefined
+  });
   trackAdded(beforeInit);
+
+  node.addEventListener('click', onAfterClick);
 
   return {
     getValue: () => controller.getValue(),
@@ -449,6 +481,9 @@ function createManagedTabsController(
       trackAdded(before);
     },
     destroy: () => {
+      flushPendingClick();
+      node.removeEventListener('click', onBeforeClick, true);
+      node.removeEventListener('click', onAfterClick);
       controller.destroy();
       for (const [el, classes] of generatedClasses) {
         for (const cls of classes) {
