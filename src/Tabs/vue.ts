@@ -12,10 +12,12 @@ import {
   provide,
   toValue,
   type ComputedRef,
+  type DefineSetupFnComponent,
   type InjectionKey,
   type MaybeRefOrGetter,
   type PropType,
   type PublicProps,
+  type SlotsType,
   type VNode
 } from 'vue';
 
@@ -66,20 +68,24 @@ export type VueTabsComponentProps<T = unknown> = VueTabsProps<T> & {
   readonly onChange?: (value: T, event: MouseEvent) => void;
 } & PublicProps;
 
-export type VueTabsComponent = <T = unknown>(
-  props: VueTabsComponentProps<T>,
-  ctx?: {
-    readonly attrs?: Record<string, unknown>;
-    readonly slots?: VueTabsSlots;
-    readonly emit?: VueTabsEmits<T>;
-  }
-) => VNode & {
-  readonly __ctx?: {
-    readonly attrs?: Record<string, unknown>;
-    readonly slots?: VueTabsSlots;
-    readonly emit?: VueTabsEmits<T>;
-    readonly props?: VueTabsComponentProps<T>;
-  };
+type VueTabsEmitOptions<T = unknown> = {
+  'update:modelValue': (value: T) => void;
+  change: (value: T, event: MouseEvent) => void;
+};
+
+export type VueTabsInstance<T = unknown> = InstanceType<
+  DefineSetupFnComponent<
+    VueTabsProps<T>,
+    VueTabsEmitOptions<T>,
+    SlotsType<VueTabsSlots>
+  >
+>;
+
+export type VueTabsComponent = {
+  readonly __isFragment?: never;
+  readonly __isTeleport?: never;
+  readonly __isSuspense?: never;
+  new <T = unknown>(props?: VueTabsComponentProps<T>): VueTabsInstance<T>;
 };
 
 export type VueTabProps<T = unknown> = {
@@ -109,20 +115,23 @@ export type VueTabComponentProps<T = unknown> = VueTabProps<T> & {
   readonly onSelect?: (value: T, event: MouseEvent) => void;
 } & PublicProps;
 
-export type VueTabComponent = <T = unknown>(
-  props: VueTabComponentProps<T>,
-  ctx?: {
-    readonly attrs?: Record<string, unknown>;
-    readonly slots?: VueTabSlots;
-    readonly emit?: VueTabEmits<T>;
-  }
-) => VNode & {
-  readonly __ctx?: {
-    readonly attrs?: Record<string, unknown>;
-    readonly slots?: VueTabSlots;
-    readonly emit?: VueTabEmits<T>;
-    readonly props?: VueTabComponentProps<T>;
-  };
+type VueTabEmitOptions<T = unknown> = {
+  select: (value: T, event: MouseEvent) => void;
+};
+
+export type VueTabInstance<T = unknown> = InstanceType<
+  DefineSetupFnComponent<
+    VueTabProps<T>,
+    VueTabEmitOptions<T>,
+    SlotsType<VueTabSlots>
+  >
+>;
+
+export type VueTabComponent = {
+  readonly __isFragment?: never;
+  readonly __isTeleport?: never;
+  readonly __isSuspense?: never;
+  new <T = unknown>(props?: VueTabComponentProps<T>): VueTabInstance<T>;
 };
 
 export type VueTabBodyProps = {
