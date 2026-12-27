@@ -472,6 +472,12 @@ describe('<NumberInput />', () => {
     expect(new FormData(canceledForm).get('qty')).toBe('7');
     expect(canceledChange).toHaveBeenCalledTimes(1);
     expect(canceledChange).toHaveBeenCalledWith(7);
+
+    // Revisiting spinner and leaving without editing must not replay the old commit
+    canceledInc.focus();
+    canceledOutside.focus();
+    expect(canceledChange).toHaveBeenCalledTimes(1);
+
     canceledForm.removeEventListener('reset', moveFocusCanceled);
     canceled.unmount();
 

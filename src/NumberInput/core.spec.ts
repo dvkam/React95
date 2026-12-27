@@ -735,6 +735,11 @@ describe('NumberInput headless core', () => {
         expect(onChange).toHaveBeenCalledTimes(1);
         expect(onChange).toHaveBeenCalledWith(7, expect.any(FocusEvent));
 
+        // Revisiting spinner and leaving without editing must not replay the old commit
+        inc.focus();
+        outside.focus();
+        expect(onChange).toHaveBeenCalledTimes(1);
+
         // 3. Synchronous form.reset(); outside.focus() immediately after return (accepted) -> no stale callback
         form.removeEventListener('reset', blurInputOnReset);
         form.removeEventListener('reset', cancelLater);
