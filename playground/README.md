@@ -1,0 +1,27 @@
+# Kit95 playground
+
+Run `pnpm run playground` from the repository root after installing the dependencies. Use `pnpm run build:playground` for the production files in `playground-dist/`.
+
+## Transfer measurements
+
+The workbench loads **35,115 fewer bytes**. Opening Examples downloads the deferred controls. After a visit to all five views and one theme change, the saving is 14,977 bytes with caching disabled. Only the separate 59-theme test reached the 50% target.
+
+| Journey                         | Before at `a14a075` |     After | Requests before | Requests after | Savings |
+| ------------------------------- | ------------------: | --------: | --------------: | -------------: | ------: |
+| Initial workbench               |           191,570 B | 156,455 B |               4 |              4 |   18.3% |
+| All views with one theme switch |           205,899 B | 190,922 B |               6 |              5 |    7.3% |
+| All views with cacheable assets |           191,651 B | 191,030 B |               4 |              5 |    0.3% |
+| All views with all 59 themes    |         1,022,652 B | 190,922 B |             120 |              5 |   81.3% |
+
+The browser used to request both fonts again whenever the theme changed under `no-store`. The [page](./index.html) now declares the fonts once. Browsers that cache the fonts already avoid those repeat downloads. The cacheable run used `public, max-age=31536000, immutable` on hashed assets.
+
+The [production build](./vite.config.mjs) shares token names across themes and stores each distinct color once per theme. Run `pnpm exec vitest run playground/src/themeBuild.spec.tsx` to compare every compiled theme with the source, including the extra `background` field in two themes.
+
+### Measurement steps
+
+1. Build both revisions with Node 26.13.0 and Vite 8.4.6. Serve the production files over local HTTP/1.1 with gzip level 6 and `Cache-Control: no-store`. Count all bytes read and written on server sockets, including headers, framework code, embedded CSS and fonts.
+2. Open a fresh Chromium 156.0.8078.79 context with service workers blocked. Measure the first load after 500 ms of network inactivity.
+3. Edit TextInput, check the generated code and switch tabs with Right. Use Ctrl+K to open Working examples. Retry map.png and wait for all three transfers to finish. Sort the catalog by group.
+4. In Theme studio, show all 59 themes, search for Tokyo and apply Tokyo Dark. Open Docs and setup, check the theme in the snippet and return to the workbench. Include traffic through another 500 ms and page close. The transfer example runs locally and makes no upload requests.
+
+The first two rows show medians of five runs each at 1366 by 850 and 320 by 700 pixels on Linux. All byte counts agreed. Screenshots matched at nine points on each viewport. The last two rows each use one desktop run. The last run checked all 59 themes, starting with Original and applying Tokyo Dark last.

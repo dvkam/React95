@@ -1,28 +1,10 @@
 import { styleReset } from 'kit95';
 import { createGlobalStyle } from 'styled-components';
 
-import msSansSerif from '../../src/assets/fonts/dist/ms_sans_serif.woff2';
-import msSansSerifBold from '../../src/assets/fonts/dist/ms_sans_serif_bold.woff2';
 import { getReadableSelectedColors, getReadableSidebarColors } from './themes';
 
 export const PlaygroundGlobalStyles = createGlobalStyle`
   ${styleReset}
-
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('${msSansSerif}') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-  }
-
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('${msSansSerifBold}') format('woff2');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-  }
 
   :root {
     --r95-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -72,6 +54,7 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
   .pg-desktop button[aria-selected='true']:not(.pg-stage *),
   .pg-desktop button[aria-pressed='true']:not(.pg-stage *),
   .pg-desktop button[aria-expanded='true']:not(.pg-stage *):not(.pg-presence-disclosure),
+  .pg-catalog button:focus-visible,
   .pg-taskbar-active {
     background: ${({ theme }) => getReadableSelectedColors(theme).bg} !important;
     background-image: none !important;
@@ -401,6 +384,41 @@ export const PlaygroundGlobalStyles = createGlobalStyle`
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .pg-catalog > div {
+    min-width: 39rem;
+  }
+
+  .pg-catalog th:has(button),
+  .pg-catalog td:first-child {
+    padding: 0;
+  }
+
+  .pg-catalog tbody tr,
+  .pg-catalog button {
+    cursor: pointer;
+  }
+
+  .pg-catalog button {
+    position: relative;
+    width: 100%;
+    padding: 0 8px;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+  }
+
+  .pg-catalog td button {
+    font-weight: 700;
+    text-align: start;
+  }
+
+  .pg-catalog button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
   }
 
   .pg-statusbar {

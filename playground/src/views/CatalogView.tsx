@@ -108,7 +108,7 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     name: 'Table',
     group: 'Data',
     keyProps: 'TableHead, TableBody, TableRow, TableHeadCell, TableDataCell',
-    keyboardModel: 'Sortable header cells and row click'
+    keyboardModel: 'Enter or Space to sort or open'
   },
   {
     name: 'Tooltip',
@@ -160,14 +160,29 @@ export function CatalogView({
     }
   };
 
+  const sortHeader = (key: SortKey, label: string) => {
+    const active = sortKey === key;
+    return (
+      <TableHeadCell
+        scope='col'
+        sort={active ? (sortAsc ? 'asc' : 'desc') : null}
+      >
+        <button type='button' onClick={() => toggleSort(key)}>
+          {label}
+          {active && <span aria-hidden='true'>{sortAsc ? ' ^' : ' v'}</span>}
+        </button>
+      </TableHeadCell>
+    );
+  };
+
   return (
     <>
       <div className='pg-page-head'>
         <div>
           <h1>Component catalog</h1>
           <p>
-            Exported Kit95 components rendered in a real sortable Table. Click a
-            column header to sort, or click a row to inspect.
+            Sort by component, group or keyboard. Select a row to open the
+            workbench or inspector.
           </p>
         </div>
         <Button primary onClick={onOpenCmdk}>
@@ -176,38 +191,43 @@ export function CatalogView({
       </div>
 
       <GroupBox label={`Exported components (${CATALOG_ITEMS.length})`}>
-        <div className='pg-table-wrap'>
-          <Table>
+        <div className='pg-table-wrap pg-catalog'>
+          <Table aria-label='Component catalog'>
             <TableHead>
               <TableRow>
-                <TableHeadCell onClick={() => toggleSort('name')}>
-                  Component {sortKey === 'name' ? (sortAsc ? '^' : 'v') : ''}
-                </TableHeadCell>
-                <TableHeadCell onClick={() => toggleSort('group')}>
-                  Group {sortKey === 'group' ? (sortAsc ? '^' : 'v') : ''}
-                </TableHeadCell>
-                <TableHeadCell>Key props</TableHeadCell>
-                <TableHeadCell onClick={() => toggleSort('keyboardModel')}>
-                  Keyboard{' '}
-                  {sortKey === 'keyboardModel' ? (sortAsc ? '^' : 'v') : ''}
-                </TableHeadCell>
+                {sortHeader('name', 'Component')}
+                {sortHeader('group', 'Group')}
+                <TableHeadCell scope='col'>Key props</TableHeadCell>
+                {sortHeader('keyboardModel', 'Keyboard')}
               </TableRow>
             </TableHead>
             <TableBody>
               {sorted.map(item => (
                 <TableRow
                   key={item.name}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => {
+                  onClick={event => {
                     if (item.workbenchId) {
                       onOpenWorkbench(item.workbenchId);
                     } else {
+                      // Clicking any cell should give the drawer a return target.
+                      event.currentTarget
+                        .querySelector('button')
+                        ?.focus({ preventScroll: true });
                       onInspectComponent(item.name);
                     }
                   }}
                 >
-                  <TableDataCell style={{ fontWeight: 700 }}>
-                    {item.name}
+                  <TableDataCell>
+                    <button
+                      type='button'
+                      aria-label={
+                        item.workbenchId
+                          ? `Open ${item.name} in workbench`
+                          : `Inspect ${item.name}`
+                      }
+                    >
+                      {item.name}
+                    </button>
                   </TableDataCell>
                   <TableDataCell>{item.group}</TableDataCell>
                   <TableDataCell style={{ fontSize: 12 }}>

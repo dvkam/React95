@@ -479,7 +479,9 @@ describe('Share access study (TokenField and PresenceGroup, example only)', () =
     fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
 
     // Enable 320px narrow mode and open Share access as modal
-    fireEvent.click(screen.getByRole('button', { name: 'Narrow (320px)' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Narrow (320px)' })
+    );
     const openModalBtn = screen.getByRole('button', {
       name: 'Open as modal dialog'
     });

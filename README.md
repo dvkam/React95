@@ -46,6 +46,10 @@ import 'kit95/reset.css';
 
 In plain HTML, link `dist/reset.css` before the theme and component stylesheets.
 
+### Plain HTML example
+
+The [HTML store](./examples/html/README.md) uses native form controls, Kit95 styles and `kit95/tabs/core`. Its browser benchmark compares total HTTP bytes for the same store with HTML, React root imports and standalone React imports.
+
 ### Vue example and standalone styles
 
 Vue 3 apps can import the Tabs adapter and standalone styles without installing `react`, `react-dom`, or `styled-components`:
@@ -78,6 +82,25 @@ Angular 22 apps can import the opt-in reset, themes, standalone component styles
 ```
 
 See [`examples/angular`](./examples/angular/README.md) for an Angular 22 app that switches themes with `data-kit95-theme` and uses `createAngularTabs` from `kit95/tabs/angular` for multi-row tabs.
+
+### Submitting a controlled NumberInput in React
+
+Import `NumberInput` from `kit95/number-input`. With a controlled `value`, update the parent in `onChange` as the user types. A clear reports `Number.NaN`. Keep that value to display an empty controlled field. A partial number such as a minus sign leaves the parent value alone.
+
+When focus leaves the field or a spin button, React can still have a parent update in its queue. The control waits for React to commit that update before it reports a blur through `onChange`. An accepted form reset discards the pending blur.
+
+A browser submission reads the rendered field. If the same event handler changes the parent value and submits the form, commit the change first. The same rule applies to `new FormData(form)`.
+
+```jsx
+import { flushSync } from 'react-dom';
+
+function submitFive(form, setQuantity) {
+  flushSync(() => setQuantity(5));
+  form.requestSubmit();
+}
+```
+
+If a reset listener changes the quantity and you submit right after the reset, call `flushSync(() => form.reset())` before `form.requestSubmit()`. This lets the browser restore the native default before React renders the new value. The browser checks constraints before it fires the submit event, so an invalid native default can block submission if it remains in the field.
 
 ### Tabs in this fork
 

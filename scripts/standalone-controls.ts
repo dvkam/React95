@@ -328,6 +328,57 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     slug: 'number-input',
     source: 'NumberInput/NumberInput.tsx',
     css: { kind: 'static', source: 'NumberInput/NumberInput.css' },
+    extraEntries: [
+      {
+        exportPath: './number-input/angular',
+        source: 'NumberInput/angular.ts',
+        namedExports: ['createAngularNumberInput']
+      },
+      {
+        exportPath: './number-input/core',
+        source: 'NumberInput/core.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'createNumberInputController',
+          'createNumberInputState',
+          'formatNumberInputValue',
+          'getNumberInputButtonAttributes',
+          'getNumberInputFieldAttributes',
+          'getNumberInputInputAttributes',
+          'getNumberInputRootAttributes',
+          'parseNumberInputValue',
+          'stepNumberInputElement',
+          'stepNumberValue'
+        ]
+      },
+      {
+        exportPath: './number-input/solid',
+        source: 'NumberInput/solid.ts',
+        namedExports: [
+          'createNumberInput',
+          'formatNumberInputValue',
+          'parseNumberInputValue',
+          'stepNumberInputElement',
+          'stepNumberValue'
+        ]
+      },
+      {
+        exportPath: './number-input/svelte',
+        source: 'NumberInput/svelte.ts',
+        frameworkNeutral: true,
+        namedExports: [
+          'attachSvelteNumberInput',
+          'createSvelteNumberInput',
+          'stepNumberValue',
+          'svelteNumberInput'
+        ]
+      },
+      {
+        exportPath: './number-input/vue',
+        source: 'NumberInput/vue.ts',
+        namedExports: ['NumberInput', 'useNumberInput']
+      }
+    ],
     components: ['NumberInput'],
     distinctFromRoot: ['NumberInput'],
     classNames: { NUMBER_INPUT_CLASS_NAME: 'kit95-number-input' },

@@ -9,10 +9,19 @@ import {
   Window,
   WindowHeader
 } from 'kit95';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { ThemeProvider } from 'styled-components';
 
 import { CommandPalette } from './components/CommandPalette';
+import { focusMainFallback } from './components/focus';
 import {
   EdgeDrawer,
   ModalDialog,
@@ -38,9 +47,25 @@ import type {
 } from './types';
 import { CatalogView } from './views/CatalogView';
 import { DocsView } from './views/DocsView';
-import { ExamplesView } from './views/ExamplesView';
 import { ThemesView } from './views/ThemesView';
 import { WorkbenchView } from './views/WorkbenchView';
+
+const ExamplesView = lazy(async () => {
+  try {
+    const examples = await import('./views/ExamplesView');
+    return { default: examples.ExamplesView };
+  } catch {
+    return { default: ExamplesUnavailable };
+  }
+});
+
+function ExamplesUnavailable() {
+  return (
+    <p role='alert'>
+      Could not load the examples. Reload the playground to try again.
+    </p>
+  );
+}
 
 function formatClock(date: Date): string {
   return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -89,6 +114,7 @@ export function App() {
   const [clock, setClock] = useState(() => formatClock(new Date()));
   const nextAlertId = useRef(1);
   const mainRef = useRef<HTMLElement | null>(null);
+  const focusWorkbench = useRef(false);
 
   const statusText = typeof status === 'string' ? status : status.text;
   const announcedByQueue =
@@ -120,6 +146,10 @@ export function App() {
       typeof (mainEl as { scrollTo?: unknown }).scrollTo === 'function'
     ) {
       mainEl.scrollTo({ top: 0, left: 0 });
+    }
+    if (focusWorkbench.current) {
+      focusWorkbench.current = false;
+      focusMainFallback();
     }
   }, [activeView]);
 
@@ -525,23 +555,39 @@ export function App() {
                 />
               )}
               {activeView === 'examples' && (
-                <ExamplesView
-                  theme={activeTheme}
-                  themeKey={themeKey}
-                  onSelectTheme={handleSelectTheme}
-                  onOpenCmdk={(q, pageId) => openCommandPalette(q, pageId)}
-                  onFireAlert={handleFireAlert}
-                  onOpenModal={setModal}
-                  onOpenInspector={() =>
-                    setDrawer({ open: true, mode: 'inspector' })
-                  }
-                  onStatus={setStatusText}
-                  overlayActive={activeOverlay !== null}
-                />
+                <>
+                  {/* Restore keyboard focus to the heading while the examples load. */}
+                  <div className='pg-page-head'>
+                    <div>
+                      <h1>Working examples</h1>
+                      <p>
+                        Composed patterns built with real Kit95 components,
+                        keyboard navigation, and motion timing rules.
+                      </p>
+                    </div>
+                  </div>
+
+                  <Suspense fallback={<p role='status'>Loading examples...</p>}>
+                    <ExamplesView
+                      theme={activeTheme}
+                      themeKey={themeKey}
+                      onSelectTheme={handleSelectTheme}
+                      onOpenCmdk={(q, pageId) => openCommandPalette(q, pageId)}
+                      onFireAlert={handleFireAlert}
+                      onOpenModal={setModal}
+                      onOpenInspector={() =>
+                        setDrawer({ open: true, mode: 'inspector' })
+                      }
+                      onStatus={setStatusText}
+                      overlayActive={activeOverlay !== null}
+                    />
+                  </Suspense>
+                </>
               )}
               {activeView === 'catalog' && (
                 <CatalogView
                   onOpenWorkbench={id => {
+                    focusWorkbench.current = true;
                     setActiveComponent(id);
                     setActiveView('workbench');
                   }}
