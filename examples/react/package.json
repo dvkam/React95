@@ -1,0 +1,23 @@
+{
+  "name": "kit95-react-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit --target es2026 --module preserve --jsx react-jsx --strict --skipLibCheck false --types vite/client main.tsx",
+    "dev": "vite",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "kit95": "file:../..",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

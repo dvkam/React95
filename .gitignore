@@ -26,9 +26,6 @@
 /examples/*/.angular
 /examples/*/dist
 /examples/*/node_modules
-/examples/*/pnpm-lock.yaml
-!/examples/html/pnpm-lock.yaml
-!/examples/vue/pnpm-lock.yaml
 # misc
 .DS_Store
 .env.local
