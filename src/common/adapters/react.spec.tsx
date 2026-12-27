@@ -2,7 +2,12 @@ import { act, fireEvent, within } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
-import { FilterBar, VersionCompare, TokenField, PresenceGroup } from '../../react';
+import {
+  FilterBar,
+  VersionCompare,
+  TokenField,
+  PresenceGroup
+} from '../../react';
 
 it('hydrates independent copies and preserves server controls and disclosure targets', async () => {
   const change = vi.fn();
@@ -30,7 +35,7 @@ it('hydrates independent copies and preserves server controls and disclosure tar
         onRevealChange={change}
       />
       <PresenceGroup
-        people={[{id:'one',name:'Jo Lin',state:'Editing'}]}
+        people={[{ id: 'one', name: 'Jo Lin', state: 'Editing' }]}
         connection='connected'
         lastUpdated='12:30'
         maxVisible={1}
@@ -51,7 +56,9 @@ it('hydrates independent copies and preserves server controls and disclosure tar
     const ids = [...container.querySelectorAll('[id]')].map(node => node.id);
     expect(new Set(ids).size).toBe(ids.length);
     const ranges = within(container).getAllByRole('slider');
-    const inputs = within(container).getAllByRole('combobox', {name:'Find a person'});
+    const inputs = within(container).getAllByRole('combobox', {
+      name: 'Find a person'
+    });
     const issues = vi.fn();
     const root = await act(() =>
       Promise.resolve(

@@ -1848,13 +1848,6 @@ export function App() {
       ? resolve(process.argv[3])
       : join(workDir, 'examples');
     await verifyExamples(join(workDir, tgzFile), examplesDir);
-    for (const flags of [[], ['--brotli']]) {
-      execFileSync(
-        process.execPath,
-        ['scripts/measure-controls.mjs', examplesDir, ...flags],
-        { stdio: 'inherit' }
-      );
-    }
   }
 
   console.log(

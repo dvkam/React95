@@ -33,10 +33,12 @@ function flushRaf() {
   });
 }
 
-const STYLES_SOURCE = readFileSync(
-  resolve(import.meta.dirname, 'styles.css'),
-  'utf8'
-) + readFileSync(resolve(import.meta.dirname, '../../src/TokenField/TokenField.css'), 'utf8');
+const STYLES_SOURCE =
+  readFileSync(resolve(import.meta.dirname, 'styles.css'), 'utf8') +
+  readFileSync(
+    resolve(import.meta.dirname, '../../src/TokenField/TokenField.css'),
+    'utf8'
+  );
 
 function getDeclaredRuleProperty(
   selector: string,
@@ -582,12 +584,12 @@ describe('Share access study (TokenField and PresenceGroup)', () => {
   });
 
   it('overlays suggestions without shifting layout on blur and restores focus + Escape after Send invite disables', async () => {
-    expect(getDeclaredRuleProperty('.kit95-token-field__listbox', 'position')).toBe(
-      'absolute'
-    );
-    expect(getDeclaredRuleProperty('.kit95-token-field__feedback', 'position')).toBe(
-      'absolute'
-    );
+    expect(
+      getDeclaredRuleProperty('.kit95-token-field__listbox', 'position')
+    ).toBe('absolute');
+    expect(
+      getDeclaredRuleProperty('.kit95-token-field__feedback', 'position')
+    ).toBe('absolute');
 
     renderWithTheme(<ShareAccessStudy />);
 
@@ -653,7 +655,9 @@ describe('Share access study (TokenField and PresenceGroup)', () => {
     );
 
     // Broken avatar on Jo Lin falls back to initials JL (decorative aria-hidden)
-    const img = document.querySelector<HTMLImageElement>('.kit95-presence-group img');
+    const img = document.querySelector<HTMLImageElement>(
+      '.kit95-presence-group img'
+    );
     expect(img).not.toBeNull();
     if (img) {
       fireEvent.error(img);

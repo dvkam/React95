@@ -48,7 +48,9 @@ fieldset {
 .pg-desktop button[aria-selected='true']:not(.pg-stage *),
 .pg-desktop button[aria-pressed='true']:not(.pg-stage *),
 .pg-desktop
-  button[aria-expanded='true']:not(.pg-stage *):not(.kit95-presence-group button),
+  button[aria-expanded='true']:not(.pg-stage *):not(
+    .kit95-presence-group button
+  ),
 .pg-catalog button:focus-visible,
 .pg-taskbar-active {
   background: var(--pg-selected-bg) !important;

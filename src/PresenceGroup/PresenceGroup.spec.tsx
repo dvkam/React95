@@ -69,7 +69,9 @@ describe.each(['React', 'DOM'] as const)('PresenceGroup in %s', renderer => {
     const { view, update } = setup(renderer);
     update({ ...options, connection: 'reconnecting' });
     expect(view.queryByText('Alice Adams')).toBeNull();
-    expect(view.getByRole('region')).toHaveTextContent('Last confirmed 2:30 PM');
+    expect(view.getByRole('region')).toHaveTextContent(
+      'Last confirmed 2:30 PM'
+    );
     const onRefresh = vi.fn(() => ({
       connection: 'connected' as const,
       count: 0

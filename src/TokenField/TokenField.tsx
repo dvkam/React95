@@ -48,7 +48,9 @@ export function TokenField({
     const node = root.current;
     if (!saved || !node) return;
     if (saved.button.isConnected) {
-      saved.index = Array.from(node.querySelectorAll<HTMLElement>('li button')).indexOf(saved.button);
+      saved.index = Array.from(
+        node.querySelectorAll<HTMLElement>('li button')
+      ).indexOf(saved.button);
       return;
     }
     focused.current = null;
@@ -64,7 +66,8 @@ export function TokenField({
       ref={root}
       onFocusCapture={event => {
         const button = event.target;
-        const buttons = event.currentTarget.querySelectorAll<HTMLElement>('li button');
+        const buttons =
+          event.currentTarget.querySelectorAll<HTMLElement>('li button');
         focused.current = button.matches('button')
           ? { button, index: Array.from(buttons).indexOf(button) }
           : null;

@@ -184,8 +184,11 @@ export function mountTokenField(
   function update(next: TokenFieldOptions) {
     if (destroyed) return;
     current = next;
-    if (!composing && input.value !== current.query)
-      input.value = current.query;
+    if (!composing) {
+      if (input.value !== current.query) input.value = current.query;
+      if (input.defaultValue !== current.query)
+        input.defaultValue = current.query;
+    }
     render();
   }
 

@@ -72,7 +72,10 @@ describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
     const active = view.getByRole('option', { selected: true });
     expect(active).toHaveTextContent(second.email);
     expect(input).toHaveAttribute('aria-activedescendant', active.id);
-    expect(input).toHaveAttribute('aria-controls', view.getByRole('listbox').id);
+    expect(input).toHaveAttribute(
+      'aria-controls',
+      view.getByRole('listbox').id
+    );
     fireEvent.compositionStart(input);
     press('Enter');
     expect(onChange).not.toHaveBeenCalled();
@@ -184,6 +187,22 @@ it('renders labels and names before hydration without inserting HTML', () => {
   );
   expect(html).toContain('Find a person');
   expect(html).toContain('Remove &lt;img&gt;');
+});
+
+it('preserves the current directory query on a host form reset', () => {
+  const host = document.createElement('form');
+  const options = {
+    value: [],
+    query: 'Ad',
+    suggestions,
+    onChange: vi.fn(),
+    onQueryChange: vi.fn()
+  };
+  const field = mountTokenField(host, options);
+  field.update({ ...options, query: 'Sam' });
+  host.reset();
+  expect(within(host).getByRole('combobox')).toHaveValue('Sam');
+  field.destroy();
 });
 
 it('mounts independent fields, escapes names and detaches event handlers', () => {
