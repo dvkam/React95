@@ -1,5 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
-import { ScrollView, Window, WindowContent } from 'react95';
+import { ScrollView, Window, WindowContent } from 'kit95';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`
@@ -27,16 +27,16 @@ export function Default() {
         >
           <div>
             <p style={{ width: 400 }}>
-              React95 is the best UI library ever created
+              Scroll through the Kit95 component list.
             </p>
-            <p>React95 is the best UI library ever created</p>
-            <p>React95 is the best UI library ever created</p>
-            <p>React95 is the best UI library ever created</p>
-            <p>React95 is the best UI library ever created</p>
-            <p>React95 is the best UI library ever created</p>
-            <p>React95 is the best UI library ever created</p>
-            <p>React95 is the best UI library ever created</p>
-            <p>React95 is the best UI library ever created</p>
+            <p>Scroll through the Kit95 component list.</p>
+            <p>Scroll through the Kit95 component list.</p>
+            <p>Scroll through the Kit95 component list.</p>
+            <p>Scroll through the Kit95 component list.</p>
+            <p>Scroll through the Kit95 component list.</p>
+            <p>Scroll through the Kit95 component list.</p>
+            <p>Scroll through the Kit95 component list.</p>
+            <p>Scroll through the Kit95 component list.</p>
           </div>
         </ScrollView>
       </WindowContent>

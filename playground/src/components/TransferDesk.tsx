@@ -1,3 +1,4 @@
+import { Button, Frame, Window, WindowHeader } from 'kit95';
 import React, {
   useCallback,
   useEffect,
@@ -5,7 +6,6 @@ import React, {
   useRef,
   useState
 } from 'react';
-import { Button, Frame, Window, WindowHeader } from 'react95';
 
 import type { Theme, ThemeKey } from '../themes';
 import { FileDropField } from './FileDropField';

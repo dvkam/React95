@@ -1,4 +1,4 @@
-import { styleReset } from 'react95';
+import { styleReset } from 'kit95';
 import { createGlobalStyle } from 'styled-components';
 
 import msSansSerif from '../../src/assets/fonts/dist/ms_sans_serif.woff2';

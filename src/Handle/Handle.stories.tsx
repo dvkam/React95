@@ -1,5 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
-import { AppBar, Button, Handle, Toolbar } from 'react95';
+import { AppBar, Button, Handle, Toolbar } from 'kit95';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`

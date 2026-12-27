@@ -42,7 +42,7 @@ function mountInRoot<T>(setup: () => T): {
   return { result, dispose };
 }
 
-describe('Tabs Solid adapter (react95/tabs/solid)', () => {
+describe('Tabs Solid adapter (kit95/tabs/solid)', () => {
   it('supports uncontrolled state, roving tabIndex, and ignores disabled tabs', () => {
     const onChange = vi.fn();
     const { result: tabs, dispose } = mountInRoot(() =>

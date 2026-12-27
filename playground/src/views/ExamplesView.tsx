@@ -1,4 +1,3 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   ColorInput,
@@ -8,7 +7,8 @@ import {
   Hourglass,
   Monitor,
   Tooltip
-} from 'react95';
+} from 'kit95';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   type CommandItem,
@@ -250,7 +250,7 @@ export function ExamplesView({
         <div>
           <h1>Working examples</h1>
           <p>
-            Composed patterns built with real React95 components, keyboard
+            Composed patterns built with real Kit95 components, keyboard
             navigation, and motion timing rules.
           </p>
         </div>
@@ -329,7 +329,7 @@ export function ExamplesView({
                   kind: 'modal',
                   title: 'Theme export',
                   heading: 'Copy active theme import',
-                  body: 'You can import any built-in theme from react95/dist/themes/<name> and pass it to ThemeProvider.',
+                  body: 'You can import any built-in theme from kit95/dist/themes/<name> and pass it to ThemeProvider.',
                   confirmLabel: 'Done'
                 })
               }
@@ -354,8 +354,8 @@ export function ExamplesView({
 
         <GroupBox label='Edge drawer and context menu'>
           <p style={{ margin: '0 0 10px 0', fontSize: 13 }}>
-            Right-click the pad below for a React95 MenuList context menu, or
-            open the token inspector drawer.
+            Right-click the pad below for a Kit95 MenuList context menu, or open
+            the token inspector drawer.
           </p>
           <div
             style={{

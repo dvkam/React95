@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react';
 import {
   Button,
   GroupBox,
@@ -8,7 +7,8 @@ import {
   TableHead,
   TableHeadCell,
   TableRow
-} from 'react95';
+} from 'kit95';
+import { useMemo, useState } from 'react';
 
 import type { CatalogItem, WorkbenchComponentId } from '../types';
 
@@ -166,8 +166,8 @@ export function CatalogView({
         <div>
           <h1>Component catalog</h1>
           <p>
-            Exported React95 components rendered in a real sortable Table. Click
-            a column header to sort, or click a row to inspect.
+            Exported Kit95 components rendered in a real sortable Table. Click a
+            column header to sort, or click a row to inspect.
           </p>
         </div>
         <Button primary onClick={onOpenCmdk}>

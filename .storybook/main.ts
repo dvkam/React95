@@ -19,7 +19,7 @@ const storybookConfig: StorybookConfig = {
       order: [
         'Docs',
         [
-          'Welcome to React95',
+          'Welcome to Kit95',
           'Getting Started',
           'Contributing',
           'Submit your Project'
@@ -37,15 +37,15 @@ const storybookConfig: StorybookConfig = {
   },
   viteFinal: config => {
     const existingAliases = config.resolve?.alias;
-    const react95Entry = resolve(rootDir, 'src/index.ts');
+    const kit95Entry = resolve(rootDir, 'src/index.ts');
 
     const alias = Array.isArray(existingAliases)
-      ? [...existingAliases, { find: 'react95', replacement: react95Entry }]
+      ? [...existingAliases, { find: 'kit95', replacement: kit95Entry }]
       : {
           ...(existingAliases && !Array.isArray(existingAliases)
             ? (existingAliases as Record<string, string>)
             : {}),
-          react95: react95Entry
+          kit95: kit95Entry
         };
 
     const plugins = (config.plugins ?? []).filter(plugin => {

@@ -1,5 +1,5 @@
-import { createTabs } from 'react95/tabs/solid';
-import themes from 'react95/themes';
+import { createTabs } from 'kit95/tabs/solid';
+import themes from 'kit95/themes';
 import { For, createSignal } from 'solid-js';
 
 type StyledTabValue =
@@ -25,7 +25,7 @@ const STYLED_TABS: readonly ExampleTab<StyledTabValue>[] = [
     value: 'general',
     label: 'General',
     heading: 'General settings',
-    body: 'Controlled two-row tabs backed by react95/tabs/solid and react95/tabs.css.'
+    body: 'Controlled two-row tabs backed by kit95/tabs/solid and kit95/tabs.css.'
   },
   {
     value: 'display',
@@ -73,7 +73,7 @@ const HEADLESS_TABS: readonly ExampleTab<HeadlessTabValue>[] = [
     value: 'keyboard',
     label: 'Keyboard',
     heading: 'Shared keyboard core',
-    body: 'Keyboard navigation runs through react95/tabs/core without importing React.'
+    body: 'Keyboard navigation runs through kit95/tabs/core without importing React.'
   },
   {
     value: 'aria',
@@ -108,7 +108,7 @@ export function App() {
     <div class='desktop' data-react95-theme={selectedTheme()}>
       <main class='shell'>
         <header class='titlebar'>
-          <h1>React95 Solid Tabs (Solid 2)</h1>
+          <h1>Kit95 Solid Tabs (Solid 2)</h1>
           <label class='theme-picker'>
             <span>Theme</span>
             <select

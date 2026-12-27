@@ -1,9 +1,9 @@
-import 'react95/themes/all.css';
-import 'react95/anchor.css';
-import 'react95/button.css';
-import 'react95/checkbox.css';
-import 'react95/groupbox.css';
-import 'react95/tabs.css';
+import 'kit95/themes/all.css';
+import 'kit95/anchor.css';
+import 'kit95/button.css';
+import 'kit95/checkbox.css';
+import 'kit95/groupbox.css';
+import 'kit95/tabs.css';
 import './style.css';
 import { mount } from 'svelte';
 

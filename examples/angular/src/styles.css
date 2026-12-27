@@ -1,14 +1,14 @@
-@import 'react95/reset.css';
-@import 'react95/themes/all.css';
-@import 'react95/anchor.css';
-@import 'react95/button.css';
-@import 'react95/checkbox.css';
-@import 'react95/groupbox.css';
-@import 'react95/tabs.css';
+@import 'kit95/reset.css';
+@import 'kit95/themes/all.css';
+@import 'kit95/anchor.css';
+@import 'kit95/button.css';
+@import 'kit95/checkbox.css';
+@import 'kit95/groupbox.css';
+@import 'kit95/tabs.css';
 
 @font-face {
   font-family: 'ms_sans_serif';
-  src: url('react95/fonts/ms_sans_serif.woff2') format('woff2');
+  src: url('kit95/fonts/ms_sans_serif.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -16,7 +16,7 @@
 
 @font-face {
   font-family: 'ms_sans_serif';
-  src: url('react95/fonts/ms_sans_serif_bold.woff2') format('woff2');
+  src: url('kit95/fonts/ms_sans_serif_bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;

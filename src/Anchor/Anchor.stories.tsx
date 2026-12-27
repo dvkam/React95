@@ -1,5 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
-import { Anchor } from 'react95';
+import { Anchor } from 'kit95';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`

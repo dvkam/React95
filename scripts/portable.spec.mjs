@@ -70,7 +70,7 @@ function createTarGz(entries) {
 
 const tempDirs = [];
 
-function createTempDir(prefix = 'react95 portable test ') {
+function createTempDir(prefix = 'kit95 portable test ') {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   tempDirs.push(dir);
   return dir;
@@ -121,7 +121,7 @@ describe('scripts/portable.mjs', () => {
   });
 
   it('extracts gzipped tarballs with strip, ustar prefix, and PAX long paths into directories with spaces', () => {
-    const workDir = createTempDir('react95 tar spaces ');
+    const workDir = createTempDir('kit95 tar spaces ');
     const tgzPath = join(workDir, 'test archive.tgz');
     const destDir = join(workDir, 'extracted output');
 
@@ -133,7 +133,7 @@ describe('scripts/portable.mjs', () => {
     );
 
     const archive = createTarGz([
-      createTarEntry('package/package.json', '{"name":"react95"}\n'),
+      createTarEntry('package/package.json', '{"name":"kit95"}\n'),
       createTarEntry(
         'index.js',
         'export const ok = true;\n',
@@ -148,7 +148,7 @@ describe('scripts/portable.mjs', () => {
     extractTarGz(tgzPath, destDir, { strip: 1 });
 
     expect(readFileSync(join(destDir, 'package.json'), 'utf8')).toBe(
-      '{"name":"react95"}\n'
+      '{"name":"kit95"}\n'
     );
     expect(readFileSync(join(destDir, 'dist', 'index.js'), 'utf8')).toBe(
       'export const ok = true;\n'
@@ -159,7 +159,7 @@ describe('scripts/portable.mjs', () => {
   });
 
   it('rejects tar entries that attempt path traversal', () => {
-    const workDir = createTempDir('react95 tar traversal ');
+    const workDir = createTempDir('kit95 tar traversal ');
     const tgzPath = join(workDir, 'unsafe.tgz');
     const destDir = join(workDir, 'dest');
 
@@ -174,7 +174,7 @@ describe('scripts/portable.mjs', () => {
   });
 
   it('links directories and cleans up temporary directories without removing the link target', () => {
-    const workDir = createTempDir('react95 link test ');
+    const workDir = createTempDir('kit95 link test ');
     const targetDir = join(workDir, 'source dir');
     const linkParent = join(workDir, 'consumer dir');
     const linkPath = join(linkParent, 'linked dep');

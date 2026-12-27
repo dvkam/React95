@@ -1,11 +1,3 @@
-import React, {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState
-} from 'react';
 import {
   Button,
   Frame,
@@ -14,7 +6,15 @@ import {
   Window,
   WindowContent,
   WindowHeader
-} from 'react95';
+} from 'kit95';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 
 import {
   getReadableSelectedColors,
@@ -958,7 +958,7 @@ const PLAYGROUND_PAGES: CommandPage[] = [
     id: 'components',
     title: 'Catalog (18)',
     pathSegment: 'Components',
-    placeholder: 'Filter 18 React95 components...'
+    placeholder: 'Filter 18 Kit95 components...'
   },
   {
     id: 'workbench',

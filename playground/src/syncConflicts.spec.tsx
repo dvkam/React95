@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import * as react95 from 'react95';
+import * as kit95 from 'kit95';
 import { ThemeProvider } from 'styled-components';
 
 import highContrast from '../../src/common/themes/highContrast';
@@ -39,8 +39,8 @@ function renderStudy(
 
 describe('Sync conflicts study (FilterBar and VersionCompare)', () => {
   it('enforces the proposal public API gate (example only, no root exports)', () => {
-    expect('FilterBar' in react95).toBe(false);
-    expect('VersionCompare' in react95).toBe(false);
+    expect('FilterBar' in kit95).toBe(false);
+    expect('VersionCompare' in kit95).toBe(false);
   });
 
   it('keeps selected row colors above 4.5:1 across original, tokyoDark, and highContrast', () => {

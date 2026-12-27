@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Checkbox,
@@ -12,7 +11,8 @@ import {
   TabBody,
   Tabs,
   TextInput
-} from 'react95';
+} from 'kit95';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   buildAppSetupSnippet,
@@ -179,7 +179,7 @@ export function WorkbenchView({
       setProgressValue(0);
     } else if (stress === 'worst') {
       setInputValue(
-        'Long input value without breaks: C:\\ProgramFiles\\React95\\Workstation\\Profiles\\DefaultUser\\Settings.ini'
+        'Long input value without breaks: C:\\ProgramFiles\\Kit95\\Workstation\\Profiles\\DefaultUser\\Settings.ini'
       );
     } else {
       setInputValue('C:\\WINDOWS\\SYSTEM32');
@@ -324,8 +324,8 @@ export function WorkbenchView({
         <div>
           <h1>Component workbench</h1>
           <p>
-            Test real React95 components across props, data sizes, text
-            direction, and zoom. Code snippets match the current library API.
+            Test real Kit95 components across props, data sizes, text direction,
+            and zoom. Code snippets match the current library API.
           </p>
         </div>
       </div>

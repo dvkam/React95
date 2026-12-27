@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react';
 import {
   Button,
   Frame,
@@ -10,7 +9,8 @@ import {
   TableHeadCell,
   TableRow,
   TextInput
-} from 'react95';
+} from 'kit95';
+import { useMemo, useState } from 'react';
 
 import {
   getThemeContrastAudit,
@@ -71,7 +71,7 @@ export function ThemesView({
         <div>
           <h1>Theme studio</h1>
           <p>
-            Switch between all {THEME_ENTRIES.length} built-in React95 themes
+            Switch between all {THEME_ENTRIES.length} built-in Kit95 themes
             through ThemeProvider. Contrast ratios update from the active theme
             tokens.
           </p>

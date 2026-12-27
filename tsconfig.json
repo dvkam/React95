@@ -25,7 +25,7 @@
     "noEmit": true,
     "noEmitOnError": true,
     "paths": {
-      "react95": ["./src"]
+      "kit95": ["./src"]
     }
   },
   "include": [

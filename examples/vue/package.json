@@ -1,5 +1,5 @@
 {
-  "name": "react95-vue-example",
+  "name": "kit95-vue-example",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "react95": "file:../..",
+    "kit95": "file:../..",
     "vue": "^3.5.48"
   },
   "devDependencies": {

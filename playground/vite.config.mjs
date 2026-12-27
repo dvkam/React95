@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      react95: path.resolve(repoRoot, 'src/index.ts')
+      kit95: path.resolve(repoRoot, 'src/index.ts')
     }
   },
   server: {

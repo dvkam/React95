@@ -36,7 +36,7 @@ function requireEl(parent: ParentNode, selector: string): HTMLElement {
   return el;
 }
 
-describe('Vue Tabs adapter (react95/tabs/vue)', () => {
+describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
   it('renders classes, ARIA relationships, and blocks disabled tabs', () => {
     const onChange = vi.fn();
     const { container, unmount } = mountVue(

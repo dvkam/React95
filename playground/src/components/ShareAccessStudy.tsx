@@ -1,3 +1,4 @@
+import { Button, Frame, Window, WindowContent, WindowHeader } from 'kit95';
 import {
   useCallback,
   useEffect,
@@ -6,7 +7,6 @@ import {
   useRef,
   useState
 } from 'react';
-import { Button, Frame, Window, WindowContent, WindowHeader } from 'react95';
 
 import { useDialogFocusTrap } from './focus';
 import { PresenceGroup, type PresenceRefreshResult } from './PresenceGroup';

@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
 import {
   Button,
   MenuList,
@@ -10,7 +9,8 @@ import {
   Window,
   WindowContent,
   WindowHeader
-} from 'react95';
+} from 'kit95';
+import { useState } from 'react';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`

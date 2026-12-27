@@ -1,9 +1,10 @@
 {
-  "name": "react95",
+  "name": "kit95",
   "version": "0.1.0",
-  "description": "Refreshed Windows95 UI components for modern web apps - React95",
+  "description": "Windows 95 UI components with headless Tabs and optional CSS",
   "keywords": [
     "components",
+    "headless",
     "react",
     "styled-components",
     "vaporwave",

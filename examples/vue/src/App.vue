@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Tab, TabBody, Tabs } from 'react95/tabs/vue';
+import { Tab, TabBody, Tabs } from 'kit95/tabs/vue';
 
 import { useExampleState } from './useExampleState';
 
@@ -26,7 +26,7 @@ const {
   <div class="desktop" :data-react95-theme="selectedTheme">
     <main class="shell">
       <header class="titlebar">
-        <h1>React95 Standalone Styles (Vue 3)</h1>
+        <h1>Kit95 Standalone Styles (Vue 3)</h1>
         <label class="theme-picker">
           <span>Theme</span>
           <select v-model="selectedTheme" aria-label="Theme">
@@ -41,7 +41,7 @@ const {
         <Tabs
           v-model="selectedTab"
           :rows="2"
-          aria-label="React95 standalone style examples"
+          aria-label="Kit95 standalone style examples"
         >
           <Tab
             v-for="tab in tabs"
@@ -151,7 +151,7 @@ const {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  React95 fork repository
+                  Kit95 fork repository
                 </a>
                 <a
                   class="react95-anchor"

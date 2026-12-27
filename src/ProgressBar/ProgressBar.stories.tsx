@@ -1,6 +1,6 @@
 import type { Meta } from '@storybook/react-vite';
+import { ProgressBar } from 'kit95';
 import { useEffect, useState } from 'react';
-import { ProgressBar } from 'react95';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`

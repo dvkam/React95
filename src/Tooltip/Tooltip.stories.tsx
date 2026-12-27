@@ -1,5 +1,5 @@
 import type { Meta } from '@storybook/react-vite';
-import { Button, Tooltip } from 'react95';
+import { Button, Tooltip } from 'kit95';
 import styled from 'styled-components';
 
 const Wrapper = styled.div`
