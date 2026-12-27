@@ -1464,4 +1464,120 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
       docRemoveSpy.mockRestore();
     }
   });
+
+  it('binds live document capture reset listener when mounted from a disconnected template clone', async () => {
+    const template = document.createElement('template');
+    template.innerHTML =
+      '<div><form><input name="tplCtrl" /><input name="tplUnctrl" /></form></div>';
+    const wrapper = template.content.firstElementChild?.cloneNode(
+      true
+    ) as HTMLDivElement;
+    const form = wrapper.querySelector('form') as HTMLFormElement;
+    const [ctrlInput, unctrlInput] = Array.from(
+      form.querySelectorAll('input')
+    ) as [HTMLInputElement, HTMLInputElement];
+
+    // Confirm disconnected inert-template-document preconditions (like Solid JSX template())
+    expect(form.isConnected).toBe(false);
+    expect(ctrlInput.form).toBe(form);
+    expect(form.ownerDocument).not.toBe(document);
+
+    const outside = document.createElement('button');
+    outside.type = 'button';
+    document.body.appendChild(outside);
+
+    const ctrlOnChange = vi.fn();
+    const unctrlOnChange = vi.fn();
+
+    const { result, dispose } = mountInRoot(() => {
+      const [val, setVal] = createSignal<number | undefined>(9);
+      const controlled = createNumberInput({
+        value: val,
+        step: 1,
+        name: 'tplCtrl',
+        ariaLabel: 'Template controlled',
+        onChange: next => {
+          ctrlOnChange(next);
+          setVal(Number.isNaN(next) ? undefined : next);
+        }
+      });
+      const uncontrolled = createNumberInput({
+        defaultValue: 2,
+        step: 1,
+        name: 'tplUnctrl',
+        ariaLabel: 'Template uncontrolled',
+        onChange: unctrlOnChange
+      });
+      return { controlled, uncontrolled, val };
+    });
+
+    const onDocCapture = () => {
+      outside.focus();
+    };
+    let cancelReset = false;
+    const onFormBubble = (event: Event) => {
+      if (cancelReset) {
+        event.preventDefault();
+      }
+    };
+
+    try {
+      // Bind refs BEFORE inserting into live document (matches Solid JSX template() mount)
+      const ctrlProps = result.controlled.getInputProps();
+      ctrlInput.value = ctrlProps.value ?? '';
+      ctrlProps.ref(ctrlInput);
+      ctrlInput.addEventListener('blur', event => ctrlProps.onBlur(event));
+
+      const unctrlProps = result.uncontrolled.getInputProps();
+      unctrlInput.value = unctrlProps.value ?? '';
+      unctrlProps.ref(unctrlInput);
+      unctrlInput.addEventListener('blur', event => unctrlProps.onBlur(event));
+
+      // Now connect to live document and register a LATER document capture listener
+      document.body.appendChild(wrapper);
+      document.addEventListener('reset', onDocCapture, true);
+      form.addEventListener('reset', onFormBubble);
+
+      // Accepted reset with no prior edit (controlled 9): must stay silent
+      ctrlInput.focus();
+      ctrlOnChange.mockClear();
+      cancelReset = false;
+      form.reset();
+      expect(ctrlOnChange).not.toHaveBeenCalled();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+      expect(ctrlOnChange).not.toHaveBeenCalled();
+      expect(result.val()).toBe(9);
+      expect(new FormData(form).get('tplCtrl')).toBe('9');
+
+      // Accepted reset with no prior edit (uncontrolled default 2): must stay silent
+      unctrlInput.focus();
+      unctrlOnChange.mockClear();
+      cancelReset = false;
+      form.reset();
+      expect(unctrlOnChange).not.toHaveBeenCalled();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+      expect(unctrlOnChange).not.toHaveBeenCalled();
+      expect(result.uncontrolled.value()).toBe(2);
+      expect(new FormData(form).get('tplUnctrl')).toBe('2');
+
+      // Late cancellation (uncontrolled default 2): silent during dispatch, emits 2 once after
+      unctrlInput.focus();
+      unctrlOnChange.mockClear();
+      cancelReset = true;
+      form.reset();
+      expect(unctrlOnChange).not.toHaveBeenCalled();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flush();
+      expect(unctrlOnChange).toHaveBeenCalledTimes(1);
+      expect(unctrlOnChange).toHaveBeenCalledWith(2, expect.any(FocusEvent));
+    } finally {
+      document.removeEventListener('reset', onDocCapture, true);
+      form.removeEventListener('reset', onFormBubble);
+      wrapper.remove();
+      outside.remove();
+      dispose();
+    }
+  });
 });

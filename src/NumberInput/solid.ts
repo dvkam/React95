@@ -301,24 +301,33 @@ export function createNumberInput(
       return;
     }
     const nextForm = expectedInput.form;
-    const nextRoot = hasOwner && nextForm ? nextForm.getRootNode() : null;
-    const nextDoc = hasOwner && nextForm ? nextForm.ownerDocument : null;
-    const targetRoot = nextRoot && nextRoot !== nextForm ? nextRoot : null;
-    const targetDoc = nextDoc && nextDoc !== targetRoot ? nextDoc : null;
+    if (!nextForm) {
+      detachFormReset();
+      return;
+    }
+    const liveDoc = nextForm.isConnected
+      ? nextForm.ownerDocument
+      : typeof document !== 'undefined'
+        ? document
+        : nextForm.ownerDocument;
+    const nextRoot = nextForm.isConnected ? nextForm.getRootNode() : null;
+    const targetRoot =
+      hasOwner && nextRoot && nextRoot !== nextForm && nextRoot !== liveDoc
+        ? nextRoot
+        : null;
+    const targetDoc = hasOwner ? liveDoc : null;
     if (
       nextForm !== boundForm ||
       targetRoot !== boundFormRoot ||
       targetDoc !== boundFormDocument
     ) {
       detachFormReset();
-      if (nextForm) {
-        boundForm = nextForm;
-        boundFormRoot = targetRoot;
-        boundFormDocument = targetDoc;
-        boundForm.addEventListener('reset', onFormReset, true);
-        boundFormRoot?.addEventListener('reset', onFormReset, true);
-        boundFormDocument?.addEventListener('reset', onFormReset, true);
-      }
+      boundForm = nextForm;
+      boundFormRoot = targetRoot;
+      boundFormDocument = targetDoc;
+      boundForm.addEventListener('reset', onFormReset, true);
+      boundFormRoot?.addEventListener('reset', onFormReset, true);
+      boundFormDocument?.addEventListener('reset', onFormReset, true);
     }
   };
 
@@ -335,7 +344,7 @@ export function createNumberInput(
         target.defaultValue = formatNumberInputValue(options.defaultValue);
       }
       syncFormBinding(element);
-      if (!element.form) {
+      if (!element.form || !element.isConnected) {
         queueMicrotask(() => {
           syncFormBinding(element);
         });
