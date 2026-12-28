@@ -27,6 +27,32 @@ const second: TransferItem = { ...first, id: 'b', name: 'cover.png' };
 describe('TransferQueue', () => {
   afterEach(() => vi.useRealTimers());
 
+  it.each(['disabled', 'detached', 'enabled'])(
+    'recovers focus after the last removal with a %s picker',
+    state => {
+      const picker = document.createElement('input');
+      const group = document.createElement('fieldset');
+      group.disabled = state === 'disabled';
+      group.append(picker);
+      if (state !== 'detached') document.body.append(group);
+      onTestFinished(() => group.remove());
+      const browseFocusRef = { current: picker };
+      const view = (items: TransferItem[]) => (
+        <TransferQueue
+          items={items}
+          onAction={vi.fn()}
+          browseFocusRef={browseFocusRef}
+        />
+      );
+      const { rerender } = render(view([first]));
+      screen.getByRole('button', { name: 'Cancel proof.pdf' }).focus();
+      rerender(view([]));
+      expect(
+        state === 'enabled' ? picker : screen.getByRole('list')
+      ).toHaveFocus();
+    }
+  );
+
   it('updates custom actions and callbacks while retaining focus on reused rows', () => {
     const actions: ('cancel' | 'remove')[] = ['cancel'];
     const item = { ...first, actions };

@@ -5,6 +5,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
+import { observeReset } from '../common/observeReset';
 import {
   attachFileDropField,
   getFileHint,
@@ -74,7 +75,8 @@ export function mountFileDropField(
   let current = options;
   let errors: FileRejection[] = [];
   let destroyed = false;
-  let form: HTMLFormElement | null = null;
+  let reset: ReturnType<typeof observeReset> | undefined;
+  let tree: Node | undefined;
   let detach: (() => void) | undefined;
 
   function createRow(id: string) {
@@ -127,6 +129,8 @@ export function mountFileDropField(
   }
 
   function picked(result: FilePickResult) {
+    reset?.flush();
+    if (destroyed) return;
     if (!current.rejections && result.rejected.length) {
       errors.push(...result.rejected);
       renderErrors();
@@ -136,18 +140,10 @@ export function mountFileDropField(
     current.onPick(result);
   }
 
-  function reset(event: Event) {
-    const restore = () => {
-      if (destroyed || event.defaultPrevented) return;
-      errors = [];
-      status.replaceChildren();
-      renderErrors();
-    };
-    // A native click can flush microtasks before later listeners cancel reset.
-    queueMicrotask(() => {
-      if (event.eventPhase) setTimeout(restore, 0);
-      else restore();
-    });
+  function clearFeedback() {
+    errors = [];
+    status.replaceChildren();
+    renderErrors();
   }
 
   function renderOptions(next: FileDropFieldOptions) {
@@ -171,10 +167,10 @@ export function mountFileDropField(
         }
       }));
     }
-    if (input.form !== form) {
-      form?.removeEventListener('reset', reset);
-      form = input.form;
-      form?.addEventListener('reset', reset);
+    if (input.getRootNode() !== tree) {
+      reset?.destroy();
+      tree = input.getRootNode();
+      reset = observeReset(input, clearFeedback, 'microtask');
     }
     renderErrors();
     if (next.announceInternally === false) {
@@ -198,7 +194,7 @@ export function mountFileDropField(
       destroyed = true;
       bindRef();
       detach?.();
-      form?.removeEventListener('reset', reset);
+      reset?.destroy();
       for (const { dismiss } of rows.values()) dismiss.onclick = null;
       rows.clear();
       root.remove();

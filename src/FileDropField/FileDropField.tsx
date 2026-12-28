@@ -8,6 +8,7 @@ import {
 } from 'react';
 
 import useForkRef from '../common/hooks/useForkRef';
+import { observeReset } from '../common/observeReset';
 import {
   attachFileDropField,
   getFileHint,
@@ -65,8 +66,29 @@ export const FileDropField = forwardRef<HTMLInputElement, FileDropFieldProps>(
     const [errors, setErrors] = useState<readonly FileRejection[]>([]);
     const [message, setMessage] = useState({ key: 0, text: '' });
     const rejections = controlled ?? errors;
+    const local = controlled === undefined;
+    const reset = useRef<ReturnType<typeof observeReset> | null>(null);
+
+    useLayoutEffect(() => {
+      const field = input.current;
+      if (!field) return;
+      const observer = observeReset(field, () => {
+        const button =
+          list.current?.querySelector<HTMLButtonElement>('button:focus');
+        if (local && button) pending.current = { index: 0, button };
+        setErrors([]);
+        setMessage({ key: 0, text: '' });
+      });
+      reset.current = observer;
+      return () => {
+        reset.current = null;
+        observer.destroy();
+      };
+    }, [local]);
 
     function picked(result: FilePickResult) {
+      // A new pick can arrive before the browser finishes reporting reset.
+      reset.current?.flush();
       if (!controlled && result.rejected.length)
         setErrors(previous => [...previous, ...result.rejected]);
       if (announceInternally)

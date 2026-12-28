@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef, StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 
@@ -6,6 +6,87 @@ import { attachFileDropField, getFileHint, validateFiles } from './core';
 import { FileDropField } from './FileDropField';
 
 describe('FileDropField', () => {
+  it('clears local rejections and the announcement only after an accepted form reset', () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const report = vi.fn();
+    const dismiss = vi.fn();
+    const { container } = render(
+      <StrictMode>
+        <form>
+          <FileDropField
+            onPick={report}
+            onDismissRejection={dismiss}
+            validate={() => 'Locked'}
+          />
+        </form>
+      </StrictMode>
+    );
+    const picker = screen.getByLabelText<HTMLInputElement>(
+      /Files to upload.*Browse files/
+    );
+    const form = container.querySelector('form');
+    if (!form) throw new Error('Missing form');
+    fireEvent.change(picker, {
+      target: { files: [new File(['a'], 'one.pdf')] }
+    });
+    const button = screen.getByRole('button', { name: 'Dismiss one.pdf' });
+    button.focus();
+    form.addEventListener('reset', event => event.preventDefault(), {
+      once: true
+    });
+    form.reset();
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect(button).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent(/rejected/i);
+    form.reset();
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/);
+    expect(picker).toHaveFocus();
+    expect(report).toHaveBeenCalledOnce();
+    expect(dismiss).not.toHaveBeenCalled();
+  });
+
+  it('keeps new picks made before a reset timer and leaves controlled rejections alone', () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const rejected = [
+      { id: 'b', name: 'two.pdf', size: 1, reason: 'Check the file' }
+    ];
+    const { container } = render(
+      <form>
+        <FileDropField
+          label='Local'
+          onPick={vi.fn()}
+          validate={() => 'Locked'}
+        />
+        <FileDropField label='Remote' onPick={vi.fn()} rejections={rejected} />
+      </form>
+    );
+    const picker =
+      screen.getByLabelText<HTMLInputElement>(/Local.*Browse files/);
+    const pick = (name: string) =>
+      fireEvent.change(picker, { target: { files: [new File(['a'], name)] } });
+    pick('one.pdf');
+    container.querySelector('form')?.reset();
+    pick('three.pdf');
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect(screen.queryByText('one.pdf: Locked')).not.toBeInTheDocument();
+    expect(screen.getByText('three.pdf: Locked')).toBeInTheDocument();
+    expect(screen.getByText('Check the file')).toBeInTheDocument();
+  });
+
   it('matches MIME wildcards and compound extensions and skips invalid files before counting', () => {
     const archive = new File(['ok'], 'drawings.TAR.GZ');
     const photo = new File(['ok'], 'photo', { type: 'image/webp' });

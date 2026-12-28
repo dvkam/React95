@@ -1,7 +1,8 @@
 // A second reset or a user edit can arrive before the first timer runs.
 export function observeReset(
   input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
-  restore: () => void
+  restore: () => void,
+  timing?: 'microtask'
 ) {
   let pending: Event | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -16,6 +17,9 @@ export function observeReset(
     flush();
     pending = event;
     clearTimeout(timer);
+    // Scripted file resets should settle before the next task. A native
+    // click can run microtasks before later listeners cancel the reset.
+    if (timing === 'microtask') queueMicrotask(flush);
     timer = setTimeout(flush, 0);
   }
   const tree = input.getRootNode();

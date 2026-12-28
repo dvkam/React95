@@ -284,7 +284,9 @@ export const TransferQueue = forwardRef<HTMLDivElement, TransferQueueProps>(
           return;
         }
       }
-      (browseFocusRef?.current ?? list.current).focus();
+      const picker = browseFocusRef?.current;
+      if (picker?.isConnected && !picker.matches(':disabled')) picker.focus();
+      else list.current.focus();
     });
 
     return (
