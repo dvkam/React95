@@ -1,0 +1,10 @@
+@import 'kit95/text-input.css';
+@import './style.css';
+
+form button {
+  margin-top: 4px;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
