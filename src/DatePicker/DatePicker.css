@@ -8,6 +8,7 @@
 .kit95-date-picker {
   /* The 234px calendar, content padding and frame use 278px together.
      Shrink the outside margins first when the page gets narrow. */
+  max-width: 100%;
   margin-block: 20px;
   margin-inline: clamp(0px, (100% - 278px) / 2, 20px);
 }
@@ -16,12 +17,24 @@
   justify-content: space-between;
 }
 
+.kit95-date-picker .kit95-toolbar:first-child {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+@media (max-width: 288px) {
+  .kit95-date-picker .kit95-window-content {
+    padding-inline: 4px;
+  }
+}
+
 .kit95-date-picker .kit95-select {
   height: 48px;
 }
 
 .kit95-date-picker__calendar {
   width: 234px;
+  max-width: 100%;
   margin: 1rem 0;
   background: var(--kit95-canvas, #ffffff);
 }

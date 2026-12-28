@@ -334,6 +334,10 @@ function ReportDate() {
 
 Tab to the selected day. Left and Right move by one day, Up and Down by one week. Home and End go to Sunday and Saturday. Page Up and Page Down change months. Hold Shift with either key to change years.
 
+For a lighter calendar, import `DatePickerWithNativeMonth` from the same entry. It keeps the Windows 95 frame, year buttons and keyboard grid. The browser draws the open month list and handles typeahead. Use `DatePicker` when you need the custom menu.
+
+The live previews use the native month list. Import `mountDatePickerWithNativeMonth` for HTML, `connectDatePickerWithNativeMonth` for Angular, `createDatePickerWithNativeMonth` for Solid or `attachDatePickerWithNativeMonth` for Svelte. Vue and React export `DatePickerWithNativeMonth`. Both versions accept the same date and callbacks.
+
 `kit95/date-picker/core` exports the calendar helpers without React. The `DatePickerDate` type uses months 1 through 12. `getDatePickerWeeks` returns six weeks of day numbers with `null` in cells outside the month.
 
 ### Select menus

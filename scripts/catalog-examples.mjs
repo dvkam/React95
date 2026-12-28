@@ -235,7 +235,14 @@ function source(app, { name, slug }, data, reports) {
     solid: 'create',
     svelte: 'attach'
   }[app];
-  const component = prefix + name + (app === 'solid' && special ? 'Ref' : '');
+  const component =
+    prefix +
+    name +
+    (name === 'DatePicker'
+      ? 'WithNativeMonth'
+      : app === 'solid' && special
+        ? 'Ref'
+        : '');
   const path =
     'kit95/' +
     slug +

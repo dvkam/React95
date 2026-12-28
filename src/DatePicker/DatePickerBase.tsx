@@ -11,10 +11,9 @@ import { isComposing } from '../common/isComposing';
 import { mergeClassName } from '../common/layout';
 import type { NumberInput } from '../NumberInput/NumberInput';
 import type { ScrollView } from '../ScrollView/ScrollView';
-import type { Select } from '../Select/SelectStandalone';
 import type { ToolbarProps } from '../Toolbar/Toolbar';
 import type { Window, WindowContent, WindowHeader } from '../Window/Window';
-import { initialDate, months, monthSelect, weekdays } from './calendar';
+import { initialDate, months, weekdays } from './calendar';
 import {
   changeDatePickerMonth,
   formatDatePickerDate,
@@ -33,11 +32,16 @@ export type DatePickerProps = {
   shadow?: boolean;
 };
 
+export type MonthProps = {
+  value: number;
+  onChange: (month: number) => void;
+};
+
 type Parts = {
   Button: React.ComponentType<ButtonProps<'button'>>;
   NumberInput: typeof NumberInput;
   ScrollView: typeof ScrollView;
-  Select: typeof Select;
+  Month: React.ComponentType<MonthProps>;
   Toolbar: React.ComponentType<ToolbarProps>;
   Window: typeof Window;
   WindowHeader: typeof WindowHeader;
@@ -147,7 +151,7 @@ export function createDatePicker({
   Button,
   NumberInput,
   ScrollView,
-  Select,
+  Month,
   Toolbar,
   Window,
   WindowContent,
@@ -156,7 +160,7 @@ export function createDatePicker({
   const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     ({ className, date: initial, onAccept, onCancel, shadow = true }, ref) => {
       const [date, setDate] = useState(() => initialDate(initial));
-      const changeMonth = useCallback(({ value }: { value: number }) => {
+      const changeMonth = useCallback((value: number) => {
         setDate(current => changeDatePickerMonth(current, current.year, value));
       }, []);
       const changeYear = useCallback((year: number) => {
@@ -177,11 +181,7 @@ export function createDatePicker({
           </WindowHeader>
           <WindowContent>
             <Toolbar noPadding>
-              <Select
-                {...monthSelect}
-                value={date.month}
-                onChange={changeMonth}
-              />
+              <Month value={date.month} onChange={changeMonth} />
               <NumberInput
                 aria-label='Year'
                 min={1}

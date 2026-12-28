@@ -1,19 +1,18 @@
-import { Button } from '../Button/Button';
-import { NumberInput } from '../NumberInput/NumberInput';
-import { ScrollView } from '../ScrollView/ScrollView';
 import { Select } from '../Select/SelectStandalone';
-import { Toolbar } from '../Toolbar/Toolbar';
-import { Window, WindowContent, WindowHeader } from '../Window/Window';
-import { createDatePicker } from './DatePickerBase';
+import { monthSelect } from './calendar';
+import { createDatePicker, type MonthProps } from './DatePickerBase';
+import { parts } from './parts';
 
-export const DatePicker = /* @__PURE__ */ createDatePicker({
-  Button,
-  NumberInput,
-  ScrollView,
-  Select,
-  Toolbar,
-  Window,
-  WindowContent,
-  WindowHeader
-});
+function Month({ value, onChange }: MonthProps) {
+  return (
+    <Select
+      {...monthSelect}
+      value={value}
+      onChange={option => onChange(option.value)}
+    />
+  );
+}
+
+export const DatePicker = /* @__PURE__ */ createDatePicker({ ...parts, Month });
 export { DATE_PICKER_CLASS_NAME, type DatePickerProps } from './DatePickerBase';
+export { DatePickerWithNativeMonth } from './NativeMonthPicker';
