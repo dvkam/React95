@@ -2,6 +2,12 @@
 
 Run `pnpm run playground` from the repository root after installing the dependencies. Use `pnpm run build:playground` for the production files in `playground-dist/`.
 
+## Resize the inbox
+
+Open **Examples** and select a message in **Resizable inbox**. Drag the divider or use **Shrink list** and **Grow list**. Focus the divider to use the arrow keys. Home and End take the list to 20% and 80% of the available space. **Reset panes** returns it to 44% and keeps the selected message.
+
+The panes stack when the inbox is narrower than 520 CSS pixels. Use Up and Down in that layout. In a right-to-left layout, Left grows the list on the right. The inbox is a playground example. It adds no package export.
+
 ## Styles and themes
 
 The [page](./index.html) loads the reset, Kit95 controls and [playground layout](./src/styles.css) from one stylesheet in production. The [theme wrapper](./src/PlaygroundTheme.tsx) sets the active palette on its own element with `themeToCssVariables`. This lets the app switch themes without replacing the stylesheet or changing the rest of the document.
