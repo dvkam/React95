@@ -175,10 +175,10 @@ These times include synchronous layout. Each number is the median of three runs 
 
 | Operation          | 1,000 before | 1,000 after | 5,000 before | 5,000 after |
 | ------------------ | -----------: | ----------: | -----------: | ----------: |
-| Mount table        |     46.15 ms |    39.65 ms |    294.45 ms |    239.4 ms |
-| Edit one cell      |         4 ms |     2.05 ms |      29.9 ms |    14.65 ms |
-| Mount tree         |     33.45 ms |       31 ms |    199.65 ms |   157.25 ms |
-| Rename one item    |       2.5 ms |      0.8 ms |      16.2 ms |     5.85 ms |
-| Move focus one row |       1.4 ms |      0.7 ms |       7.4 ms |      3.9 ms |
+| Mount table        |     49.45 ms |     38.7 ms |    307.65 ms |    221.6 ms |
+| Edit one cell      |      4.25 ms |     2.25 ms |        29 ms |    17.55 ms |
+| Mount tree         |      34.1 ms |     31.2 ms |    211.55 ms |   166.15 ms |
+| Rename one item    |      2.55 ms |        1 ms |     17.65 ms |      6.6 ms |
+| Move focus one row |       1.4 ms |      0.8 ms |       7.8 ms |      4.1 ms |
 
-The script also reports the time spent in each update call before it reads the layout. With 5,000 rows, the table call fell from 14.95 ms to 1.1 ms and the tree call fell from 12.2 ms to 2.15 ms.
+The script also reports the time spent in each update call before it reads the layout. With 5,000 rows, the table call fell from 13.9 ms to 2.5 ms and the tree call fell from 13.35 ms to 2.6 ms.
