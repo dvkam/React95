@@ -1,10 +1,12 @@
 import { createControlElements, setText } from '../common/controlElements';
-import { mergeClassName } from '../common/layout';
+import { createRefBinding, type ElementRef } from '../common/elementProps';
 import {
   attribute,
-  updateField,
-  type PickerFieldOptions
-} from '../common/pickerFields';
+  clearHandlers,
+  frame,
+  nativeAttributes,
+  type NativeOptions
+} from '../common/native';
 import { getSize } from '../common/utils';
 import {
   getSelectKeyAction,
@@ -13,42 +15,52 @@ import {
   searchSelectOptions,
   type SelectOption
 } from './core';
+import {
+  createSelectFrame,
+  observeReset,
+  type SelectFieldOptions
+} from './domShared';
+import { selectOptions } from './options';
+
+export { mountSelectNative, type SelectNativeOptions } from './domNative';
+export type { SelectOption } from './core';
 
 type Value = string | number;
 type Option = SelectOption<Value>;
 
-export type SelectOptions = PickerFieldOptions & {
-  options: readonly Option[];
-  value?: Value;
-  defaultValue?: Value;
-  readOnly?: boolean;
-  shadow?: boolean;
-  width?: number | string;
+export type SelectRef = {
+  readonly node: HTMLInputElement;
+  readonly value: string;
+  focus: (options?: FocusOptions) => void;
+};
+
+export type SelectOptions = SelectFieldOptions<Value> & {
+  options?: readonly (Option | null | undefined)[];
+  as?: keyof HTMLElementTagNameMap;
+  ref?: ElementRef<SelectRef>;
+  inputProps?: NativeOptions;
+  labelId?: string;
+  open?: boolean;
   menuMaxHeight?: number | string;
   formatDisplay?: (option: Option) => string;
-  onChange?: (option: Option, event: Event) => void;
+  onMouseDown?: (event: MouseEvent) => void;
   onOpen?: (event: Event) => void;
   onClose?: (event: Event) => void;
 };
 
 let nextId = 0;
 
-export function mountSelect(host: HTMLElement, options: SelectOptions) {
+export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
   const doc = host.ownerDocument;
   const { el } = createControlElements(doc);
-  const root = el('div');
+  const { root, arrow, render } = createSelectFrame(host, false);
+  const bind = createRefBinding<SelectRef>();
   // A text field with hidden and readonly has independent live and reset
   // values. FormData can read it immediately after form.reset().
   const input = el('input');
   input.hidden = input.readOnly = true;
-  const trigger = el('div', 'kit95-select__trigger');
-  trigger.role = 'button';
-  trigger.setAttribute('aria-haspopup', 'listbox');
-  trigger.setAttribute('aria-expanded', 'false');
+  let trigger = el(options.as ?? 'div');
   const content = el('div', 'kit95-select__content');
-  const arrow = el('div', 'kit95-select__button');
-  arrow.setAttribute('aria-hidden', 'true');
-  arrow.append(el('span', 'kit95-select__icon'));
   trigger.append(content, arrow);
   root.append(input, trigger);
   host.append(root);
@@ -57,18 +69,28 @@ export function mountSelect(host: HTMLElement, options: SelectOptions) {
   menu.id = 'kit95-select-' + ++nextId;
   menu.tabIndex = -1;
   let current = options;
+  let choices: Option[] = [];
   const initial = () =>
-    current.value ?? current.defaultValue ?? current.options[0]?.value;
-  let value = initial();
+    current.value ?? current.defaultValue ?? choices[0]?.value;
+  let value: Value | undefined;
   let active: Option | undefined;
   let prefix = '';
   let lastKey = 0;
   let destroyed = false;
+  let revision = 0;
   const enabled = () => !current.readOnly && !input.matches(':disabled');
   const open = () => menu.parentNode === root;
 
+  const handle: SelectRef = {
+    node: input,
+    get value() {
+      return input.value;
+    },
+    focus: options => trigger.focus(options)
+  };
+
   function display() {
-    const { selectedOption } = getSelectState(current.options, value);
+    const { selectedOption } = getSelectState(choices, value);
     const label = selectedOption
       ? (current.formatDisplay?.(selectedOption) ??
         selectedOption.label ??
@@ -80,14 +102,15 @@ export function mountSelect(host: HTMLElement, options: SelectOptions) {
     attribute(
       menu,
       'aria-label',
-      current.ariaLabel ?? (current.ariaLabelledBy ? undefined : label)
+      trigger.getAttribute('aria-label') ??
+        (trigger.hasAttribute('aria-labelledby') ? undefined : label)
     );
   }
 
   const rows: HTMLDivElement[] = [];
   let highlighted: HTMLDivElement | undefined;
   function activate(index: number, focus = true) {
-    active = current.options[index];
+    active = choices[index];
     const previous = highlighted;
     if (previous) {
       previous.tabIndex = -1;
@@ -103,8 +126,8 @@ export function mountSelect(host: HTMLElement, options: SelectOptions) {
   }
 
   function renderMenu(focus: boolean) {
-    const state = getSelectState(current.options, value, active);
-    current.options.forEach((option, index) => {
+    const state = getSelectState(choices, value, active);
+    choices.forEach((option, index) => {
       let row = rows[index];
       if (!row) {
         row = el('div', 'kit95-select__option');
@@ -119,74 +142,70 @@ export function mountSelect(host: HTMLElement, options: SelectOptions) {
       row.setAttribute('aria-selected', String(index === state.selectedIndex));
     });
     activate(state.activeIndex, focus);
-    for (const row of rows.splice(current.options.length)) row.remove();
+    for (const row of rows.splice(choices.length)) row.remove();
   }
 
   function outside(event: MouseEvent) {
     if (!event.composedPath().includes(root)) close(event, false);
   }
-  function show(event: Event) {
+  function reflectOpen() {
+    trigger.setAttribute('aria-expanded', String(open()));
+    attribute(trigger, 'aria-controls', open() ? menu.id : undefined);
+    attribute(trigger, 'aria-owns', open() ? menu.id : undefined);
+  }
+  function showMenu(focus: boolean) {
     active = undefined;
-    trigger.setAttribute('aria-expanded', 'true');
-    trigger.setAttribute('aria-controls', menu.id);
     root.append(menu);
+    reflectOpen();
     doc.addEventListener('mousedown', outside);
-    renderMenu(true);
+    renderMenu(focus);
+  }
+  function show(event: Event) {
+    if (current.open === undefined) showMenu(true);
     current.onOpen?.(event);
   }
   function close(event?: Event, focus = false) {
-    const wasOpen = open();
-    active = undefined;
-    prefix = '';
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.removeAttribute('aria-controls');
-    doc.removeEventListener('mousedown', outside);
-    if (focus) trigger.focus();
-    menu.remove();
-    if (event && wasOpen) current.onClose?.(event);
+    if (!open()) return;
+    if (!event || current.open === undefined) {
+      active = undefined;
+      prefix = '';
+      doc.removeEventListener('mousedown', outside);
+      menu.remove();
+      reflectOpen();
+      if (focus) trigger.focus({ preventScroll: true });
+    }
+    if (!destroyed && event) current.onClose?.(event);
   }
   function select(index: number, event: Event) {
-    const option = current.options[index];
+    const option = choices[index];
     if (!option || value === option.value) return;
     if (current.value === undefined) {
       value = option.value;
       display();
+      if (current.open && open()) renderMenu(false);
     }
     current.onChange?.(option, event);
   }
 
-  let pending: Event | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  function flush() {
-    if (pending?.eventPhase !== Event.NONE) return;
-    const event = pending;
-    pending = undefined;
-    if (event.defaultPrevented || destroyed) return;
+  const reset = observeReset(input, () => {
     value = initial();
+    active = undefined;
+    prefix = '';
     display();
-    close(undefined, menu.contains(doc.activeElement));
-  }
-  function reset(event: Event) {
-    if (input.form !== event.target) return;
-    flush();
-    pending = event;
-    clearTimeout(timer);
-    timer = setTimeout(flush, 0);
-  }
-  const tree = input.getRootNode();
-  tree.addEventListener('reset', reset, true);
+    if (current.open && open()) renderMenu(menu.matches(':focus-within'));
+    else close(undefined, menu.matches(':focus-within'));
+  });
 
   function toggle(event: MouseEvent) {
     if (event.button !== 0 || !enabled()) return;
     event.preventDefault();
-    flush();
+    reset.flush();
     if (open()) close(event, true);
-    else show(event);
+    else {
+      trigger.focus({ preventScroll: true });
+      if (!destroyed && enabled() && !open()) show(event);
+    }
   }
-  trigger.onmousedown = toggle;
-  trigger.onclick = event => {
-    if (!event.detail) toggle(event);
-  };
   menu.onmouseover = event => {
     if (!enabled()) return;
     const index = Number((event.target as HTMLElement).dataset['index']);
@@ -194,20 +213,24 @@ export function mountSelect(host: HTMLElement, options: SelectOptions) {
   };
   menu.onclick = event => {
     if (!enabled()) return;
-    flush();
+    reset.flush();
     const index = Number((event.target as HTMLElement).dataset['index']);
     if (!rows[index] || !open()) return;
     select(index, event);
     if (!destroyed) close(event, true);
   };
   function blur(event: FocusEvent) {
-    if (event.relatedTarget && !root.contains(event.relatedTarget as Node))
+    if (
+      current.open === undefined &&
+      event.relatedTarget &&
+      !root.contains(event.relatedTarget as Node)
+    )
       close(event);
   }
   root.addEventListener('focusout', blur);
   root.onkeydown = event => {
     if (event.defaultPrevented || !enabled()) return;
-    flush();
+    reset.flush();
     const action = getSelectKeyAction(event, open());
     if (!action) {
       if (
@@ -225,7 +248,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions) {
     }
     if (action.type !== 'commit' || action.focusTrigger) event.preventDefault();
     const { activeIndex, selectedIndex } = getSelectState(
-      current.options,
+      choices,
       value,
       active
     );
@@ -237,7 +260,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions) {
         activate(
           moveSelectIndex(
             action.move,
-            current.options.length,
+            choices.length,
             activeIndex,
             selectedIndex
           )
@@ -253,7 +276,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions) {
       case 'search': {
         event.stopPropagation();
         const match = searchSelectOptions(
-          current.options,
+          choices,
           event.timeStamp - lastKey < 1000 ? prefix : '',
           action.letter,
           open() ? activeIndex : selectedIndex
@@ -269,10 +292,14 @@ export function mountSelect(host: HTMLElement, options: SelectOptions) {
   };
 
   function syncDisabled() {
-    root.toggleAttribute('data-disabled', input.matches(':disabled'));
-    trigger.tabIndex = enabled() ? 0 : -1;
+    const disabled = input.matches(':disabled');
+    root.toggleAttribute('data-disabled', disabled);
+    arrow.toggleAttribute('data-disabled', disabled);
+    trigger.tabIndex = enabled() ? (current.tabIndex ?? 0) : -1;
     trigger.setAttribute('aria-disabled', String(!enabled()));
-    if (!enabled()) close();
+    if (!enabled() || current.open === false)
+      close(undefined, enabled() && menu.matches(':focus-within'));
+    else if (current.open && !open()) showMenu(trigger.matches(':focus'));
   }
   const observer = new MutationObserver(syncDisabled);
   for (
@@ -282,41 +309,96 @@ export function mountSelect(host: HTMLElement, options: SelectOptions) {
   ) {
     observer.observe(group, { attributeFilter: ['disabled'] });
   }
+  function clearTrigger() {
+    clearHandlers(trigger);
+    trigger.onmousedown = null;
+  }
+
+  function updateTrigger(next: SelectOptions) {
+    const tag = next.as ?? 'div';
+    const replace = trigger.localName !== tag;
+    const focused = replace && trigger.matches(':focus');
+    if (replace) {
+      const previous = trigger;
+      clearTrigger();
+      trigger = el(tag);
+      trigger.append(content, arrow);
+      previous.replaceWith(trigger);
+    }
+    nativeAttributes(trigger, next);
+    trigger.className = 'kit95-select__trigger';
+    trigger.role = next.role ?? 'button';
+    if (tag === 'button') trigger.setAttribute('type', 'button');
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    if (!trigger.hasAttribute('aria-labelledby'))
+      attribute(trigger, 'aria-labelledby', next.labelId);
+    attribute(
+      menu,
+      'aria-labelledby',
+      trigger.getAttribute('aria-labelledby') ?? undefined
+    );
+    reflectOpen();
+    trigger.onmousedown = event => {
+      toggle(event);
+      if (!destroyed) current.onMouseDown?.(event);
+    };
+    trigger.onclick = event => {
+      current.onClick?.(event);
+      if (!destroyed && !event.defaultPrevented && !event.detail) toggle(event);
+    };
+    trigger.onfocus = event => {
+      prefix = '';
+      current.onFocus?.(event);
+    };
+    trigger.onblur = event => {
+      if (open()) return;
+      prefix = '';
+      current.onBlur?.(event);
+    };
+    syncDisabled();
+    if (focused && enabled()) trigger.focus({ preventScroll: true });
+  }
+
   function update(next: SelectOptions) {
     if (destroyed) return;
-    flush();
+    const version = ++revision;
+    reset.flush();
+    if (version !== revision) return;
     current = next;
+    choices = selectOptions(next.options);
     value = next.value ?? value ?? initial();
-    root.className = mergeClassName('kit95-select', next.className);
-    updateField(root, input, next, trigger);
+    render(next);
+    frame(input, '', next.inputProps ?? {});
+    nativeAttributes(input, next.inputProps ?? {});
+    input.hidden = input.readOnly = true;
+    input.disabled = Boolean(next.disabled);
+    attribute(input, 'form', next.form);
     input.defaultValue = String(initial() ?? '');
-    attribute(root, 'data-shadow', next.shadow === false ? 'false' : undefined);
-    arrow.dataset['variant'] = next.variant === 'flat' ? 'flat' : 'raised';
-    root.style.width = getSize(next.width ?? '');
     menu.style.maxHeight = getSize(next.menuMaxHeight ?? '');
     menu.style.overflow = next.menuMaxHeight === undefined ? '' : 'auto';
-    attribute(menu, 'aria-labelledby', next.ariaLabelledBy);
-    syncDisabled();
+    const wasOpen = open();
+    updateTrigger(next);
+    if (version !== revision) return;
     display();
-    if (open()) renderMenu(menu.contains(doc.activeElement));
+    if (wasOpen && open()) renderMenu(menu.matches(':focus-within'));
+    if (version === revision) bind(next.ref, handle);
   }
 
   update(options);
   return {
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
+      revision++;
       observer.disconnect();
-      tree.removeEventListener('reset', reset, true);
-      clearTimeout(timer);
+      reset.destroy();
       root.removeEventListener('focusout', blur);
-      trigger.onmousedown =
-        trigger.onclick =
-        menu.onclick =
-        menu.onmouseover =
-        root.onkeydown =
-          null;
+      clearTrigger();
+      clearHandlers(input);
+      menu.onclick = menu.onmouseover = root.onkeydown = null;
       close();
+      bind();
       root.remove();
     }
   };

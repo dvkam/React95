@@ -75,7 +75,9 @@ const names = Object.keys(samples).filter(
   name => manifest.exports['./' + paths.get(name) + '/dom']
 );
 assert.equal(names.length, 28);
-const fixtures = [...names, 'FullRadio', 'Copies'];
+const components = [...names, 'SelectNative'];
+paths.set('SelectNative', 'select');
+const fixtures = [...components, 'FullRadio', 'Copies'];
 
 function client(app, root) {
   const prefix = {
@@ -85,7 +87,7 @@ function client(app, root) {
     svelte: 'attach',
     solid: 'create'
   }[app];
-  const imports = names
+  const imports = components
     .map(
       name =>
         `import {${prefix}${name} as use${name}} from 'kit95/${paths.get(name)}/${app === 'html' ? 'dom' : app}';`
@@ -96,6 +98,11 @@ function client(app, root) {
     import 'kit95/themes/original.css';
     import 'kit95/controls.css';
     const samples = ${JSON.stringify(Object.fromEntries(names.map(name => [name, samples[name]])))};
+    const paper = { current: null };
+    const size = { current: null };
+    const sizes = [{value:'s'}, {value:'m'}, {value:'m', label:'Medium'}];
+    samples.SelectNative = { ariaLabel: 'Size', form: 'print', name: 'size', defaultValue: 'm', ref: size };
+    window.selects = { paper, size, requests: 0 };
     const useFullRadio = useRadio;
     const useCopies = useTextInput;
     samples.FullRadio = { name: 'format', label: 'Full', checked: false };
@@ -111,6 +118,14 @@ function client(app, root) {
     const picker = { current: null };
     window.picker = picker;
     function options(name, state) {
+      if (name === 'Select') return {
+        ...samples.Select, className: state, ref: paper, open: state === 'after',
+        onOpen() { window.selects.requests++; }
+      };
+      if (name === 'SelectNative') return {
+        ...samples.SelectNative, className: state,
+        options: state === 'before' ? sizes : [{value:'xs'}, ...sizes]
+      };
       if (name === 'FileDropField') return {
         ...samples.FileDropField, className: state, ref: picker, onPick() {}
       };
@@ -228,6 +243,36 @@ async function checkFields(page) {
   assert.equal(await page.locator('a.kit95-button').getAttribute('href'), null);
 }
 
+async function checkSelects(page) {
+  const size = page.getByRole('combobox', { name: 'Size' });
+  await size.selectOption({ index: 2 });
+  const paper = page.getByRole('button', { name: 'Paper' });
+  await page.evaluate(() => window.selects.paper.current.focus());
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => window.selects.requests), 1);
+  assert.equal(await paper.getAttribute('aria-expanded'), 'false');
+  await page.evaluate(() => window.update('after'));
+  await page.getByRole('listbox', { name: 'Paper' }).waitFor();
+  assert.deepEqual(
+    await size.evaluate(field => {
+      const index = field.selectedIndex;
+      field.form.reset();
+      return [
+        field === window.selects.size.current,
+        index,
+        field.selectedIndex
+      ];
+    }),
+    [true, 3, 2]
+  );
+  await page.evaluate(() => window.update('before'));
+  await page.waitForFunction(
+    count => document.querySelectorAll('.before').length === count,
+    fixtures.length
+  );
+  assert.equal(await paper.getAttribute('aria-expanded'), 'false');
+}
+
 async function checkData(page) {
   const table = page.getByRole('table', { name: 'Files' });
   assert.equal(await table.getByRole('cell').getAttribute('colspan'), '2');
@@ -273,7 +318,7 @@ async function check(browser, app) {
   try {
     writeFileSync(
       join(root, 'index.html'),
-      '<!doctype html><link rel="icon" href="data:,"><main></main><script type="module" src="./client.js"></script>'
+      '<!doctype html><link rel="icon" href="data:,"><form id="print"></form><main></main><script type="module" src="./client.js"></script>'
     );
     writeFileSync(join(root, 'client.js'), client(app, root));
     await build({
@@ -293,6 +338,7 @@ async function check(browser, app) {
       count => document.querySelectorAll('.before').length === count,
       fixtures.length
     );
+    await checkSelects(page);
     await checkData(page);
     await checkFields(page);
     const input = page.getByRole('textbox', { name: 'Title' });
@@ -352,6 +398,12 @@ async function check(browser, app) {
     );
     await page.evaluate(() => window.dispose());
     await page.waitForFunction(() => !document.querySelector('.before'));
+    assert.ok(
+      await page.evaluate(() => {
+        const { paper, size } = window.selects;
+        return !paper.current && !size.current;
+      })
+    );
     assert.equal(await page.evaluate(() => window.picker.current), null);
     assert.equal(await page.evaluate(() => window.refs.title.current), null);
     assert.equal(await page.evaluate(() => window.refs.panel.current), null);
