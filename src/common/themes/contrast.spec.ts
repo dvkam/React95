@@ -60,6 +60,14 @@ describe.each([original, tokyoDark, highContrast])('$name links', theme => {
 });
 
 describe.each(Object.values(themes))('$name selection', theme => {
+  it('separates selected rows from both the tree and the list', () => {
+    for (const surface of [theme.material, theme.canvas]) {
+      expect(
+        contrastRatio(theme.hoverBackground, surface)
+      ).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('keeps the mark and text legible as focus moves', () => {
     // Select keeps the committed choice on the canvas when another option is active.
     expect(

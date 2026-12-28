@@ -25,7 +25,7 @@ export default {
   headerNotActiveBackground: '#5a2c49',
   headerNotActiveText: '#cc99ba',
   headerText: '#fefefe',
-  hoverBackground: '#713259',
+  hoverBackground: '#50203b',
   material: '#b26496',
   materialDark: '#763a60',
   materialText: '#000000',

@@ -32,7 +32,7 @@ Switch back to the embedded preview to check focus against the selected theme. T
 
 ## Distinguish focus and selection
 
-Choose the aiee theme or another light selection color. Open Select and move the highlight with the arrow keys. The dotted outline follows the active option. The solid line stays beside the current choice. Escape keeps that choice. Reopen the list, move to a different option and press Enter. Reopen it and check the line moved.
+Try the gold selection in aiee and the pink selection in High Contrast. In Themes, check the selection ratios against the window and list. Both should reach 3:1. Open Select and move the highlight with the arrow keys. The dotted outline follows the active option. The solid line stays beside the current choice. Escape keeps that choice. Reopen the list, move to a different option and press Enter. Reopen it and check the line moved.
 
 In TreeView, select a file and move focus to its parent. Check that you can still find the selected file. Repeat both tasks in a dark theme and with system contrast colors. For a right-to-left check, open the live preview in its own tab and set `dir="rtl"` on the `html` element in the browser inspector. Reverse Left and Right for TreeView. Check for the solid line at the start of the row in both directions. Record the theme and direction if a line disappears, overlaps the label or looks like the focus outline.
 

@@ -293,7 +293,7 @@ describe('<Button />', () => {
       expect(buttonCss).toContain('color-mix(');
       expect(themes.highContrast.material).toBe('#000000');
       expect(themes.highContrast.borderLightest).toBe('#ffffff');
-      expect(themes.violetDark.materialText).toBe('#d4a0db');
+      expect(themes.violetDark.materialText).toBe('#f7ceff');
       expect(themes.matrix.materialText).toBe('#35FF69');
       expect(themes.stormClouds.materialText).toBe('rgb(255, 255, 255)');
       expect(themes.tokyoDark.materialText).toBe('#F4F4ED');
