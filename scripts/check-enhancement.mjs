@@ -22,7 +22,21 @@ const fields = [
   ['Radio', { name: 'format', label: 'Full', value: 'full' }],
   ['Button', { type: 'button', children: 'Save' }],
   ['Anchor', { href: '#help', children: 'Help' }],
-  ['TextInput', { name: 'subject', defaultValue: 'Initial' }]
+  ['TextInput', { name: 'subject', defaultValue: 'Initial' }],
+  [
+    'SelectNative',
+    {
+      name: 'size',
+      defaultValue: 's',
+      options: [
+        { value: 's', label: 'Small' },
+        { value: 'm', label: 'Medium' },
+        { value: 'm', label: 'Second medium' }
+      ]
+    }
+  ],
+  ['ColorInput', { name: 'ink', defaultValue: '#112233' }],
+  ['Slider', { name: 'level', min: 10, max: 90, step: 5, defaultValue: 20 }]
 ];
 
 function controls(app) {
@@ -35,7 +49,12 @@ function controls(app) {
     angular: 'connect'
   }[app];
   const imports = Array.from(new Set(fields.map(([name]) => name)), name => {
-    const slug = name === 'TextInput' ? 'text-input' : name.toLowerCase();
+    const slug =
+      name === 'SelectNative'
+        ? 'select'
+        : name
+            .replace(/[a-z][A-Z]/g, match => match[0] + '-' + match[1])
+            .toLowerCase();
     const path =
       app === 'react' ? slug : slug + '/' + (app === 'html' ? 'dom' : app);
     return `import { ${prefix}${name} as ${name} } from 'kit95/${path}';`;
@@ -93,6 +112,24 @@ const vueApp =
     if(name==='TextInput')return h('div',{class:'kit95-text-input kit95-scrollview'},[
       p.multiline ? h('textarea',{name:p.name,class:'kit95-text-input__field'},p.defaultValue)
         : h('input',{name:p.name,class:'kit95-text-input__field',type:p.type??'text',value:p.name==='subject'?subject.value:p.defaultValue})
+    ]);
+    if(name==='SelectNative')return h('div',{class:'kit95-select','data-native':''},[
+      h('div',{class:'kit95-select__trigger'},[
+        h('select',{name:p.name,class:'kit95-select__native'},p.options.map(option=>
+          h('option',{value:option.value,selected:option.value===p.defaultValue},option.label))),
+        h('div',{class:'kit95-button kit95-select__button'},[h('span',{class:'kit95-select__icon'})])
+      ])
+    ]);
+    if(name==='ColorInput')return h('div',{class:'kit95-button kit95-color-input'},[
+      h('input',{type:'color',class:'kit95-color-input__input',name:p.name,value:p.defaultValue}),
+      h('div',{class:'kit95-color-input__preview'}),
+      h('div',{class:'kit95-separator'}),
+      h('span',{class:'kit95-color-input__chevron'})
+    ]);
+    if(name==='Slider')return h('div',{class:'kit95-slider','data-step':p.step},[
+      h('input',{type:'range',class:'kit95-slider-input',name:p.name,min:p.min,max:p.max,step:'any',value:p.defaultValue}),
+      h('span',{class:'kit95-slider-groove'}),
+      h('span',{class:'kit95-slider-thumb'})
     ]);
     const type=name.toLowerCase();
     const prefix=type==='radio'?'kit95-switch':'kit95-checkbox';
@@ -239,13 +276,19 @@ async function check(browser, { app, html, script }) {
     await page.getByRole('checkbox').uncheck();
     await page.getByRole('radio', { name: 'Full' }).check();
     const subject = page.locator('[name=subject]');
+    const size = page.locator('select');
+    const ink = page.locator('[type=color]');
+    const level = page.locator('[type=range]');
     await subject.fill('Earlier edit');
     await subject.evaluate(node => node.setSelectionRange(1, 5, 'backward'));
+    await size.selectOption({ index: 2 });
+    await ink.fill('#445566');
+    await level.fill('35');
     await notes.fill('Draft in progress');
     await notes.evaluate(field => {
       field.setSelectionRange(2, 7, 'backward');
       window.original = [
-        ...field.form.querySelectorAll('textarea,input,button,a')
+        ...field.form.querySelectorAll('textarea,input,button,a,select')
       ];
     });
     await page.addScriptTag({ type: 'module', content: script });
@@ -258,7 +301,10 @@ async function check(browser, { app, html, script }) {
         const data = new FormData(input.form);
         return [
           window.original.every(
-            (node, i) => node === window.refs[i] && node.isConnected
+            (node, i) =>
+              node.isConnected &&
+              (node.type === 'range' ? node.parentElement : node) ===
+                window.refs[i]
           ),
           input === document.activeElement,
           input.selectionStart,
@@ -271,6 +317,10 @@ async function check(browser, { app, html, script }) {
           data.getAll('subject'),
           input.form.elements.namedItem('subject').selectionStart,
           input.form.elements.namedItem('subject').selectionEnd,
+          data.getAll('size'),
+          input.form.querySelector('select').selectedIndex,
+          data.getAll('ink'),
+          data.getAll('level'),
           window.edits
         ];
       }),
@@ -287,9 +337,15 @@ async function check(browser, { app, html, script }) {
         ['Earlier edit'],
         1,
         5,
+        ['m'],
+        2,
+        ['#445566'],
+        ['35'],
         0
       ]
     );
+    await level.press('ArrowRight');
+    assert.equal(await level.inputValue(), '40');
     await notes.fill('Another draft');
     assert.equal(await page.evaluate(() => window.edits), 1);
     await page.getByRole('button', { name: 'Save' }).click();
@@ -298,6 +354,9 @@ async function check(browser, { app, html, script }) {
     await notes.evaluate(field => field.form.reset());
     assert.equal(await notes.inputValue(), 'Saved');
     assert.equal(await subject.inputValue(), 'Initial');
+    assert.equal(await size.inputValue(), 's');
+    assert.equal(await ink.inputValue(), '#112233');
+    assert.equal(await level.inputValue(), '20');
     assert.ok(await page.getByRole('checkbox').isChecked());
     assert.ok(await page.getByRole('radio', { name: 'Brief' }).isChecked());
     await page.evaluate(() => window.dispose());
@@ -343,7 +402,7 @@ for (const engine of process.argv.includes('--all-browsers')
       console.log(
         engine,
         sample.app,
-        'enhanced five controls from both HTML sources'
+        'enhanced eight controls from both HTML sources'
       );
     }
   } finally {
