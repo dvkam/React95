@@ -1,8 +1,8 @@
 # Check Kit95 on a device
 
-Run the [packed playground](../playground/README.md#compare-framework-adapters). Serve its production files on a device you control. Open **Adapters**, choose a framework and select a control from **Example**. Its accessible name is "Component example". Choose **Open in new tab** to test without the playground toolbar. In another theme the link reads **Open original**.
+Run the [packed playground](../playground/README.md#compare-framework-adapters). Serve its production files on a device you control. Open **Adapters**, leave **Prefer static HTML** off, choose a framework and select a control from **Example**. Its accessible name is "Component example". Choose **Open in new tab** to test without the playground toolbar. In another theme the link reads **Open original**.
 
-Run tasks 1 through 5 in HTML and React. Repeat them in Vue, Solid, Angular and Svelte. Run task 6 once per device. The print ticket uses the same HTML file in every framework. Record the framework every time. A framework can replace a focused node even when the page looks the same.
+Run tasks 1 through 6 in HTML and React. Repeat them in Vue, Solid, Angular and Svelte. Run task 7 once per device. The print ticket uses the same HTML file in every framework. Record the framework every time. A framework can replace a focused node even when the page looks the same.
 
 ## Choose a setup
 
@@ -16,6 +16,8 @@ Run tasks 1 through 5 in HTML and React. Repeat them in Vue, Solid, Angular and 
 
 Use the screen reader's controls to interact with a widget before testing individual keys. On a phone, use the actions the reader offers for that control. Record the spoken state and the action that produced it. A correct value on screen can still go unannounced.
 
+Orca is a free screen reader for Linux. It can speak the focused control or send its text to a braille display. Speech logs show what Orca asked the synthesizer to say. Listen for interruptions and missing words on the device as well.
+
 ## Repeat these tasks
 
 1. **TreeView**. Tab to Files. Move right to Letter.txt and down to Ticket.pdf. Return to Files with Left. Press Left again to collapse the branch. Alternate Right and Left five times. Listen for every state change. Focus must stay on Files and the reader must identify the two levels when you return to a child.
@@ -23,9 +25,16 @@ Use the screen reader's controls to interact with a widget before testing indivi
 3. **Select**. Open Paper and move to Letter. Cancel and check that A4 remains selected. Open it again and commit Letter. Confirm that the reader identifies the closed control and its new value.
 4. **NumberInput**. Step Copies up and down. Enter a value with the keyboard. Check the displayed and spoken values after leaving the field. On a phone, check that the keyboard leaves the value and step buttons in reach.
 5. **TokenField**. Find Ada Perez, add her and remove her. Check the suggestion, selection and removal announcements. Return to the input and type with a Japanese or Chinese input method. Use Enter to confirm a candidate. That key must not also select a person.
-6. **Print ticket**. Choose Print ticket in the Example menu, then **Download HTML**. Open it offline, follow the section links, choose a paper size, change orientation and toggle duplex. Open print preview with background graphics disabled. Check the marks and text, then return to the form and reset it.
+6. **VersionCompare**. Start at 50% local and focus the slider. Press Tab to reach Decrease. Press Space twice, with a pause after each press. Expect 45% local, then 40% local. Tab to Increase and press Space twice. Expect 45% local, then 50% local. Each step should announce the new value once. Focus must stay on the button. Return to the slider and press Right and Left. Expect 51% local and 50% local. On a touch screen, activate the same buttons and adjust the slider with the reader's gestures.
+7. **Print ticket**. Choose Print ticket in the Example menu, then **Download HTML**. Open it offline, follow the section links, choose a paper size, change orientation and toggle duplex. Open print preview with background graphics disabled. Check the marks and text, then return to the form and reset it.
 
 Switch back to the embedded preview to check focus against the selected theme. Try a contrast theme, 200% zoom and a narrow window. On a phone, rotate the screen with a picker open. Check that the selected value survives and that each control stays in reach.
+
+## Distinguish focus and selection
+
+Choose the aiee theme or another light selection color. Open Select and move the highlight with the arrow keys. The dotted outline follows the active option. The solid line stays beside the current choice. Escape keeps that choice. Reopen the list, move to a different option and press Enter. Reopen it and check the line moved.
+
+In TreeView, select a file and move focus to its parent. Check that you can still find the selected file. Repeat both tasks in a dark theme and with system contrast colors. For a right-to-left check, open the live preview in its own tab and set `dir="rtl"` on the `html` element in the browser inspector. Reverse Left and Right for TreeView. Check for the solid line at the start of the row in both directions. Record the theme and direction if a line disappears, overlaps the label or looks like the focus outline.
 
 ## Record one result per task
 
