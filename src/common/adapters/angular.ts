@@ -37,10 +37,19 @@ export function angularControl<Options>(mount: MountControl<Options>) {
 
 // A second key can arrive before afterRenderEffect. Read the parent's accepted
 // value after its callback, then skip the duplicate scheduled update.
-export function angularEventControl<Options extends object>(
-  mount: MountControl<Options>,
-  bind: (options: Options, refresh: () => void) => Options
-) {
+export function angularEventControl<
+  Key extends string,
+  Options extends Partial<Record<Key, (...args: never[]) => void>>
+>(mount: MountControl<Options>, event: Key) {
+  function bind(current: Options, refresh: () => void) {
+    return {
+      ...current,
+      [event](...args: never[]) {
+        current[event]?.(...args);
+        refresh();
+      }
+    };
+  }
   return (host: ControlHost, options: () => Options): void => {
     const read = () => ({ ...options() });
     let snapshot = computed(read);

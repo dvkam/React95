@@ -208,7 +208,7 @@ The packed example check in CI reuses the six production builds. Each Artwork pa
 
 For plain JavaScript without a bundler, CI also imports `kit95/number-input/dom` from the packed library. Its JavaScript can load up to five modules totaling 6,300 bytes when compressed separately at gzip level 6. This excludes CSS and HTTP headers.
 
-On each page, CI presses Right and Left Arrow on Tabs and Up and Down Arrow on Copies. The first animation frame callback after each keydown must see the expected selection and focus or the new number. This catches a one-frame delay even when a busy runner has a low frame rate.
+On each page, the packed check presses Right and Left Arrow on Tabs and VersionCompare and Up and Down Arrow on Copies. The first animation frame callback after each keydown must see the expected focus and updated state. This catches a one-frame delay even when a busy runner has a low frame rate.
 
 For a timed check, use a quiet machine with Chromium at 60 Hz. Run both commands against the unpacked examples from the previous section.
 
@@ -218,5 +218,25 @@ node scripts/measure-controls.mjs ../kit95-apps --check --brotli
 ```
 
 Each command measures both controls. It fails if the 95th percentile exceeds 25 ms for either control in any app. This leaves room above the roughly 16 ms observed on a 60 Hz browser and catches the previous 32 ms Angular delay. Each cold run also has a wire limit of the listed body budget plus 3,000 bytes for HTTP headers in both directions. The three requests used about 2,350 bytes of headers in Chromium 156.
+
+### Time all six Artwork controls
+
+Add `--modern` to include FilterBar, VersionCompare, TokenField and PresenceGroup. Run on a quiet machine. Each of the six apps runs three times with a fresh browser context. Each run discards two warmup keys per control and measures the next 20.
+
+```sh
+node scripts/measure-controls.mjs ../kit95-apps --check --modern
+node scripts/measure-controls.mjs ../kit95-apps --check --modern --brotli
+```
+
+| Control        | Keyboard action | What the first frame must show                                      |
+| -------------- | --------------- | ------------------------------------------------------------------- |
+| FilterBar      | Enter, Escape   | Focus moves into the editor and back to Add filter.                 |
+| VersionCompare | Right, Left     | The value and accessible percentage change together.                |
+| TokenField     | Down twice      | The input points to the selected Design or Legal suggestion.        |
+| PresenceGroup  | Enter twice     | The disclosure and the roster agree on whether everyone is visible. |
+| Tabs           | Right, Left     | The focused tab is selected.                                        |
+| NumberInput    | Up, Down        | The focused field contains the new quantity.                        |
+
+The report includes raw frame counts, milliseconds and summaries for each control. `lateFrames` counts samples that needed another animation frame. With both flags, the check requires zero late samples and a 95th percentile of at most 25 ms. Timing starts in the capturing keydown listener and ends at the first animation frame callback that sees the expected DOM state. It excludes paint and screen presentation.
 
 Keep the workload fixed when comparing revisions. When adding a control to Artwork, record the change per app before revising [the limits](../scripts/control-budgets.mjs). The [store comparison](html/benchmark/frameworks/README.md) measures the separate 50% reduction goal.
