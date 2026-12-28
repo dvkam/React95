@@ -17,7 +17,7 @@ import {
   type SelectOption
 } from './core';
 import { createSelectFrame, type SelectFieldOptions } from './domShared';
-import { selectOptions } from './options';
+import { revealOption, selectOptions } from './options';
 
 export { mountSelectNative, type SelectNativeOptions } from './domNative';
 export type { SelectOption } from './core';
@@ -76,6 +76,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
   let destroyed = false;
   let revision = 0;
   const enabled = () => !current.readOnly && !input.matches(':disabled');
+  const combobox = () => current.role === 'combobox';
   const open = () => menu.parentNode === root;
 
   const handle: SelectRef = {
@@ -116,10 +117,13 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
     const node = rows[index];
     highlighted = node;
     if (node) {
-      node.tabIndex = 0;
+      node.tabIndex = combobox() ? -1 : 0;
       node.setAttribute('data-active', '');
     }
-    if (focus) (node ?? menu).focus();
+    if (combobox()) {
+      attribute(trigger, 'aria-activedescendant', node?.id);
+      if (focus && node) revealOption(menu, node);
+    } else if (focus) (node ?? menu).focus();
   }
 
   function renderMenu(focus: boolean) {
@@ -129,6 +133,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
       if (!row) {
         row = el('div', 'kit95-select__option');
         row.role = 'option';
+        row.id = menu.id + '-' + index;
         row.tabIndex = -1;
         row.dataset['index'] = String(index);
         rows.push(row);
@@ -148,7 +153,12 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
   function reflectOpen() {
     trigger.setAttribute('aria-expanded', String(open()));
     attribute(trigger, 'aria-controls', open() ? menu.id : undefined);
-    attribute(trigger, 'aria-owns', open() ? menu.id : undefined);
+    attribute(
+      trigger,
+      'aria-owns',
+      open() && !combobox() ? menu.id : undefined
+    );
+    if (!open() && combobox()) trigger.removeAttribute('aria-activedescendant');
   }
   function showMenu(focus: boolean) {
     active = undefined;
@@ -203,6 +213,9 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
       if (!destroyed && enabled() && !open()) show(event);
     }
   }
+  menu.onmousedown = event => {
+    if (combobox()) event.preventDefault();
+  };
   menu.onmouseover = event => {
     if (!enabled()) return;
     const index = Number((event.target as HTMLElement).dataset['index']);
@@ -228,7 +241,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
   root.onkeydown = event => {
     if (event.defaultPrevented || !enabled()) return;
     reset.flush();
-    const action = getSelectKeyAction(event, open());
+    const action = getSelectKeyAction(event, open(), combobox());
     if (!action) {
       if (
         !open() &&
@@ -244,6 +257,14 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
       return;
     }
     if (action.type !== 'commit' || action.focusTrigger) event.preventDefault();
+    if (
+      combobox() &&
+      !open() &&
+      (action.type === 'move' || action.type === 'search')
+    ) {
+      show(event);
+      if (destroyed || !open()) return;
+    }
     const { activeIndex, selectedIndex } = getSelectState(
       choices,
       value,
@@ -348,7 +369,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
       current.onFocus?.(event);
     };
     trigger.onblur = event => {
-      if (open()) return;
+      if (open() && !combobox()) return;
       prefix = '';
       current.onBlur?.(event);
     };
@@ -393,7 +414,11 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
       root.removeEventListener('focusout', blur);
       clearTrigger();
       clearHandlers(input);
-      menu.onclick = menu.onmouseover = root.onkeydown = null;
+      menu.onclick =
+        menu.onmousedown =
+        menu.onmouseover =
+        root.onkeydown =
+          null;
       close();
       bind();
       root.remove();

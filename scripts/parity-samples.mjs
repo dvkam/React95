@@ -60,6 +60,7 @@ export function options({ component, props = {}, children }) {
     case 'Select':
       return {
         ...props,
+        role: 'combobox',
         options: [
           { label: 'March', value: '3' },
           { label: 'April', value: '4' }

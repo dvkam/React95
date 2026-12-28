@@ -81,7 +81,7 @@ function sample(name, app) {
         "style:{height:100,padding:8},children:'Project notes. '.repeat(60)"
     },
     Select: {
-      props: `${label}:'Paper',name:'paper',defaultValue:'a4',options:[{label:'A4',value:'a4'},{label:'Letter',value:'letter'}]`
+      props: `${label}:'Paper',role:'combobox',name:'paper',defaultValue:'a4',options:[{label:'A4',value:'a4'},{label:'Letter',value:'letter'}]`
     },
     Separator: { props: "orientation:'horizontal',size:'100%'" },
     Slider: {
