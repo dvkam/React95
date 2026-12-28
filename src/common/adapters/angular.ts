@@ -1,5 +1,6 @@
 import {
   afterRenderEffect,
+  computed,
   DestroyRef,
   inject,
   untracked,
@@ -31,5 +32,41 @@ export function angularControl<Options>(mount: MountControl<Options>) {
         else control = mount(next, snapshot);
       });
     });
+  };
+}
+
+// A second key can arrive before afterRenderEffect. Read the parent's accepted
+// value after its callback, then skip the duplicate scheduled update.
+export function angularEventControl<Options extends object>(
+  mount: MountControl<Options>,
+  bind: (options: Options, refresh: () => void) => Options
+) {
+  return (host: ControlHost, options: () => Options): void => {
+    const read = () => ({ ...options() });
+    let snapshot = computed(read);
+    angularControl<Options>((element, initial) => {
+      let current = initial;
+      let destroyed = false;
+      const control = mount(element, bind(initial, refresh));
+      function update(next: Options) {
+        if (current === next) return;
+        current = next;
+        control.update(bind(next, refresh));
+      }
+      function refresh() {
+        untracked(() => {
+          if (!destroyed && host()?.nativeElement === element)
+            update(snapshot());
+        });
+      }
+      return {
+        update,
+        destroy() {
+          destroyed = true;
+          control.destroy();
+          snapshot = computed(read);
+        }
+      };
+    })(host, () => snapshot());
   };
 }
