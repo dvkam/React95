@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url';
 
 import { build } from 'vite';
 
+import { checkTabLinks, tabFixture } from './tabs-enhancement.mjs';
+
 const examples = resolve(process.argv[2], 'examples');
 const engines = createRequire(join(examples, 'html/package.json'))(
   'playwright-core'
@@ -518,6 +520,7 @@ async function check(browser, { app, html, script, css }) {
   }
 }
 
+const sectionLinks = await tabFixture(examples, server);
 const fixtures = [];
 for (const app of ['html', 'vue', 'solid', 'svelte', 'angular'])
   fixtures.push(await fixture(app));
@@ -534,6 +537,11 @@ for (const engine of process.argv.includes('--all-browsers')
       : {}
   );
   try {
+    await checkTabLinks(browser, sectionLinks);
+    console.log(
+      engine,
+      'section links, tab history and native form validation passed'
+    );
     await checkNative(browser, css);
     console.log(
       engine,

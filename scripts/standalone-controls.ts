@@ -787,6 +787,18 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         namedExports: ['mountTabs']
       },
       {
+        exportPath: './tabs/enhance',
+        source: 'Tabs/enhance.ts',
+        frameworkNeutral: true,
+        namedExports: ['enhanceTabs']
+      },
+      {
+        exportPath: './tabs/server',
+        source: 'Tabs/server.ts',
+        frameworkNeutral: true,
+        namedExports: ['renderTabLinks', 'renderTabs']
+      },
+      {
         exportPath: './tabs/solid',
         source: 'Tabs/solid.ts',
         namedExports: [

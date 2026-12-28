@@ -892,6 +892,14 @@
       "types": "./dist/Tabs/dom.d.ts",
       "import": "./dist/Tabs/dom.js"
     },
+    "./tabs/enhance": {
+      "types": "./dist/Tabs/enhance.d.ts",
+      "import": "./dist/Tabs/enhance.js"
+    },
+    "./tabs/server": {
+      "types": "./dist/Tabs/server.d.ts",
+      "import": "./dist/Tabs/server.js"
+    },
     "./tabs/solid": {
       "types": "./dist/Tabs/solid.d.ts",
       "import": "./dist/Tabs/solid.js"
