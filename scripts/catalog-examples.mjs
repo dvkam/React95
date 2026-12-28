@@ -121,8 +121,7 @@ function sample(name, app) {
         "items:value?[{id:'a',name:'Ticket.pdf',attemptId:1,phase:'queued'}]:[],onAction:()=>{set(false);report('Ticket.pdf removed.')}"
     },
     TreeView: {
-      props:
-        "tree:[{id:1,label:'Files',items:[{id:2,label:'Letter.txt'},{id:3,label:'Ticket.pdf'}]}],defaultExpanded:[1]"
+      props: `${label}:'Project',tree:[{id:1,label:'Files',items:[{id:2,label:'Letter.txt'},{id:3,label:'Ticket.pdf'}]}],defaultExpanded:[1]`
     },
     VersionCompare: {
       initial: '50',

@@ -442,7 +442,10 @@ async function checkPage(page, { html, script }) {
     .filter({ hasText: 'Paper' })
     .waitFor();
   await first.getByRole('treeitem', { name: 'Letter.txt' }).press('ArrowLeft');
-  await first.locator('[role="treeitem"][aria-label="Files"]:focus').waitFor();
+  await first
+    .getByRole('treeitem', { name: 'Files', exact: true })
+    .and(page.locator(':focus'))
+    .waitFor();
   await notes.evaluate(field => {
     window.root.unmount();
     field.dispatchEvent(new Event('change'));
