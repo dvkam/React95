@@ -93,6 +93,7 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
 
     expect(list).toHaveClass('kit95-tabs', 'list');
     expect(list).not.toHaveAttribute('data-multi-row');
+    expect(list).toHaveAttribute('tabindex', '-1');
     expect(tabA).toHaveClass('kit95-tab', 'item');
     expect(tabA).toHaveAttribute('aria-selected', 'true');
     expect(tabA).toHaveAttribute('aria-controls', 'panel-a');

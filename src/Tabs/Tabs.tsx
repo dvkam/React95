@@ -73,7 +73,9 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
     }, [children, rows, value, onChange]);
 
     return (
+      // Firefox otherwise puts the scrollable list before its active tab.
       <Component
+        tabIndex={-1}
         className={
           className ? `${TABS_CLASS_NAME} ${className}` : TABS_CLASS_NAME
         }
