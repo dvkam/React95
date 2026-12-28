@@ -4,6 +4,17 @@ export async function checkActions(page, rtl) {
   page.setDefaultTimeout(4000);
   const family = name => page.locator('[data-family="' + name + '"]');
   const role = (name, role) => family(name).getByRole(role);
+  function hasMark(locator) {
+    return locator.evaluate(element => {
+      const mark = getComputedStyle(element, '::before');
+      return (
+        mark.content !== 'none' &&
+        mark.borderInlineStartStyle === 'solid' &&
+        mark.borderInlineStartWidth === '2px' &&
+        mark.borderInlineStartColor === getComputedStyle(element).color
+      );
+    });
+  }
   const focus = locator => locator.and(page.locator(':focus')).waitFor();
 
   await role('anchor', 'link').press('Enter');
@@ -23,9 +34,16 @@ export async function checkActions(page, rtl) {
   const check = role('checkbox', 'checkbox');
   await check.press('Space');
   assert.ok(!(await check.isChecked()));
+  const events = async name =>
+    JSON.parse(await page.locator('main').getAttribute('data-' + name));
   const radio = role('radio', 'radio');
   await radio.press('Space');
+  assert.ok(!(await radio.isChecked()));
+  assert.equal(await events('radio'), null);
+  await radio.press('Space');
   assert.ok(await radio.isChecked());
+  await radio.press('Space');
+  assert.deepEqual((await events('radio')).sort(), ['change', 'input']);
 
   const select = family('select').getByRole('combobox', { name: 'Month' });
   const list = family('select').getByRole('listbox', { name: 'Month' });
@@ -45,6 +63,8 @@ export async function checkActions(page, rtl) {
   await select.press('Enter');
   await page.keyboard.press('End');
   await checkActiveMonth();
+  assert.ok(await hasMark(list.getByRole('option', { name: 'March' })));
+  assert.ok(!(await hasMark(april)));
   await page.keyboard.press('Escape');
   await focus(select);
   assert.equal(await select.textContent(), 'March');
@@ -116,8 +136,6 @@ export async function checkActions(page, rtl) {
     letter,
     { ...letter, name: 'Wrong.csv', mimeType: 'text/csv' }
   ]);
-  const events = async name =>
-    JSON.parse(await page.locator('main').getAttribute('data-' + name));
   const firstPick = { accepted: ['Letter.txt'], rejected: ['Wrong.csv'] };
   assert.deepEqual(await events('files'), [firstPick]);
   assert.equal(await input.inputValue(), '');
@@ -194,6 +212,10 @@ export async function checkActions(page, rtl) {
   await focus(treeFile);
   await page.keyboard.press('Enter');
   assert.equal(await treeFile.getAttribute('aria-selected'), 'true');
+  await page.keyboard.press(collapse);
+  await focus(files);
+  assert.ok(await hasMark(treeFile.locator('.kit95-tree-text')));
+  assert.ok(!(await hasMark(files.locator('.kit95-tree-text').first())));
 
   const settings = family('tabs');
   const tray = settings.getByRole('tab', { name: 'Tray 1' });
@@ -201,8 +223,24 @@ export async function checkActions(page, rtl) {
   const copies = settings.getByRole('textbox', { name: 'Copies per sheet' });
   await tray.press('Tab');
   await focus(copies);
+  await copies.fill('0');
+  await paper.click();
+  await paper.press('Enter');
+  await paper.press('Space');
+  assert.equal(await tray.getAttribute('aria-selected'), 'true');
+  assert.equal(new URL(page.url()).hash, '');
   await copies.fill('12');
+  await paper.evaluate(tab =>
+    tab.addEventListener('click', event => event.preventDefault(), {
+      once: true,
+      capture: true
+    })
+  );
+  await paper.click();
+  assert.equal(await tray.getAttribute('aria-selected'), 'true');
+  assert.equal(new URL(page.url()).hash, '');
   await tray.press('End');
+  await page.waitForURL('**/#paper-settings');
   await focus(paper);
   await page.keyboard.press('Tab');
   await focus(settings.getByRole('tabpanel', { name: 'Paper' }));

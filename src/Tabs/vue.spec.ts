@@ -376,6 +376,8 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
                   'onUpdate:modelValue': (next: unknown) => {
                     active.value = String(next);
                   },
+                  onChange: (_value: unknown, event: MouseEvent) =>
+                    event.preventDefault(),
                   styled: false,
                   idPrefix: 'headless'
                 },
@@ -399,12 +401,6 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
                             href: item.href,
                             ...(item.disabled
                               ? { disabled: item.disabled }
-                              : {}),
-                            ...(item.href
-                              ? {
-                                  onClick: (event: MouseEvent) =>
-                                    event.preventDefault()
-                                }
                               : {})
                           },
                           () => item.label
@@ -471,6 +467,46 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
     expect(panel1.hidden).toBe(false);
 
     unmount();
+  });
+
+  it('leaves the model alone when a tab cancels click or select', () => {
+    const update = vi.fn();
+    const change = vi.fn();
+    const select = vi.fn((_value: unknown, event: MouseEvent) =>
+      event.preventDefault()
+    );
+    let blocked = true;
+    const { container, unmount } = mountVue(() =>
+      h(
+        Tabs,
+        { value: 'a', onChange: change, 'onUpdate:modelValue': update },
+        () => [
+          h(Tab, { value: 'a' }, () => 'Tray'),
+          h(
+            Tab,
+            {
+              value: 'b',
+              as: 'a',
+              href: '#paper',
+              onClick: (event: MouseEvent) => {
+                if (blocked) event.preventDefault();
+              },
+              onSelect: select
+            },
+            () => 'Paper'
+          )
+        ]
+      )
+    );
+    onTestFinished(unmount);
+    const link = requireEl(container, 'a');
+    link.click();
+    expect(select).not.toHaveBeenCalled();
+    blocked = false;
+    link.click();
+    expect(select).toHaveBeenCalledOnce();
+    expect(update).not.toHaveBeenCalled();
+    expect(change).not.toHaveBeenCalled();
   });
 
   it('falls back to the first enabled tab and respects cancelled keydown events', () => {

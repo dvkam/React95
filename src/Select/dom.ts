@@ -1,7 +1,6 @@
 import { createControlElements, setText } from '../common/controlElements';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
 import { generatedId } from '../common/generatedId';
-import { isComposing } from '../common/isComposing';
 import {
   attribute,
   clearHandlers,
@@ -314,20 +313,7 @@ export function mountSelect<T extends SelectValue = SelectValue>(
     if (event.defaultPrevented || !enabled()) return;
     reset.flush();
     const action = getSelectKeyAction(event, open(), combobox());
-    if (!action) {
-      if (
-        !open() &&
-        event.key === 'Enter' &&
-        !isComposing(event) &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey
-      ) {
-        event.preventDefault();
-        show(event);
-      }
-      return;
-    }
+    if (!action) return;
     if (action.type !== 'commit' || action.focusTrigger) event.preventDefault();
     if (
       combobox() &&

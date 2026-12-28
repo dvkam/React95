@@ -111,6 +111,25 @@ function setup(
 }
 
 describe.each(['React', 'DOM'] as const)('%s custom options', renderer => {
+  it('opens the button menu on Enter unless the trigger cancels the key', () => {
+    const { field, key, read, update, changes, ui } = setup(
+      renderer,
+      { block: true },
+      'button'
+    );
+    expect(key('Enter')).toBe(false);
+    update({});
+    expect(fireEvent.keyDown(field, { key: 'Enter', shiftKey: true })).toBe(
+      true
+    );
+    expect(fireEvent.keyDown(field, { key: 'Enter', keyCode: 229 })).toBe(true);
+    expect(ui.queryByRole('listbox')).toBeNull();
+    expect(key('Enter')).toBe(false);
+    expect(ui.getByRole('option', { name: 'Slow' })).toHaveFocus();
+    expect(changes).not.toHaveBeenCalled();
+    expect(read()).toBe('1');
+  });
+
   it('moves focus into the first available row inside a shadow tree', () => {
     const host = document.body.appendChild(document.createElement('div'));
     onTestFinished(() => host.remove());

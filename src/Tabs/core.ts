@@ -968,7 +968,7 @@ export function createTabsController(
       event.preventDefault();
       return;
     }
-    select(match.value, undefined, event);
+    if (!event.defaultPrevented) select(match.value, undefined, event);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {

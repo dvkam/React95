@@ -72,19 +72,26 @@ In DOM, Vue, Solid, Angular and Svelte, the browser sends a click, then
 `onChange(checked, event)` in that order. Both receive a boolean. Choosing
 a new radio reports the checked radio. It leaves the old one silent.
 
-React calls `onChange(event)` during the click. Read
-`event.currentTarget.checked` there and update controlled values in that
-handler. A later `onInput` event may already reflect the accepted value.
-For a rejected radio change, some browsers omit the input event.
+In React, read `event.currentTarget.checked` in `onChange(event)`. A checkbox
+or a controlled radio reports the proposed value during the click. Update
+`checked` in that handler to accept the change. A later `onInput` event may
+already reflect the accepted value. For a rejected radio change, some
+browsers omit the input event.
 
-To cancel an edit in the native adapters or a React checkbox, call
-`event.preventDefault()` in `onClick`. A canceled click and a form reset
-leave those input and change callbacks silent. A disabled fieldset blocks
-edits except inside its first legend.
+An uncontrolled React radio waits for the browser to confirm selection.
+It calls `onChange` and then `onInput` with the same React event. Its
+`type` is `input`. Calling `preventDefault()` at this point cannot undo the
+selection.
 
-For a React radio, control `checked` to reject a change. React can still
-call `onChange` during a canceled radio click, before the browser restores
-the previous selection.
+To cancel an edit in any adapter, call `event.preventDefault()` in the
+field's `onClick`. A canceled click and a form reset leave the field's
+input and change callbacks silent. A disabled fieldset blocks edits except
+inside its first legend.
+
+In React, listen on the radio itself for confirmed edits to an uncontrolled
+group. A form's React `onChange` can still report a canceled click or miss
+the next edit. React generates that event before the browser finishes the
+click.
 
 ## Save text when the browser commits it
 

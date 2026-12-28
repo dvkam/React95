@@ -13,7 +13,20 @@ const image =
 export function tabs(copies) {
   return [
     { value: 'tray', label: ['Tray ', 1], panel: [copies, ' copies'] },
-    { value: 'paper', label: 'Paper', panel: 'A4', panelTabIndex: 0 }
+    {
+      value: 'paper',
+      label: 'Paper',
+      panel: 'A4',
+      panelTabIndex: 0,
+      href: '#paper-settings',
+      onClick(_value, event) {
+        if (
+          document.querySelector('[aria-label="Copies per sheet"]').value ===
+          '0'
+        )
+          event.preventDefault();
+      }
+    }
   ];
 }
 export function options({ component, props = {}, children }) {
@@ -37,8 +50,19 @@ export function options({ component, props = {}, children }) {
             event.currentTarget.hash;
         }
       };
-    case 'Radio':
-      return { ...props, defaultChecked: false };
+    case 'Radio': {
+      let cancel = true;
+      return {
+        ...props,
+        defaultChecked: false,
+        onClick(event) {
+          if (cancel) event.preventDefault();
+          cancel = false;
+        },
+        onChange: () => record('radio', 'change'),
+        onInput: () => record('radio', 'input')
+      };
+    }
     case 'FileDropField':
       return {
         accept: ['.txt'],

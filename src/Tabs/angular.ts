@@ -262,7 +262,7 @@ export function createAngularTabs<
       event?.preventDefault();
       return;
     }
-    select(tab.value, event);
+    if (!event?.defaultPrevented) select(tab.value, event);
   };
 
   const onKeyDown = (event: TabKeyEvent): HTMLElement | undefined =>

@@ -73,7 +73,8 @@ function client(app, root) {
         const items = tabs(h('input',{key:'copies',size:4,'aria-label':'Copies per sheet'}));
         return [
           h(useTabs,{key:'tabs',value,onChange,'aria-label':'Settings'},items.map(t=>
-            h(Tab,{key:t.value,value:t.value,id:t.value,'aria-controls':t.value+'-panel'},t.label))),
+            h(Tab,{key:t.value,value:t.value,id:t.value,'aria-controls':t.value+'-panel',
+              as:t.href?'a':'button',href:t.href,onClick:t.onClick},t.label))),
           ...items.map(t=>h(TabBody,{
             key:t.value,id:t.value+'-panel','aria-labelledby':t.value,
             role:'tabpanel',tabIndex:t.panelTabIndex,hidden:t.value!==value
@@ -123,7 +124,8 @@ function client(app, root) {
           const items = tabs(h('input',{size:4,'aria-label':'Copies per sheet'}));
           return [
             h(useTabs,{modelValue:selected.value,'onUpdate:modelValue':v=>selected.value=v,'aria-label':'Settings'},()=>
-              items.map(t=>h(Tab,{value:t.value,id:t.value,panelId:t.value+'-panel'},()=>t.label))),
+              items.map(t=>h(Tab,{value:t.value,id:t.value,panelId:t.value+'-panel',
+                as:t.href?'a':'button',href:t.href,onClick:e=>t.onClick?.(t.value,e)},()=>t.label))),
             ...items.map(t=>h(TabBody,{
               tabId:t.value,id:t.value+'-panel',tabindex:t.panelTabIndex,selected:t.value===selected.value
             },()=>t.panel))

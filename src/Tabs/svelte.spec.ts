@@ -141,6 +141,12 @@ describe('Tabs Svelte adapter', () => {
       expect(mouseDownEnabled.defaultPrevented).toBe(false);
       expect(onMouseDown).toHaveBeenCalledTimes(1);
 
+      const canceled = tabs.getTabProps(tabA, {
+        onClick: (_value, event) => event.preventDefault()
+      });
+      canceled.onclick(new MouseEvent('click', { cancelable: true }));
+      expect(onChange).not.toHaveBeenCalled();
+
       const clickEnabled = new MouseEvent('click', { cancelable: true });
       propsA.onclick(clickEnabled);
       expect(onClick).toHaveBeenCalledWith('a', clickEnabled);
