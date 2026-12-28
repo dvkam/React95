@@ -68,3 +68,14 @@ it('honors controlled expansion on attachment', () => {
   expect(host.querySelector('details[open]')).toBeNull();
   control.destroy();
 });
+
+it('does not focus another folder after a reorder', () => {
+  const host = setup();
+  host.querySelector('summary')?.focus();
+  const control = hydrateControl(host, mountTreeView, {
+    ...options,
+    tree: options.tree.toReversed()
+  });
+  expect(host.querySelector('[role=treeitem]')).not.toHaveFocus();
+  control.destroy();
+});

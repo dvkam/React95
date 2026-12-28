@@ -11,6 +11,9 @@ import { readDisclosures } from './TreeView/disclosures';
 function captureFocus(root: Element) {
   const active = root.matches(':focus') ? root : root.querySelector(':focus');
   if (!active) return;
+  const selection = active.matches('input,textarea')
+    ? (active as HTMLInputElement | HTMLTextAreaElement)
+    : undefined;
   const path: number[] = [];
   for (
     let node = active;
@@ -36,10 +39,32 @@ function captureFocus(root: Element) {
       'data-day'
     ])
       if (next.getAttribute(key) !== active.getAttribute(key)) return;
-    const target = next.matches('summary.kit95-tree-summary')
-      ? next.closest<HTMLElement>('[role="treeitem"]')
-      : (next as HTMLElement);
-    target?.focus({ preventScroll: true });
+    if (next.matches('summary.kit95-tree-summary')) {
+      if (
+        next.parentElement?.getAttribute('aria-label') ===
+        active.parentElement?.getAttribute('aria-label')
+      )
+        next
+          .closest<HTMLElement>('[role="treeitem"]')
+          ?.focus({ preventScroll: true });
+      return;
+    }
+    const target = next as HTMLElement;
+    target.focus({ preventScroll: true });
+    if (selection && target.matches(':focus')) {
+      const field = target as HTMLInputElement | HTMLTextAreaElement;
+      const { selectionStart, selectionEnd, selectionDirection } = selection;
+      if (
+        field.value === selection.value &&
+        selectionStart !== null &&
+        selectionEnd !== null
+      )
+        field.setSelectionRange(
+          selectionStart,
+          selectionEnd,
+          selectionDirection ?? 'none'
+        );
+    }
   };
 }
 

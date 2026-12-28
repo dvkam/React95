@@ -1,6 +1,7 @@
 import { mountAnchor } from './Anchor/dom';
 import { mountButton } from './Button/dom';
 import { mountColorInput } from './ColorInput/dom';
+import { mountDatePicker } from './DatePicker/dom';
 import { mountFrame } from './Frame/dom';
 import { hydrateControl } from './hydrate';
 import { mountNumberInput } from './NumberInput/dom';
@@ -9,6 +10,7 @@ import { renderControl } from './server';
 import { mountSlider } from './Slider/dom';
 import { mountTabs } from './Tabs/dom';
 import { mountTextInput } from './TextInput/dom';
+import { mountTokenField } from './TokenField/dom';
 
 function setup() {
   const form = document.body.appendChild(document.createElement('form'));
@@ -227,3 +229,63 @@ it('can try again after a failing mount and preserves framework boundary comment
   expect(host.lastChild).toBe(end);
   expect(host.firstElementChild).toBe(root);
 });
+
+it('restores a backward selection when the app accepts a TokenField draft', () => {
+  const host = setup();
+  const options = {
+    query: '',
+    suggestions: [],
+    value: [],
+    onQueryChange: vi.fn(),
+    onChange: vi.fn()
+  };
+  host.innerHTML = renderControl(document, mountTokenField, options);
+  const old = host.querySelector('input');
+  if (!old) throw new Error('Missing TokenField query.');
+  old.value = 'Draft';
+  old.focus();
+  old.setSelectionRange(1, 4, 'backward');
+  const control = hydrateControl(host, mountTokenField, {
+    ...options,
+    query: old.value
+  });
+  const input = host.querySelector('input');
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue('Draft');
+  expect(input?.selectionStart).toBe(1);
+  expect(input?.selectionEnd).toBe(4);
+  expect(input?.selectionDirection).toBe('backward');
+  expect(options.onQueryChange).not.toHaveBeenCalled();
+  control.destroy();
+});
+
+it.each([true, false])(
+  'keeps an early year edit with focus set to %s',
+  focused => {
+    const host = setup();
+    const options = { date: '2024-02-29', onAccept: vi.fn() };
+    host.innerHTML = renderControl(document, mountDatePicker, options);
+    const old = host.querySelector<HTMLInputElement>('input[type=number]');
+    if (!old) throw new Error('Missing calendar year.');
+    old.value = '2025';
+    if (focused) old.focus();
+    const control = hydrateControl(host, mountDatePicker, options);
+    const input = host.querySelector<HTMLInputElement>('input[type=number]');
+    expect(input).toHaveValue(2025);
+    const grid = host.querySelector('[role=grid]');
+    expect(input?.matches(':focus')).toBe(focused);
+    expect(grid).toHaveAccessibleName(
+      focused ? 'February 2024' : 'February 2025'
+    );
+    input?.blur();
+    expect(grid).toHaveAccessibleName('February 2025');
+    control.update(options);
+    host
+      .querySelector<HTMLButtonElement>(
+        '.kit95-toolbar:last-child button:last-child'
+      )
+      ?.click();
+    expect(options.onAccept).toHaveBeenCalledWith('2025-02-28');
+    control.destroy();
+  }
+);
