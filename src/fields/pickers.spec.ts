@@ -1,3 +1,6 @@
+import { mountColorInput } from '../ColorInput/dom';
+import { mountSelectNative } from '../Select/domNative';
+import { mountSlider } from '../Slider/dom';
 import { renderColorInput, renderSelectNative, renderSlider } from './server';
 
 function formWith(...controls: string[]) {
@@ -152,4 +155,63 @@ it('uses the bounded slider scale and preserves the exact positions of marks', (
     ['-5', 'Low', '0%'],
     ['0', 'Center', '50%']
   ]);
+});
+
+it('activates the three native controls in place with callbacks alone', () => {
+  const form = formWith(
+    renderSelectNative({
+      name: 'paper',
+      options: [{ value: 'A4' }, { value: 'Letter' }]
+    }),
+    renderColorInput({ name: 'ink', defaultValue: '#008080', variant: 'flat' }),
+    renderSlider({
+      id: 'density',
+      name: 'density',
+      defaultValue: 40,
+      step: 10,
+      size: 220
+    })
+  );
+  const select = form.querySelector('select');
+  const color = form.querySelector<HTMLInputElement>('input[type=color]');
+  const range = form.querySelector<HTMLInputElement>('input[type=range]');
+  if (!select || !color || !range) throw new Error('Missing native picker');
+  select.value = 'Letter';
+  color.value = '#123456';
+  range.value = '60';
+  range.focus();
+  const original = [...form.children];
+  const change = vi.fn();
+  const options = { hydrate: true, onChange: change };
+  const controls = [
+    mountSelectNative(form, options),
+    mountColorInput(form, options),
+    mountSlider(form, options)
+  ];
+  expect(form.children).toHaveLength(3);
+  original.forEach((root, index) => expect(form.children[index]).toBe(root));
+  expect(form.querySelector('select')).toBe(select);
+  expect(form.querySelector('input[type=color]')).toBe(color);
+  expect(form.querySelector('#density')).toBe(range);
+  expect(range).toHaveFocus();
+  expect(range).toHaveAttribute('aria-valuenow', '60');
+  expect(change).not.toHaveBeenCalled();
+  range.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+  );
+  expect(change).toHaveBeenCalledWith(70);
+  expect(Object.fromEntries(new FormData(form))).toEqual({
+    paper: 'Letter',
+    ink: '#123456',
+    density: '70'
+  });
+  controls.forEach(control => control.destroy());
+  expect(range).toHaveFocus();
+  expect(range.value).toBe('70');
+  form.reset();
+  expect(Object.fromEntries(new FormData(form))).toEqual({
+    paper: 'A4',
+    ink: '#008080',
+    density: '40'
+  });
 });
