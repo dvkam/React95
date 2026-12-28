@@ -195,6 +195,21 @@ export async function checkActions(page, rtl) {
   await page.keyboard.press('Enter');
   assert.equal(await treeFile.getAttribute('aria-selected'), 'true');
 
+  const settings = family('tabs');
+  const tray = settings.getByRole('tab', { name: 'Tray 1' });
+  const paper = settings.getByRole('tab', { name: 'Paper' });
+  const copies = settings.getByRole('textbox', { name: 'Copies per sheet' });
+  await tray.press('Tab');
+  await focus(copies);
+  await copies.fill('12');
+  await tray.press('End');
+  await focus(paper);
+  await page.keyboard.press('Tab');
+  await focus(settings.getByRole('tabpanel', { name: 'Paper' }));
+  await paper.press('Home');
+  await focus(tray);
+  assert.equal(await copies.inputValue(), '12');
+
   const trigger = family('tooltip').locator('.kit95-tooltip-trigger');
   await trigger.focus();
   const tip = page.getByRole('tooltip');
