@@ -103,3 +103,18 @@ node scripts/check-hydration.mjs ../kit95-apps --all-browsers
 ```
 
 Use a directory created by `pnpm run verify:package --examples ../kit95-apps`. The default check runs Chrome. Set `CHROMIUM_PATH` to choose another Chromium executable. The flag adds the Playwright builds of Firefox and WebKit.
+
+## Keep color and paper choices
+
+For uncontrolled `ColorInput` and `SelectNative`, pass the same
+`defaultValue` on both renders. The controls read the browser's value
+when React attaches. ColorInput paints the edited swatch. SelectNative
+keeps the selected option even if another option has the same value.
+An explicit `value` takes precedence over a pre-load edit.
+
+Browsers allow edits to these two inputs before JavaScript loads, even
+with `readOnly`. Once React attaches, `readOnly` keeps the current value
+in form submissions and blocks later edits. Reset returns to the
+original default unless a listener cancels it. Set `disabled` if users
+must not interact with the field before JavaScript loads. A disabled
+field is omitted from form submissions.

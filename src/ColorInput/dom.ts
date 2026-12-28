@@ -12,9 +12,9 @@ import {
   frame,
   nativeAttributes
 } from '../common/native';
+import { observeReset } from '../common/observeReset';
 import {
   claimPicker,
-  observeReset,
   updateField,
   type PickerFieldOptions
 } from '../common/pickerFields';
