@@ -87,6 +87,39 @@ Select, Slider and ColorInput keep their live values across updates. A reset res
 
 To control a field, pass `value` and update it from your callback. Select supplies the chosen option. Slider supplies a number on each change and calls `onChangeCommitted` at the end of a drag or keyboard step. ColorInput supplies the color string on `onInput` for previews and on `onChange` for commits.
 
+## Choose a select
+
+Use SelectNative when you want the browser's option picker or native form validation. It shares the Select stylesheet and accepts string values. The browser keeps the edited option when you reorder the list. If two options have the same value, reset selects the first match.
+
+```ts
+import { mountSelectNative } from 'kit95/select/dom';
+
+const size = { current: null as HTMLSelectElement | null };
+const field = mountSelectNative(document.getElementById('print')!, {
+  name: 'size',
+  ariaLabel: 'Size',
+  required: true,
+  ref: size,
+  options: [
+    { value: '', label: 'Choose a size' },
+    { value: 'a4', label: 'A4' },
+    { value: 'letter', label: 'Letter' }
+  ]
+});
+```
+
+| Adapter | Export                | Import path            |
+| ------- | --------------------- | ---------------------- |
+| DOM     | `mountSelectNative`   | `kit95/select/dom`     |
+| Vue     | `SelectNative`        | `kit95/select/vue`     |
+| Solid   | `createSelectNative`  | `kit95/select/solid`   |
+| Svelte  | `attachSelectNative`  | `kit95/select/svelte`  |
+| Angular | `connectSelectNative` | `kit95/select/angular` |
+
+Use Select for a Windows 95 menu. Pass `open` to decide when the menu appears. The control calls `onOpen(event)` or `onClose(event)` to request a change. Update `open` to accept the request. Omit it to let the control manage the menu.
+
+Both controls call `onChange(option, event)`. A SelectNative ref points to the `<select>`. A Select ref exposes the submitted input as `node`, its current string `value` and a `focus()` method for the trigger. Pass `inputProps` to set attributes on the submitted input. The `as` option changes the trigger element. The frame keeps `className`, `style` and `width`.
+
 ## Keyboard and focus
 
 - Select accepts string and number values. Space opens the list. Type to find a label, press Enter to select it or Escape to cancel.

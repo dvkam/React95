@@ -1,9 +1,23 @@
 import { fromAction } from 'svelte/attachments';
 
-import { mountSelect, type SelectOptions } from './dom';
+import {
+  mountSelect,
+  mountSelectNative,
+  type SelectOptions,
+  type SelectNativeOptions
+} from './dom';
 
-export type { SelectOptions } from './dom';
+export type {
+  SelectOptions,
+  SelectNativeOptions,
+  SelectOption,
+  SelectRef
+} from './dom';
 
 export function attachSelect(options: () => SelectOptions) {
   return fromAction(mountSelect, options);
+}
+
+export function attachSelectNative(options: () => SelectNativeOptions) {
+  return fromAction(mountSelectNative, options);
 }
