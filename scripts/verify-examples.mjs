@@ -170,7 +170,37 @@ async function checkCopies(page) {
   await checkValue(input, '4');
   await page.getByRole('button', { name: 'Decrement', exact: true }).click();
   await checkValue(input, '2');
-  await page.getByRole('button', { name: 'Increment', exact: true }).click();
+  const stepEvents = await input.evaluateHandle(field => {
+    const form = field.form;
+    const events = [];
+    const record = event => {
+      if (event.target === field)
+        events.push([
+          event.type,
+          event.composed,
+          new FormData(form).get(field.name)
+        ]);
+    };
+    form.addEventListener('input', record);
+    form.addEventListener('change', record);
+    return () => {
+      form.removeEventListener('input', record);
+      form.removeEventListener('change', record);
+      return events;
+    };
+  });
+  const increment = page.getByRole('button', {
+    name: 'Increment',
+    exact: true
+  });
+  await increment.click();
+  await checkValue(input, '4');
+  await increment.click();
+  assert.deepEqual(await stepEvents.evaluate(read => read()), [
+    ['input', true, '4'],
+    ['change', false, '4']
+  ]);
+  await stepEvents.dispose();
   await checkValue(input, '4');
 
   // Native form reads and validation can happen before a framework rerenders.

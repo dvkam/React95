@@ -42,6 +42,17 @@ function setup(options: NumberInputOptions = copies) {
 }
 
 describe('mountNumberInput', () => {
+  it('honors canceled clicks on both step buttons', () => {
+    const onChange = vi.fn();
+    const { form, input, up, down } = setup({ ...copies, onChange });
+    form.addEventListener('click', event => event.preventDefault(), true);
+    for (const button of [up, down]) {
+      button.click();
+      expect(input).toHaveValue(2);
+    }
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('keeps the input and steppers untouched on an unrelated render', () => {
     const { host, control, input, type } = setup();
     type('3');
