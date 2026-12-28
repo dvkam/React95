@@ -72,6 +72,15 @@ export async function checkActions(page, rtl) {
     'rgb(255, 0, 0)'
   );
 
+  const steppers = page.locator('.kit95-number-input__button');
+  assert.equal(await steppers.count(), 4);
+  for (const stepper of await steppers.all()) {
+    const box = await stepper.boundingBox();
+    assert.ok(
+      box && box.width >= 24 && box.height >= 24,
+      'Number stepper is smaller than 24px'
+    );
+  }
   const day = date => family('date-picker').getByRole('button', { name: date });
   await day('Thursday, August 24, 1995').press(
     rtl ? 'ArrowLeft' : 'ArrowRight'

@@ -151,7 +151,7 @@ async function compile(app, root) {
     join(root, 'index.html'),
     `<!doctype html><html lang="en"><meta charset="utf-8"><title>Kit95 gallery</title><link rel="icon" href="data:,">
   <style>body{margin:0}section[data-family]{display:flow-root;position:relative;padding:8px}</style>
-  <h1>Kit95 gallery</h1><main data-kit95-theme="original"></main><script type="module" src="./client.js"></script>`
+  <header><h1>Kit95 gallery</h1></header><main data-kit95-theme="original"></main><script type="module" src="./client.js"></script>`
   );
   writeFileSync(join(root, 'client.js'), client(app, root));
   await build({

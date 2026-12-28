@@ -1468,9 +1468,8 @@ describe('<NumberInput />', () => {
           '.kit95-number-input__button'
         ) as HTMLElement;
         expect(getComputedStyle(defaultWrap).display).toBe('inline-flex');
-        expect(getComputedStyle(defaultField).minHeight).toBe('36px');
+        expect(getComputedStyle(defaultField).minHeight).toBe('48px');
         expect(getComputedStyle(defaultBtn).width).toBe('30px');
-        expect(getComputedStyle(defaultBtn).height).toBe('50%');
 
         const flatWrap = container.querySelector(
           '[data-testid="plain-flat"]'
@@ -1478,7 +1477,10 @@ describe('<NumberInput />', () => {
         const flatBtn = flatWrap.querySelector(
           '.kit95-number-input__button'
         ) as HTMLElement;
-        expect(getComputedStyle(flatBtn).height).toBe('calc(50% - 1px)');
+        for (const button of [defaultBtn, flatBtn]) {
+          expect(getComputedStyle(button).height).toBe('50%');
+          expect(getComputedStyle(button).minHeight).toBe('24px');
+        }
       } finally {
         cleanup();
       }
