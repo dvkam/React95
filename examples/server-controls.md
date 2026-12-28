@@ -79,6 +79,65 @@ Render an empty host in the framework template. Insert the Kit95 fragment in tha
 
 Use one binding per host. For reactive options, read the current signal, ref or store inside the function. Return a new options object when a value changes. TypeScript accepts a generic mount such as `mountSelect<number>` to give the formatter and callbacks a numeric option value.
 
+## Keep a field inside a tab or table cell
+
+Mark the nested host with `data-kit95-slot` on the server. In the browser, pass that same element as the panel or cell content. Kit95 moves the node with its draft and file selection. It returns the node to its original position when you destroy the parent. The slot name is for your selector. Kit95 uses the element itself to track ownership.
+
+```js
+// settings.js
+export function settings(panel) {
+  return {
+    ariaLabel: 'Print settings',
+    items: [
+      { value: 'notes', label: 'Notes', panel },
+      { value: 'paper', label: 'Paper', panel: 'A4' }
+    ]
+  };
+}
+
+export const notes = {
+  name: 'notes',
+  ariaLabel: 'Notes',
+  defaultValue: 'Saved'
+};
+```
+
+```js
+// On the server, supply the request's document.
+import { renderControl } from 'kit95/server';
+import { mountTabs } from 'kit95/tabs/dom';
+import { mountTextInput } from 'kit95/text-input/dom';
+
+import { notes, settings } from './settings.js';
+
+const slot = document.createElement('div');
+slot.dataset.kit95Slot = 'notes';
+slot.innerHTML = renderControl(document, mountTextInput, notes);
+const html = renderControl(document, mountTabs, settings(slot));
+```
+
+Place the result in a dedicated host inside the form. Load the theme, Tabs and TextInput styles.
+
+```js
+import { hydrateControl } from 'kit95/hydrate';
+import { mountTabs } from 'kit95/tabs/dom';
+import { mountTextInput } from 'kit95/text-input/dom';
+
+import { notes, settings } from './settings.js';
+
+const host = document.getElementById('settings');
+const slot = host.querySelector('[data-kit95-slot="notes"]');
+const tabs = hydrateControl(host, mountTabs, settings(slot));
+const field = hydrateControl(slot, mountTextInput, notes);
+
+function dispose() {
+  field.destroy();
+  tabs.destroy();
+}
+```
+
+Keep the slot reference across updates. Each child has its own lifecycle. If all panels must work before scripts load, use [section links](./controls.md#server-rendered-sections) and attach the fields in place.
+
 ## What survives attachment
 
 - Anchor, Button, Checkbox, Radio, TextInput, NumberInput, ColorInput, SelectNative and Slider reuse matching server nodes. Keep the same tag, field type, ID, name and form. For NumberInput, use the styled `mountNumberInput`. The client-only number mounts create a new field.
@@ -86,7 +145,7 @@ Use one binding per host. For reactive options, read the current signal, ref or 
 - FileDropField reuses the picker. If the visitor chose files before attachment, the control validates them and calls `onPick` in a microtask. It clears the picker so the visitor can choose the same file again. A disabled picker waits for an update that enables it. A reset or teardown before delivery cancels the pending callback.
 - DatePicker keeps early edits to the year when the client starts on the same calendar day. A focused year stays editable until blur. The calendar applies a valid year if the visitor already left the field.
 - Other mounts build their interactive controls in place of the server fragment. If the focused element still has a matching position and attributes, Kit95 tries to restore focus. The browser needs JavaScript for actions such as choosing a custom Select option or moving through a calendar. Use `mountSelectNative` for a select that works before attachment.
-- A replacement discards edits in unmatched fields and nested controls. Read any application state you need before attaching. For example, read the live TokenField query into the app's initial state. Kit95 restores the text selection when the focused field still has the same value. For a native file upload, use a named TextInput with `type: 'file'` and a multipart form.
+- A replacement discards edits in unmatched fields and newly created child nodes. Read any application state you need before attaching. For example, read the live TokenField query into the app's initial state. Kit95 restores the text selection when the focused field still has the same value. For a native file upload, use a named TextInput with `type: 'file'` and a multipart form.
 - Destroying a binding releases its listeners. A matching field keeps the live draft. For a replacement, Kit95 returns the original server fragment to the host.
 
 ## Server inputs and output

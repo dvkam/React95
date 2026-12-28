@@ -64,6 +64,21 @@ function setup(
 }
 
 describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
+  it('restores a declined query without disturbing an accepted edit', async () => {
+    const { input, onQueryChange, update, destroy } = setup(renderer, {
+      query: 'Sam'
+    });
+    fireEvent.input(input, { target: { value: 'Bad' } });
+    await Promise.resolve();
+    expect(onQueryChange).toHaveBeenCalledExactlyOnceWith('Bad');
+    expect(input).toHaveValue('Sam');
+    update({ onQueryChange: query => update({ query }) });
+    fireEvent.input(input, { target: { value: 'Ada' } });
+    await Promise.resolve();
+    expect(input).toHaveValue('Ada');
+    destroy();
+  });
+
   it('submits the chosen IDs in order and leaves the search draft out', () => {
     const form = document.body.appendChild(document.createElement('form'));
     const group = form.appendChild(document.createElement('fieldset'));
@@ -461,4 +476,19 @@ it('does not rebind the input after the previous ref destroys the field', () => 
   field.update({ ...props, inputRef: next });
   expect(next).not.toHaveBeenCalled();
   expect(container).toBeEmptyDOMElement();
+});
+
+it('leaves a declined composition alone until the editor finishes', async () => {
+  const { input, destroy } = setup('DOM', { query: 'Sam' });
+  fireEvent.compositionStart(input);
+  fireEvent.input(input, { target: { value: 'さ' } });
+  await Promise.resolve();
+  expect(input).toHaveValue('さ');
+  fireEvent.compositionEnd(input);
+  await Promise.resolve();
+  expect(input).toHaveValue('Sam');
+  fireEvent.input(input, { target: { value: 'After' } });
+  destroy();
+  await Promise.resolve();
+  expect(input).toHaveValue('After');
 });

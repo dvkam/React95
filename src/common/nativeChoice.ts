@@ -1,6 +1,10 @@
 import type { MountedControl } from './adapters/control';
 import { createControlElements, setText } from './controlElements';
-import { createRefBinding, type ElementRef } from './elementProps';
+import {
+  createRefBinding,
+  sharedElements,
+  type ElementRef
+} from './elementProps';
 import { claimControl, nativeDefaults } from './hydration';
 import { activeControls, attribute, clearHandlers, frame } from './native';
 import {
@@ -26,7 +30,8 @@ type Options = ChoiceOptions & {
 
 // The browser clears the old radio before firing change on the new one.
 // A rejected choice must restore the controlled sibling, including for FormData.
-const selectedRadios = new WeakSet<HTMLInputElement>();
+// A form can span independently bundled controls.
+const selectedRadios = /* @__PURE__ */ sharedElements('kit95.selectedRadio');
 
 function restoreRadioGroup(input: HTMLInputElement) {
   const tree = input.getRootNode() as ParentNode;

@@ -27,7 +27,20 @@ const server = new JSDOM();
 try {
   for (const { slug, name, options } of serverSamples) {
     const mount = (await load(slug + '/dom'))[name];
-    fragments.set(slug, renderControl(server.window.document, mount, options));
+    const doc = server.window.document;
+    if (slug === 'tabs') {
+      const panel = doc.createElement('div');
+      panel.dataset.kit95Slot = 'draft';
+      panel.innerHTML =
+        '<input form="editor" name="draft" value="Saved"><input form="editor" name="file" type="file">';
+      fragments.set(
+        slug,
+        renderControl(doc, mount, {
+          ...options,
+          items: [{ ...options.items[0], panel }]
+        })
+      );
+    } else fragments.set(slug, renderControl(doc, mount, options));
   }
 } finally {
   server.window.close();
@@ -70,7 +83,7 @@ async function compile(app, root) {
   } = await import(pathToFileURL(join(root, 'ssr/server.mjs')).href);
   const shell = `<!doctype html><html lang="en" data-kit95-theme="original"><head>
     <title>Server controls</title><link rel="stylesheet" href="./client.css">${bootstrap}
-    </head><body><main>${html}</main><script type="module" src="./client.js"></script></body></html>`;
+    </head><body><form id="editor"></form><main>${html}</main><script type="module" src="./client.js"></script></body></html>`;
   let page = render ? await render(shell) : shell;
   // Fill each empty host on the server. No client-side HTML binding can
   // overwrite the input a visitor typed while the scripts were loading.
@@ -146,6 +159,17 @@ async function check(browser, root, javaScriptEnabled) {
       await upload.evaluate(node => node.files[0]?.name),
       'Draft.txt'
     );
+    const draft = page.locator('[name=draft]');
+    const file = page.locator('input[name=file]');
+    await draft.fill('Notes');
+    await file.setInputFiles({
+      name: 'Early.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Early')
+    });
+    const nested = await draft.evaluateHandle(node => node);
+    const query = page.locator('[data-control=token-field] [role=combobox]');
+    await query.fill('Sam');
     await text.fill('Early edit');
     const before = await text.evaluateHandle(node => {
       node.setSelectionRange(1, 5, 'backward');
@@ -229,6 +253,30 @@ async function check(browser, root, javaScriptEnabled) {
       ['Early edit', 1, 5, 'backward']
     );
     assert.equal(await box.isChecked(), false);
+    assert.equal(
+      await draft.evaluate((node, original) => node === original, nested),
+      true
+    );
+    assert.deepEqual(
+      await draft.evaluate(node => {
+        const data = new FormData(node.form);
+        return [data.get('draft'), data.get('file').name];
+      }),
+      ['Notes', 'Early.txt']
+    );
+    assert.equal(await query.inputValue(), 'Sam');
+    await query.focus();
+    await query.press('Control+a');
+    await query.pressSequentially('Ada');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-control=token-field] input')
+          .defaultValue === 'Ada'
+    );
+    await query.pressSequentially('m!');
+    assert.equal(await query.inputValue(), 'Adam');
+    await query.press('Backspace');
+    assert.equal(await query.inputValue(), 'Ada');
     await button.press('Enter');
     assert.equal(await page.locator('main').getAttribute('data-pressed'), '1');
     await checkHosts();

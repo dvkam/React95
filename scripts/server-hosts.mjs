@@ -13,8 +13,44 @@ export function writeHost(app, root, samples) {
     (slug, name) => `import {${name}} from 'kit95/${slug}/dom';`
   );
   const settings = JSON.stringify(samples.map(s => s.options));
+  const token = samples.findIndex(s => s.slug === 'token-field');
+  const query = {
+    html: [
+      'let query=initial;',
+      'query',
+      'query=next;tokens.update(tokenOptions());'
+    ],
+    vue: [
+      'const query=shallowRef(initial);',
+      'query.value',
+      'query.value=next;'
+    ],
+    angular: ['const query=signal(initial);', 'query()', 'query.set(next);'],
+    solid: [
+      'const [query,setQuery]=createSignal(initial);',
+      'query()',
+      'setQuery(next);'
+    ],
+    svelte: ['let query=$state(initial);', 'query', 'query=next;']
+  }[app];
+  const snapshot = i =>
+    i === token ? 'tokenOptions()' : 'settings[' + i + ']';
   const options = `
     const settings = JSON.parse(${JSON.stringify(settings)});
+    const initial = typeof document === 'undefined' ? '' :
+      document.querySelector${app === 'angular' ? '<HTMLInputElement>' : ''}('[data-control=token-field] [role=combobox]')?.value ?? '';
+    ${query[0]}
+    function tokenOptions(){
+      return {...settings[${token}],query:${query[1]},onChange(){},
+        onQueryChange(next${app === 'angular' ? ': string' : ''}) {
+          if(next.length<=4){${query[2]}}
+        }
+      };
+    }
+    if(typeof document !== 'undefined') {
+      const slot=document.querySelector('[data-kit95-slot="draft"]');
+      if(slot)settings[${samples.findIndex(s => s.slug === 'tabs')}].items[0].panel=slot;
+    }
     settings[${samples.findIndex(s => s.slug === 'file-drop-field')}].onPick = (result${app === 'angular' ? ': {accepted:File[]}' : ''}) => {
       const host = document.querySelector('main');
       if (host) host.dataset['picked'] = (host.dataset['picked'] || '') + result.accepted[0]?.name;
@@ -39,7 +75,7 @@ export function writeHost(app, root, samples) {
     ${imports}
     ${options}
     import {hydrateControl} from 'kit95/hydrate';
-    ${each((slug, name, i) => `hydrateControl(document.querySelector('[data-control="${slug}"]'),${name},settings[${i}]);`)}
+    ${each((slug, name, i) => `${i === token ? 'const tokens=' : ''}hydrateControl(document.querySelector('[data-control="${slug}"]'),${name},${snapshot(i)});`)}
     `
     );
   }
@@ -52,7 +88,7 @@ export function writeHost(app, root, samples) {
       export function create(){
         return createSSRApp({setup(){
           ${options}
-          ${each((_, name, i) => `const el${i}=shallowRef();useHydratedControl(el${i},${name},()=>settings[${i}]);`)}
+          ${each((_, name, i) => `const el${i}=shallowRef();useHydratedControl(el${i},${name},()=>${snapshot(i)});`)}
           return ()=>h('section',[
             ${each((slug, _, i) => `h('div',{'data-control':'${slug}',ref:el${i}}),`)}
           ]);
@@ -76,10 +112,11 @@ export function writeHost(app, root, samples) {
     write(
       'App.jsx',
       `${imports}
+      import {createSignal} from 'solid-js';
       import {createHydratedControl} from 'kit95/hydrate/solid';
       export default function App(){
         ${options}
-        ${each((_, name, i) => `const attach${i}=createHydratedControl(${name},()=>settings[${i}]);`)}
+        ${each((_, name, i) => `const attach${i}=createHydratedControl(${name},()=>${snapshot(i)});`)}
         return <section>${each((slug, _, i) => `<div data-control="${slug}" ref={attach${i}} />`)}</section>
       }`
     );
@@ -105,7 +142,7 @@ export function writeHost(app, root, samples) {
       ${imports}
       import {attachHydratedControl} from 'kit95/hydrate/svelte';
       ${options}
-      ${each((_, name, i) => `const attach${i}=attachHydratedControl(${name},()=>settings[${i}]);`)}
+      ${each((_, name, i) => `const attach${i}=attachHydratedControl(${name},()=>${snapshot(i)});`)}
     </script>
     <section>${each((slug, _, i) => `<div data-control="${slug}" {@attach attach${i}}></div>`)}</section>`
     );
@@ -127,14 +164,14 @@ export function writeHost(app, root, samples) {
     write(
       'app.ts',
       `${imports}
-      import {Component,ElementRef,viewChild} from '@angular/core';
+      import {Component,ElementRef,viewChild,signal} from '@angular/core';
       import {connectHydratedControl} from 'kit95/hydrate/angular';
       @Component({selector:'main',templateUrl:'./app.html'})
       export class App {
         ${each((_, name, i) => `readonly el${i}=viewChild<ElementRef<HTMLElement>>('el${i}');`)}
         constructor(){
           ${options}
-          ${each((_, name, i) => `connectHydratedControl(this.el${i},${name},()=>settings[${i}]);`)}
+          ${each((_, name, i) => `connectHydratedControl(this.el${i},${name},()=>${snapshot(i)});`)}
         }
       }`
     );

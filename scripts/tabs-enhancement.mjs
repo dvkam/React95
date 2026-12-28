@@ -92,8 +92,19 @@ export async function checkTabLinks(browser, fixture) {
         await paper.waitFor();
         await page.goForward();
         await tray.waitFor();
-        await page.goto(url + '#size');
+        await page.evaluate(() => {
+          history.pushState({ route: 'layout' }, '', '#size');
+          window.tabControl.sync();
+        });
         await paper.waitFor();
+        await page.goBack();
+        await tray.waitFor();
+        await page.goForward();
+        await paper.waitFor();
+        assert.deepEqual(await page.evaluate(() => history.state), {
+          route: 'layout'
+        });
+        assert.equal(await size.inputValue(), 'A4');
         await size.fill('');
         await paper.press('Home');
         await tray.waitFor();

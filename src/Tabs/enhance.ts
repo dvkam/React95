@@ -114,6 +114,7 @@ export function enhanceTabs(
   show(containing(doc.activeElement) ?? initial ?? linked() ?? first);
 
   function followHash() {
+    if (signal.aborted) return;
     const entry = linked();
     if (entry) show(entry);
     else if (!view.location.hash) show(first);
@@ -196,7 +197,16 @@ export function enhanceTabs(
   root.addEventListener('invalid', invalid, { signal, capture: true });
   view.addEventListener('hashchange', followHash, { signal });
   view.addEventListener('popstate', followHash, { signal });
+  view.addEventListener(
+    'pageshow',
+    event => {
+      if (event.persisted && view.location.hash) followHash();
+    },
+    { signal }
+  );
   return {
+    /** Read the current fragment after a router calls pushState or replaceState. */
+    sync: followHash,
     destroy() {
       if (signal.aborted) return;
       controller.abort();

@@ -69,29 +69,35 @@ export function frame(
 }
 
 // Separate bundles share this Kit95 key. cloneNode leaves the symbol behind.
-const owner = /* @__PURE__ */ Symbol.for('kit95.activeControl');
-const local = new WeakSet<HTMLElement>();
-type Root = HTMLElement & { [owner]?: WeakSet<HTMLElement> };
+export function sharedElements(key: string) {
+  const owner = Symbol.for(key);
+  const local = new WeakSet<HTMLElement>();
+  type Root = HTMLElement & { [owner]?: WeakSet<HTMLElement> };
 
-// A frozen root can keep its symbol after teardown. The set still releases
-// the claim. A root that already refused a symbol uses this bundle's set.
-function bindings(root: Root) {
-  return root[owner] ?? local;
+  // A frozen root can keep its symbol after teardown. The set still releases
+  // the claim. A root that already refused a symbol uses this bundle's set.
+  function bindings(root: Root) {
+    return root[owner] ?? local;
+  }
+
+  return {
+    add(root: Root) {
+      Reflect.defineProperty(root, owner, { value: local, configurable: true });
+      bindings(root).add(root);
+    },
+    has(root: Root) {
+      return bindings(root).has(root);
+    },
+    delete(root: Root) {
+      bindings(root).delete(root);
+      Reflect.deleteProperty(root, owner);
+    }
+  };
 }
 
-export const activeControls = {
-  add(root: Root) {
-    Reflect.defineProperty(root, owner, { value: local, configurable: true });
-    bindings(root).add(root);
-  },
-  has(root: Root) {
-    return bindings(root).has(root);
-  },
-  delete(root: Root) {
-    bindings(root).delete(root);
-    Reflect.deleteProperty(root, owner);
-  }
-};
+export const activeControls = /* @__PURE__ */ sharedElements(
+  'kit95.activeControl'
+);
 
 export function rememberAttributes(node: Element) {
   const attrs = new Map(
