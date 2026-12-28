@@ -1779,10 +1779,25 @@ body {
   }
 }
 
-@container (max-width: 410px) {
+@container (max-width: 435px) {
+  .pg-adapters .kit95-tab-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    width: 100%;
+  }
   .pg-adapters .kit95-tab {
-    flex: 1 0 30%;
+    top: 0;
+    margin: 0;
+    padding-inline: 4px;
     min-width: 0;
+  }
+  .pg-adapters .kit95-tab[aria-selected='true'] {
+    font-weight: bold;
+    box-shadow: inset 0 3px var(--kit95-header-background);
+  }
+  .pg-adapters .kit95-tab::before {
+    display: none;
   }
 }
 

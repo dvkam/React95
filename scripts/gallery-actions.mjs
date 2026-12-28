@@ -156,15 +156,33 @@ export async function checkActions(page, rtl) {
   ]);
   await focus(sort);
 
-  const tree = role('tree-view', 'treeitem');
-  const files = tree.first();
-  await files.press(rtl ? 'ArrowRight' : 'ArrowLeft');
+  const files = family('tree-view').getByRole('treeitem', {
+    name: 'Files',
+    exact: true
+  });
+  const treeFile = files.getByRole('group').getByRole('treeitem', {
+    name: 'Letter.txt',
+    exact: true
+  });
+  const collapse = rtl ? 'ArrowRight' : 'ArrowLeft';
+  const expand = rtl ? 'ArrowLeft' : 'ArrowRight';
+  assert.equal(await files.getAttribute('aria-expanded'), 'true');
+  assert.equal(await treeFile.count(), 1);
+  await files.press(collapse);
   assert.equal(await files.getAttribute('aria-expanded'), 'false');
-  await files.press(rtl ? 'ArrowLeft' : 'ArrowRight');
+  assert.equal(await treeFile.count(), 0);
+  await focus(files);
+  await page.keyboard.press(expand);
+  assert.equal(await files.getAttribute('aria-expanded'), 'true');
+  await focus(files);
+  await page.keyboard.press(expand);
+  await focus(treeFile);
+  await page.keyboard.press(collapse);
+  await focus(files);
   await page.keyboard.press('ArrowDown');
-  await focus(tree.nth(1));
+  await focus(treeFile);
   await page.keyboard.press('Enter');
-  assert.equal(await tree.nth(1).getAttribute('aria-selected'), 'true');
+  assert.equal(await treeFile.getAttribute('aria-selected'), 'true');
 
   const trigger = family('tooltip').locator('.kit95-tooltip-trigger');
   await trigger.focus();

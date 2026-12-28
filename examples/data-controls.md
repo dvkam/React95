@@ -156,6 +156,10 @@ const folders = mountTreeView(document.getElementById('folders'), {
 });
 ```
 
+Expanding `Documents` keeps its accessible name. The nested group contains a separate `treeitem` named `Proofs`. In left-to-right layouts, press Right Arrow to enter the expanded folder and Left Arrow to return to the parent. In right-to-left layouts, the arrows reverse.
+
+When auditing an expanded tree, check each item's name against its own visible label. Axe-core 4.14.1 includes descendant text in its `label-content-name-mismatch` check, so it can report a mismatch even when both names are correct. The [gallery check](../scripts/gallery-actions.mjs) verifies exact names and keyboard focus while opening and closing a folder.
+
 TypeScript accepts string and numeric IDs by default. For object IDs, use `TreeViewOptions<Folder>` with your own `Folder` type. Keep each object reference stable between updates. The tree uses the same reference for selection and expansion. An `icon` can contain text or a DOM node such as an SVG.
 
 To control selection or expansion, pass `selected` or `expanded`. Apply changes from `onNodeSelect(event, id)` and `onNodeToggle(event, ids)` with `folders.update(options)`. When the page closes, call `folders.destroy()`, `table.destroy()` and `dispose()` for the examples you mounted.
