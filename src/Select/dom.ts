@@ -20,6 +20,7 @@ import { createSelectFrame, type SelectFieldOptions } from './domShared';
 import { revealOption, selectOptions } from './options';
 
 export { mountSelectNative, type SelectNativeOptions } from './domNative';
+export type { SelectNativeGroup, SelectNativeOption } from './nativeOptions';
 export type { SelectOption } from './core';
 
 type Value = string | number;

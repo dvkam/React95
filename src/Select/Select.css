@@ -53,7 +53,7 @@
 .kit95-select__content,
 .kit95-select__native {
   box-sizing: border-box;
-  padding-left: 4px;
+  padding-inline-start: 4px;
   overflow: hidden;
   white-space: nowrap;
   user-select: none;
@@ -61,7 +61,7 @@
 }
 
 .kit95-select__content {
-  padding-right: 8px;
+  padding-inline-end: 8px;
   align-items: center;
   display: flex;
   height: calc(100% - 4px);
@@ -88,7 +88,7 @@
   background: none;
   -webkit-tap-highlight-color: transparent;
   border-radius: 0;
-  padding-right: 30px;
+  padding-inline-end: 30px;
   cursor: pointer;
 }
 
@@ -151,16 +151,35 @@
 
 .kit95-select:where([data-native]) .kit95-select__button {
   position: absolute;
-  right: 2px;
+  inset-inline-end: 2px;
   top: 2px;
   height: calc(100% - 4px);
   pointer-events: none;
 }
 
 .kit95-select:where([data-native][data-variant='flat']) .kit95-select__button {
-  right: 0;
+  inset-inline-end: 0;
   top: 0;
   height: 100%;
+}
+
+.kit95-select:where(
+  :has(.kit95-select__native:is([multiple], [size]:not([size='0'], [size='1'])))
+) {
+  height: auto;
+  cursor: default;
+}
+
+.kit95-select__native:where([multiple], [size]:not([size='0'], [size='1'])) {
+  height: auto;
+  padding-inline: 2px;
+  overflow: auto;
+  cursor: default;
+}
+
+.kit95-select__native:where([multiple], [size]:not([size='0'], [size='1']))
+  + .kit95-select__button {
+  display: none;
 }
 
 .kit95-select__icon {
@@ -179,20 +198,22 @@
   margin-top: 2px;
 }
 
-.kit95-select:where([data-disabled], :has(:disabled)) .kit95-select__button {
+.kit95-select:where([data-disabled], :has(:is(input, select):disabled))
+  .kit95-select__button {
   pointer-events: none;
   color: var(--kit95-material-text-disabled, #848584);
 }
 
 .kit95-select:where([data-variant='flat']):where(
     [data-disabled],
-    :has(:disabled)
+    :has(:is(input, select):disabled)
   )
   .kit95-select__button {
   background: var(--kit95-flat-light, #d8d8d8);
 }
 
-.kit95-select:where([data-disabled], :has(:disabled)) .kit95-select__icon {
+.kit95-select:where([data-disabled], :has(:is(input, select):disabled))
+  .kit95-select__icon {
   filter: drop-shadow(
     1px 1px 0 var(--kit95-material-text-disabled-shadow, #fefefe)
   );

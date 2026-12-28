@@ -6,8 +6,11 @@ import {
   getNumberInputButtonAttributes
 } from '../NumberInput/attributes';
 import { NUMBER_INPUT_CLASS_NAMES as number } from '../NumberInput/step';
-import type { SelectOption } from '../Select/core';
-import { selectOptions } from '../Select/options';
+import {
+  nativeOptions,
+  type NativeRow,
+  type NativeSelection
+} from '../Select/nativeOptions';
 import { createSliderScale } from '../Slider/scale';
 import { attrs, classes, common, field, escape, type Field } from './html';
 
@@ -25,8 +28,7 @@ export type ServerNumberInputOptions = Field &
   };
 
 export type ServerSelectNativeOptions = Field &
-  Value<string> & {
-    options?: readonly (SelectOption<string> | null | undefined)[];
+  NativeSelection & {
     shadow?: boolean;
     width?: number;
   };
@@ -107,22 +109,29 @@ export function renderSelectNative(props: ServerSelectNativeOptions = {}) {
   });
   const select = attrs({
     class: 'kit95-select__native',
+    multiple: props.multiple,
+    size: props.size,
     ...field(props),
     readonly: undefined,
     'aria-readonly': props.readOnly ? 'true' : undefined
   });
-  const choices = selectOptions(props.options);
-  const initial = props.value ?? props.defaultValue;
-  const selected = Math.max(
-    0,
-    choices.findIndex(item => item.value === initial)
-  );
-  const options = choices
-    .map(
-      ({ value, label }, index) =>
-        `<option${attrs({ value, selected: selected === index })}>${escape(label ?? value)}</option>`
-    )
-    .join('');
+  const list = nativeOptions(props.options);
+  const selected = props.multiple
+    ? new Set(props.value ?? props.defaultValue)
+    : list.single(props.value ?? props.defaultValue, props.size);
+  let index = 0;
+  function render(row: NativeRow): string {
+    if ('group' in row) {
+      const { label, disabled } = row.group;
+      return `<optgroup${attrs({ label, disabled })}>${row.children.map(render).join('')}</optgroup>`;
+    }
+    const { value, label, disabled } = row.option;
+    const match =
+      typeof selected === 'number' ? selected === index++ : selected.has(value);
+    const text = escape(value);
+    return `<option value="${text}"${disabled ? ' disabled=""' : ''}${match ? ' selected=""' : ''}>${label === undefined ? text : escape(label)}</option>`;
+  }
+  const options = list.rows.map(render).join('');
   const arrow = attrs({
     class: 'kit95-button kit95-select__button',
     tabindex: -1,
