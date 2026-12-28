@@ -183,3 +183,27 @@ it('does not deliver an early file pick after teardown', async () => {
   await Promise.resolve();
   expect(onPick).not.toHaveBeenCalled();
 });
+
+it('delivers a pending pick when the app enables the picker again', async () => {
+  const host = document.createElement('div');
+  const options = { onPick: vi.fn(), label: 'Files' };
+  const html = renderControl(document, mountFileDropField, options);
+  host.innerHTML = html;
+  const input = host.querySelector('input');
+  if (!input) throw new Error('Missing file input.');
+  fireEvent.change(input, {
+    target: { files: [new File(['draft'], 'draft.txt')] }
+  });
+  const clear = vi.spyOn(input, 'value', 'set');
+  const control = hydrateControl(host, mountFileDropField, options);
+  control.update({ ...options, disabled: true, label: 'Wait' });
+  await Promise.resolve();
+  expect(clear).not.toHaveBeenCalled();
+  expect(options.onPick).not.toHaveBeenCalled();
+  control.update(options);
+  await Promise.resolve();
+  expect(clear).toHaveBeenCalledWith('');
+  expect(options.onPick).toHaveBeenCalledOnce();
+  control.destroy();
+  expect(host.innerHTML).toBe(html);
+});

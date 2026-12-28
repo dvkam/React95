@@ -126,7 +126,7 @@ export function frameDefaults(root: HTMLElement, base: string) {
 
 // Keep the original nodes. Replacing a focused textarea or file input loses
 // browser state that can't be recovered from its HTML attributes.
-function remember(node: HTMLElement) {
+export function rememberControl(node: HTMLElement) {
   const restore = rememberAttributes(node);
   const children = [...node.childNodes];
   const handlers = {
@@ -158,14 +158,14 @@ export function claimControl<K extends keyof HTMLElementTagNameMap>(
     if (child.localName !== tag || !child.classList.contains(base)) continue;
     const root = child as HTMLElementTagNameMap[K];
     if (activeControls.has(root) || !matches(root)) continue;
-    const restore = [remember(root)];
+    const restore = [rememberControl(root)];
     return {
       root,
       defaults: nativeDefaults(root),
       appearance: frameDefaults(root, base),
       children: [...root.childNodes],
       track(node: HTMLElement) {
-        restore.push(remember(node));
+        restore.push(rememberControl(node));
       },
       release(current: HTMLElement) {
         if (current !== root && current.parentNode === host)

@@ -7,7 +7,7 @@ import {
   type NativeStyle
 } from '../common/elementProps';
 import { generatedId } from '../common/generatedId';
-import { claimControl, type HydrateOptions } from '../common/hydration';
+import { rememberControl, type HydrateOptions } from '../common/hydration';
 import { observeReset } from '../common/observeReset';
 import {
   attachFileDropField,
@@ -89,18 +89,16 @@ export function mountFileDropField(
 ) {
   const { el } = createControlElements(host.ownerDocument);
   const bindRef = createRefBinding<HTMLInputElement>();
-  const claimed = claimControl(
-    host,
-    options,
-    'div',
-    'kit95-file-drop-field',
-    node => Boolean(readPicker(node))
-  );
+  const server = options.hydrate
+    ? host.querySelector<HTMLDivElement>(':scope > div.kit95-file-drop-field')
+    : null;
+  const claimed =
+    server && !activeControls.has(server) ? readPicker(server) : undefined;
   const { root, label, well, prompt, hint, input } =
-    (claimed && readPicker(claimed.root)) ?? createPicker(el);
+    claimed ?? createPicker(el);
+  const restore = claimed && Object.values(claimed).map(rememberControl);
   activeControls.add(root);
   if (claimed) {
-    for (const node of [label, well, prompt, hint, input]) claimed.track(node);
     // Keep the original feedback for release. The active binding owns its
     // own status and dismiss buttons.
     for (const node of root.querySelectorAll(
@@ -221,24 +219,28 @@ export function mountFileDropField(
     } else if (!status.parentNode) root.append(status);
   }
 
+  let pending = Boolean(claimed && input.files?.length);
   function update(next: FileDropFieldOptions) {
     renderOptions(next);
     if (!destroyed && current === next) bindRef(next.ref, input);
-  }
-
-  if (!claimed) host.append(root);
-  update(options);
-  if (claimed && input.files?.length) {
-    // Let the framework finish mounting before invoking application code.
-    // A reset or another pick can clear the live FileList first.
+    if (!pending || destroyed || input.matches(':disabled')) return;
+    pending = false;
+    // Finish mounting before invoking application code. A form reset or
+    // another pick can clear the live FileList before delivery.
     queueMicrotask(() => {
-      if (destroyed || input.matches(':disabled') || !input.files?.length)
+      if (destroyed || !input.files?.length) return;
+      if (input.matches(':disabled')) {
+        pending = true;
         return;
+      }
       const files = Array.from(input.files);
       input.value = '';
       picked(validateFiles(files, current));
     });
   }
+
+  if (!claimed) host.append(root);
+  update(options);
   return {
     input,
     update,
@@ -251,7 +253,7 @@ export function mountFileDropField(
       for (const { dismiss } of rows.values()) dismiss.onclick = null;
       rows.clear();
       activeControls.delete(root);
-      if (claimed) claimed.release(root);
+      if (restore) restore.forEach(undo => undo());
       else root.remove();
     }
   };

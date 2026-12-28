@@ -289,3 +289,25 @@ it.each([true, false])(
     control.destroy();
   }
 );
+
+it.each(['', '0', '2000.5', '10000'])(
+  'rejects a pending year of "%s" when the user leaves the field',
+  draft => {
+    const host = setup();
+    const options = { date: '2024-02-29' };
+    host.innerHTML = renderControl(document, mountDatePicker, options);
+    const old = host.querySelector<HTMLInputElement>('input[type=number]');
+    if (!old) throw new Error('Missing calendar year.');
+    old.value = draft;
+    old.focus();
+    const control = hydrateControl(host, mountDatePicker, options);
+    const year = host.querySelector<HTMLInputElement>('input[type=number]');
+    expect(year?.value).toBe(draft);
+    year?.blur();
+    expect(year).toHaveValue(2024);
+    expect(host.querySelector('[role=grid]')).toHaveAccessibleName(
+      'February 2024'
+    );
+    control.destroy();
+  }
+);
