@@ -47,6 +47,28 @@ function mount(mode: string, initial: FilterBarOptions) {
 }
 
 describe.each(['react', 'dom'])('FilterBar %s', mode => {
+  it('styles the bar and releases the previous root ref on updates', () => {
+    const data = setup();
+    const ref = { current: null as HTMLDivElement | null };
+    const bar = mount(mode, {
+      ...data,
+      className: 'query',
+      style: { maxWidth: 450 },
+      ref
+    });
+    const root = ref.current;
+    expect(root).toHaveClass('kit95-filter-bar', 'query');
+    expect(root).toHaveStyle({ maxWidth: '450px' });
+    const next = vi.fn();
+    bar.update({ ...data, ref: next });
+    expect(ref.current).toBeNull();
+    expect(next).toHaveBeenCalledExactlyOnceWith(root);
+    expect(root).not.toHaveClass('query');
+    expect(root?.style.maxWidth).toBe('');
+    bar.destroy();
+    expect(next.mock.calls.at(-1)?.[0]).toBeNull();
+  });
+
   it('refreshes dependent choices when a host form resets', async () => {
     const initial = setup();
     const bar = mount(mode, initial);
@@ -98,6 +120,32 @@ describe.each(['react', 'dom'])('FilterBar %s', mode => {
     fireEvent.keyDown(screen.getByLabelText('Operator'), { key: 'Escape' });
     expect(add).toHaveFocus();
     expect(add).toHaveAttribute('aria-expanded', 'false');
+    bar.destroy();
+  });
+
+  it('keeps focus outside the bar when the host hides an open editor', () => {
+    const data = setup();
+    const bar = mount(mode, data);
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    render(<button>Outside</button>);
+    const outside = screen.getByText('Outside');
+    outside.focus();
+    const next: FilterBarOptions = { ...data };
+    delete next.addFilterConfig;
+    bar.update(next);
+    expect(outside).toHaveFocus();
+    bar.destroy();
+  });
+
+  it('keeps a focused filter attached to its id after a reorder', () => {
+    const data = setup();
+    const bar = mount(mode, data);
+    const chip = screen.getByRole('button', { name: 'C, remove filter' });
+    chip.focus();
+    bar.update({ ...data, filters: data.filters.toReversed() });
+    expect(chip).toHaveFocus();
+    fireEvent.click(chip);
+    expect(data.onRemove).toHaveBeenCalledExactlyOnceWith('C');
     bar.destroy();
   });
 
@@ -168,3 +216,35 @@ it('leaves the host intact and releases event handlers after destroy', () => {
   expect(screen.getByText('Host')).toBeInTheDocument();
   expect(screen.queryByRole('button')).toBeNull();
 });
+
+it('keeps a custom trigger focused and treats replacement text as plain text', () => {
+  const { container } = render(null);
+  const trigger = document.createElement('button');
+  const data: FilterBarOptions = { ...setup(), addTriggerSlot: trigger };
+  delete data.addFilterConfig;
+  const bar = mountFilterBar(container, data);
+  trigger.focus();
+  bar.update({ ...data, busy: true });
+  expect(trigger).toHaveFocus();
+  bar.update({ ...data, addTriggerSlot: '<em>Add</em>' });
+  expect(screen.getByText('<em>Add</em>')).toBeVisible();
+  expect(container.querySelector('em')).toBeNull();
+  bar.update({ ...data, addTriggerSlot: 0 });
+  expect(screen.getByText('0')).toBeVisible();
+  bar.destroy();
+});
+
+it.each(['A, remove filter', 'Clear all'])(
+  'cancels %s when moving focus unmounts the bar',
+  name => {
+    const data = setup();
+    const bar = mount('dom', data);
+    const control = screen.getByRole('button', { name });
+    control.focus();
+    document.addEventListener('focusin', () => bar.destroy(), { once: true });
+    fireEvent.click(control);
+    expect(control).not.toBeInTheDocument();
+    expect(data.onClear).not.toHaveBeenCalled();
+    expect(data.onRemove).not.toHaveBeenCalled();
+  }
+);

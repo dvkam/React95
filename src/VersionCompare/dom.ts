@@ -1,13 +1,25 @@
 import { createControlElements, setText } from '../common/controlElements';
 import {
+  attribute,
+  createRefBinding,
+  setStyle,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
+import {
   bindPreviewDrag,
   comparison,
   percent,
   sides,
   type Side,
-  type VersionCompareOptions
+  type VersionCompareOptions as ComparisonOptions
 } from './model';
-export type { VersionCompareOptions, VersionCompareSide } from './model';
+export type { VersionCompareSide } from './model';
+
+export type VersionCompareOptions = ComparisonOptions & {
+  style?: NativeStyle;
+  ref?: ElementRef<HTMLDivElement>;
+};
 
 let descriptionId = 0;
 
@@ -18,9 +30,11 @@ export function mountVersionCompare(
   const { el, button } = createControlElements(element.ownerDocument);
   let current = options;
   let destroyed = false;
+  const mounted = () => !destroyed;
   let endDrag: (() => void) | undefined;
   const errors: Partial<Record<Side, string>> = {};
   const root = el('div');
+  const bind = createRefBinding<HTMLDivElement>();
 
   function text(value = '') {
     const node = el('bdi', '', value);
@@ -50,7 +64,7 @@ export function mountVersionCompare(
   const field = frame('field');
   const stage = el('div', 'kit95-version-compare__stage');
   const divider = el('div', 'kit95-version-compare__divider');
-  divider.setAttribute('aria-hidden', 'true');
+  divider.ariaHidden = 'true';
   divider.append(el('span', '', '||'));
   field.append(stage);
   const slider = el('div', 'kit95-slider');
@@ -81,12 +95,12 @@ export function mountVersionCompare(
   description.hidden = true;
   const changes = text();
   description.append(changes);
-  describe.setAttribute('aria-controls', description.id);
-  describe.setAttribute('aria-expanded', 'false');
+  attribute(describe, 'aria-controls', description.id);
+  attribute(describe, 'aria-expanded', 'false');
   describe.onclick = () => {
     description.hidden = !description.hidden;
     setText(changes, description.hidden ? '' : current.description);
-    describe.setAttribute('aria-expanded', String(!description.hidden));
+    attribute(describe, 'aria-expanded', !description.hidden);
   };
   decrease.onclick = () => {
     const value = percent(current.reveal);
@@ -103,13 +117,16 @@ export function mountVersionCompare(
     const figure = el('figure');
     figure.dataset['side'] = side;
     const caption = el('figcaption');
-    const label = el('strong');
+    const title = el('strong');
+    const label = el('bdi');
     const dimensions = text();
-    caption.append(label, dimensions);
+    title.append(label);
+    caption.append(title, dimensions);
     const error = text();
     const retry = button('Retry preview');
     retry.onclick = () => {
       describe.focus();
+      if (!mounted()) return;
       delete errors[side];
       update(current);
       current.onRetryPreview?.(side);
@@ -134,12 +151,15 @@ export function mountVersionCompare(
         if (info.error) {
           discard();
           setText(error, info.error);
-          retry.setAttribute('aria-label', info.retryLabel);
+          attribute(retry, 'aria-label', info.retryLabel);
           if (!retry.parentNode) figure.append(error, retry);
           return;
         }
         error.remove();
-        if (root.ownerDocument.activeElement === retry) describe.focus();
+        if (retry.matches(':focus')) {
+          describe.focus();
+          if (!mounted()) return;
+        }
         retry.remove();
         if (!image || image.getAttribute('src') !== data.src) {
           discard();
@@ -165,7 +185,7 @@ export function mountVersionCompare(
   stage.append(divider);
 
   function update(next: VersionCompareOptions) {
-    if (destroyed) return;
+    if (!mounted()) return;
     const changed = sides.some(side => next[side].src !== current[side].src);
     current = next;
     for (const side of sides)
@@ -173,15 +193,16 @@ export function mountVersionCompare(
     const view = comparison(next, errors);
     const { reveal, fitted, draggable } = view;
     root.className = view.className;
-    if (next.dir) root.dir = next.dir;
-    else root.removeAttribute('dir');
+    setStyle(root, next.style);
+    attribute(root, 'dir', next.dir);
     if (
       fitted &&
-      [decrease, increase, input, ...buttons.map(({ action }) => action)].some(
-        item => item === root.ownerDocument.activeElement
-      )
-    )
+      (endpoints.matches(':focus-within') ||
+        [decrease, increase, input].some(item => item.matches(':focus')))
+    ) {
       describe.focus();
+      if (!mounted() || next !== current) return;
+    }
     for (const node of [
       endpoints,
       slider,
@@ -197,7 +218,7 @@ export function mountVersionCompare(
       const item = buttons[index];
       if (!item) return;
       setText(item.label, label);
-      item.action.setAttribute('aria-pressed', String(reveal === value));
+      attribute(item.action, 'aria-pressed', reveal === value);
       item.action.toggleAttribute('data-active', reveal === value);
     });
     preview.style.maxWidth = view.width;
@@ -205,7 +226,10 @@ export function mountVersionCompare(
     stage.style.setProperty('--kit95-reveal', reveal + '%');
     stage.toggleAttribute('data-fitted', fitted);
     stage.toggleAttribute('data-draggable', draggable);
-    for (const entry of revisions) entry.update(view);
+    for (const entry of revisions) {
+      entry.update(view);
+      if (!mounted() || next !== current) return;
+    }
     if (changed || !draggable) {
       endDrag?.();
       endDrag = undefined;
@@ -213,23 +237,24 @@ export function mountVersionCompare(
     if (draggable && !endDrag) endDrag = bindPreviewDrag(stage, () => current);
     input.defaultValue = String(reveal);
     input.value = String(reveal);
-    input.setAttribute('aria-label', view.rangeLabel);
-    input.setAttribute('aria-valuetext', view.valueText);
+    attribute(input, 'aria-label', view.rangeLabel);
+    attribute(input, 'aria-valuetext', view.valueText);
     slider.style.setProperty('--kit95-slider-position', reveal + '%');
-    decrease.setAttribute('aria-label', view.decrease);
-    decrease.setAttribute('aria-disabled', String(reveal === 0));
-    increase.setAttribute('aria-label', view.increase);
-    increase.setAttribute('aria-disabled', String(reveal === 100));
+    attribute(decrease, 'aria-label', view.decrease);
+    attribute(decrease, 'aria-disabled', reveal === 0);
+    attribute(increase, 'aria-label', view.increase);
+    attribute(increase, 'aria-disabled', reveal === 100);
     setText(readout, view.readout);
     if (changed) {
       description.hidden = true;
-      describe.setAttribute('aria-expanded', 'false');
+      attribute(describe, 'aria-expanded', 'false');
     }
     setText(changes, description.hidden ? '' : next.description);
+    if (mounted()) bind(current.ref, root);
   }
 
-  update(options);
   element.append(root);
+  update(options);
   return {
     update,
     destroy() {
@@ -239,6 +264,7 @@ export function mountVersionCompare(
       for (const { action } of buttons) action.onclick = null;
       input.oninput = null;
       decrease.onclick = increase.onclick = describe.onclick = null;
+      bind();
       root.remove();
     }
   };
