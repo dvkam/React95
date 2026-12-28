@@ -64,7 +64,13 @@ export function connectEditor(
   form.addEventListener(
     'keydown',
     event => {
-      if (event.ctrlKey && event.key === 'Enter' && !event.isComposing) {
+      if (
+        !event.defaultPrevented &&
+        event.ctrlKey &&
+        event.key === 'Enter' &&
+        !event.isComposing &&
+        event.keyCode !== 229
+      ) {
         event.preventDefault();
         if (!event.repeat) reorder();
       }

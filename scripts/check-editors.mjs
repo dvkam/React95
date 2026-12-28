@@ -176,7 +176,27 @@ async function checkPage(browser, root, javaScriptEnabled) {
     await checkDrafts('Edited');
     await map.fill('Revised');
     await page.getByText('Edited Map notes').waitFor();
-    await map.evaluate(input => input.setSelectionRange(1, 4));
+    const ignored = await map.evaluate(input => {
+      input.setSelectionRange(1, 4);
+      const send = options =>
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Enter',
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+            ...options
+          })
+        );
+      const composing = send({ isComposing: true });
+      const legacy = send({ keyCode: 229 });
+      input.addEventListener('keydown', event => event.preventDefault(), {
+        once: true
+      });
+      send({});
+      return composing && legacy;
+    });
+    assert.ok(ignored, 'A composing input needs to keep its Enter key');
     await map.press('Control+Enter');
     await firstTab('Ticket');
     await checkDrafts('Revised');

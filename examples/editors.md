@@ -15,7 +15,7 @@ After hydration, the links become tabs. Reverse order moves the files and their 
 
 Use native table elements when a cell contains a framework component or a field that the framework updates. Each template uses the classes in `kit95/table.css`. The table has a caption, column headers and a row header for each file. The framework renders the inputs on the server and attaches their event handlers in the browser.
 
-Use the same file ID for the row, link and section keys in their separate lists. A file can move to a different index when the order changes. The framework can then put a draft beside the wrong file.
+Use the same file ID for the row, link and section keys in their separate lists. With an index key, a draft can move to the wrong file after a sort.
 
 The examples leave the input values in the form. Their input handlers update the status line. If you bind a field to application state, read any early edits before writing a value back. Read `new FormData(form)` to include notes in inactive sections.
 
