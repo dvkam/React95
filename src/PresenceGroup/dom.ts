@@ -57,8 +57,7 @@ export function mountPresenceGroup(
   let expanded = false;
   let visible = 0;
   let disconnect: (() => void) | undefined;
-  let destroyed = false;
-  let revision = 0;
+  let revision: object | null = {};
 
   function entry() {
     const row = el('li');
@@ -104,7 +103,7 @@ export function mountPresenceGroup(
   const rows = keyedRows<PresencePerson>(list, person => person.id, entry);
 
   function render() {
-    if (destroyed) return;
+    if (!revision) return;
     const view = getRoster(current, expanded, capacity);
     expanded = view.expanded;
     attribute(root, 'aria-label', view.label);
@@ -138,8 +137,9 @@ export function mountPresenceGroup(
   }
 
   function update(next: PresenceGroupOptions) {
-    if (destroyed) return;
-    const version = ++revision;
+    if (!revision) return;
+    const version = {};
+    revision = version;
     disconnect?.();
     current = next;
     frame(root, PRESENCE_GROUP_CLASS_NAME, next);
@@ -166,8 +166,7 @@ export function mountPresenceGroup(
   return {
     update,
     destroy() {
-      destroyed = true;
-      revision++;
+      revision = null;
       disconnect?.();
       disclosure.onclick = null;
       refresh.onclick = null;

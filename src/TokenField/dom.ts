@@ -71,7 +71,8 @@ export function mountTokenField(
   let composing = false;
   // The controller supplies the signal option to every listener.
   const events = new AbortController();
-  const mounted = () => !events.signal.aborted;
+  let mountedRoot: HTMLElement | null = root;
+  const readRoot = () => mountedRoot;
 
   const tokens = keyedRows<Field['tokens'][number]>(
     list,
@@ -138,9 +139,9 @@ export function mountTokenField(
   }
 
   function render() {
-    if (!mounted()) return;
+    if (!mountedRoot) return;
     const previous = input.getAttribute('aria-activedescendant');
-    field = getField(current, state, setState, id, mounted);
+    field = getField(current, state, setState, id);
     if (state.active && !field.activeId) state = { open: state.open };
     attribute(input, 'id', field.inputId);
     attribute(label, 'for', field.inputId);
@@ -178,7 +179,7 @@ export function mountTokenField(
   }
 
   function update(next: TokenFieldOptions) {
-    if (!mounted()) return;
+    if (!mountedRoot) return;
     current = next;
     frame(root, TOKEN_FIELD_CLASS_NAME, next);
     if (!composing) {
@@ -187,19 +188,19 @@ export function mountTokenField(
         input.defaultValue = current.query;
     }
     render();
-    if (mounted()) bind(current.inputRef, input);
+    if (readRoot()) bind(current.inputRef, input);
   }
 
   input.addEventListener('focus', () => field.open(), events);
   input.addEventListener('blur', () => field.close(), events);
   input.addEventListener(
     'input',
-    () => field.change(input.value, root),
+    () => field.change(input.value, readRoot),
     events
   );
   input.addEventListener(
     'keydown',
-    event => field.keyDown(event, composing, root),
+    event => field.keyDown(event, composing, readRoot),
     events
   );
   input.addEventListener(
@@ -216,7 +217,7 @@ export function mountTokenField(
     },
     events
   );
-  retry.addEventListener('click', () => field.retry(root), events);
+  retry.addEventListener('click', () => field.retry(readRoot), events);
   well.addEventListener(
     'mousedown',
     event => {
@@ -236,7 +237,7 @@ export function mountTokenField(
     const option = (event.target as Element).closest<HTMLElement>(
       '[role="option"]'
     );
-    if (option) field.commit(Number(option.dataset['index']), root);
+    if (option) field.commit(Number(option.dataset['index']), readRoot);
   }
   listbox.addEventListener('click', commit, events);
   listbox.addEventListener(
@@ -253,7 +254,7 @@ export function mountTokenField(
     'click',
     event => {
       const remove = (event.target as Element).closest('button');
-      if (remove) field.remove(Number(remove.dataset['index']), root);
+      if (remove) field.remove(Number(remove.dataset['index']), readRoot);
     },
     events
   );
@@ -262,6 +263,7 @@ export function mountTokenField(
   return {
     update,
     destroy() {
+      mountedRoot = null;
       events.abort();
       bind();
       root.remove();

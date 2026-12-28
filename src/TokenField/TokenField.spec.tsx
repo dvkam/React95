@@ -294,6 +294,27 @@ it('leaves other suggestions untouched on arrow keys and updates rows after a re
   expect(input).toHaveAttribute('aria-activedescendant', next.id);
 });
 
+it('does not clear the query when a selection closes an enclosing React form', () => {
+  const onQueryChange = vi.fn();
+  const view = render(
+    <form>
+      <TokenField
+        query='Ad'
+        value={[]}
+        suggestions={suggestions}
+        onChange={() => view.unmount()}
+        onQueryChange={onQueryChange}
+      />
+    </form>
+  );
+  const input = view.getByRole('combobox');
+  act(() => input.focus());
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(input).not.toBeInTheDocument();
+  expect(onQueryChange).not.toHaveBeenCalled();
+});
+
 it('preserves the current directory query on a host form reset', () => {
   const host = document.createElement('form');
   const options = {
