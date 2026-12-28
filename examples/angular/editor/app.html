@@ -1,0 +1,64 @@
+<form>
+  <div class="kit95-table-frame">
+    <table class="kit95-table">
+      <caption class="kit95-table-caption">
+        <h1>Print order</h1>
+      </caption>
+      <thead class="kit95-table-head">
+        <tr class="kit95-table-row">
+          <th class="kit95-table-heading" scope="col">File</th>
+          <th class="kit95-table-heading" scope="col">Title</th>
+        </tr>
+      </thead>
+      <tbody class="kit95-table-body">
+        @for (file of files(); track file.id) {
+        <tr class="kit95-table-row">
+          <th class="kit95-table-heading" scope="row">{{ file.name }}</th>
+          <td class="kit95-table-cell">
+            <input
+              [id]="file.title"
+              [name]="file.title"
+              [attr.aria-label]="file.name + ' title'"
+              (input)="edited.set('Edited ' + file.name + ' title')"
+            />
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <nav class="kit95-tabs" aria-label="Print notes">
+    <div class="kit95-tab-row">
+      @for (file of files(); track file.id) {
+      <a class="kit95-tab" [href]="'#' + file.panel" [id]="file.tab"
+        >{{ file.name }}</a
+      >
+      }
+    </div>
+  </nav>
+  @for (file of files(); track file.id) {
+  <section
+    class="kit95-tab-body"
+    [id]="file.panel"
+    [attr.aria-labelledby]="file.tab"
+  >
+    <label [for]="file.notes">{{ file.name }} notes</label>
+    <input
+      [id]="file.notes"
+      [name]="file.notes"
+      (input)="edited.set('Edited ' + file.name + ' notes')"
+    />
+  </section>
+  }
+  <p hidden data-order>
+    <button
+      class="kit95-button"
+      type="button"
+      aria-keyshortcuts="Control+Enter"
+    >
+      Reverse order
+    </button>
+    or press Ctrl+Enter
+  </p>
+  <output>{{ edited() }}</output>
+</form>

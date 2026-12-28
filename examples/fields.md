@@ -49,9 +49,42 @@ function dispose() {
 Use `defaultValue` or `defaultChecked` for native editing and reset. With
 `value` or `checked`, call `update` with the accepted value on change.
 Text inputs report drafts through `onInput(value, event)` and commits through
-`onChange(value, event)`. Checkboxes and radios call `onChange(checked, event)`.
+`onChange(value, event)`.
 Use `multiline: true` for a textarea and `indeterminate: true` for a mixed
 checkbox. A button defaults to `type: 'button'`.
+
+## Mount fields before inserting the form
+
+You can build a form in a document fragment or append a detached host to a
+form in the same document. A reset restores the defaults for uncontrolled
+Checkbox, ColorInput, Select, SelectNative and Slider fields. It clears
+local FileDropField feedback and updates drafts saved by React's
+`captureTextInputDraft`. The native adapters also restore Radio marks.
+
+For a form in a shadow tree, mount its fields inside that shadow root.
+A reset stays inside the tree. Call `event.preventDefault()` in the
+form's reset handler to keep the current edits.
+
+## Read checkbox and radio events
+
+In DOM, Vue, Solid, Angular and Svelte, the browser sends a click, then
+`input` and `change`. The adapters call `onInput(checked, event)` and
+`onChange(checked, event)` in that order. Both receive a boolean. Choosing
+a new radio reports the checked radio. It leaves the old one silent.
+
+React calls `onChange(event)` during the click. Read
+`event.currentTarget.checked` there and update controlled values in that
+handler. A later `onInput` event may already reflect the accepted value.
+For a rejected radio change, some browsers omit the input event.
+
+To cancel an edit in the native adapters or a React checkbox, call
+`event.preventDefault()` in `onClick`. A canceled click and a form reset
+leave those input and change callbacks silent. A disabled fieldset blocks
+edits except inside its first legend.
+
+For a React radio, control `checked` to reject a change. React can still
+call `onChange` during a canceled radio click, before the browser restores
+the previous selection.
 
 ## Save text when the browser commits it
 
@@ -324,8 +357,9 @@ markup and handlers. The field stays in the form with its current draft.
 Destroying a control created by the adapter removes it.
 
 Solid directives, Svelte attachments and Angular connections accept the
-same option on hosts containing this markup. In Vue, put the static
-server markup in the component's default slot. After mount, update the
+same option on hosts containing this markup. [Vue SelectNative](pickers.md#render-a-vue-select-on-the-server)
+can render its own server markup on Node. For other Vue hosts, put the
+static markup in the component's default slot. After mount, update the
 control through its options. Vue reapplies the slot's input value during
 hydration. The adapter saves any draft, selection and files before that
 step and restores them before applying controlled options. For file

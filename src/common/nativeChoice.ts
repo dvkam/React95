@@ -8,12 +8,14 @@ import {
   matchesField,
   type FieldOptions
 } from './nativeField';
+import { resetListener, resetRoot } from './observeReset';
 
 export type ChoiceOptions = FieldOptions & {
   checked?: boolean;
   defaultChecked?: boolean;
   label?: string | number;
   ref?: ElementRef<HTMLInputElement>;
+  onInput?: (checked: boolean, event: Event) => void;
   onChange?: (checked: boolean, event: Event) => void;
 };
 
@@ -96,7 +98,7 @@ export function mountChoice(
   }
   box.setAttribute('role', 'presentation');
   let current = options;
-  let form: HTMLFormElement | null = null;
+  let resetTarget: Node | null = null;
   let destroyed = false;
 
   function sync() {
@@ -115,16 +117,7 @@ export function mountChoice(
     if (!icon.parentNode) box.append(icon);
   }
 
-  function reset(event: Event) {
-    const restore = () => {
-      if (!event.defaultPrevented && input.form === event.target) sync();
-    };
-    // A native reset click can flush microtasks before the default action.
-    queueMicrotask(() => {
-      if (event.eventPhase) setTimeout(restore, 0);
-      else restore();
-    });
-  }
+  const reset = resetListener(input, sync);
 
   function update(snapshot: Options) {
     if (destroyed) return;
@@ -151,19 +144,28 @@ export function mountChoice(
       setText(label, String(text));
       if (!label.parentNode) root.append(label);
     }
-    if (input.form !== form) {
-      form?.removeEventListener('reset', reset);
-      form = input.form;
-      form?.addEventListener('reset', reset);
+    // Connected choices without a form attribute can listen on the form itself.
+    const tree =
+      input.isConnected && !next.form ? input.form : resetRoot(input);
+    if (tree !== resetTarget) {
+      resetTarget?.removeEventListener('reset', reset, true);
+      resetTarget = tree;
+      tree?.addEventListener('reset', reset, true);
     }
     input.onclick = event => {
-      if (input.readOnly) event.preventDefault();
-      if (!input.matches(':disabled')) current.onClick?.(event);
+      const disabled = input.matches(':disabled');
+      if (disabled || input.readOnly) event.preventDefault();
+      if (!disabled) current.onClick?.(event);
     };
     sync();
     bindRef(next.ref, input);
   }
 
+  input.oninput = event => {
+    if (input.matches(':disabled') || input.readOnly) return;
+    if (current.indeterminate) input.indeterminate = true;
+    current.onInput?.(input.checked, event);
+  };
   input.onchange = event => {
     if (input.matches(':disabled') || input.readOnly) return;
     if (current.indeterminate) input.indeterminate = true;
@@ -178,10 +180,10 @@ export function mountChoice(
     destroy() {
       if (destroyed) return;
       destroyed = true;
-      form?.removeEventListener('reset', reset);
+      resetTarget?.removeEventListener('reset', reset, true);
       if (radio) selectedRadios.delete(input);
       clearHandlers(input);
-      input.onchange = null;
+      input.oninput = input.onchange = null;
       bindRef();
       activeControls.delete(root);
       if (claimed) {

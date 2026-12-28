@@ -15,6 +15,12 @@ pnpm --dir examples/html run dev
 
 For a production build, run `pnpm --dir examples/html run build`. Vite writes the static site to `examples/html/dist/`.
 
+## Print a ticket without JavaScript
+
+After the steps above, run `node examples/html/ticket.mjs > ticket.html`. Open the file in a browser. Choose the paper size, number of copies and ink color, then print the page. Reset restores the defaults.
+
+[ticket.mjs](./ticket.mjs) renders eleven Kit95 controls at build time. Vite bundles [ticket.css](./ticket.css) into the same file. Links jump to sections, and the browser handles edits and reset. The page makes no requests for styles, fonts or scripts. Edits last until you reset or close the page. Print a copy to keep them.
+
 ## Measure the packed store
 
 After the installs and library build above, run the following command from the repository root. Set `CHROMIUM_PATH` to your local Chromium or Chrome executable.

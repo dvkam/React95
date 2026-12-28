@@ -56,8 +56,16 @@ function readTabs(root: HTMLElement) {
   return { doc, view, list, first, entries };
 }
 
+export type EnhanceTabsOptions = {
+  /** A section ID to keep after reordering. A focused tab or field takes priority. */
+  readonly initialPanelId?: string | undefined;
+};
+
 /** Adopt native section links and restore them on teardown. */
-export function enhanceTabs(root: HTMLElement) {
+export function enhanceTabs(
+  root: HTMLElement,
+  { initialPanelId }: EnhanceTabsOptions = {}
+) {
   const { doc, view, list, first, entries } = readTabs(root);
   activeControls.add(list);
   const restore = [
@@ -99,7 +107,10 @@ export function enhanceTabs(root: HTMLElement) {
     }
     if (move) entry.link.focus();
   }
-  show(containing(doc.activeElement) ?? linked() ?? first);
+  const initial = initialPanelId
+    ? entries.find(({ panel }) => panel.id === initialPanelId)
+    : undefined;
+  show(containing(doc.activeElement) ?? initial ?? linked() ?? first);
 
   function followHash() {
     const entry = linked();

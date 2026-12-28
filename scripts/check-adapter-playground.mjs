@@ -117,7 +117,95 @@ async function check(browser) {
       0
     );
     const example = page.getByRole('combobox', { name: 'Component example' });
-    assert.equal(await example.locator('option').count(), catalog.length + 1);
+    assert.equal(await example.locator('option').count(), catalog.length + 2);
+    await example.selectOption('ticket');
+    const ticket = page.frameLocator('iframe[title="Print ticket"]');
+    const job = ticket.getByRole('textbox', { name: 'Job name' });
+    await job.fill('Test print');
+    await theme.selectOption('tokyoDark');
+    assert.equal(await job.inputValue(), 'Test print');
+    assert.equal(
+      await material(ticket.locator('html')),
+      await currentMaterial()
+    );
+    await theme.selectOption('original');
+    const save = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download HTML' }).click();
+    const file = await save;
+    assert.equal(file.suggestedFilename(), 'ticket.html');
+    assert.deepEqual(
+      readFileSync(await file.path()),
+      files.get('/ticket.html')
+    );
+    await page
+      .getByRole('textbox', { name: 'Source for html/ticket.mjs' })
+      .waitFor();
+    await page
+      .getByRole('button', { name: 'Copy file' })
+      .and(page.locator(':enabled'))
+      .waitFor();
+    assert.equal(
+      await page
+        .getByRole('textbox', { name: 'Source for html/ticket.mjs' })
+        .inputValue(),
+      readFileSync(join(examples, 'html/ticket.mjs'), 'utf8').replaceAll(
+        '\r\n',
+        '\n'
+      )
+    );
+    const offline = await browser.newPage({
+      javaScriptEnabled: false,
+      viewport: { width: 320, height: 740 }
+    });
+    try {
+      offline.setDefaultTimeout(7500);
+      const paths = [];
+      offline.on('request', request =>
+        paths.push(new URL(request.url()).pathname)
+      );
+      await offline.goto(server.url + '/ticket.html');
+      await offline.getByRole('link', { name: 'Paper', exact: true }).click();
+      assert.equal(new URL(offline.url()).hash, '#paper');
+      await offline.getByRole('table', { name: 'Documents' }).waitFor();
+      const count = offline.getByRole('spinbutton', { name: 'Copies' });
+      const size = offline.getByRole('combobox', { name: 'Size' });
+      const duplex = offline.getByRole('checkbox', {
+        name: 'Print on both sides'
+      });
+      const landscape = offline.getByRole('radio', { name: 'Landscape' });
+      const color = offline.getByLabel('Color', { exact: true });
+      const density = offline.getByRole('slider', { name: 'Density' });
+      await density.press('Home');
+      await color.fill('#ce0020');
+      assert.equal(await density.inputValue(), '0');
+      assert.equal(await color.inputValue(), '#ce0020');
+      await count.fill('9');
+      await size.selectOption('Letter');
+      await offline.getByText('Print on both sides', { exact: true }).click();
+      await offline.getByText('Landscape', { exact: true }).click();
+      assert.equal(await count.inputValue(), '9');
+      assert.equal(await size.inputValue(), 'Letter');
+      assert.equal(await landscape.isChecked(), true);
+      assert.equal(await duplex.isChecked(), false);
+      await offline.getByRole('button', { name: 'Reset' }).click();
+      assert.equal(await density.inputValue(), '70');
+      assert.equal(await color.inputValue(), '#008080');
+      assert.equal(await count.inputValue(), '2');
+      assert.equal(await size.inputValue(), 'A4');
+      assert.equal(await duplex.isChecked(), true);
+      assert.equal(await landscape.isChecked(), false);
+      assert.equal(await offline.locator('script').count(), 0);
+      assert.deepEqual(paths, ['/ticket.html']);
+      assert.ok(
+        await offline
+          .locator('html')
+          .evaluate(node => node.scrollWidth <= node.clientWidth)
+      );
+    } finally {
+      await offline.close();
+    }
+    await example.selectOption('artwork');
+    await frame.getByRole('tab', { name: 'General' }).waitFor();
     if (process.argv.includes('--catalog'))
       await page.setViewportSize({ width: 1366, height: 900 });
     const subset = process.argv.includes('--catalog')

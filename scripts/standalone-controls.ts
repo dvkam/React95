@@ -4,12 +4,14 @@ export type PackageExportTarget =
   | string
   | {
       readonly types: string;
+      readonly node?: string;
       readonly import?: string;
     };
 
 export type StandaloneExtraEntry = {
   readonly exportPath: string;
   readonly source: string;
+  readonly nodeSource?: string;
   readonly frameworkNeutral?: boolean;
   readonly namedExports?: readonly string[];
 };
@@ -58,7 +60,11 @@ const adapterParts: Record<string, readonly string[]> = {
   MenuList: ['Item']
 };
 
-function controlAdapters(slug: string, name: string): StandaloneExtraEntry[] {
+function controlAdapters(
+  slug: string,
+  name: string,
+  vueNodeSource?: string
+): StandaloneExtraEntry[] {
   const parts = adapterParts[name] ?? [];
   return [
     { framework: 'dom', binding: 'mount' + name },
@@ -69,6 +75,7 @@ function controlAdapters(slug: string, name: string): StandaloneExtraEntry[] {
   ].map(({ framework, binding }) => ({
     exportPath: `./${slug}/${framework}`,
     source: `${name}/${framework}.ts`,
+    ...(framework === 'vue' && vueNodeSource && { nodeSource: vueNodeSource }),
     frameworkNeutral: framework === 'dom',
     namedExports: [binding, ...parts.map(part => binding + part)]
   }));
@@ -621,7 +628,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Select/SelectStandalone.tsx',
     css: { kind: 'static', source: 'Select/Select.css' },
     extraEntries: [
-      ...controlAdapters('select', 'Select'),
+      ...controlAdapters('select', 'Select', 'Select/vueServer.ts'),
       {
         exportPath: './select/core',
         source: 'Select/core.ts',
@@ -1117,20 +1124,23 @@ export function resolvePosixPath(rootDir: string, posixPath: string): string {
   return resolve(rootDir, ...posixPath.split('/'));
 }
 
+function* moduleSources(control: StandaloneControl) {
+  yield control.source;
+  for (const extra of control.extraEntries ?? []) {
+    yield extra.source;
+    if (extra.nodeSource) yield extra.nodeSource;
+  }
+}
+
 export function getStandaloneViteEntries(
   rootDir: string,
   controls: readonly StandaloneControl[] = STANDALONE_CONTROLS
 ): Record<string, string> {
   const entries: Record<string, string> = {};
   for (const control of controls) {
-    const main = toDistModulePaths(control.source);
-    entries[main.entryKey] = resolvePosixPath(rootDir, `src/${control.source}`);
-    for (const extra of control.extraEntries ?? []) {
-      const extraDist = toDistModulePaths(extra.source);
-      entries[extraDist.entryKey] = resolvePosixPath(
-        rootDir,
-        `src/${extra.source}`
-      );
+    for (const source of moduleSources(control)) {
+      const { entryKey } = toDistModulePaths(source);
+      entries[entryKey] = resolvePosixPath(rootDir, `src/${source}`);
     }
   }
   return entries;
@@ -1184,6 +1194,7 @@ export function getControlPackageExports(
     const extraDist = toDistModulePaths(extra.source);
     exportsMap[extra.exportPath] = {
       types: extraDist.dts,
+      ...(extra.nodeSource && { node: toDistModulePaths(extra.nodeSource).js }),
       import: extraDist.js
     };
   }
@@ -1327,20 +1338,12 @@ export function validateStandaloneControls(
     slugs.add(control.slug);
     previousSlug = control.slug;
 
-    const mainDist = toDistModulePaths(control.source);
-    if (entryKeys.has(mainDist.entryKey)) {
-      throw new Error(`Duplicate standalone Vite entry "${mainDist.entryKey}"`);
-    }
-    entryKeys.add(mainDist.entryKey);
-
-    for (const extra of control.extraEntries ?? []) {
-      const extraDist = toDistModulePaths(extra.source);
-      if (entryKeys.has(extraDist.entryKey)) {
-        throw new Error(
-          `Duplicate standalone Vite entry "${extraDist.entryKey}"`
-        );
+    for (const source of moduleSources(control)) {
+      const { entryKey } = toDistModulePaths(source);
+      if (entryKeys.has(entryKey)) {
+        throw new Error(`Duplicate standalone Vite entry "${entryKey}"`);
       }
-      entryKeys.add(extraDist.entryKey);
+      entryKeys.add(entryKey);
     }
 
     for (const key of Object.keys(getControlPackageExports(control))) {

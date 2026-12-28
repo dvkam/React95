@@ -2,6 +2,12 @@
 
 Run `pnpm run playground` from the repository root after installing the dependencies. Use `pnpm run build:playground` for the production files in `playground-dist/`.
 
+## Resize the inbox
+
+Open **Examples** and select a message in **Resizable inbox**. Drag the divider or use **Shrink list** and **Grow list**. Focus the divider to use the arrow keys. Home and End take the list to 20% and 80% of the available space. **Reset panes** returns it to 44% and keeps the selected message.
+
+The panes stack when the inbox is narrower than 520 CSS pixels. Use Up and Down in that layout. In a right-to-left layout, Left grows the list on the right. The inbox is a playground example. It adds no package export.
+
 ## Styles and themes
 
 The [page](./index.html) loads the reset, Kit95 controls and [playground layout](./src/styles.css) from one stylesheet in production. The [theme wrapper](./src/PlaygroundTheme.tsx) sets the active palette on its own element with `themeToCssVariables`. This lets the app switch themes without replacing the stylesheet or changing the rest of the document.
@@ -73,6 +79,8 @@ The build puts six independent production apps under `playground-dist/adapters/`
 The Example menu lists the full Artwork app and 34 individual controls. Choose a control, then switch tabs to keep the example and change frameworks. The preview loads the selected component and its CSS. The file menu shows the source used to compile that preview and the corresponding stylesheet.
 
 To reuse a component, put `<app-root></app-root><output></output>` in a page with `data-kit95-theme="original"` on the HTML element. Load the stylesheet and run the example with the matching framework. Svelte examples export a component that you mount inside the host. The menu, save button, transfer queue and file picker simulate local actions.
+
+Choose **Print ticket** to try eleven Kit95 controls without client JavaScript. **Download HTML** saves the original form with its styles. Open that file to fill it in and print it offline. Preview edits and theme changes stay in the playground. See [the build steps](../examples/html/README.md#print-a-ticket-without-javascript) to change the template.
 
 The default preview check exercises the full app, Button, Tabs and TokenField in each framework. Add `--all-browsers --catalog` to check every example, source file and stylesheet in Chromium, Firefox and WebKit.
 

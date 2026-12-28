@@ -4,11 +4,10 @@ import useForkRef from '../common/hooks/useForkRef';
 import { useNativePreview } from '../common/hooks/useNativePreview';
 import { mergeClassName, sizeStyle } from '../common/layout';
 import type { CommonStyledProps } from '../types';
+import { connectSlider } from './controller';
 import {
-  createSliderController,
   createSliderScale,
   SLIDER_CLASS_NAME,
-  type SliderController,
   type SliderMark,
   type SliderOnChangeHandler
 } from './core';
@@ -18,6 +17,7 @@ export { SLIDER_CLASS_NAME, type SliderOnChangeHandler };
 type SliderProps = {
   defaultValue?: number;
   disabled?: boolean;
+  form?: string;
   marks?: boolean | SliderMark[];
   max?: number;
   min?: number;
@@ -39,12 +39,14 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       className,
       defaultValue,
       disabled = false,
+      form,
       marks = false,
       max = 100,
       min = 0,
       name,
       onChange,
       onChangeCommitted,
+      onKeyDown,
       orientation = 'horizontal',
       size,
       step = 1,
@@ -71,7 +73,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
     const handleRef = useForkRef(ref, rootRef);
     const active = useRef<{
       root: HTMLDivElement;
-      controller: SliderController;
+      controller: ReturnType<typeof connectSlider>;
     } | null>(null);
     // Replacing a consumer's callback ref during a drag must not end the drag.
     useLayoutEffect(() => {
@@ -83,7 +85,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       }
       active.current?.controller.destroy();
       active.current = root
-        ? { root, controller: createSliderController(root, settings) }
+        ? { root, controller: connectSlider(root, settings, 'delegated') }
         : null;
     });
     useLayoutEffect(
@@ -97,6 +99,14 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
     return (
       <Component
         {...props}
+        onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
+          onKeyDown?.(event);
+          if (event.nativeEvent.defaultPrevented) return;
+          active.current?.controller.keyDown(
+            event,
+            event.nativeEvent.isComposing
+          );
+        }}
         className={mergeClassName(SLIDER_CLASS_NAME, className)}
         data-orientation={orientation}
         data-step={String(step)}
@@ -118,6 +128,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
           step='any'
           defaultValue={initial}
           name={name}
+          form={form}
           disabled={disabled}
           tabIndex={tabIndex}
           aria-label={label}

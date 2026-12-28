@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../..",
+    "outDir": "../dist/editor-server",
+    "lib": ["ES2023", "DOM"],
+    "types": []
+  },
+  "files": ["client.ts"]
+}

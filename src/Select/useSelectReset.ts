@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 
+import { resetRoot } from '../common/observeReset';
 import { observeInputResetReads } from '../common/resetRead';
 
 // Hidden inputs have no independent reset value. Wait until every reset
@@ -17,7 +18,7 @@ export function useSelectReset(
   useLayoutEffect(() => {
     const input = inputRef.current;
     if (!input) return undefined;
-    const root = input.getRootNode();
+    const root = resetRoot(input);
     let pending: Event | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopObserving: (() => void) | undefined;
