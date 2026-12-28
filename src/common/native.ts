@@ -14,6 +14,8 @@ type Attribute = string | number | boolean | undefined;
 export type Content = string | number | ChildNode;
 export type NativeOptions = {
   id?: string;
+  accessKey?: string;
+  autoFocus?: boolean;
   className?: string;
   style?: NativeStyle;
   role?: string;
@@ -29,6 +31,9 @@ export type NativeOptions = {
   onFocus?: (event: FocusEvent) => void;
   onBlur?: (event: FocusEvent) => void;
   onKeyDown?: (event: KeyboardEvent) => void;
+  onKeyUp?: (event: KeyboardEvent) => void;
+  onInvalid?: (event: Event) => void;
+  onTouchStart?: (event: TouchEvent) => void;
 };
 
 export type ContainerOptions = NativeOptions & {
@@ -37,9 +42,35 @@ export type ContainerOptions = NativeOptions & {
   children?: Content | readonly Content[];
 };
 
+// Keep native focus and blur events for the element itself. Its children
+// report focus changes through the bubbling focusin and focusout events.
+function childFocus(this: HTMLElement, event: FocusEvent) {
+  if (event.target === this) return;
+  if (event.type === 'focusin') this.onfocus?.(event);
+  else this.onblur?.(event);
+}
+
+// Desktop browsers can dispatch touch events without exposing ontouchstart.
+const touchStarts = new WeakMap<HTMLElement, (event: TouchEvent) => void>();
+
+function setTouchStart(
+  node: HTMLElement,
+  callback?: NativeOptions['onTouchStart']
+) {
+  const previous = touchStarts.get(node);
+  if (previous === callback) return;
+  if (previous) node.removeEventListener('touchstart', previous);
+  if (callback) {
+    node.addEventListener('touchstart', callback);
+    touchStarts.set(node, callback);
+  } else touchStarts.delete(node);
+}
+
 export function nativeAttributes(node: HTMLElement, options: NativeOptions) {
   const target = node;
   attribute(node, 'id', options.id);
+  attribute(node, 'accesskey', options.accessKey);
+  node.toggleAttribute('autofocus', Boolean(options.autoFocus));
   attribute(node, 'role', options.role);
   attribute(node, 'title', options.title);
   attribute(node, 'tabindex', options.tabIndex);
@@ -61,11 +92,22 @@ export function nativeAttributes(node: HTMLElement, options: NativeOptions) {
   target.onfocus = options.onFocus ?? null;
   target.onblur = options.onBlur ?? null;
   target.onkeydown = options.onKeyDown ?? null;
+  if (options.onFocus) target.addEventListener('focusin', childFocus);
+  else target.removeEventListener('focusin', childFocus);
+  if (options.onBlur) target.addEventListener('focusout', childFocus);
+  else target.removeEventListener('focusout', childFocus);
+  target.onkeyup = options.onKeyUp ?? null;
+  target.oninvalid = options.onInvalid ?? null;
+  setTouchStart(target, options.onTouchStart);
 }
 
 export function clearHandlers(node: HTMLElement) {
   const target = node;
   target.onclick = target.onfocus = target.onblur = target.onkeydown = null;
+  target.removeEventListener('focusin', childFocus);
+  target.removeEventListener('focusout', childFocus);
+  target.onkeyup = target.oninvalid = null;
+  setTouchStart(target);
 }
 
 export function asChildren(

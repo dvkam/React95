@@ -1,23 +1,36 @@
 import type { MountedControl } from '../common/adapters/control';
+import { createRefBinding, type ElementRef } from '../common/elementProps';
 import { attribute, clearHandlers, frame } from '../common/native';
 import { fieldAttributes, type FieldOptions } from '../common/nativeField';
 
 export type TextInputOptions = FieldOptions & {
   as?: 'input' | 'textarea';
-  autoComplete?: string;
+  accept?: string;
+  autoCapitalize?: string;
+  capture?: boolean | 'user' | 'environment';
   cols?: number;
   defaultValue?: string | number;
+  enterKeyHint?: string;
   fullWidth?: boolean;
   inputMode?: string;
+  list?: string;
+  max?: string | number;
   maxLength?: number;
+  min?: string | number;
   minLength?: number;
   multiline?: boolean;
+  multiple?: boolean;
   pattern?: string;
   placeholder?: string;
+  ref?: ElementRef<HTMLInputElement | HTMLTextAreaElement>;
   rows?: number;
   shadow?: boolean;
+  size?: number;
+  spellCheck?: boolean;
+  step?: string | number;
   type?: string;
   value?: string | number;
+  wrap?: string;
   onInput?: (value: string, event: Event) => void;
   onChange?: (value: string, event: Event) => void;
 };
@@ -27,6 +40,7 @@ export function mountTextInput(
   options: TextInputOptions = {}
 ): MountedControl<TextInputOptions> {
   const doc = host.ownerDocument;
+  const bindRef = createRefBinding<HTMLInputElement | HTMLTextAreaElement>();
   const root = doc.createElement('div');
   let field = createField(
     options.as ?? (options.multiline ? 'textarea' : 'input')
@@ -47,6 +61,7 @@ export function mountTextInput(
       if (
         !destroyed &&
         input === field &&
+        input.type !== 'file' &&
         current.value !== undefined &&
         String(current.value) !== input.value
       ) {
@@ -79,9 +94,10 @@ export function mountTextInput(
     attribute(root, 'data-variant', variant);
     attribute(root, 'data-testid', 'variant-' + variant);
 
+    const previous = field;
     const draft = field.value;
-    const focused = doc.activeElement === field;
     const replace = field.localName !== tag;
+    const focused = replace && field.matches(':focus');
     if (replace) {
       detach();
       field = createField(tag);
@@ -92,11 +108,29 @@ export function mountTextInput(
     attribute(field, 'rows', multiline ? next.rows : undefined);
     attribute(field, 'cols', multiline ? next.cols : undefined);
     attribute(field, 'placeholder', next.placeholder);
-    attribute(field, 'autocomplete', next.autoComplete);
+    attribute(field, 'autocapitalize', next.autoCapitalize);
+    attribute(field, 'enterkeyhint', next.enterKeyHint);
+    attribute(field, 'spellcheck', next.spellCheck);
     attribute(field, 'inputmode', next.inputMode);
     attribute(field, 'maxlength', next.maxLength);
     attribute(field, 'minlength', next.minLength);
-    attribute(field, 'pattern', next.pattern);
+    if (multiline) {
+      attribute(field, 'wrap', next.wrap);
+    } else {
+      attribute(field, 'accept', next.accept);
+      attribute(
+        field,
+        'capture',
+        next.capture === true ? '' : next.capture || undefined
+      );
+      attribute(field, 'list', next.list);
+      attribute(field, 'min', next.min);
+      attribute(field, 'max', next.max);
+      field.toggleAttribute('multiple', Boolean(next.multiple));
+      attribute(field, 'pattern', next.pattern);
+      attribute(field, 'size', next.size);
+      attribute(field, 'step', next.step);
+    }
 
     const initial = String(next.value ?? next.defaultValue ?? '');
     if (field.defaultValue !== initial) field.defaultValue = initial;
@@ -106,16 +140,28 @@ export function mountTextInput(
       field.value = value;
     current = next;
     if (!field.parentNode) root.replaceChildren(field);
-    if (replace && focused) field.focus();
+    if (!root.parentNode) host.append(root);
+    const rendered = field;
+    bindRef(next.ref, rendered);
+    if (focused && field === rendered && root.parentNode) {
+      if (previous.selectionStart !== null && field.selectionStart !== null) {
+        field.setSelectionRange(
+          previous.selectionStart,
+          previous.selectionEnd,
+          previous.selectionDirection ?? undefined
+        );
+      }
+      field.focus({ preventScroll: true });
+    }
   }
 
   update(options);
-  host.append(root);
   return {
     update,
     destroy() {
       destroyed = true;
       detach();
+      bindRef();
       root.remove();
     }
   };

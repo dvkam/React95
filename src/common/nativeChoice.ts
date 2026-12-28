@@ -1,5 +1,6 @@
 import type { MountedControl } from './adapters/control';
 import { createControlElements, setText } from './controlElements';
+import { createRefBinding, type ElementRef } from './elementProps';
 import { attribute, clearHandlers, frame } from './native';
 import { fieldAttributes, type FieldOptions } from './nativeField';
 
@@ -7,6 +8,7 @@ export type ChoiceOptions = FieldOptions & {
   checked?: boolean;
   defaultChecked?: boolean;
   label?: string | number;
+  ref?: ElementRef<HTMLInputElement>;
   onChange?: (checked: boolean, event: Event) => void;
 };
 
@@ -15,6 +17,26 @@ type Options = ChoiceOptions & {
   indeterminate?: boolean;
 };
 
+// The browser clears the old radio before firing change on the new one.
+// A rejected choice must restore the controlled sibling, including for FormData.
+const selectedRadios = new WeakSet<HTMLInputElement>();
+
+function restoreRadioGroup(input: HTMLInputElement) {
+  const tree = input.getRootNode() as ParentNode;
+  for (const other of tree.querySelectorAll<HTMLInputElement>(
+    'input[type=radio]'
+  )) {
+    if (
+      selectedRadios.has(other) &&
+      other.name === input.name &&
+      other.form === input.form
+    ) {
+      other.checked = true;
+      return;
+    }
+  }
+}
+
 export function mountChoice(
   host: HTMLElement,
   options: Options,
@@ -22,6 +44,7 @@ export function mountChoice(
 ): MountedControl<Options> {
   const { el } = createControlElements(host.ownerDocument);
   const radio = type === 'radio';
+  const bindRef = createRefBinding<HTMLInputElement>();
   const base = 'kit95-' + type;
   const prefix = radio ? 'kit95-switch' : base;
   const root = el('label');
@@ -72,7 +95,10 @@ export function mountChoice(
     root.toggleAttribute('data-disabled', Boolean(next.disabled));
     fieldAttributes(input, next);
     attribute(input, 'value', next.value);
-    if (!radio) {
+    if (radio) {
+      if (next.checked) selectedRadios.add(input);
+      else selectedRadios.delete(input);
+    } else {
       root.toggleAttribute('data-indeterminate', Boolean(next.indeterminate));
       attribute(input, 'data-indeterminate', Boolean(next.indeterminate));
       if (next.indeterminate) attribute(input, 'aria-checked', 'mixed');
@@ -94,6 +120,7 @@ export function mountChoice(
       if (!input.matches(':disabled')) current.onClick?.(event);
     };
     sync();
+    bindRef(next.ref, input);
   }
 
   input.onchange = event => {
@@ -101,6 +128,8 @@ export function mountChoice(
     if (current.indeterminate) input.indeterminate = true;
     current.onChange?.(input.checked, event);
     sync();
+    if (!destroyed && radio && current.checked === false && input.name)
+      restoreRadioGroup(input);
   };
   update(options);
   return {
@@ -108,8 +137,10 @@ export function mountChoice(
     destroy() {
       destroyed = true;
       form?.removeEventListener('reset', reset);
+      if (radio) selectedRadios.delete(input);
       clearHandlers(input);
       input.onchange = null;
+      bindRef();
       root.remove();
     }
   };

@@ -4,23 +4,26 @@ import {
   setChildren,
   type ContainerOptions
 } from '../common/native';
+import { linkAttributes, type LinkOptions } from '../common/nativeLink';
 
-export type ButtonOptions = ContainerOptions & {
-  active?: boolean;
-  disabled?: boolean;
-  fullWidth?: boolean;
-  primary?: boolean;
-  size?: 'sm' | 'md' | 'lg';
-  square?: boolean;
-  variant?: 'default' | 'raised' | 'flat' | 'thin' | 'menu';
-  type?: 'button' | 'submit' | 'reset';
-  name?: string;
-  form?: string;
-  value?: string | number;
-  href?: string;
-  target?: string;
-  rel?: string;
-};
+export type ButtonOptions = ContainerOptions &
+  LinkOptions & {
+    active?: boolean;
+    disabled?: boolean;
+    fullWidth?: boolean;
+    primary?: boolean;
+    size?: 'sm' | 'md' | 'lg';
+    square?: boolean;
+    variant?: 'default' | 'raised' | 'flat' | 'thin' | 'menu';
+    name?: string;
+    form?: string;
+    value?: string | number;
+    formAction?: string;
+    formEncType?: string;
+    formMethod?: string;
+    formNoValidate?: boolean;
+    formTarget?: string;
+  } & ({ type?: 'button' | 'submit' | 'reset' } | { as: 'a'; type?: string });
 
 export function mountButton(host: HTMLElement, options: ButtonOptions = {}) {
   return mountContainer(
@@ -42,9 +45,12 @@ export function mountButton(host: HTMLElement, options: ButtonOptions = {}) {
       attribute(root, 'name', next.name);
       attribute(root, 'form', next.form);
       attribute(root, 'value', next.value);
-      attribute(root, 'target', next.target);
-      attribute(root, 'rel', next.rel);
-      attribute(root, 'href', next.disabled ? undefined : next.href);
+      attribute(root, 'formaction', next.formAction);
+      attribute(root, 'formenctype', next.formEncType);
+      attribute(root, 'formmethod', next.formMethod);
+      root.toggleAttribute('formnovalidate', Boolean(next.formNoValidate));
+      attribute(root, 'formtarget', next.formTarget);
+      linkAttributes(root, next, next.disabled);
       root.toggleAttribute('disabled', native && Boolean(next.disabled));
       if (next.disabled) {
         if (!native) attribute(root, 'aria-disabled', true);
