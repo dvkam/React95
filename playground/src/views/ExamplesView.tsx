@@ -17,6 +17,7 @@ import {
 } from '../components/CommandPalette';
 import { KeyboardMenu, type KeyboardMenuEntry } from '../components/Overlays';
 import { ShareAccessStudy } from '../components/ShareAccessStudy';
+import { SplitViewStudy } from '../components/SplitViewStudy';
 import { SyncConflictsStudy } from '../components/SyncConflictsStudy';
 import { TransferDesk } from '../components/TransferDesk';
 import type { Theme, ThemeKey } from '../themes';
@@ -78,15 +79,11 @@ export function ExamplesView({
 
   const [counterValue, setCounterValue] = useState(42);
   const [monitorColor, setMonitorColor] = useState('#008080');
-  const [splitPct, setSplitPct] = useState(44);
   const [ctxPos, setCtxPos] = useState<{ x: number; y: number } | null>(null);
   const [demoLastCommand, setDemoLastCommand] = useState(
     'Select a command or type to filter with fuzzy matching.'
   );
   const [demoRecentIds, setDemoRecentIds] = useState<string[]>([]);
-  const splitRef = useRef<HTMLDivElement | null>(null);
-  const dragCleanupRef = useRef<(() => void) | null>(null);
-
   const workspaceDemoCommands = useMemo<CommandItem[]>(
     () => [
       {
@@ -177,13 +174,6 @@ export function ExamplesView({
     [onFireAlert, onOpenInspector, onStatus]
   );
 
-  useEffect(() => {
-    return () => {
-      dragCleanupRef.current?.();
-      dragCleanupRef.current = null;
-    };
-  }, []);
-
   const ctxItems = useMemo<KeyboardMenuEntry[]>(
     () => [
       {
@@ -206,67 +196,6 @@ export function ExamplesView({
     ],
     [onOpenInspector, onFireAlert, onStatus]
   );
-
-  const handleSplitPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    dragCleanupRef.current?.();
-
-    const target = e.currentTarget;
-    const pointerId = e.pointerId;
-    try {
-      target.setPointerCapture(pointerId);
-    } catch {
-      // Ignore if synthetic event has no active pointer
-    }
-
-    const updateFromClientX = (clientX: number) => {
-      const container = splitRef.current;
-      if (!container) return;
-      const rect = container.getBoundingClientRect();
-      if (rect.width <= 0) return;
-      const raw = ((clientX - rect.left) / rect.width) * 100;
-      const clamped = Math.max(20, Math.min(80, Math.round(raw)));
-      setSplitPct(clamped);
-    };
-    updateFromClientX(e.clientX);
-
-    const cleanup = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onEnd);
-      window.removeEventListener('pointercancel', onEnd);
-      target.removeEventListener('lostpointercapture', onLostCapture);
-      try {
-        if (target.hasPointerCapture(pointerId)) {
-          target.releasePointerCapture(pointerId);
-        }
-      } catch {
-        // Ignore release errors on detached elements
-      }
-      if (dragCleanupRef.current === cleanup) {
-        dragCleanupRef.current = null;
-      }
-    };
-
-    const onMove = (ev: PointerEvent) => {
-      if (ev.pointerId !== pointerId) return;
-      updateFromClientX(ev.clientX);
-    };
-
-    const onEnd = (ev: PointerEvent) => {
-      if (ev.pointerId !== pointerId) return;
-      cleanup();
-    };
-
-    const onLostCapture = () => {
-      cleanup();
-    };
-
-    dragCleanupRef.current = cleanup;
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onEnd);
-    window.addEventListener('pointercancel', onEnd);
-    target.addEventListener('lostpointercapture', onLostCapture);
-  };
 
   return (
     <>
@@ -508,44 +437,7 @@ export function ExamplesView({
         </Frame>
       </GroupBox>
 
-      <GroupBox label='Resizable split pane (pointer capture and arrow keys)'>
-        <div className='pg-split' ref={splitRef}>
-          <div className='pg-split-pane' style={{ flex: `0 0 ${splitPct}%` }}>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>Left pane</div>
-            <div style={{ fontSize: 12, lineHeight: 1.45 }}>
-              Drag the divider or focus it and press Left or Right arrow keys.
-            </div>
-          </div>
-          <div
-            className='pg-split-handle'
-            role='slider'
-            aria-orientation='vertical'
-            aria-label='Resize panes'
-            aria-valuenow={splitPct}
-            aria-valuemin={20}
-            aria-valuemax={80}
-            tabIndex={0}
-            onPointerDown={handleSplitPointerDown}
-            onKeyDown={e => {
-              if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                setSplitPct(p => Math.max(20, p - 4));
-              } else if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                setSplitPct(p => Math.min(80, p + 4));
-              }
-            }}
-          >
-            <span aria-hidden='true'>|</span>
-          </div>
-          <div className='pg-split-pane' style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>Right pane</div>
-            <div className='pg-tabular' style={{ fontSize: 12 }}>
-              Left pane width: <strong>{splitPct}%</strong>
-            </div>
-          </div>
-        </div>
-      </GroupBox>
+      <SplitViewStudy />
 
       <KeyboardMenu
         open={Boolean(ctxPos)}
