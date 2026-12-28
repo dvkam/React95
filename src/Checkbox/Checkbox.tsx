@@ -1,13 +1,13 @@
-import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
+import { forwardRef, useCallback, useLayoutEffect, useState } from 'react';
 import type {
   ChangeEvent,
   ChangeEventHandler,
   CSSProperties,
-  InputHTMLAttributes,
-  MouseEvent
+  InputHTMLAttributes
 } from 'react';
 
-import useForkRef from '../common/hooks/useForkRef';
+import { useChoiceInput } from '../common/hooks/useChoiceInput';
+import { observeReset } from '../common/observeReset';
 import { noOp } from '../common/utils';
 
 export const CHECKBOX_CLASS_NAME = 'kit95-checkbox';
@@ -63,86 +63,27 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     );
     const isChecked = isControlled ? checked : uncontrolledChecked;
 
-    const inputRef = useRef<HTMLInputElement>(null);
-    const mergedRef = useForkRef(inputRef, ref);
-
-    const latestRef = useRef({
-      indeterminate,
-      isChecked,
-      isControlled
-    });
-
-    useEffect(() => {
-      latestRef.current = {
-        indeterminate,
-        isChecked,
-        isControlled
-      };
-      if (inputRef.current) {
-        inputRef.current.indeterminate = indeterminate;
-      }
-    }, [indeterminate, isChecked, isControlled]);
-
-    useEffect(() => {
-      const input = inputRef.current;
-      const form = input?.form;
-      if (!input || !form) {
-        return undefined;
-      }
-
-      let resetTimer: ReturnType<typeof setTimeout> | undefined;
-
-      const handleReset = (event: Event) => {
-        if (resetTimer !== undefined) {
-          clearTimeout(resetTimer);
-        }
-        resetTimer = setTimeout(() => {
-          resetTimer = undefined;
-          if (event.defaultPrevented) {
-            return;
-          }
-          const currentInput = inputRef.current;
-          if (!currentInput) {
-            return;
-          }
-          const latest = latestRef.current;
-          if (latest.isControlled) {
-            currentInput.checked = latest.isChecked;
-          } else {
-            setUncontrolledChecked(currentInput.checked);
-          }
-          currentInput.indeterminate = latest.indeterminate;
-        }, 0);
-      };
-
-      form.addEventListener('reset', handleReset);
-      return () => {
-        form.removeEventListener('reset', handleReset);
-        if (resetTimer !== undefined) {
-          clearTimeout(resetTimer);
-        }
-      };
-    }, [otherProps.form]);
-
-    const handleClick = useCallback(
-      (e: MouseEvent<HTMLInputElement>) => {
-        if (readOnly) {
-          e.preventDefault();
-        }
-        onClick?.(e);
-      },
-      [onClick, readOnly]
+    const { inputRef, mergedRef, handleClick } = useChoiceInput(
+      ref,
+      checked,
+      readOnly,
+      onClick
     );
+    useLayoutEffect(() => {
+      const input = inputRef.current;
+      if (!input) return undefined;
+      input.indeterminate = indeterminate;
+      if (isControlled && !indeterminate) return undefined;
+      const reset = observeReset(input, () => {
+        if (!isControlled) setUncontrolledChecked(input.checked);
+        input.indeterminate = indeterminate;
+      });
+      return () => reset.destroy();
+    }, [inputRef, indeterminate, isControlled]);
 
     const handleChange = useCallback(
       (e: ChangeEvent<HTMLInputElement>) => {
-        if (disabled || readOnly) {
-          if (!isControlled) {
-            // oxlint-disable-next-line no-param-reassign
-            e.target.checked = uncontrolledChecked;
-          }
-          return;
-        }
+        if (disabled || readOnly) return;
         if (!isControlled) {
           setUncontrolledChecked(e.target.checked);
         }
@@ -152,14 +93,7 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
         }
         onChange(e);
       },
-      [
-        disabled,
-        indeterminate,
-        isControlled,
-        onChange,
-        readOnly,
-        uncontrolledChecked
-      ]
+      [disabled, indeterminate, isControlled, onChange, readOnly]
     );
 
     const mergedClassName = className

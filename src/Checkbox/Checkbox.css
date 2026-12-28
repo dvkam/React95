@@ -127,7 +127,9 @@
   height: 100%;
 }
 
-.kit95-checkbox__checkmark::after,
+.kit95-checkbox__input:checked
+  + .kit95-checkbox__box
+  > .kit95-checkbox__checkmark::after,
 .kit95-checkbox__input:checked
   + .kit95-checkbox__box:not(
     :has(.kit95-checkbox__checkmark, .kit95-checkbox__indeterminate)

@@ -35,7 +35,7 @@ function fixtureSource() {
     const fixtures = ${JSON.stringify(families)};
     const components = { ${controls.join(', ')} };
     const noop = () => {};
-    const blocked = () => { throw new Error('Read-only picker accepted an edit'); };
+    const blocked = () => { throw new Error('Read-only field accepted an edit'); };
     const image = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="100"/%3E';
 
     function Sample({ fixture }) {
@@ -60,6 +60,16 @@ function fixtureSource() {
           return h(FileDropField, { onPick: noop });
         case 'FilterBar':
           return h(FilterBar, { ...props, onRemove: noop, onClear: noop });
+        case 'Checkbox':
+          return h('form', null,
+            h(Checkbox, { ...props, name:'flag', readOnly:true, onChange:blocked }),
+            h(Checkbox, { name:'fixed', label:'Fixed flag', checked:true, readOnly:true, onChange:blocked }));
+        case 'Radio':
+          return h('form', null,
+            h(Radio, { ...props, name:'mode', readOnly:true, onChange:blocked }),
+            h(Radio, { name:'mode', value:true, label:'Alternative', readOnly:true, onChange:blocked }),
+            h(Radio, { name:'paper', value:'a4', label:'A4', checked:true, readOnly:true, onChange:blocked }),
+            h(Radio, { name:'paper', value:'letter', label:'Letter', checked:false, readOnly:true, onChange:blocked }));
         case 'ColorInput':
           return h('form', null, h(ColorInput, {
             ...props, readOnly: true, onChange: blocked, onInput: blocked
@@ -158,6 +168,26 @@ async function buildFixture() {
   }
 }
 
+// Scripted clicks also work on the visually hidden native inputs. Check the
+// painted tick and dot alongside the value the browser will submit.
+function readChoices(section) {
+  return ['checkbox', 'radio'].map(kind => {
+    const form = section.querySelector('[data-family="' + kind + '"] form');
+    for (const input of form.elements) {
+      const box = input.nextElementSibling;
+      const icon = box.firstElementChild;
+      const painted =
+        kind === 'radio'
+          ? icon?.getBoundingClientRect().width > 0
+          : icon && getComputedStyle(icon, '::after').content === '""';
+      const fallback = getComputedStyle(box, '::after').content === '""';
+      if (Boolean(painted || fallback) !== input.checked)
+        throw new Error('Stale ' + kind + ' mark for ' + input.name);
+    }
+    return Object.fromEntries(new FormData(form));
+  });
+}
+
 async function checkPage(page, { html, script }) {
   page.setDefaultTimeout(7000);
   const errors = [];
@@ -194,6 +224,16 @@ async function checkPage(page, { html, script }) {
     field.value = '#445566';
   });
   await size.selectOption({ index: 2 });
+  await first.evaluate(section => {
+    for (const input of section.querySelectorAll(
+      '[data-family="checkbox"] input, [data-family="radio"] input:not(:checked)'
+    ))
+      input.click();
+  });
+  assert.deepEqual(await first.evaluate(readChoices), [
+    {},
+    { mode: 'true', paper: 'letter' }
+  ]);
   const draft = first.locator('[data-family="text-input"] input');
   await draft.fill('Unsaved draft');
   const notes = first.locator('textarea[name="notes"]');
@@ -268,6 +308,27 @@ async function checkPage(page, { html, script }) {
   await cleared.evaluate(field => field.form.reset());
   assert.equal(await cleared.inputValue(), original);
   assert.equal(await notes.inputValue(), edited);
+  const locked = [{ fixed: 'on' }, { mode: 'true', paper: 'a4' }];
+  assert.deepEqual(await first.evaluate(readChoices), locked);
+  const radios = first.locator('[data-family="radio"] input[name="mode"]');
+  await radios.first().evaluate(input => input.click());
+  await radios.last().press('ArrowLeft');
+  await first.locator('input[name="flag"]').press('Space');
+  await first.locator('input[name="fixed"]').press('Space');
+  await first
+    .locator('input[name="paper"][value="letter"]')
+    .evaluate(input => input.click());
+  assert.deepEqual(await first.evaluate(readChoices), locked);
+  await first.evaluate(section => {
+    for (const form of section.querySelectorAll(
+      '[data-family="checkbox"] form,[data-family="radio"] form'
+    ))
+      form.reset();
+  });
+  assert.deepEqual(await first.evaluate(readChoices), [
+    { flag: 'yes', fixed: 'on' },
+    { mode: 'false', paper: 'a4' }
+  ]);
   const attempt = async () => {
     await ink.evaluate(input => {
       // Use the browser setter so React can observe the native edit.

@@ -62,6 +62,12 @@ node scripts/check-hydration.mjs ../kit95-apps --all-browsers
 
 Use a directory created by `pnpm run verify:package --examples ../kit95-apps`. The default check runs Chrome. Set `CHROMIUM_PATH` to choose another Chromium executable. The flag adds the Playwright builds of Firefox and WebKit.
 
+## Keep checkbox and radio choices
+
+Use `defaultChecked` for an initial choice the user can change while the page loads. The visible mark follows the browser’s checked state before and after hydration. An explicit `checked` value takes precedence at hydration and sets the reset value. For a controlled radio group, set `checked` on every member.
+
+Browsers ignore `readOnly` on these inputs. Once React attaches, `readOnly` prevents clicks and keyboard changes while keeping the choice in form submissions. Use `disabled` if users must not interact with the field before JavaScript loads. Disabled controls do not submit a value.
+
 ## Keep color and paper choices
 
 For uncontrolled `ColorInput` and `SelectNative`, pass the same
