@@ -102,7 +102,7 @@ export function bindTooltip<E>(
   }
   function hide() {
     view.clearTimeout(timer);
-    doc.removeEventListener('keydown', escape, true);
+    doc.removeEventListener('keydown', escape);
     view.removeEventListener('resize', position);
     doc.removeEventListener('scroll', position, true);
     observer?.disconnect();
@@ -137,7 +137,8 @@ export function bindTooltip<E>(
     if (active) {
       if (open) return;
       last = event;
-      doc.addEventListener('keydown', escape, true);
+      // A nested popup can handle Escape before the key reaches the document.
+      doc.addEventListener('keydown', escape);
       timer = view.setTimeout(() => show(event), options.enterDelay ?? 1000);
     } else {
       timer = view.setTimeout(() => {

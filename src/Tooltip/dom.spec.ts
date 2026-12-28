@@ -72,6 +72,38 @@ it('forwards trigger callbacks once at the boundary and keeps open placement aft
   expect(first).not.toHaveAttribute('aria-describedby');
 });
 
+it.each(['preventDefault', 'stopPropagation'] as const)(
+  'keeps the tooltip open when a field handles Escape with %s',
+  method => {
+    vi.useFakeTimers();
+    const host = document.body.appendChild(document.createElement('div'));
+    const trigger = document.createElement('input');
+    const onClose = vi.fn();
+    const tooltip = mountTooltip(host, {
+      trigger,
+      text: 'Choose a reviewer',
+      enterDelay: 0,
+      onClose
+    });
+    onTestFinished(() => {
+      tooltip.destroy();
+      host.remove();
+      vi.useRealTimers();
+    });
+    trigger.addEventListener('keydown', event => event[method](), {
+      once: true
+    });
+    trigger.focus();
+    vi.runAllTimers();
+    expect(fireEvent.keyDown(trigger, { key: 'Escape' })).toBe(
+      method === 'stopPropagation'
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(trigger, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+  }
+);
+
 it('does not open after a trigger callback destroys the tooltip', () => {
   vi.useFakeTimers();
   const host = document.createElement('div');
