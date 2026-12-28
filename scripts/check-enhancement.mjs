@@ -134,6 +134,20 @@ const nativeHTML = await server(
 `
 );
 
+const choiceHTML = await server(
+  'html',
+  `
+  import { readFileSync } from 'node:fs';
+  import { renderRadio, renderCheckbox } from 'kit95/fields/server';
+  const css = ['kit95/radio.css', 'kit95/checkbox.css'].map(path =>
+    readFileSync(new URL(import.meta.resolve(path)), 'utf8')).join('');
+  export const html = '<!doctype html><style>' + css + '</style>' +
+    renderRadio({ name: 'paper', defaultChecked: true }) +
+    renderRadio({ name: 'paper' }) +
+    renderCheckbox({ indeterminate: true });
+`
+);
+
 const reactHTML = await server(
   'react',
   controls('react') +
@@ -406,6 +420,21 @@ async function checkNative(browser, css) {
     assert.equal(await copies.inputValue(), '4');
     assert.equal(await ink.inputValue(), '#112233');
     assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
+
+    // Browsers can drop fills and gradients in both modes.
+    await page.setContent(choiceHTML);
+    for (const mode of [
+      { media: 'print' },
+      { media: 'screen', forcedColors: 'active' }
+    ]) {
+      await page.emulateMedia(mode);
+      const marks = await page
+        .locator('.kit95-radio__box, .kit95-checkbox__box')
+        .evaluateAll(boxes =>
+          boxes.map(box => getComputedStyle(box, '::after').borderTopWidth)
+        );
+      assert.deepEqual(marks, ['3px', '0px', '3px']);
+    }
   } finally {
     await page.close();
   }
