@@ -24,7 +24,6 @@ export type TableColumn = Part<HTMLTableCellElement> & {
   disabled?: boolean;
   scope?: 'col' | 'colgroup' | 'row' | 'rowgroup';
   onSort?: SortHandler;
-  onTouchStart?: (event: TouchEvent) => void;
 };
 
 export type TableCellOptions = Part<HTMLTableCellElement> & {
@@ -76,7 +75,7 @@ export function mountTable(host: HTMLElement, options: TableOptions) {
     const arrow = el('span');
     arrow.setAttribute('aria-hidden', 'true');
     function destroy() {
-      button.onclick = cell.ontouchstart = null;
+      button.onclick = null;
       cell.remove();
     }
     return { cell, button, plain, arrow, destroy };
@@ -138,12 +137,9 @@ export function mountTable(host: HTMLElement, options: TableOptions) {
       const record = headings.get(column.key) ?? createHeading();
       headings.set(column.key, record);
       const { cell, button, plain, arrow } = record;
-      part(cell, 'kit95-table-heading', column);
+      const { onClick: _click, onTouchStart: _touch, ...passive } = column;
+      part(cell, 'kit95-table-heading', column.disabled ? passive : column);
       cell.scope = column.scope ?? 'col';
-      if (column.disabled) cell.onclick = null;
-      cell.ontouchstart = column.disabled
-        ? null
-        : (column.onTouchStart ?? null);
       const direction =
         column.key === next.sort?.column ? next.sort.direction : null;
       attribute(
