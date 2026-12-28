@@ -82,7 +82,17 @@ function client(app, root) {
     import 'kit95/controls.css';
     const samples = ${JSON.stringify(Object.fromEntries(names.map(name => [name, samples[name]])))};
     const names = Object.keys(samples);
+    const note = document.createElement('input');
+    note.setAttribute('aria-label', 'Window note');
+    const panel = { current: null };
+    const resizeRef = { current: null };
+    window.refs = { panel, resizeRef };
     function options(name, state) {
+      if (name === 'Window') return {
+        className: state, ref: panel, resizable: state === 'before', resizeRef,
+        header: state === 'before' ? 'Notes' : undefined,
+        children: note, style: { width: 240 }
+      };
       return {...samples[name], className: state, onPick() {}, onAction() {}};
     }
     const host = document.querySelector('main');
@@ -94,7 +104,7 @@ function client(app, root) {
     case 'html':
       code = `
         const instances = bindings.map((mount,i)=>mount(append(),options(names[i],'before')));
-        window.update = ()=>instances.forEach((c,i)=>c.update(options(names[i],'after')));
+        window.update = state=>instances.forEach((c,i)=>c.update(options(names[i],state)));
         window.dispose = ()=>instances.forEach(c=>c.destroy());`;
       break;
     case 'vue':
@@ -103,7 +113,7 @@ function client(app, root) {
         const state = ref('before');
         const app = createApp({render:()=>bindings.map((c,i)=>h(c,{options:options(names[i],state.value)}))});
         app.mount(host);
-        window.update = ()=>state.value='after';
+        window.update = next=>state.value=next;
         window.dispose = ()=>app.unmount();`;
       break;
     case 'solid':
@@ -114,7 +124,7 @@ function client(app, root) {
           bindings.forEach((create,i)=>create(()=>options(names[i],state()))(append()));
           window.dispose = dispose;
         });
-        window.update = ()=>set('after');`;
+        window.update = next=>set(next);`;
       break;
     case 'svelte':
       writeFileSync(
@@ -123,7 +133,7 @@ function client(app, root) {
         ${imports}
         ${common}
         let state = $state('before');
-        window.update = ()=>state='after';
+        window.update = next=>state=next;
         </script>
         ${names.map(n => `<div {@attach use${n}(()=>options('${n}',state))}></div>`).join('\n')}`
       );
@@ -147,7 +157,7 @@ function client(app, root) {
         }
         Component({selector:'main',template:''})(Fixture);
         const app = await bootstrapApplication(Fixture);
-        window.update = ()=>state.set('after');
+        window.update = next=>state.set(next);
         window.dispose = ()=>app.destroy();`;
       break;
   }
@@ -186,15 +196,51 @@ async function check(browser, app) {
     );
     const input = page.getByRole('textbox', { name: 'Title' });
     await input.fill('draft');
-    await page.evaluate(() => window.update());
+    assert.ok(
+      await page.evaluate(() => {
+        const { panel, resizeRef } = window.refs;
+        return (
+          panel.current?.style.width === '240px' &&
+          resizeRef.current ===
+            panel.current.querySelector('.kit95-window-resize-handle') &&
+          resizeRef.current?.isConnected
+        );
+      })
+    );
+    await page.evaluate(() => window.update('after'));
     await page.waitForFunction(
       count => document.querySelectorAll('.after').length === count,
       names.length
     );
     assert.equal(await input.inputValue(), 'draft');
     assert.ok(await input.evaluate(field => field === document.activeElement));
+    assert.equal(
+      await page.evaluate(() => window.refs.resizeRef.current),
+      null
+    );
+    const note = page.getByRole('textbox', { name: 'Window note' });
+    await note.fill('Draft');
+    await note.evaluate(field => field.setSelectionRange(1, 4));
+    await page.evaluate(() => window.update('before'));
+    await page.waitForFunction(
+      () => window.refs.resizeRef.current?.isConnected
+    );
+    assert.deepEqual(
+      await note.evaluate(field => [
+        field === document.activeElement,
+        field.value,
+        field.selectionStart,
+        field.selectionEnd
+      ]),
+      [true, 'Draft', 1, 4]
+    );
     await page.evaluate(() => window.dispose());
-    await page.waitForFunction(() => !document.querySelector('.after'));
+    await page.waitForFunction(() => !document.querySelector('.before'));
+    assert.equal(await page.evaluate(() => window.refs.panel.current), null);
+    assert.equal(
+      await page.evaluate(() => window.refs.resizeRef.current),
+      null
+    );
     assert.deepEqual(errors, []);
     process.stdout.write(
       app + ' mounted, updated and disposed ' + names.length + ' controls\n'

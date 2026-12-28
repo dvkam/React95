@@ -14,9 +14,18 @@ function assign<T extends HTMLElement>(ref: ElementRef<T>, node: T | null) {
 export function createRefBinding<T extends HTMLElement>() {
   let current: ElementRef<T> | undefined;
   let element: T | undefined;
+  let revision = 0;
   return (ref?: ElementRef<T>, node?: T) => {
+    const version = ++revision;
     if (current === ref && element === node) return;
-    if (current) assign(current, null);
+    if (current) {
+      // Releasing the old ref can destroy the mount or replace it again.
+      const previous = current;
+      current = undefined;
+      element = undefined;
+      assign(previous, null);
+      if (revision !== version) return;
+    }
     current = node ? ref : undefined;
     element = node;
     if (current && node) assign(current, node);

@@ -1,4 +1,5 @@
 import { createControlElements } from '../common/controlElements';
+import { createRefBinding, type ElementRef } from '../common/elementRef';
 import {
   asChildren,
   attribute,
@@ -11,6 +12,7 @@ export type WindowOptions = ContainerOptions & {
   header?: ContainerOptions['children'];
   active?: boolean;
   resizable?: boolean;
+  resizeRef?: ElementRef<HTMLSpanElement>;
   shadow?: boolean;
 };
 export type WindowHeaderOptions = ContainerOptions & { active?: boolean };
@@ -22,19 +24,44 @@ export function mountWindow(host: HTMLElement, options: WindowOptions = {}) {
   const body = el('div', 'kit95-window-content');
   const handle = el('span', 'kit95-window-resize-handle');
   handle.dataset['testid'] = 'resizeHandle';
-  return mountContainer(host, options, 'div', 'kit95-window', (root, next) => {
-    attribute(root, 'data-shadow', next.shadow ?? true);
-    const children = [];
-    if (next.header === undefined) children.push(...asChildren(next.children));
-    else {
-      attribute(header, 'data-active', next.active ?? true);
-      setChildren(header, next.header);
-      setChildren(body, next.children);
-      children.push(header, body);
+  const control = mountContainer(
+    host,
+    options,
+    'div',
+    'kit95-window',
+    (root, next) => {
+      attribute(root, 'data-shadow', next.shadow ?? true);
+      const children = [];
+      if (next.header === undefined)
+        children.push(...asChildren(next.children));
+      else {
+        attribute(header, 'data-active', next.active ?? true);
+        setChildren(header, next.header);
+        setChildren(body, next.children);
+        children.push(header, body);
+      }
+      if (next.resizable) children.push(handle);
+      setChildren(root, children);
     }
-    if (next.resizable) children.push(handle);
-    setChildren(root, children);
-  });
+  );
+
+  const bind = createRefBinding<HTMLSpanElement>();
+  let destroyed = false;
+  function sync(next: WindowOptions) {
+    bind(next.resizeRef, next.resizable ? handle : undefined);
+  }
+  sync(options);
+  return {
+    update(next: WindowOptions) {
+      control.update(next);
+      if (!destroyed) sync(next);
+    },
+    destroy() {
+      destroyed = true;
+      bind();
+      control.destroy();
+    }
+  };
 }
 
 export function mountWindowHeader(

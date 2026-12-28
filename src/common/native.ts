@@ -1,4 +1,5 @@
 import type { MountedControl } from './adapters/control';
+import { createRefBinding, type ElementRef } from './elementRef';
 
 type CustomAttribute = `aria-${string}` | `data-${string}`;
 type Attribute = string | number | boolean | undefined;
@@ -25,6 +26,7 @@ export type NativeOptions = {
 
 export type ContainerOptions = NativeOptions & {
   as?: keyof HTMLElementTagNameMap;
+  ref?: ElementRef<HTMLElement>;
   children?: Content | readonly Content[];
 };
 
@@ -42,7 +44,12 @@ export function setStyle(node: HTMLElement, style?: NativeStyle) {
     const key = name.startsWith('--')
       ? name
       : name.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+    if (typeof value === 'number') node.style.removeProperty(key);
     node.style.setProperty(key, String(value));
+    // The CSS parser accepts unitless numbers for opacity and line-height.
+    // Retry rejected numeric lengths as pixels, as React does for width.
+    if (typeof value === 'number' && value && !node.style.getPropertyValue(key))
+      node.style.setProperty(key, value + 'px');
   }
 }
 
@@ -103,7 +110,11 @@ export function setChildren(
   items.forEach((item, index) => {
     const current = node.childNodes[index];
     if (current === item) return;
-    if (typeof item !== 'object' && current?.nodeType === 3) {
+    if (
+      typeof item !== 'object' &&
+      current?.nodeType === 3 &&
+      !items.includes(current)
+    ) {
       if (current.nodeValue !== String(item)) current.nodeValue = String(item);
     } else {
       node.insertBefore(
@@ -125,9 +136,9 @@ export function mountContainer<Options extends ContainerOptions>(
   render: (node: HTMLElement, next: Options) => void
 ): MountedControl<Options> {
   let root = host.ownerDocument.createElement(options.as ?? tag);
+  const bind = createRefBinding<HTMLElement>();
   let destroyed = false;
-  function update(next: Options) {
-    if (destroyed) return;
+  function renderRoot(next: Options) {
     const nextTag = next.as ?? tag;
     if (root.localName !== nextTag) {
       const replacement = host.ownerDocument.createElement(nextTag);
@@ -139,12 +150,26 @@ export function mountContainer<Options extends ContainerOptions>(
     frame(root, base, next);
     render(root, next);
   }
-  update(options);
+  function syncRef(next: Options) {
+    if (!destroyed) bind(next.ref, root);
+  }
+  renderRoot(options);
   host.append(root);
+  syncRef(options);
   return {
-    update,
+    update(next) {
+      if (destroyed) return;
+      // A retained input can move into or out of a window body.
+      const focused = root.querySelector<HTMLElement>(':focus');
+      renderRoot(next);
+      if (focused && root.contains(focused) && !focused.matches(':focus'))
+        focused.focus({ preventScroll: true });
+      syncRef(next);
+    },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
+      bind();
       clearHandlers(root);
       root.remove();
     }
