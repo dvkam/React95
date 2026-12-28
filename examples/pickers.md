@@ -212,3 +212,16 @@ These are the supported structures from the React components.
 Any supplied `name`, `id` and `form` must match the server field. Slider also accepts its React frame ID. Without a match, the adapter leaves existing content in place and appends a new control. A controlled `value` takes precedence over pre-load edits. Destroying a reused picker restores the original markup and leaves its native field in the form.
 
 Browsers do not enforce read-only behavior on select or color fields. These fields can receive focus and submit values before JavaScript loads. The adapter starts enforcing `readOnly` when it attaches. Use `disabled` to prevent edits from the start and omit the field from submission.
+
+## Measure option updates
+
+Keep the output of an earlier `pnpm run verify:package --examples ../kit95-apps`. Compare it with the current checkout in Chromium.
+
+```sh
+pnpm run build
+node scripts/measure-data-controls.mjs --selects ../kit95-apps .
+```
+
+The script changes the selected label in lists of 1,000 and 5,000 options. It checks keyboard focus and the selected option in a native field and the active option in an open combobox. Each build gets eight mounts and 48 edits per size. Times include layout except for the columns ending in `Call`. A separate edit counts DOM mutations.
+
+With 5,000 options in Chromium 156, a single label change in the open combobox produced 21 mutations, down from 10,028. The native field walks options in order, avoiding repeated searches for each option’s position.
