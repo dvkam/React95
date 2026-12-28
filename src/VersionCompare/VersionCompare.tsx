@@ -11,6 +11,7 @@ import { Button } from '../Button/Button';
 import { Frame } from '../Frame/Frame';
 import {
   bindPreviewDrag,
+  bindStepReadout,
   comparison,
   percent,
   sides,
@@ -43,6 +44,9 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
     const [expanded, setExpanded] = useState(false);
     const descId = useId();
     const describe = useRef<HTMLButtonElement>(null);
+    const decrease = useRef<HTMLButtonElement>(null);
+    const increase = useRef<HTMLButtonElement>(null);
+    const readout = useRef<HTMLElement>(null);
     const stage = useRef<HTMLDivElement>(null);
     const focused = useRef<HTMLElement | null>(null);
     const current = useRef(props);
@@ -74,8 +78,21 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
       }
     });
     useLayoutEffect(() => {
-      if (draggable && stage.current)
-        return bindPreviewDrag(stage.current, () => current.current);
+      if (readout.current && decrease.current && increase.current)
+        return bindStepReadout(
+          readout.current,
+          decrease.current,
+          increase.current
+        );
+      return;
+    }, [fitted]);
+    useLayoutEffect(() => {
+      if (draggable && stage.current && readout.current)
+        return bindPreviewDrag(
+          stage.current,
+          readout.current,
+          () => current.current
+        );
       return;
     }, [draggable, before.src, after.src]);
 
@@ -209,9 +226,10 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
                 aria-label={view.rangeLabel}
                 aria-valuetext={view.valueText}
                 className='kit95-slider-input'
-                onChange={event =>
-                  onRevealChange(event.currentTarget.valueAsNumber)
-                }
+                onChange={event => {
+                  readout.current?.removeAttribute('aria-live');
+                  onRevealChange(event.currentTarget.valueAsNumber);
+                }}
               />
               <span className='kit95-slider-groove' />
               <span className='kit95-slider-thumb' />
@@ -223,6 +241,7 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
             <>
               <Button
                 size='sm'
+                ref={decrease}
                 aria-label={view.decrease}
                 aria-disabled={reveal === 0}
                 onClick={() => {
@@ -231,9 +250,12 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
               >
                 −
               </Button>
-              <bdi dir='ltr'>{view.readout}</bdi>
+              <bdi ref={readout} dir='ltr'>
+                {view.readout}
+              </bdi>
               <Button
                 size='sm'
+                ref={increase}
                 aria-label={view.increase}
                 aria-disabled={reveal === 100}
                 onClick={() => {

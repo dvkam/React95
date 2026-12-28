@@ -235,7 +235,9 @@ For a custom trigger in a browser adapter, pass a button element to `addTriggerS
 
 Pass `before` and `after` with a label, image URL (`src`), alt text, width and height. Describe the actual change in `description`. Store the value received by `onRevealChange` and pass it back as `reveal`. At 0% you see the after image. At 100% you see the before image.
 
-Home and End reach those endpoints. The step buttons move five percentage points. Set `disablePreviewDrag` to keep scrolling available over the preview. Different aspect ratios use separate fitted frames. A failed image gets a retry button. Use `onRetryPreview` to refresh its URL or reset an app-supplied `failed` flag.
+Home and End reach those endpoints. The step buttons move five percentage points. While a step button has focus, the readout announces the percentage the app accepts. Dragging the preview silences the readout. The slider reports both percentages.
+
+Set `disablePreviewDrag` to keep scrolling available over the preview. Different aspect ratios use separate fitted frames. A failed image gets a retry button. Use `onRetryPreview` to refresh its URL or reset an app-supplied `failed` flag.
 
 Use `className`, `style` and `ref` on the comparison root. The root stays in place when a failed preview switches to a retry button or the images need separate frames.
 

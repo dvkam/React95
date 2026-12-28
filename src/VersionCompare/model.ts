@@ -92,10 +92,36 @@ export function comparison(
   };
 }
 
+export function bindStepReadout(
+  readout: HTMLElement,
+  ...steps: HTMLButtonElement[]
+) {
+  function enable() {
+    if (!readout.ariaLive && steps.some(step => step.matches(':focus')))
+      readout.setAttribute('aria-live', 'polite');
+  }
+  const mute = () => readout.removeAttribute('aria-live');
+  for (const step of steps) {
+    step.onfocus = step.onkeydown = enable;
+    step.onblur = mute;
+    step.addEventListener('click', enable, true);
+  }
+  // The user can focus a server-rendered button before hydration.
+  enable();
+  return () => {
+    mute();
+    for (const step of steps) {
+      step.onfocus = step.onkeydown = step.onblur = null;
+      step.removeEventListener('click', enable, true);
+    }
+  };
+}
+
 // Read the current callback on every move, even when the host re-renders
 // during a drag. Pointer capture keeps moves on the stage outside its bounds.
 export function bindPreviewDrag(
   stage: HTMLElement,
+  readout: HTMLElement,
   getOptions: () => VersionCompareOptions
 ) {
   let active: number | undefined;
@@ -113,6 +139,8 @@ export function bindPreviewDrag(
     const next = percent((100 * distance) / rect.width);
     if (previous === next) return;
     previous = next;
+    // Dragging keeps focus on the last button. Mute until the next step.
+    readout.removeAttribute('aria-live');
     onRevealChange(next);
   }
   function start(event: PointerEvent) {

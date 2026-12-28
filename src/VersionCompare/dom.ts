@@ -9,6 +9,7 @@ import {
 import { generatedId } from '../common/generatedId';
 import {
   bindPreviewDrag,
+  bindStepReadout,
   comparison,
   percent,
   sides,
@@ -73,6 +74,7 @@ export function mountVersionCompare(
   input.max = '100';
   input.step = '1';
   input.oninput = () => {
+    readout.removeAttribute('aria-live');
     const next = input.valueAsNumber;
     input.value = String(percent(current.reveal));
     current.onRevealChange(next);
@@ -88,6 +90,7 @@ export function mountVersionCompare(
   const decrease = button('−');
   const increase = button('+');
   const readout = text();
+  const unbindReadout = bindStepReadout(readout, decrease, increase);
   const describe = button('Describe changes');
   const description = frame('status');
   description.id = generatedId('description');
@@ -233,7 +236,8 @@ export function mountVersionCompare(
       endDrag?.();
       endDrag = undefined;
     }
-    if (draggable && !endDrag) endDrag = bindPreviewDrag(stage, () => current);
+    if (draggable && !endDrag)
+      endDrag = bindPreviewDrag(stage, readout, () => current);
     input.defaultValue = String(reveal);
     input.value = String(reveal);
     attribute(input, 'aria-label', view.rangeLabel);
@@ -258,6 +262,7 @@ export function mountVersionCompare(
     update,
     destroy() {
       destroyed = true;
+      unbindReadout();
       endDrag?.();
       for (const entry of revisions) entry.destroy();
       for (const { action } of buttons) action.onclick = null;
