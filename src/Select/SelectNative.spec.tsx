@@ -73,3 +73,17 @@ describe('<SelectNative />', () => {
     });
   });
 });
+
+it('keeps an unmatched controlled value on the first enabled option when an entire group is disabled', () => {
+  const choices = [
+    { label: 'Unavailable', disabled: true, options: [{ value: 'sold' }] },
+    ...options
+  ];
+  renderWithTheme(
+    <SelectNative name='paper' options={choices} value='missing' />
+  );
+  const field = screen.getByRole<HTMLSelectElement>('combobox');
+  expect(field.value).toBe('10');
+  fireEvent.change(field, { target: { value: '20' } });
+  expect(field.value).toBe('10');
+});

@@ -163,7 +163,7 @@ const density = renderSlider({
 });
 ```
 
-Wrap each result in its own host inside the form. The browser submits the native values even when JavaScript stays off. Use string values for select options, a six-digit hex color for the swatch and pixel counts for `width` and `size`. Invalid colors throw a `TypeError`. The select uses the first matching option and falls back to the first option when no value matches.
+Wrap each result in its own host inside the form. The browser submits the native values even when JavaScript stays off. Use string values for select options, a six-digit hex color for the swatch and pixel counts for `width` and `size`. Invalid colors throw a `TypeError`. A dropdown uses the first matching option and falls back to the first enabled option. A single list with `size` greater than one starts empty if you omit the value and default. [Use a multiple list](pickers.md#choose-several-options) to submit several values under the same name.
 
 Until activation, the browser draws the live swatch and slider thumb. The native range accepts any value between its endpoints. Activation adds the Windows 95 styling, snapping to steps or marks, and select locking for `readOnly`. Pass custom slider value text through the client options and update it when the value changes. Removing the adapter restores the native previews.
 

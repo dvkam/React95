@@ -1,5 +1,6 @@
 import type { Meta } from '@storybook/react-vite';
 import {
+  Button,
   GroupBox,
   ScrollView,
   Select,
@@ -150,3 +151,43 @@ export function CustomDisplayFormatting() {
 CustomDisplayFormatting.story = {
   name: 'custom display formatting'
 };
+
+export function Multiple() {
+  const [submitted, setSubmitted] = React.useState<string[]>([]);
+  const id = React.useId();
+  return (
+    <form
+      onSubmit={event => {
+        event.preventDefault();
+        setSubmitted(
+          new FormData(event.currentTarget).getAll('paper').map(String)
+        );
+      }}
+      onReset={() => setSubmitted([])}
+    >
+      <p>
+        <label htmlFor={id}>Paper sizes</label>
+      </p>
+      <SelectNative
+        id={id}
+        multiple
+        name='paper'
+        required
+        size={6}
+        width={220}
+        options={[
+          { label: 'ISO', options: [{ value: 'A4' }, { value: 'A5' }] },
+          {
+            label: 'North America',
+            options: [{ value: 'Letter' }, { value: 'Legal', disabled: true }]
+          }
+        ]}
+        defaultValue={['A4', 'Letter']}
+      />
+      <p>
+        <Button type='submit'>Apply</Button> <Button type='reset'>Reset</Button>
+      </p>
+      <output>{submitted.join(', ')}</output>
+    </form>
+  );
+}

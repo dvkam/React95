@@ -47,6 +47,33 @@ const fields = [
       step: 2,
       defaultValue: 4
     }
+  ],
+  [
+    'SelectNative',
+    {
+      name: 'paper',
+      'aria-label': 'Paper',
+      multiple: true,
+      size: 5,
+      required: true,
+      defaultValue: ['a5', 'legal', 'letter', 'draft'],
+      options: [
+        { value: 'letter', label: 'Letter' },
+        {
+          label: 'ISO',
+          options: [
+            { value: 'a4', label: 'A4' },
+            { value: 'a5', label: 'A5' }
+          ]
+        },
+        { value: 'legal', label: 'Legal', disabled: true },
+        {
+          label: 'Other',
+          disabled: true,
+          options: [{ value: 'draft', label: 'Draft' }]
+        }
+      ]
+    }
   ]
 ];
 
@@ -128,10 +155,15 @@ const vueApp =
       p.multiline ? h('textarea',{name:p.name,class:'kit95-text-input__field'},p.defaultValue)
         : h('input',{name:p.name,class:'kit95-text-input__field',type:p.type??'text',value:p.name==='subject'?subject.value:p.defaultValue})
     ]);
+    function row(item) {
+      if(item.options) return h('optgroup',{label:item.label,disabled:item.disabled},item.options.map(row));
+      const selected=p.multiple?p.defaultValue.includes(item.value):item.value===p.defaultValue;
+      return h('option',{value:item.value,disabled:item.disabled,selected},item.label);
+    }
     if(name==='SelectNative')return h('div',{class:'kit95-select','data-native':''},[
       h('div',{class:'kit95-select__trigger'},[
-        h('select',{name:p.name,class:'kit95-select__native'},p.options.map(option=>
-          h('option',{value:option.value,selected:option.value===p.defaultValue},option.label))),
+        h('select',{name:p.name,'aria-label':p['aria-label'],size:p.size,multiple:p.multiple,
+          required:p.required,class:'kit95-select__native'},p.options.map(row)),
         h('div',{class:'kit95-button kit95-select__button'},[h('span',{class:'kit95-select__icon'})])
       ])
     ]);
@@ -180,11 +212,19 @@ function client(app, root) {
     window.edits=0;
     window.actions=0;
     window.steps=[];
+    window.choices=[];
     function options(i) {
-      return {hydrate:true,
+      const [name,props]=fields[i];
+      return {hydrate:true,...(props.multiple && {multiple:true}),
         ref(node){window.refs[i]=node;},
-        onInput(){if(fields[i][0]==='TextInput')window.edits++;},
-        onChange(value){if(fields[i][0]==='NumberInput')window.steps.push(value);},
+        onInput(value,event){
+          if(name==='TextInput')window.edits++;
+          if(props.multiple)window.choices.push([event.type,value.map(option=>option.value)]);
+        },
+        onChange(value,event){
+          if(name==='NumberInput')window.steps.push(value);
+          if(props.multiple)window.choices.push([event.type,value.map(option=>option.value)]);
+        },
         onClick(event){if (i===5||i===6) {event.preventDefault(); window.actions++;}}
       };
     }
@@ -258,7 +298,7 @@ async function fixture(app) {
     const entry = join(root, 'client.mjs');
     const styles =
       app === 'html'
-        ? "import 'kit95/color-input.css'; import 'kit95/slider.css'; import 'kit95/number-input.css';"
+        ? "import 'kit95/color-input.css'; import 'kit95/slider.css'; import 'kit95/number-input.css'; import 'kit95/select.css';"
         : '';
     writeFileSync(entry, styles + client(app, root));
     const [{ output }] = await build({
@@ -300,6 +340,10 @@ async function previews(page, native) {
     assert.deepEqual(pair, native ? ['1', 'hidden'] : ['0', 'visible']);
 }
 
+function submitted(field) {
+  return new FormData(field.form).getAll(field.name);
+}
+
 async function checkNative(browser, css) {
   const page = await browser.newPage({ javaScriptEnabled: false });
   try {
@@ -314,6 +358,21 @@ async function checkNative(browser, css) {
     );
     const range = page.locator('[name=level]');
     const ink = page.locator('[name=ink]');
+    const paper = page.getByRole('listbox', { name: 'Paper' });
+    assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
+    assert.ok(
+      await paper.evaluate(
+        field =>
+          field.offsetHeight > 36 && !field.nextElementSibling.offsetWidth
+      )
+    );
+    await paper.selectOption([]);
+    assert.equal(
+      await paper.evaluate(field => field.validity.valueMissing),
+      true
+    );
+    await paper.selectOption('a4');
+    assert.deepEqual(await paper.evaluate(submitted), ['a4']);
     await previews(page, true);
     assert.equal(await range.getAttribute('aria-valuenow'), null);
     await range.press('ArrowRight');
@@ -333,6 +392,7 @@ async function checkNative(browser, css) {
     assert.equal(await range.inputValue(), '20');
     assert.equal(await copies.inputValue(), '4');
     assert.equal(await ink.inputValue(), '#112233');
+    assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
   } finally {
     await page.close();
   }
@@ -388,7 +448,9 @@ async function check(browser, { app, html, script, css }) {
     await page.getByRole('checkbox').uncheck();
     await page.getByRole('radio', { name: 'Full' }).check();
     const subject = page.locator('[name=subject]');
-    const size = page.locator('select');
+    const size = page.locator('[name=size]');
+    const paper = page.getByRole('listbox', { name: 'Paper' });
+    await paper.selectOption(['a5', 'a4']);
     const ink = page.locator('[type=color]');
     const level = page.locator('[type=range]');
     await subject.fill('Earlier edit');
@@ -465,6 +527,16 @@ async function check(browser, { app, html, script, css }) {
       ]
     );
     await previews(page, false);
+    assert.deepEqual(await paper.evaluate(submitted), ['a4', 'a5']);
+    assert.deepEqual(await page.evaluate(() => window.choices), []);
+    await paper.selectOption(['letter', 'a4']);
+    await paper.selectOption([]);
+    assert.deepEqual(await page.evaluate(() => window.choices), [
+      ['input', ['letter', 'a4']],
+      ['change', ['letter', 'a4']],
+      ['input', []],
+      ['change', []]
+    ]);
     await level.press('ArrowRight');
     assert.equal(await level.inputValue(), '40');
     await notes.fill('Another draft');
@@ -483,6 +555,7 @@ async function check(browser, { app, html, script, css }) {
     assert.equal(await notes.inputValue(), 'Saved');
     assert.equal(await subject.inputValue(), 'Initial');
     assert.equal(await size.inputValue(), 's');
+    assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
     assert.equal(await ink.inputValue(), '#112233');
     assert.equal(await level.inputValue(), '20');
     assert.equal(await copies.inputValue(), '4');
@@ -537,7 +610,7 @@ for (const engine of process.argv.includes('--all-browsers')
     await checkNative(browser, css);
     console.log(
       engine,
-      'native range, swatch and reset passed without JavaScript'
+      'native range, swatch, multiple selection and reset passed without JavaScript'
     );
     for (const sample of fixtures) {
       if (sample.app === 'vue' && engine === 'chromium')

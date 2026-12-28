@@ -3,6 +3,8 @@ import { mountSelect, mountSelectNative } from './dom';
 
 export type {
   SelectOptions,
+  SelectNativeGroup,
+  SelectNativeOption,
   SelectNativeOptions,
   SelectOption,
   SelectRef
