@@ -149,6 +149,29 @@ describe('native layout updates', () => {
     form.remove();
     form.replaceChildren();
   });
+  it('attaches refs after insertion and clears each replaced ref once', () => {
+    const seen: (HTMLElement | null)[] = [];
+    function ref(node: HTMLElement | null) {
+      if (node) expect(form).toContainElement(node);
+      seen.push(node);
+    }
+    const root = { current: null as HTMLElement | null };
+    const frame = mountFrame(form, { ref });
+    const first = form.firstElementChild;
+    frame.update({ ref, shadow: true });
+    expect(seen).toEqual([first]);
+    frame.update({ ref, as: 'section' });
+    expect(seen).toEqual([first, null, form.firstElementChild]);
+    frame.update({ ref: root, as: 'section' });
+    expect(seen).toEqual([first, null, form.firstElementChild, null]);
+    expect(root.current).toBe(form.firstElementChild);
+    frame.destroy();
+    frame.destroy();
+    frame.update({ ref });
+    expect(root.current).toBeNull();
+    expect(seen).toHaveLength(4);
+  });
+
   it('preserves a focused child across legend changes and honors disabled fieldsets', () => {
     document.body.append(form);
     const child = document.createElement('input');

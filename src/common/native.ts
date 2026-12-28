@@ -1,4 +1,5 @@
 import type { MountedControl } from './adapters/control';
+import { createRefBinding, type ElementRef } from './elementRef';
 
 type CustomAttribute = `aria-${string}` | `data-${string}`;
 type Attribute = string | number | boolean | undefined;
@@ -25,6 +26,7 @@ export type NativeOptions = {
 
 export type ContainerOptions = NativeOptions & {
   as?: keyof HTMLElementTagNameMap;
+  ref?: ElementRef<HTMLElement>;
   children?: Content | readonly Content[];
 };
 
@@ -125,9 +127,9 @@ export function mountContainer<Options extends ContainerOptions>(
   render: (node: HTMLElement, next: Options) => void
 ): MountedControl<Options> {
   let root = host.ownerDocument.createElement(options.as ?? tag);
+  const bind = createRefBinding<HTMLElement>();
   let destroyed = false;
-  function update(next: Options) {
-    if (destroyed) return;
+  function renderRoot(next: Options) {
     const nextTag = next.as ?? tag;
     if (root.localName !== nextTag) {
       const replacement = host.ownerDocument.createElement(nextTag);
@@ -139,12 +141,19 @@ export function mountContainer<Options extends ContainerOptions>(
     frame(root, base, next);
     render(root, next);
   }
-  update(options);
+  renderRoot(options);
   host.append(root);
+  bind(options.ref, root);
   return {
-    update,
+    update(next) {
+      if (destroyed) return;
+      renderRoot(next);
+      bind(next.ref, root);
+    },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
+      bind();
       clearHandlers(root);
       root.remove();
     }
