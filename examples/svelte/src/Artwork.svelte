@@ -1,6 +1,6 @@
 <script lang="ts">
   import { attachFilterBar } from 'kit95/filter-bar/svelte';
-  import { attachClientNumberInput } from 'kit95/number-input/svelte/attachment';
+  import { mountNativeNumberInput } from 'kit95/number-input/dom';
   import { attachPresenceGroup } from 'kit95/presence-group/svelte';
   import { attachTabs } from 'kit95/tabs/svelte/attachment';
   import { attachTokenField } from 'kit95/token-field/svelte';
@@ -70,7 +70,7 @@
     <div {@attach attachTabs(() => settings)}></div>
     <form class="copies" method="dialog">
       <label for="copies">Copies</label>
-      <div {@attach attachClientNumberInput(() => copies)}></div>
+      <div {@attach host => mountNativeNumberInput(host, copies).destroy}></div>
       <button type="reset" class="kit95-button">Reset</button>
     </form>
   </section>

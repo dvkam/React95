@@ -486,7 +486,11 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         exportPath: './number-input/dom',
         source: 'NumberInput/dom.ts',
         frameworkNeutral: true,
-        namedExports: ['mountClientNumberInput', 'mountNumberInput']
+        namedExports: [
+          'mountClientNumberInput',
+          'mountNativeNumberInput',
+          'mountNumberInput'
+        ]
       },
       {
         exportPath: './number-input/solid',

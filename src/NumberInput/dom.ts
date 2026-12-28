@@ -8,7 +8,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
-import { bindNumberInput, formatSize } from './binding';
+import { bindNativeNumberInput, bindNumberInput, formatSize } from './binding';
 import type { NumberInputStateOptions } from './core';
 import {
   NUMBER_INPUT_CLASS_NAMES as classes,
@@ -134,7 +134,7 @@ export function mountNumberInput(
   host: HTMLElement,
   options: NumberInputOptions = {}
 ): MountedControl<NumberInputOptions> {
-  return mount(host, options, claim(host, options));
+  return mount(host, options, bindNumberInput, claim(host, options));
 }
 
 export type ClientNumberInputOptions = Omit<NumberInputOptions, 'hydrate'> & {
@@ -146,12 +146,30 @@ export function mountClientNumberInput(
   host: HTMLElement,
   options: ClientNumberInputOptions = {}
 ): MountedControl<ClientNumberInputOptions> {
-  return mount(host, options);
+  return mount(host, options, bindNumberInput);
+}
+
+/** The browser owns the live value, submission and reset. */
+export type NativeNumberInputOptions = Omit<
+  ClientNumberInputOptions,
+  'value' | 'onChange'
+> & {
+  readonly value?: never;
+  readonly onChange?: never;
+};
+
+/** Append an uncontrolled field. Use onInput for edits or read the form on submit. */
+export function mountNativeNumberInput(
+  host: HTMLElement,
+  options: NativeNumberInputOptions = {}
+): MountedControl<NativeNumberInputOptions> {
+  return mount(host, options, bindNativeNumberInput);
 }
 
 function mount(
   host: HTMLElement,
   options: NumberInputOptions,
+  connect: typeof bindNativeNumberInput,
   claimed?: ReturnType<typeof claim>
 ): MountedControl<NumberInputOptions> {
   const el = host.ownerDocument.createElement.bind(host.ownerDocument);
@@ -186,7 +204,7 @@ function mount(
   const defaults = claimed?.defaults;
   let current = options;
   let previousStyle: boolean | undefined;
-  let controller: ReturnType<typeof bindNumberInput> | undefined;
+  let controller: ReturnType<typeof bindNativeNumberInput> | undefined;
   let form: HTMLFormElement | null = null;
   let destroyed = false;
   let moving = false;
@@ -214,7 +232,7 @@ function mount(
       (input.validity.badInput ||
         input.value !== formatNumberInputValue(current.value))
     ) {
-      controller?.setValue(current.value);
+      controller?.setValue?.(current.value);
     }
   }
 
@@ -337,7 +355,7 @@ function mount(
     }
     if (controller) controller.sync();
     else {
-      controller = bindNumberInput(
+      controller = connect(
         input,
         up.button,
         down.button,

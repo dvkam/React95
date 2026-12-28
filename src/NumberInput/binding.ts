@@ -129,12 +129,7 @@ export function bindNumberInput(
     }
     hasValueOrEdited = hasValue;
     sync();
-    if (input.value !== previousValue) {
-      input.dispatchEvent(
-        new Event('input', { bubbles: true, composed: true })
-      );
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+    notifyStep(input, previousValue);
     options.onChange?.(nextValue, event);
     return nextValue;
   };
@@ -334,6 +329,56 @@ export function bindNumberInput(
         target.removeEventListener('submit', onFormSubmit, true);
         target.removeEventListener('formdata', onFormData, true);
       }
+    }
+  };
+}
+
+function notifyStep(input: HTMLInputElement, previousValue: string) {
+  if (input.value !== previousValue) {
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+
+type FieldBinding = Pick<
+  NumberInputController,
+  'stepUp' | 'stepDown' | 'sync' | 'destroy'
+> &
+  Partial<Pick<NumberInputController, 'setValue'>>;
+
+// A form that reads its own values needs no blur or reset listeners.
+export function bindNativeNumberInput(
+  input: HTMLInputElement,
+  incrementButton: HTMLButtonElement,
+  decrementButton: HTMLButtonElement,
+  _: Pick<NumberInputControllerOptions, 'onChange'>,
+  sync: () => void
+): FieldBinding {
+  function step(direction: NumberInputStepDirection) {
+    const previous = input.value;
+    const next = stepNumberInputElement(input, direction, 1, { commit: true });
+    if (next !== undefined) {
+      sync();
+      notifyStep(input, previous);
+    }
+    return next;
+  }
+  function click(event: MouseEvent) {
+    const button = event.currentTarget as HTMLButtonElement;
+    if (event.defaultPrevented || button.matches(':disabled')) return;
+    step(button === incrementButton ? 'up' : 'down');
+  }
+
+  incrementButton.addEventListener('click', click);
+  decrementButton.addEventListener('click', click);
+  sync();
+  return {
+    stepUp: () => step('up'),
+    stepDown: () => step('down'),
+    sync,
+    destroy() {
+      incrementButton.removeEventListener('click', click);
+      decrementButton.removeEventListener('click', click);
     }
   };
 }
