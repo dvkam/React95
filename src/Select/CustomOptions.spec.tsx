@@ -13,6 +13,7 @@ const rates = [
 ] as const;
 type Rate = SelectOption<number>;
 type Props = {
+  defaultValue?: number;
   options?: readonly Rate[];
   value?: number;
   disabled?: boolean;
@@ -23,9 +24,10 @@ type Props = {
 function setup(
   renderer: 'React' | 'DOM',
   props: Props = {},
-  role = 'combobox'
+  role = 'combobox',
+  parent: ParentNode = document.body
 ) {
-  const form = document.body.appendChild(document.createElement('form'));
+  const form = parent.appendChild(document.createElement('form'));
   onTestFinished(() => form.remove());
   const ui = within(form);
   const changes = vi.fn<(option: Rate) => void>();
@@ -109,6 +111,61 @@ function setup(
 }
 
 describe.each(['React', 'DOM'] as const)('%s custom options', renderer => {
+  it('moves focus into the first available row inside a shadow tree', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => host.remove());
+    const tree = host.attachShadow({ mode: 'open' });
+    const { key, update, ui } = setup(
+      renderer,
+      { options: [] },
+      'button',
+      tree
+    );
+    key(' ');
+    expect(tree.activeElement).toBe(ui.getByRole('listbox'));
+    update({ options: rates });
+    expect(tree.activeElement).toBe(ui.getByRole('option', { name: 'Slow' }));
+  });
+
+  it.each(['button', 'combobox'])(
+    'keeps late options unselected until the user accepts one in a %s',
+    role => {
+      const { field, read, key, update, changes, ui } = setup(
+        renderer,
+        { options: [] },
+        role
+      );
+      key(' ');
+      const list = ui.getByRole('listbox');
+      expect(role === 'button' ? list : field).toHaveFocus();
+      update({ options: rates });
+      const first = ui.getByRole('option', { name: 'Slow' });
+      const focus = role === 'button' ? first : field;
+      expect(focus).toHaveFocus();
+      expect(first).toHaveAttribute('data-active');
+      expect(ui.queryByRole('option', { selected: true })).toBeNull();
+      expect(read()).toBeNull();
+      expect(changes).not.toHaveBeenCalled();
+      fireEvent.keyDown(focus, { key: 'Enter' });
+      expect(read()).toBe('1');
+      expect(changes).toHaveBeenCalledExactlyOnceWith(rates[1]);
+    }
+  );
+
+  it('uses the latest reset default when an unavailable list becomes usable', async () => {
+    const { read, update, form, changes } = setup(renderer, {
+      options: [rates[0]]
+    });
+    update({ options: rates, defaultValue: 3 });
+    expect(read()).toBeNull();
+    await act(async () => {
+      form.reset();
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    expect(read()).toBe('3');
+    expect(changes).not.toHaveBeenCalled();
+  });
+
   it('uses the label for search and accessibility and the value for forms', async () => {
     const { field, key, active, read, form, ui, changes } = setup(renderer);
     expect(field.querySelector('code')).toHaveTextContent('Slow');

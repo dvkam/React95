@@ -453,14 +453,16 @@ export function mountSelect<T extends SelectValue = SelectValue>(
     if (version !== revision) return;
     current = next;
     choices = selectOptions(next.options);
-    value = next.value ?? value ?? initial();
+    const resetValue = initial();
+    // Loading choices changes the reset default without selecting an item.
+    value = version === 1 ? resetValue : (next.value ?? value);
     render(next);
     frame(input, '', next.inputProps ?? {});
     nativeAttributes(input, next.inputProps ?? {});
     input.hidden = input.readOnly = true;
     input.disabled = Boolean(next.disabled);
     attribute(input, 'form', next.form);
-    input.defaultValue = String(initial() ?? '');
+    input.defaultValue = String(resetValue ?? '');
     menu.style.maxHeight = getSize(next.menuMaxHeight ?? '');
     menu.style.overflow = next.menuMaxHeight === undefined ? '' : 'auto';
     const wasOpen = open();

@@ -207,6 +207,8 @@ Let formatted labels inherit the text color. Use `currentColor` for the icons. W
 
 Without a value or default, Select starts on the first enabled option. Pointer, arrow keys and typeahead skip disabled options. An explicit `value` or `defaultValue` still displays and submits that value. Use SelectNative when disabled options must be absent from the submitted form.
 
+If no options are available at mount, loading them later highlights the first enabled row in an open menu. The field stays empty until the user chooses a row or the form resets.
+
 Call `preventDefault()` in the trigger's `onMouseDown` or `onKeyDown` handler to cancel the menu action.
 
 ## Reach a field by ref
