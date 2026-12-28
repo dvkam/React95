@@ -511,7 +511,8 @@ async function check(browser, app, root) {
     await notes.focus();
     await page.keyboard.press('PageDown');
     await page.waitForFunction(
-      () => document.querySelector('.kit95-scrollview-content').scrollTop > 0
+      node => node.scrollTop > 0,
+      await notes.elementHandle()
     );
     await checkMenus(page);
     await checkSelects(page);
