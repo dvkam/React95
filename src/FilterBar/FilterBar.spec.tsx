@@ -89,6 +89,58 @@ describe.each(['react', 'dom'])('FilterBar %s', mode => {
     bar.destroy();
   });
 
+  it('preserves a canceled reset and applies the default before the next task', async () => {
+    const initial = setup();
+    const bar = mount(mode, initial);
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    const field = screen.getByLabelText('Field');
+    const value = screen.getByLabelText('Value');
+    const form = field.closest('form') as HTMLFormElement;
+    fireEvent.change(field, { target: { value: 'Type' } });
+    fireEvent.change(value, { target: { value: 'PNG' } });
+    form.addEventListener('reset', event => event.preventDefault(), {
+      once: true
+    });
+    form.reset();
+    await Promise.resolve();
+    expect(field).toHaveValue('Type');
+    expect(value).toHaveValue('PNG');
+    form.reset();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(initial.addFilterConfig.onApply).toHaveBeenCalledExactlyOnceWith({
+      field: 'Name',
+      operator: 'is',
+      value: 'Jo'
+    });
+    bar.destroy();
+  });
+
+  it('updates dependent values when an open editor joins a form', async () => {
+    const initial = setup();
+    const host = document.createElement('div');
+    const form = document.body.appendChild(document.createElement('form'));
+    const bar =
+      mode === 'dom'
+        ? mountFilterBar(host, initial)
+        : render(<FilterBar {...initial} />, { container: host });
+    onTestFinished(() => {
+      if ('destroy' in bar) bar.destroy();
+      form.remove();
+    });
+    const add = host.querySelector(
+      'button[aria-expanded]'
+    ) as HTMLButtonElement;
+    fireEvent.click(add);
+    form.append(host);
+    const field = screen.getByLabelText('Field');
+    fireEvent.change(field, { target: { value: 'Type' } });
+    expect(screen.getByLabelText('Value')).toHaveValue('PDF');
+    form.reset();
+    await Promise.resolve();
+    expect(field).toHaveValue('Name');
+    expect(screen.getByLabelText('Value')).toHaveValue('Jo');
+  });
+
   it('updates the count and callbacks without losing the open draft or submitting a host form', () => {
     const initial = setup();
     const bar = mount(mode, initial);

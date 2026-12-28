@@ -1,5 +1,6 @@
 import { createControlElements } from '../common/controlElements';
 import { isComposing } from '../common/isComposing';
+import { observeReset } from '../common/observeReset';
 import type { FilterBarAddConfig } from './model';
 
 // Opened only by the disclosure. Native labels and non-submit buttons let the
@@ -52,33 +53,31 @@ export function openEditor(panel: HTMLElement, close: () => void) {
     }
   }
 
-  const form = field.form;
-  let resetValues: (() => void) | undefined;
-  function reset(event: Event) {
-    // Native selects reset after the event, without firing change.
-    queueMicrotask(() => {
-      if (!event.defaultPrevented) resetValues?.();
-    });
-  }
-  form?.addEventListener('reset', reset);
+  let selectedField: string | undefined;
+  let refreshValues: (() => void) | undefined;
+  // Native selects reset after the event, without firing change. A later
+  // listener can still cancel a reset triggered by the button.
+  const reset = observeReset(field, () => refreshValues?.(), 'microtask');
 
   function update(config: FilterBarAddConfig) {
-    const previous = field.value;
     choices(field, config.fields);
     choices(operator, config.operators);
-    function refresh(reset: boolean) {
+    function refresh() {
+      const current = field.value;
       choices(
         value,
-        field.value ? config.getValueOptions(field.value) : [],
-        reset
+        current ? config.getValueOptions(current) : [],
+        current !== selectedField
       );
-      apply.disabled = !field.value || !operator.value || !value.value;
+      selectedField = current;
+      apply.disabled = !current || !operator.value || !value.value;
     }
-    refresh(previous !== field.value);
-    resetValues = () => refresh(true);
-    field.onchange = resetValues;
-    operator.onchange = value.onchange = () => refresh(false);
+    refresh();
+    refreshValues = refresh;
+    field.onchange = operator.onchange = value.onchange = refresh;
     apply.onclick = () => {
+      reset.flush();
+      if (apply.disabled) return;
       const draft = {
         field: field.value,
         operator: operator.value,
@@ -101,8 +100,8 @@ export function openEditor(panel: HTMLElement, close: () => void) {
     update,
     focus: () => field.focus(),
     destroy() {
-      form?.removeEventListener('reset', reset);
-      resetValues = undefined;
+      reset.destroy();
+      refreshValues = undefined;
       field.onchange = operator.onchange = value.onchange = null;
       apply.onclick = cancel.onclick = null;
       fields.onkeydown = actions.onkeydown = null;

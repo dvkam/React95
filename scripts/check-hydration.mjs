@@ -78,8 +78,19 @@ function fixtureSource() {
           return h(MenuList, props, h(MenuListItem, null, 'Open'), h(MenuListItem, null, 'Save'));
         case 'FileDropField':
           return h(FileDropField, { onPick: noop });
-        case 'FilterBar':
-          return h(FilterBar, { ...props, onRemove: noop, onClear: noop });
+        case 'FilterBar': {
+          const choices = values => values.map(value => ({ value, label: value }));
+          return h('form', null,
+            h(FilterBar, { ...props, onRemove: noop, onClear: noop,
+              addFilterConfig: {
+                fields: choices(['Name', 'Type']),
+                operators: choices(['is']),
+                getValueOptions: field => choices(field === 'Name' ? ['Jo', 'Sam'] : ['PDF', 'PNG']),
+                onApply: noop
+              }
+            }),
+            h('button', { type: 'reset' }, 'Reset filter'));
+        }
         case 'Checkbox':
           return h('form', null,
             h(Checkbox, { ...props, name:'flag', readOnly:true, onChange:blocked }),
@@ -466,6 +477,27 @@ async function checkPage(page, { html, script }) {
     { flag: 'yes', fixed: 'on' },
     { mode: 'false', paper: 'a4' }
   ]);
+  const filters = first.locator('[data-family="filter-bar"] form');
+  await filters.getByRole('button', { name: /Add filter/ }).click();
+  const field = filters.getByLabel('Field');
+  const value = filters.getByLabel('Value');
+  await field.selectOption('Type');
+  await value.selectOption('PNG');
+  const reset = filters.getByRole('button', { name: 'Reset filter' });
+  await filters.evaluate(form => {
+    form.addEventListener('reset', event => event.preventDefault(), {
+      once: true
+    });
+  });
+  // A real click can run microtasks before the last reset listener.
+  await reset.click();
+  assert.equal(await field.inputValue(), 'Type');
+  assert.equal(await value.inputValue(), 'PNG');
+  await reset.click();
+  await value.locator('option[value="Jo"]').waitFor({ state: 'attached' });
+  assert.equal(await field.inputValue(), 'Name');
+  assert.equal(await value.inputValue(), 'Jo');
+  await filters.getByRole('button', { name: 'Cancel' }).click();
   const choices = first.locator('form[data-choice-events]');
   const duplex = choices.locator('[name=duplex]');
   const report = () =>
