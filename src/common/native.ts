@@ -61,6 +61,14 @@ export function frame(node: HTMLElement, base: string, options: NativeOptions) {
   setStyle(root, options.style);
 }
 
+// Keep native focus and blur events for the element itself. Its children
+// report focus changes through the bubbling focusin and focusout events.
+function childFocus(this: HTMLElement, event: FocusEvent) {
+  if (event.target === this) return;
+  if (event.type === 'focusin') this.onfocus?.(event);
+  else this.onblur?.(event);
+}
+
 export function nativeAttributes(node: HTMLElement, options: NativeOptions) {
   const target = node;
   attribute(node, 'id', options.id);
@@ -85,11 +93,17 @@ export function nativeAttributes(node: HTMLElement, options: NativeOptions) {
   target.onfocus = options.onFocus ?? null;
   target.onblur = options.onBlur ?? null;
   target.onkeydown = options.onKeyDown ?? null;
+  if (options.onFocus) target.addEventListener('focusin', childFocus);
+  else target.removeEventListener('focusin', childFocus);
+  if (options.onBlur) target.addEventListener('focusout', childFocus);
+  else target.removeEventListener('focusout', childFocus);
 }
 
 export function clearHandlers(node: HTMLElement) {
   const target = node;
   target.onclick = target.onfocus = target.onblur = target.onkeydown = null;
+  target.removeEventListener('focusin', childFocus);
+  target.removeEventListener('focusout', childFocus);
 }
 
 export function asChildren(
