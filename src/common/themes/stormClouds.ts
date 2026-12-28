@@ -22,7 +22,7 @@ const theme: Theme = {
   desktopBackground: 'rgb(45, 87, 87)',
   flatDark: 'rgb(47, 52, 53)',
   flatLight: 'rgb(70, 80, 81)',
-  focusSecondary: 'rgb(159, 171, 172)',
+  focusSecondary: 'rgb(47, 52, 53)',
   headerBackground: 'linear-gradient(to right, #0000a8, #0f79be)',
   headerNotActiveBackground: 'linear-gradient(to right, #2f3435, #606060)',
   headerNotActiveText: '#dbdfdf',

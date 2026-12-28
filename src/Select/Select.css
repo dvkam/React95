@@ -254,7 +254,7 @@
 .kit95-select__option {
   box-sizing: border-box;
   width: 100%;
-  padding-inline-start: 8px;
+  padding-inline: 8px 4px;
   height: 32px;
   line-height: 32px;
   font-size: 1rem;
@@ -270,13 +270,26 @@
   cursor: default;
 }
 
-.kit95-select__option:focus {
+.kit95-select__option:where(:focus) {
   outline: none;
 }
 
 .kit95-select__option:where([data-active]) {
   color: var(--kit95-canvas-text-invert, #fefefe);
   background: var(--kit95-hover-background, #060084);
+  outline: 2px dotted var(--kit95-focus-secondary, #fefe03);
+  outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  .kit95-select__trigger:focus .kit95-select__content,
+  .kit95-select__option:where([data-active]) {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: HighlightText;
+    outline-color: HighlightText;
+  }
 }
 
 .kit95-select__menu::-webkit-scrollbar {

@@ -32,6 +32,12 @@ describe.each(THEME_ENTRIES)('$label palette', ({ key, theme }) => {
     }
   });
 
+  it('keeps the dotted focus ring visible against the selection', () => {
+    expect(
+      getContrastRatio(theme.focusSecondary, theme.hoverBackground)
+    ).toBeGreaterThanOrEqual(3);
+  });
+
   it('keeps selected rows and progress labels readable', () => {
     const rows = getThemeContrastAudit(theme).filter(
       row => row.bgToken === 'hoverBackground' || row.bgToken === 'progress'
