@@ -3,6 +3,7 @@ import {
   attribute,
   rememberAttributes
 } from '../common/elementProps';
+import { isComposing } from '../common/isComposing';
 import { TABS_KEYBOARD_KEYS } from './core';
 import { nextInRows } from './layout';
 
@@ -151,6 +152,7 @@ export function enhanceTabs(
 
   function keydown(event: KeyboardEvent) {
     if (
+      isComposing(event) ||
       event.defaultPrevented ||
       event.altKey ||
       event.ctrlKey ||

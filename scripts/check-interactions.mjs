@@ -262,7 +262,9 @@ async function checkForm(page, rtl) {
   const paper = button(page, 'Paper');
   await paper.click();
   await page.keyboard.press('End');
-  await focused(page.getByRole('option', { name: 'A5' }));
+  const option = page.getByRole('option', { name: 'A5' });
+  await focused(option);
+  await checkFocusRing(option);
   await page.keyboard.press('Escape');
   await focused(paper);
   assert.equal(await paper.textContent(), 'Letter');
@@ -422,6 +424,18 @@ async function checkFiles(page) {
     .waitFor({ state: 'attached' });
 }
 
+async function checkFocusRing(target) {
+  const ring = await target.evaluate(node => {
+    const css = getComputedStyle(node);
+    return {
+      style: css.outlineStyle,
+      offset: css.outlineOffset,
+      visible: css.outlineColor !== css.backgroundColor
+    };
+  });
+  assert.deepEqual(ring, { style: 'dotted', offset: '-2px', visible: true });
+}
+
 async function checkData(page, rtl) {
   const table = page.getByRole('table', { name: 'Files' });
   const name = button(table, 'Name');
@@ -442,6 +456,7 @@ async function checkData(page, rtl) {
   await focused(proofs);
   await page.keyboard.press('Enter');
   assert.equal(await proofs.getAttribute('aria-selected'), 'true');
+  await checkFocusRing(proofs.locator('.kit95-tree-text'));
   await page.keyboard.press('ArrowDown');
   await focused(page.getByRole('treeitem', { name: 'Pictures' }));
   await page.keyboard.press('d');

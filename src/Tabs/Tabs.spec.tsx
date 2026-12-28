@@ -7,6 +7,97 @@ import { handleTabKeyDown } from './keyboard';
 import { Tab, TabBody, Tabs } from './Tabs';
 
 describe('<Tabs />', () => {
+  it('leaves candidate selection to the input method and forwards the keys', () => {
+    const onChange = vi.fn();
+    const onKeyDown = vi.fn();
+    const { getByRole } = render(
+      <Tabs value='draft' onChange={onChange} onKeyDown={onKeyDown}>
+        <Tab value='draft'>Draft</Tab>
+        <Tab value='review'>Review</Tab>
+      </Tabs>
+    );
+    const draft = getByRole('tab', { name: 'Draft' });
+    draft.focus();
+    expect(
+      fireEvent.keyDown(draft, { key: 'ArrowRight', isComposing: true })
+    ).toBe(true);
+    expect(fireEvent.keyDown(draft, { key: 'End', keyCode: 229 })).toBe(true);
+    expect(draft).toHaveFocus();
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('activates a link with Space and a custom tab with Enter', () => {
+    const change = vi.fn<(value: string) => void>();
+    const { getByRole } = render(
+      <Tabs value='draft' onChange={change}>
+        <Tab value='draft'>Draft</Tab>
+        <Tab as='a' href='#paper' value='paper'>
+          Paper
+        </Tab>
+        <Tab as='div' value='layout'>
+          Layout
+        </Tab>
+      </Tabs>
+    );
+    const link = getByRole('tab', { name: 'Paper' });
+    const layout = getByRole('tab', { name: 'Layout' });
+    link.focus();
+    expect(fireEvent.keyDown(link, { key: ' ', isComposing: true })).toBe(true);
+    expect(fireEvent.keyDown(link, { key: ' ', keyCode: 229 })).toBe(true);
+    expect(fireEvent.keyDown(link, { key: ' ', ctrlKey: true })).toBe(true);
+    // The browser supplies Enter on a link and both activation keys on a button.
+    expect(fireEvent.keyDown(link, { key: 'Enter' })).toBe(true);
+    expect(
+      fireEvent.keyDown(getByRole('tab', { name: 'Draft' }), { key: ' ' })
+    ).toBe(true);
+    expect(change).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(link, { key: ' ' })).toBe(false);
+    expect(fireEvent.keyDown(layout, { key: 'Enter' })).toBe(false);
+    expect(fireEvent.keyDown(layout, { key: 'Spacebar' })).toBe(false);
+    expect(change.mock.calls.map(([value]) => value)).toEqual([
+      'paper',
+      'layout',
+      'layout'
+    ]);
+    expect(getByRole('tab', { selected: true })).toHaveTextContent('Draft');
+  });
+
+  it('lets the tab and the list veto custom keyboard activation', () => {
+    const change = vi.fn();
+    const { getByRole } = render(
+      <Tabs
+        value='draft'
+        onChange={change}
+        onKeyDown={event => {
+          if (event.key === 'Enter') event.preventDefault();
+        }}
+      >
+        <Tab
+          as='div'
+          value='draft'
+          onKeyDown={event => {
+            if (event.key === ' ') event.preventDefault();
+          }}
+        >
+          Draft
+        </Tab>
+        <Tab as='a' value='layout' aria-disabled='true'>
+          Layout
+        </Tab>
+      </Tabs>
+    );
+    const draft = getByRole('tab', { name: 'Draft' });
+    const disabled = getByRole('tab', { name: 'Layout' });
+    const click = vi.fn();
+    disabled.addEventListener('click', click);
+    fireEvent.keyDown(draft, { key: 'Enter' });
+    fireEvent.keyDown(draft, { key: ' ' });
+    fireEvent.keyDown(disabled, { key: ' ' });
+    expect(click).not.toHaveBeenCalled();
+    expect(change).not.toHaveBeenCalled();
+  });
+
   it('keeps refs, classes and accessible relationships without a provider', () => {
     const list = createRef<HTMLDivElement>();
     const tab = createRef<HTMLButtonElement>();

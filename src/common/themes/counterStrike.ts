@@ -19,7 +19,7 @@ const theme: Theme = {
   desktopBackground: '#bcbd52',
   flatDark: '#9e9e9e',
   flatLight: '#d8d8d8',
-  focusSecondary: '#fefe03',
+  focusSecondary: '#353b30',
   headerBackground: '#4b5844',
   headerNotActiveBackground: '#30382b',
   headerNotActiveText: '#9aa396',

@@ -158,6 +158,8 @@ Use `new FormData(form).getAll('paper')` to read the submitted strings. The brow
 
 Use Select for a Windows 95 menu. Pass `open` to decide when the menu appears. The control calls `onOpen(event)` or `onClose(event)` to request a change. Update `open` to accept the request. Omit it to let the control manage the menu.
 
+A disabled fieldset blocks the custom menu except in its first legend. If your app inserts another legend before it, Select closes the menu and leaves the Tab order. Mount the field inside its fieldset, or insert a detached host before the next microtask. Select watches its enclosing fieldsets for changes.
+
 Give a labeled Select the `combobox` role to expose its name and current value separately. The example above has the name “Paper” and the value “A4”. In React, use `<Select role="combobox" aria-label="Paper" options={sizes} />`. DatePicker gives its month the name “Month” in the same way. An existing visible label can also supply the name through `aria-labelledby`.
 
 With `role="combobox"`, focus stays on the trigger. Press Enter or Space to open the list. Arrow keys, Home, End and typing move the highlight. Enter and Space accept a choice. Tab accepts the choice and moves to the next control. Escape cancels. Omitting `role` keeps the default button behavior, which moves focus into the menu.
@@ -200,6 +202,8 @@ mountSelect(document.getElementById('print')!, quality);
 `formatOption` draws each menu row. `formatDisplay` draws the selected value. Return text, a number or a separate DOM node for each position. In React, return JSX. Keep controls and links out of the option.
 
 Put the entire visible name of each option in `label`, including units or availability. A formatted option uses this text for its accessible name and keyboard search. Without a label it uses the value. The formatter can style this text and add decorative icons with `aria-hidden="true"`.
+
+Let formatted labels inherit the text color. Use `currentColor` for the icons. When a user turns on forced colors, the active row uses the system highlight and text colors.
 
 Without a value or default, Select starts on the first enabled option. Pointer, arrow keys and typeahead skip disabled options. An explicit `value` or `defaultValue` still displays and submits that value. Use SelectNative when disabled options must be absent from the submitted form.
 

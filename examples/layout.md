@@ -38,7 +38,12 @@ Setting `resizable` adds a handle for your resize code.
 
 Use `disabled` to disable fields in a native group box. Use `'aria-disabled': true`
 for disabled styling while keeping native controls enabled. A progress bar with
-no finite value omits `aria-valuenow`. Finite values are clamped to 0–100.
+no finite value omits `aria-valuenow`. Kit95 limits finite values to 0 through 100.
+
+The progress bar swaps the label and fill colors where the fill crosses the
+percentage. The tiled variant uses the same colors for its blocks and track.
+For a custom theme, check `progress` against `materialTextInvert`. Use a ratio
+of at least 4.5:1 so the text stays readable on both sides.
 
 Import the corresponding CSS for each additional control. AppBar, Toolbar,
 Frame, ScrollView and Monitor accept children. Avatar shows its children when

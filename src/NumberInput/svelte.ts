@@ -1,3 +1,4 @@
+import { isComposing } from '../common/isComposing';
 import {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_BUTTON_CLASS_NAME,
@@ -929,7 +930,10 @@ function createManagedNumberInputController(
     inheritedSpinnerExit = false;
   };
   const onBeforeStepKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    if (
+      !isComposing(event) &&
+      (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+    ) {
       if (input) pendingBlurs.delete(input);
       flushCompletedControlledReset();
     }

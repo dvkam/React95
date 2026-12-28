@@ -70,6 +70,7 @@ describe('standalone Select', () => {
     expect(menu).toHaveStyle({ position: 'absolute' });
     fireEvent.keyDown(menu, { key: 'End' });
     expect(getByRole('option', { name: 'Charlie' })).toHaveFocus();
+    expect(fireEvent.keyDown(menu, { key: 'Enter', keyCode: 229 })).toBe(true);
     fireEvent.keyDown(menu, { key: 'Enter', isComposing: true });
     expect(onChange).not.toHaveBeenCalled();
     expect(new FormData(form).get('choice')).toBe('a');
