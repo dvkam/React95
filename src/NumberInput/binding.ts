@@ -1,16 +1,9 @@
 import type {
   NumberInputController,
-  NumberInputControllerOptions,
-  NumberInputState,
-  NumberInputStateOptions,
-  NumberInputStep
+  NumberInputControllerOptions
 } from './core';
 import { reconcileNumberInputEntry } from './formData';
 import {
-  NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
-  NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
-  normalizeZero,
-  type NumberInputVariant,
   formatNumberInputValue,
   parseNumberInputValue,
   stepNumberInputElement,
@@ -19,61 +12,6 @@ import {
 
 export function formatSize(value: string | number): string {
   return typeof value === 'number' ? `${value}px` : value;
-}
-
-export function resolveFiniteNumber(
-  value: number | undefined
-): number | undefined {
-  return value !== undefined && Number.isFinite(value)
-    ? normalizeZero(value)
-    : undefined;
-}
-
-export function resolveStep(
-  step: NumberInputStep | undefined
-): NumberInputStep {
-  if (step === 'any') {
-    return 'any';
-  }
-  if (step !== undefined && Number.isFinite(step) && step > 0) {
-    return normalizeZero(step);
-  }
-  return 1;
-}
-
-export function resolveVariant(variant?: NumberInputVariant) {
-  return variant === 'flat' ? 'flat' : 'default';
-}
-
-export function createNumberInputState(
-  options: NumberInputStateOptions = {}
-): NumberInputState {
-  const value = resolveFiniteNumber(options.value);
-  const disabled = Boolean(options.disabled);
-  const readOnly = Boolean(options.readOnly);
-  const variant = resolveVariant(options.variant);
-
-  return {
-    value,
-    inputValue: formatNumberInputValue(value),
-    min: resolveFiniteNumber(options.min),
-    max: resolveFiniteNumber(options.max),
-    step: resolveStep(options.step),
-    stepBase: resolveFiniteNumber(options.stepBase),
-    disabled,
-    readOnly,
-    buttonsDisabled: disabled || readOnly || options.step === 'any',
-    variant,
-    id: options.id,
-    name: options.name,
-    ariaLabel: options.ariaLabel,
-    ariaLabelledBy: options.ariaLabelledBy,
-    ariaDescribedBy: options.ariaDescribedBy,
-    incrementLabel:
-      options.incrementLabel ?? NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
-    decrementLabel:
-      options.decrementLabel ?? NUMBER_INPUT_DEFAULT_DECREMENT_LABEL
-  };
 }
 
 // Both mounts and existing markup need the same blur, step and reset behavior.

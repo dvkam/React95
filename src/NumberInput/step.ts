@@ -22,13 +22,15 @@ export const NUMBER_INPUT_CLASS_NAMES = {
 export const NUMBER_INPUT_DEFAULT_INCREMENT_LABEL = 'Increment';
 export const NUMBER_INPUT_DEFAULT_DECREMENT_LABEL = 'Decrement';
 
+export type NumberInputStep = number | 'any';
+
 export type NumberInputVariant = 'default' | 'flat';
 export type NumberInputStepDirection = 'up' | 'down';
 
 // Browsers may increment by one on ArrowUp even when stepUp() rejects "any".
 export function numberInputStepKey(
   event: Pick<KeyboardEvent, 'key' | 'defaultPrevented' | 'preventDefault'>,
-  step: number | 'any',
+  step: NumberInputStep,
   managed: boolean
 ): NumberInputStepDirection | undefined {
   if (event.defaultPrevented || (!managed && step !== 'any')) return;
@@ -40,6 +42,30 @@ export function numberInputStepKey(
 
 export function normalizeZero(value: number): number {
   return Object.is(value, -0) ? 0 : value;
+}
+
+export function resolveFiniteNumber(
+  value: number | undefined
+): number | undefined {
+  return value !== undefined && Number.isFinite(value)
+    ? normalizeZero(value)
+    : undefined;
+}
+
+export function resolveStep(
+  step: NumberInputStep | undefined
+): NumberInputStep {
+  if (step === 'any') {
+    return 'any';
+  }
+  if (step !== undefined && Number.isFinite(step) && step > 0) {
+    return normalizeZero(step);
+  }
+  return 1;
+}
+
+export function resolveVariant(variant?: NumberInputVariant) {
+  return variant === 'flat' ? 'flat' : 'default';
 }
 
 export function parseNumberInputValue(raw: string): number {
