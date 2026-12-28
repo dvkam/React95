@@ -743,7 +743,13 @@ export const NumberInput = defineComponent({
                 form: props.form,
                 placeholder: props.placeholder,
                 required: props.required,
-                ...(adopt ? {} : { value: renderedInputValue }),
+                // Assigning even an empty value clears drafts such as "1e".
+                ...(adopt ||
+                (props.hydrate &&
+                  !isControlled.value &&
+                  activeInput?.validity.badInput)
+                  ? {}
+                  : { value: renderedInputValue }),
                 ref: setInputElement,
                 onFocus: handleFocus,
                 onInput: handleInput,
