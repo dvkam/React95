@@ -347,8 +347,22 @@ async function checkMenus(page) {
   const item = name => file.getByRole('menuitem', { name });
   assert.equal(await item('Edit').getAttribute('href'), null);
   assert.equal(await file.getAttribute('aria-orientation'), 'horizontal');
-  await item('Open').press('ArrowRight');
+  await item('Open').focus();
+  await item('Open').dispatchEvent('keydown', { key: 'Enter', keyCode: 229 });
+  assert.equal(await page.evaluate(() => window.menus.action), undefined);
+  await page.keyboard.press('ArrowRight');
   assert.ok(await item('Print').evaluate(node => node.matches(':focus')));
+  const recovered = await file.evaluate(async menu => {
+    const rows = Array.from(menu.children);
+    menu.replaceChildren();
+    await Promise.resolve();
+    const held = menu.matches(':focus');
+    menu.append(...rows);
+    await Promise.resolve();
+    return held && rows[0].matches(':focus');
+  });
+  assert.ok(recovered, 'Menu lost focus while replacing its items');
+  await page.keyboard.press('p');
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(() => window.menus.action), 'print');
   await page.getByRole('menuitem', { name: 'Export' }).press('Enter');
