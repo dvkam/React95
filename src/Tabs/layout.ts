@@ -91,3 +91,31 @@ export function getTabControlAttributes(
     'aria-selected': `${selected}` as const
   };
 }
+
+// Both DOM elements and framework descriptors navigate in logical row order.
+// Callers omit inaccessible tabs and empty rows before resolving a key.
+export function nextInRows<T>(
+  rows: T[][],
+  current: T,
+  key: string,
+  vertical: boolean,
+  rtl: boolean
+): T | undefined {
+  const tabs = rows.flat();
+  const index = tabs.indexOf(current);
+  if (index < 0) return;
+  if (key === 'Home') return tabs[0];
+  if (key === 'End') return tabs.at(-1);
+  const direction = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
+  const upDown = key === 'ArrowUp' || key === 'ArrowDown';
+  if (upDown && rows.length > 1) {
+    const row = rows.findIndex(items => items.includes(current));
+    const adjacent = rows.at((row + direction) % rows.length);
+    const column = rows[row]?.indexOf(current) ?? 0;
+    return adjacent?.[column] ?? adjacent?.at(-1);
+  }
+  if (upDown && !vertical) return;
+  return tabs.at(
+    (index + (rtl && !upDown ? -direction : direction)) % tabs.length
+  );
+}
