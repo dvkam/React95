@@ -1,10 +1,31 @@
 @import 'kit95/text-input.css';
 @import './style.css';
 
-form button {
+form > button,
+[role='search'] button {
   margin-top: 4px;
   max-width: 100%;
+  min-height: 32px;
+  line-height: 1.5;
   height: auto;
   white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+main:has(app-root h2) > p {
+  display: none;
+}
+
+app-root h2 {
+  font-size: 1rem;
+}
+
+app-root ol {
+  margin: 0 0 8px;
+  padding-block: 4px;
+  padding-inline: 2rem 6px;
+  background: var(--kit95-canvas);
+  color: var(--kit95-canvas-text);
+  border: 2px inset var(--kit95-border-light);
   overflow-wrap: anywhere;
 }

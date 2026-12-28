@@ -71,7 +71,11 @@ node scripts/serve-directory.mjs ../kit95-apps
 
 Open the loopback address in the terminal. The server renders a styled TextInput and Button. With scripts disabled, enter a name and press Search. Choose Add beside a name and email. Repeat to add another person. Remove works on the selected list.
 
-The [optional script](enhance.ts) adds the same TokenField as the HTML example. It leaves the native form alone if someone has already focused it or typed a query. Result pages stay native. Append an app name such as `angular` to the command to run the interactive adapter instead.
+Choose **Review selection** to send the selected IDs to the server in order. The server looks up the reviewers, ignoring unknown and repeated IDs. **Edit selection** takes you back with the same reviewers. A separate form keeps unfinished search text out of the review URL.
+
+The [optional script](enhance.ts) mounts TokenField inside the review form and sets `name: 'id'`. TokenField adds a hidden field for each reviewer. The browser sends the same IDs with or without JavaScript.
+
+If someone focuses the form or types a query before the script loads, the script leaves that form in place. Result pages stay native. Append an app name such as `angular` to the command to run the interactive adapter instead.
 
 The demo sends queries and selected fixture IDs in GET requests. It keeps no server session and sends no invitations. URLs can appear in history and logs. For a private directory, use authenticated requests, keep sensitive selections out of URLs and check access on the server.
 
@@ -82,7 +86,7 @@ node scripts/check-directory-form.mjs ../kit95-apps
 node scripts/measure-directory.mjs ../kit95-apps --progressive --check --output=visits.json
 ```
 
-The first command checks the native workflow, keyboard selection and a draft typed before the script ran in Chromium, Firefox and WebKit. The second runs the same JavaScript search workflow as the six clients. It measures the shared page once per speed and codec and compares it with each client. The Vite builds in this comparison omit the module preload polyfill for ES2026 browsers.
+The first command checks keyboard selection, early edits and both ways to review a list in Chromium, Firefox and WebKit. The second runs the same JavaScript search workflow as the six clients. Measurement stops after the last selection, before the review request. It measures the shared page once per speed and codec and compares it with each client. The Vite builds in this comparison omit the module preload polyfill for ES2026 browsers.
 
 The shared page inlines its built styles and script. This saves two asset requests on a cold visit. A site with repeat visitors may benefit from cached assets instead. Sites with a Content Security Policy can allow the fixed script and style by hash or serve separate files.
 
