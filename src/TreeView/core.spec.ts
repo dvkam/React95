@@ -71,6 +71,37 @@ describe('TreeView HTML controller', () => {
 
   afterEach(() => document.body.replaceChildren());
 
+  it('leaves pointer focus, editing and activation to controls inside a row', () => {
+    const { branch, last, controller, press, onSelect } = setup();
+    const editor = document.createElement('input');
+    const action = document.createElement('button');
+    action.textContent = 'Rename';
+    last.append(editor, action);
+    branch.focus();
+    expect(fireEvent.mouseDown(editor)).toBe(true);
+    editor.focus();
+    for (const key of [
+      'Home',
+      'ArrowUp',
+      'ArrowLeft',
+      'End',
+      'f',
+      ' ',
+      'Enter'
+    ]) {
+      expect(press(key)).toBe(true);
+      expect(editor).toHaveFocus();
+    }
+    action.focus();
+    expect(press(' ')).toBe(true);
+    fireEvent.click(action);
+    expect(onSelect).not.toHaveBeenCalled();
+    last.focus();
+    press('Home');
+    expect(branch).toHaveFocus();
+    controller.destroy();
+  });
+
   it('connects native disclosures and skips hidden or disabled items', () => {
     const {
       root,

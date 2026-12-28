@@ -511,6 +511,12 @@ describe('Share access study (TokenField and PresenceGroup)', () => {
       ).getByText('Sam Bell')
     ).toBeInTheDocument();
 
+    const send = within(shareDialog).getByRole('button', {
+      name: 'Send invite'
+    });
+    send.focus();
+    expect(send).toHaveFocus();
+
     // Open Command Palette via Ctrl+K on top of Share access modal
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     await act(async () => {
@@ -563,6 +569,9 @@ describe('Share access study (TokenField and PresenceGroup)', () => {
     expect(inspectorDialog.contains(document.activeElement)).toBe(true);
     expect(shareDialog.contains(document.activeElement)).toBe(false);
 
+    fireEvent.keyDown(document, { key: 'Escape', isComposing: true });
+    expect(inspectorDialog).toBeInTheDocument();
+
     // Close Inspector drawer -> Share modal stays open with draft preserved and regains focus
     fireEvent.keyDown(document, { key: 'Escape' });
     await act(async () => {
@@ -580,7 +589,7 @@ describe('Share access study (TokenField and PresenceGroup)', () => {
         within(shareDialog).getByRole('list', { name: 'People to add' })
       ).getByText('Sam Bell')
     ).toBeInTheDocument();
-    expect(shareDialog.contains(document.activeElement)).toBe(true);
+    expect(send).toHaveFocus();
   });
 
   it('overlays suggestions without shifting layout on blur and restores focus + Escape after Send invite disables', async () => {

@@ -139,6 +139,7 @@ export function bindTreeNavigation(root: HTMLElement) {
     const item = itemFrom(event.target, root);
     if (!item || !navigable(item)) return;
     const trigger = triggerFor(item);
+    if (event.target !== item && event.target !== trigger) return;
     const branch = trigger?.tagName === 'SUMMARY';
     const expanded = branch && trigger.parentElement?.hasAttribute('open');
     let next: HTMLElement | undefined;
@@ -218,7 +219,12 @@ export function bindTreeNavigation(root: HTMLElement) {
     event => {
       if (event.button !== 0 || event.defaultPrevented) return;
       const item = itemFrom(event.target, root);
-      if (!item) return;
+      if (
+        !item ||
+        (event.target !== item &&
+          !triggerFor(item)?.contains(event.target as Node))
+      )
+        return;
       // Keep focus on the treeitem rather than its inner disclosure or button.
       event.preventDefault();
       if (!isDisabled(item)) item.focus({ preventScroll: true });
