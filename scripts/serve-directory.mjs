@@ -17,7 +17,7 @@ assert.ok(
 );
 const files = await buildDirectory(
   examples,
-  app ?? 'html',
+  app || 'html',
   app ? 'lookup' : 'progressive'
 );
 const server = await serve(files, 'gzip', endpoint);
