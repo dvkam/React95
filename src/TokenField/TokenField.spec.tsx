@@ -486,6 +486,8 @@ it('leaves a declined composition alone until the editor finishes', async () => 
   expect(input).toHaveValue('さ');
   fireEvent.compositionEnd(input);
   await Promise.resolve();
+  expect(input).toHaveValue('さ');
+  await new Promise(resolve => setTimeout(resolve, 0));
   expect(input).toHaveValue('Sam');
   fireEvent.input(input, { target: { value: 'After' } });
   destroy();

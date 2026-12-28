@@ -239,7 +239,9 @@ export function mountTokenField(
     'compositionend',
     () => {
       composing = false;
-      queueMicrotask(reconcile);
+      // Firefox runs microtasks between compositionend and the final input.
+      // Let that input reach the parent before restoring a declined edit.
+      if (input.value !== current.query) setTimeout(reconcile, 0);
     },
     events
   );

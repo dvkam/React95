@@ -265,9 +265,8 @@ async function check(browser, root, javaScriptEnabled) {
       ['Notes', 'Early.txt']
     );
     assert.equal(await query.inputValue(), 'Sam');
-    await query.focus();
-    await query.press('Control+a');
-    await query.pressSequentially('Ada');
+    // Firefox commits fill through compositionend before the last input.
+    await query.fill('Ada');
     await page.waitForFunction(
       () =>
         document.querySelector('[data-control=token-field] input')
