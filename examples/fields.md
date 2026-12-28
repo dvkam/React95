@@ -53,6 +53,32 @@ Text inputs report drafts through `onInput(value, event)` and commits through
 Use `multiline: true` for a textarea and `indeterminate: true` for a mixed
 checkbox. A button defaults to `type: 'button'`.
 
+## Save text when the browser commits it
+
+For DOM, Vue, Solid, Angular and Svelte, pass `onChange(value, event)` in
+the field options. The browser sends a native `change` event when the
+user leaves an edited text field or presses Enter in a single line.
+Enter inserts a newline in a textarea. Reset sends no `change` event.
+
+React calls `onChange` as the user types. Use it to update a controlled
+value on each edit. To save on the native `change` event, attach a
+listener with a React 19 callback ref. React runs the cleanup when the
+field or callback changes and when the component unmounts.
+
+```jsx
+import { TextInput } from 'kit95/text-input/react';
+
+function Title({ save }) {
+  function listen(field) {
+    const commit = () => save(field.value);
+    field.addEventListener('change', commit);
+    return () => field.removeEventListener('change', commit);
+  }
+
+  return <TextInput name='title' aria-label='Title' ref={listen} />;
+}
+```
+
 ## Validate a field and save a draft
 
 The DOM, Vue, Solid, Angular and Svelte adapters accept the same field
@@ -281,6 +307,10 @@ A user can select a file, change a radio button or edit the notes while
 the script loads. Uncontrolled fields keep those edits, focus and selection.
 Reset restores the original defaults. For controlled fields, read the live
 value or checked state before passing `value` or `checked`.
+
+For a TextInput with `type: 'number'`, a lone minus sign reads as an empty
+string with `validity.badInput` set. Passing `value: ''` at hydration clears
+that invalid draft so an optional field can submit.
 
 If no matching control is available, the adapter creates one and leaves
 other children in place. Destroying a reused control restores its original
