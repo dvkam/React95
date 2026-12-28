@@ -130,17 +130,18 @@ export const useSelectState = <T>({
   const focusOption = useCallback(
     (index: number) => {
       const dropdownEl = dropdownRef.current;
-      const optionEl = optionElementsRef.current[index];
-      if (!optionEl || !dropdownEl) {
+      // A button transfers focus to the list while it has no enabled rows.
+      const target = index < 0 ? dropdownEl : optionElementsRef.current[index];
+      if (!target || !dropdownEl) {
         focusIndexWhenSetRef.current = index;
         return;
       }
       focusIndexWhenSetRef.current = undefined;
 
-      revealOption(dropdownEl, optionEl);
+      if (target !== dropdownEl) revealOption(dropdownEl, target);
       if (combobox) return;
       hadDropdownFocusRef.current = true;
-      optionEl.focus({ preventScroll: true });
+      target.focus({ preventScroll: true });
     },
     [combobox, dropdownRef]
   );
@@ -166,7 +167,8 @@ export const useSelectState = <T>({
     }
 
     const document = dropdownEl.ownerDocument;
-    const activeEl = document.activeElement;
+    const tree = dropdownEl.getRootNode() as Partial<DocumentOrShadowRoot>;
+    const activeEl = tree.activeElement ?? document.activeElement;
     const dropdownHasFocus = activeEl !== null && dropdownEl.contains(activeEl);
     const lostFocusToDocument =
       hadDropdownFocusRef.current &&
@@ -195,15 +197,10 @@ export const useSelectState = <T>({
         activeIndexRef.current,
         selectedIndexRef.current
       );
-      if (index < 0) {
-        focusIndexWhenSetRef.current = undefined;
-      }
       activeIndexRef.current = index;
       setActiveOption(options[index]);
 
-      if (scroll && index >= 0) {
-        focusOption(index);
-      }
+      if (scroll) focusOption(index);
     },
     [options, focusOption]
   );
