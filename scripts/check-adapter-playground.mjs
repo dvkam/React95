@@ -52,6 +52,31 @@ async function checkDownloads(page, origin) {
     const input = page.locator('input');
     if (slug === 'anchor') {
       await checkInstructions(page);
+    } else if (slug === 'number-input') {
+      const copies = page.getByRole('spinbutton', { name: 'Copies' });
+      await copies.press('ArrowUp');
+      assert.equal(await copies.inputValue(), '3');
+      assert.equal(await page.getByRole('button').count(), 0);
+    } else if (slug === 'select') {
+      const paper = page.getByRole('combobox', { name: 'Paper' });
+      assert.equal(await paper.inputValue(), 'a4');
+      await paper.selectOption('letter');
+      assert.equal(await paper.inputValue(), 'letter');
+    } else if (slug === 'tabs') {
+      await page.getByRole('link', { name: 'Paper' }).press('Enter');
+      await page.locator('#paper-panel:target').waitFor();
+      assert.equal(
+        await page.locator('#paper-panel').innerText(),
+        'A4, portrait.'
+      );
+    } else if (slug === 'tree-view') {
+      const folder = page.locator('summary');
+      const file = page.getByText('Letter.txt');
+      await file.waitFor();
+      await folder.press('Enter');
+      await file.waitFor({ state: 'hidden' });
+      await folder.press('Enter');
+      await file.waitFor();
     } else if (slug === 'text-input') {
       await input.fill('Offline.txt');
       assert.equal(await input.inputValue(), 'Offline.txt');
@@ -322,7 +347,12 @@ async function check(browser) {
       page.frameLocator('iframe[title="Static HTML Anchor"]')
     );
     await example.selectOption('tabs');
-    await frame.getByRole('tab', { name: 'General' }).waitFor();
+    await page
+      .frameLocator('iframe[title="Static HTML Tabs"]')
+      .getByRole('link', { name: 'General' })
+      .waitFor();
+    await example.selectOption('button');
+    await frame.getByRole('button', { name: 'Save draft' }).waitFor();
     await page.getByText('Prefer static HTML', { exact: true }).click();
     assert.equal(await useStatic.isChecked(), false);
     await example.selectOption('artwork');
