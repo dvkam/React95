@@ -1,12 +1,9 @@
 import { createControlElements, setText } from '../common/controlElements';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
 import { attribute, clearHandlers, nativeAttributes } from '../common/native';
+import { observeReset } from '../common/pickerFields';
 import type { SelectOption } from './core';
-import {
-  createSelectFrame,
-  observeReset,
-  type SelectFieldOptions
-} from './domShared';
+import { createSelectFrame, type SelectFieldOptions } from './domShared';
 import { keyedOptions, selectOptions } from './options';
 
 export type SelectNativeOptions = SelectFieldOptions<string> & {

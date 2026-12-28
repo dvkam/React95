@@ -1,13 +1,18 @@
 import { createControlElements } from '../common/controlElements';
-import { mergeClassName } from '../common/layout';
+import {
+  createRefBinding,
+  frame,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
 import { mountNumberInput } from '../NumberInput/dom';
 import { mountSelect } from '../Select/dom';
+import { initialDate, months, weekdays } from './calendar';
 import {
   changeDatePickerMonth,
   formatDatePickerDate,
   getDatePickerWeeks,
   moveDatePickerDate,
-  parseDatePickerDate,
   type DatePickerDate
 } from './core';
 
@@ -17,43 +22,10 @@ export type DatePickerOptions = {
   onCancel?: (event: MouseEvent) => void;
   shadow?: boolean;
   className?: string;
+  style?: NativeStyle;
+  ref?: ElementRef<HTMLDivElement>;
   dir?: 'ltr' | 'rtl';
 };
-
-const months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December'
-].map((label, index) => ({ label, value: index + 1 }));
-const weekdays = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday'
-];
-
-function initialDate(value?: string) {
-  const supplied = value && parseDatePickerDate(value);
-  if (supplied) return supplied;
-  const today = new Date();
-  return {
-    year: today.getUTCFullYear(),
-    month: today.getUTCMonth() + 1,
-    day: today.getUTCDate()
-  };
-}
 
 export function mountDatePicker(
   host: HTMLElement,
@@ -62,7 +34,7 @@ export function mountDatePicker(
   const doc = host.ownerDocument;
   const { el, button } = createControlElements(doc);
   const root = el('div');
-  root.style.margin = '20px';
+  const bind = createRefBinding<HTMLDivElement>();
   const header = el('div', 'kit95-window-header');
   header.dataset['active'] = 'true';
   const icon = el('span', '', '📆');
@@ -101,6 +73,7 @@ export function mountDatePicker(
   host.append(root);
 
   let current = options;
+  let revision = 0;
   let date = initialDate(options.date);
   let destroyed = false;
   const monthOptions = {
@@ -207,18 +180,20 @@ export function mountDatePicker(
 
   function update(next: DatePickerOptions) {
     if (destroyed) return;
-    if (next.date !== current.date)
-      choose(initialDate(next.date), grid.contains(doc.activeElement));
+    const version = ++revision;
+    const change = next.date !== current.date;
     current = next;
-    root.className = mergeClassName(
-      'kit95-window kit95-date-picker',
-      next.className
-    );
+    frame(root, 'kit95-window kit95-date-picker', {
+      ...next,
+      style: { margin: 20, ...next.style }
+    });
     root.dataset['shadow'] = String(next.shadow ?? true);
     if (next.dir) root.dir = next.dir;
     else root.removeAttribute('dir');
     cancel.disabled = !next.onCancel;
     accept.disabled = !next.onAccept;
+    if (change) choose(initialDate(next.date), grid.matches(':focus-within'));
+    if (version === revision) bind(next.ref, root);
   }
   renderMonth();
   update(options);
@@ -227,6 +202,8 @@ export function mountDatePicker(
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      revision++;
+      bind();
       month.destroy();
       year.destroy();
       grid.onclick = grid.onkeydown = cancel.onclick = accept.onclick = null;

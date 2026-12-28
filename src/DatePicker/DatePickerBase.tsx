@@ -13,12 +13,12 @@ import type { ScrollView } from '../ScrollView/ScrollView';
 import type { Select } from '../Select/SelectStandalone';
 import type { ToolbarProps } from '../Toolbar/Toolbar';
 import type { Window, WindowContent, WindowHeader } from '../Window/Window';
+import { initialDate, months, weekdays } from './calendar';
 import {
   changeDatePickerMonth,
   formatDatePickerDate,
   getDatePickerWeeks,
   moveDatePickerDate,
-  parseDatePickerDate,
   type DatePickerDate
 } from './core';
 
@@ -42,41 +42,6 @@ type Parts = {
   WindowHeader: typeof WindowHeader;
   WindowContent: typeof WindowContent;
 };
-
-const months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December'
-].map((label, index) => ({ label, value: index + 1 }));
-const weekdays = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday'
-];
-
-function initialDate(value?: string): DatePickerDate {
-  const supplied = value && parseDatePickerDate(value);
-  if (supplied) return supplied;
-  const today = new Date();
-  return {
-    year: today.getUTCFullYear(),
-    month: today.getUTCMonth() + 1,
-    day: today.getUTCDate()
-  };
-}
 
 function Calendar({
   date,

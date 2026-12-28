@@ -115,6 +115,10 @@ function client(app, root) {
     const tip = { current: null };
     window.menus = { tip, focused: 0 };
     samples.MenuListItem = { as: 'button', children: 'Export', onClick() { window.menus.action = 'export'; } };
+    const ink = { current: null };
+    const slider = { current: null };
+    const calendar = { current: null };
+    window.ranges = { ink, slider, calendar };
     const useFullRadio = useRadio;
     const useCopies = useTextInput;
     samples.FullRadio = { name: 'format', label: 'Full', checked: false };
@@ -130,6 +134,19 @@ function client(app, root) {
     const picker = { current: null };
     window.picker = picker;
     function options(name, state) {
+      if (name === 'ColorInput') return {
+        ...samples.ColorInput, className: state, name: 'ink', form: 'print', ref: ink,
+        defaultValue: '#112233', readOnly: state === 'after'
+      };
+      if (name === 'Slider') return {
+        ...samples.Slider, className: state, ref: slider, form: 'print', name: 'volume',
+        as: state === 'before' ? 'div' : 'section', step: 5, tabIndex: 2,
+        onChangeCommitted(value) { window.ranges.volume = value; }
+      };
+      if (name === 'DatePicker') return {
+        ...samples.DatePicker, className: state, ref: calendar,
+        onAccept(date) { window.ranges.date = date; }
+      };
       if (name === 'MenuList') return {
         ...samples.MenuList, className: state,
         onSelect(id) { window.menus.action = id; }
@@ -263,6 +280,58 @@ async function checkFields(page) {
   assert.equal(await page.locator('a.kit95-button').getAttribute('href'), null);
 }
 
+async function checkRanges(page) {
+  const leap = page.getByRole('button', {
+    name: 'Thursday, February 29, 2024'
+  });
+  await leap.press('Shift+PageDown');
+  const ink = page.getByLabel('Ink', { exact: true });
+  await ink.evaluate(node => {
+    const field = node;
+    field.value = '#445566';
+    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new Event('change'));
+  });
+  const slider = page.getByRole('slider', { name: 'Volume' });
+  await slider.press('ArrowRight');
+  assert.equal(await page.evaluate(() => window.ranges.volume), 45);
+  await page.evaluate(() => window.update('after'));
+  await page.waitForFunction(
+    () => window.ranges.slider.current?.localName === 'section'
+  );
+  assert.ok(
+    await slider.evaluate(
+      field => field.matches(':focus') && field.tabIndex === 2
+    )
+  );
+  assert.ok(
+    await ink.evaluate(
+      field => field === window.ranges.ink.current && field.readOnly
+    )
+  );
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const data = new FormData(window.ranges.ink.current.form);
+      return [data.get('ink'), data.get('volume')];
+    }),
+    ['#445566', '45']
+  );
+  await page.evaluate(() => window.ranges.ink.current.form.reset());
+  assert.equal(await ink.inputValue(), '#112233');
+  assert.equal(await slider.inputValue(), '40');
+  await page.evaluate(() => window.update('before'));
+  await page.waitForFunction(
+    () => window.ranges.slider.current?.localName === 'div'
+  );
+  assert.ok(
+    await page
+      .getByRole('grid', { name: 'February 2025' })
+      .evaluate(grid => window.ranges.calendar.current.contains(grid))
+  );
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  assert.equal(await page.evaluate(() => window.ranges.date), '2025-02-28');
+}
+
 async function checkMenus(page) {
   const file = page.getByRole('menu', { name: 'File' });
   const item = name => file.getByRole('menuitem', { name });
@@ -381,6 +450,7 @@ async function check(browser, app) {
     );
     await checkMenus(page);
     await checkSelects(page);
+    await checkRanges(page);
     await checkData(page);
     await checkFields(page);
     const input = page.getByRole('textbox', { name: 'Title' });
@@ -444,6 +514,12 @@ async function check(browser, app) {
       await page.evaluate(() => {
         const { paper, size } = window.selects;
         return !paper.current && !size.current;
+      })
+    );
+    assert.ok(
+      await page.evaluate(() => {
+        const { ink, slider, calendar } = window.ranges;
+        return !ink.current && !slider.current && !calendar.current;
       })
     );
     assert.equal(await page.evaluate(() => window.menus.tip.current), null);
