@@ -1,6 +1,10 @@
 import { createControlElements, setText } from '../common/controlElements';
-import { createRefBinding, type ElementRef } from '../common/elementRef';
-import { frame, type NativeStyle } from '../common/native';
+import {
+  createRefBinding,
+  frame,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
 import {
   attachFileDropField,
   getFileHint,

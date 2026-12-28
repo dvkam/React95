@@ -1,5 +1,5 @@
 import { createControlElements, setText } from '../common/controlElements';
-import { createRefBinding, type ElementRef } from '../common/elementRef';
+import { createRefBinding, type ElementRef } from '../common/elementProps';
 import {
   attribute,
   clearHandlers,
