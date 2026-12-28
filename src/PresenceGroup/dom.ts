@@ -4,6 +4,7 @@ import {
   setText
 } from '../common/controlElements';
 import { attribute, frame, type NativeStyle } from '../common/elementProps';
+import { generatedId } from '../common/generatedId';
 import {
   getRoster,
   initials,
@@ -27,8 +28,6 @@ export type PresenceGroupOptions = RosterOptions & {
   style?: NativeStyle;
 };
 
-let nextId = 0;
-
 export function mountPresenceGroup(
   element: HTMLElement,
   options: PresenceGroupOptions
@@ -43,7 +42,7 @@ export function mountPresenceGroup(
   const status = el('span');
   root.role = 'region';
   root.tabIndex = -1;
-  list.id = `kit95-roster-${++nextId}`;
+  list.id = generatedId('roster');
   attribute(disclosure, 'aria-controls', list.id);
   attribute(refresh, 'aria-label', 'Refresh presence');
   refresh.dataset['refresh'] = '';

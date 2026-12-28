@@ -5,6 +5,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
+import { generatedId } from '../common/generatedId';
 import { observeReset } from '../common/observeReset';
 import {
   attachFileDropField,
@@ -33,14 +34,12 @@ export type FileDropFieldOptions = FileValidationOptions & {
   announceInternally?: boolean;
 };
 
-let nextId = 0;
-
 export function mountFileDropField(
   host: HTMLElement,
   options: FileDropFieldOptions
 ) {
   const { el } = createControlElements(host.ownerDocument);
-  const id = 'kit95-file-drop-' + ++nextId;
+  const id = generatedId('file-drop');
   const bindRef = createRefBinding<HTMLInputElement>();
   const root = el('div');
   const label = el('label');

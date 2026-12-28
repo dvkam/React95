@@ -6,6 +6,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
+import { generatedId } from '../common/generatedId';
 import {
   bindPreviewDrag,
   comparison,
@@ -20,8 +21,6 @@ export type VersionCompareOptions = ComparisonOptions & {
   style?: NativeStyle;
   ref?: ElementRef<HTMLDivElement>;
 };
-
-let descriptionId = 0;
 
 export function mountVersionCompare(
   element: HTMLElement,
@@ -91,7 +90,7 @@ export function mountVersionCompare(
   const readout = text();
   const describe = button('Describe changes');
   const description = frame('status');
-  description.id = 'kit95-description-' + ++descriptionId;
+  description.id = generatedId('description');
   description.hidden = true;
   const changes = text();
   description.append(changes);

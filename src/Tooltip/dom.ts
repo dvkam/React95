@@ -1,5 +1,6 @@
 import { createControlElements, setText } from '../common/controlElements';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
+import { generatedId } from '../common/generatedId';
 import {
   clearHandlers,
   frame,
@@ -21,14 +22,12 @@ export type TooltipOptions = ControllerOptions &
     ref?: ElementRef<HTMLElement>;
   };
 
-let nextId = 0;
-
 export function mountTooltip(host: HTMLElement, options: TooltipOptions) {
   const { el } = createControlElements(host.ownerDocument);
   const wrapper = el('div', 'kit95-tooltip-trigger');
   let tip = el(options.as ?? 'span');
   const bind = createRefBinding<HTMLElement>();
-  const generated = 'kit95-tooltip-' + ++nextId;
+  const generated = generatedId('tooltip');
   tip.hidden = true;
   wrapper.append(tip);
   const label = el('span');

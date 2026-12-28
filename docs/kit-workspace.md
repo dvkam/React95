@@ -76,7 +76,7 @@ Two copies of the same kit can meet on one page. In a Chromium, Firefox and WebK
 
 ### Keep the kits apart
 
-- Prefix public classes, custom properties, theme attributes, animations, font names and generated IDs per kit. Generate matching server and client IDs. Use deterministic instance prefixes for several roots on a page.
+- Prefix public classes, custom properties, theme attributes, animations, font names and generated IDs per kit. Give each server-rendered root a stable prefix and pass it to the client during hydration. Independently installed DOM adapters need distinct IDs even if a template, iframe or detached host moves into the page later.
 - Keep defaults on the kit's control or theme scope. A reset is an explicit opt-in. Test nested scopes, portals and a menu that opens outside its owner. Give the portal the owner's theme.
 - Fail a build on imports between kits, including type imports and CSS imports. Check the emitted JavaScript, declarations, sourcemaps, CSS URLs and export map as well as the source graph.
 - Install one tarball in a fresh directory without workspace links. Compile an ESM consumer. Bundle one control per adapter and inspect the module graph for other kits, other frameworks and unrequested styles.

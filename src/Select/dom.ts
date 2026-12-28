@@ -1,5 +1,6 @@
 import { createControlElements, setText } from '../common/controlElements';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
+import { generatedId } from '../common/generatedId';
 import { isComposing } from '../common/isComposing';
 import {
   attribute,
@@ -51,8 +52,6 @@ export type SelectOptions<T extends SelectValue = SelectValue> =
     onClose?: (event: Event) => void;
   };
 
-let nextId = 0;
-
 function showContent(node: HTMLElement, child: Content) {
   if (typeof child === 'object') {
     if (node.firstChild !== child || node.lastChild !== child)
@@ -80,7 +79,7 @@ export function mountSelect<T extends SelectValue = SelectValue>(
   host.append(root);
   const menu = el('div', 'kit95-select__menu');
   menu.role = 'listbox';
-  menu.id = 'kit95-select-' + ++nextId;
+  menu.id = generatedId('select');
   menu.tabIndex = -1;
   // Each snapshot supplies its own callbacks and options. A later update
   // can switch the entire list between strings and numbers.
