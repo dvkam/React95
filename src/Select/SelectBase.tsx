@@ -46,6 +46,7 @@ function useInputDisabled(
 function SelectInnerOption<T>({
   activateOptionIndex,
   active,
+  comboId,
   index,
   option,
   selected,
@@ -53,6 +54,7 @@ function SelectInnerOption<T>({
 }: {
   activateOptionIndex: (optionIndex: number) => void;
   active: boolean;
+  comboId: string | undefined;
   index: number;
   option: SelectOption<T>;
   selected: boolean;
@@ -77,11 +79,11 @@ function SelectInnerOption<T>({
       data-active={active ? '' : undefined}
       aria-selected={selected ? 'true' : undefined}
       data-value={option.value}
-      id={id}
+      id={comboId ?? id}
       onMouseEnter={handleOnMouseEnter}
       ref={handleSetRef}
       role='option'
-      tabIndex={active ? 0 : -1}
+      tabIndex={active && !comboId ? 0 : -1}
     >
       {option.label}
     </div>
@@ -113,6 +115,7 @@ export function createSelect(Frame: typeof SelectFrame) {
       open: openProp,
       options: optionsProp,
       readOnly = false,
+      role = 'button',
       shadow = true,
       style,
       variant = 'default',
@@ -123,6 +126,7 @@ export function createSelect(Frame: typeof SelectFrame) {
     ref: React.ForwardedRef<SelectRef>
   ) {
     const Field = (as ?? 'div') as React.ElementType;
+    const combobox = role === 'combobox';
     const options = useSelectOptions(optionsProp);
     const resetValue = defaultValue ?? options[0]?.value;
     const [value, setValue] = useControlledOrUncontrolled({
@@ -139,7 +143,7 @@ export function createSelect(Frame: typeof SelectFrame) {
     const wrapperRef = useRef<HTMLDivElement | null>(null);
 
     const {
-      activeOption,
+      activeIndex,
       handleActivateOptionIndex,
       handleBlur,
       handleButtonKeyDown,
@@ -151,9 +155,11 @@ export function createSelect(Frame: typeof SelectFrame) {
       handleOptionClick,
       handleSetDropdownRef,
       handleSetOptionRef,
+      toggleDropdown,
       open,
       selectedOption
     } = useSelectState<T>({
+      combobox,
       controlled: valueProp !== undefined,
       inputRef,
       resetValue,
@@ -215,12 +221,13 @@ export function createSelect(Frame: typeof SelectFrame) {
       () =>
         options.map((option, index) => {
           const key = `${String(value ?? '')}-${index}`;
-          const active = option === activeOption;
+          const active = index === activeIndex;
           const selected = option === selectedOption;
           return (
             <SelectInnerOption
               activateOptionIndex={handleActivateOptionIndex}
               active={active}
+              comboId={combobox ? dropdownMenuId + '-' + index : undefined}
               index={index}
               key={key}
               option={option}
@@ -230,7 +237,9 @@ export function createSelect(Frame: typeof SelectFrame) {
           );
         }),
       [
-        activeOption,
+        activeIndex,
+        combobox,
+        dropdownMenuId,
         handleActivateOptionIndex,
         handleSetOptionRef,
         options,
@@ -263,7 +272,12 @@ export function createSelect(Frame: typeof SelectFrame) {
           aria-controls={open ? dropdownMenuId : undefined}
           aria-expanded={open}
           aria-haspopup='listbox'
-          aria-owns={open ? dropdownMenuId : undefined}
+          aria-owns={open && !combobox ? dropdownMenuId : undefined}
+          aria-activedescendant={
+            combobox && open && activeIndex >= 0
+              ? dropdownMenuId + '-' + activeIndex
+              : undefined
+          }
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy ?? labelId}
           onBlur={handleBlur}
@@ -271,9 +285,20 @@ export function createSelect(Frame: typeof SelectFrame) {
           onKeyDown={isEnabled ? handleButtonKeyDown : onKeyDown}
           onMouseDown={isEnabled ? handleMouseDown : onMouseDown}
           ref={selectRef}
-          role='button'
+          role={role}
           tabIndex={tabIndex}
           {...otherProps}
+          onClick={
+            combobox && isEnabled
+              ? (event: React.MouseEvent<HTMLDivElement>) => {
+                  otherProps.onClick?.(event);
+                  if (!event.defaultPrevented && !event.detail) {
+                    event.currentTarget.focus();
+                    toggleDropdown({ fromEvent: event });
+                  }
+                }
+              : otherProps.onClick
+          }
         >
           <div className='kit95-select__content'>{displayLabel}</div>
 
@@ -289,13 +314,14 @@ export function createSelect(Frame: typeof SelectFrame) {
             aria-labelledby={ariaLabelledBy ?? labelId}
             id={dropdownMenuId}
             onClick={handleOptionClick}
+            onMouseDown={combobox ? event => event.preventDefault() : undefined}
             onBlur={handleDropdownBlur}
             onFocus={handleDropdownFocus}
             onKeyDown={handleDropdownKeyDown}
             ref={handleSetDropdownRef}
             role='listbox'
             style={dropdownMenuStyle}
-            tabIndex={0}
+            tabIndex={combobox ? -1 : 0}
           >
             {optionsContent}
           </div>
