@@ -105,6 +105,10 @@ const quantity = mountNumberInput(document.getElementById('quantity'), {
 });
 ```
 
+Use `as` to choose a wrapper element. Pass `className` in React and the DOM options, or `class` in Vue. Set `style` on the wrapper. An explicit `width` takes precedence over `style.width`.
+
+The `ref` option in plain JavaScript, Angular, Solid and Svelte receives the number input itself. React forwards its ref to that field. In Vue, pass `inputRef` to read the field and keep the component ref for `focus`, `blur`, `stepUp` and `stepDown`. A DOM callback receives `null` on release. An object ref stores the field in `current` while mounted.
+
 With `defaultValue`, the browser owns the live value. A reset returns to the default. Use `name` for submission and `form` to associate an external form by ID. The native input checks required, range and step constraints. Use `step: 'any'` to accept arbitrary decimals and disable stepping.
 
 For a controlled DOM mount, pass `value` and call `quantity.update(options)` with the accepted value. `onInput` reports edits and steps. Clearing the field reports `NaN`. `onChange` reports a step or a commit when focus leaves. Call `quantity.destroy()` when removing the host.

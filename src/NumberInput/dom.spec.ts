@@ -42,6 +42,46 @@ function setup(options: NumberInputOptions = copies) {
 }
 
 describe('mountNumberInput', () => {
+  it('keeps the input, draft, form and ref when the wrapper changes', () => {
+    const ref = vi.fn();
+    const onChange = vi.fn();
+    const { host, form, input, control, type } = setup({
+      ...copies,
+      as: 'section',
+      ref,
+      onChange,
+      className: 'copies kit95-number-input',
+      style: { marginTop: 4, width: '50%' }
+    });
+    expect(ref).toHaveBeenCalledExactlyOnceWith(input);
+    expect(host.querySelector('section')?.className).toBe(
+      'kit95-number-input copies'
+    );
+    expect(host.firstElementChild).toHaveStyle({
+      marginTop: '4px',
+      width: '50%'
+    });
+    input.focus();
+    type('4');
+    control.update({ ...copies, as: 'span', width: 140, ref, onChange });
+    expect(host.firstElementChild?.localName).toBe('span');
+    expect(host.firstElementChild).toHaveStyle({ width: '140px' });
+    expect(host.firstElementChild).not.toHaveClass('copies');
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue(4);
+    expect(new FormData(form).get('copies')).toBe('4');
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+    const next = { current: null as HTMLInputElement | null };
+    control.update({ ...copies, as: 'span', ref: next, onChange });
+    expect(ref).toHaveBeenLastCalledWith(null);
+    expect(next.current).toBe(input);
+    form.reset();
+    expect(input).toHaveValue(2);
+    control.destroy();
+    expect(next.current).toBeNull();
+  });
+
   it('renders a labeled native field and buttons and respects keyboard bounds', () => {
     const onInput = vi.fn();
     const onChange = vi.fn();

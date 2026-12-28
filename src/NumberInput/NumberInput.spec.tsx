@@ -1316,6 +1316,15 @@ describe('<NumberInput />', () => {
   });
 
   describe('prop: width', () => {
+    it('uses the style width unless the width prop overrides it', () => {
+      const { container, rerender } = render(
+        <NumberInput style={{ width: '50%' }} />
+      );
+      expect(container.firstElementChild).toHaveStyle({ width: '50%' });
+      rerender(<NumberInput style={{ width: '50%' }} width={120} />);
+      expect(container.firstElementChild).toHaveStyle({ width: '120px' });
+    });
+
     it('should render component of specified width', () => {
       const { container } = renderWithTheme(
         <NumberInput defaultValue={10} disabled width={93} />

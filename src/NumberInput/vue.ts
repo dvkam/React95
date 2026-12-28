@@ -13,6 +13,7 @@ import {
   type PropType
 } from 'vue';
 
+import { createRefBinding, type ElementRef } from '../common/elementProps';
 import { formatSize } from './binding';
 import {
   NUMBER_INPUT_CLASS_NAME,
@@ -53,6 +54,7 @@ export {
 };
 
 export type VueNumberInputProps = {
+  readonly inputRef?: ElementRef<HTMLInputElement>;
   readonly modelValue?: number | undefined;
   readonly value?: number | undefined;
   readonly defaultValue?: number | undefined;
@@ -231,6 +233,7 @@ export const NumberInput = defineComponent({
       type: Number as PropType<number | undefined>,
       default: undefined
     },
+    inputRef: [Object, Function] as PropType<ElementRef<HTMLInputElement>>,
     form: String,
     placeholder: String,
     required: Boolean,
@@ -450,6 +453,7 @@ export const NumberInput = defineComponent({
       }
     };
 
+    const bind = createRefBinding<HTMLInputElement>();
     const setInputElement = (el: unknown) => {
       const nextEl = el instanceof HTMLInputElement ? el : null;
       // Vue mirrors its live value to the attribute on each patch.
@@ -459,6 +463,7 @@ export const NumberInput = defineComponent({
           isControlled.value ? currentValue.value : props.defaultValue
         );
       }
+      bind(props.inputRef, nextEl ?? undefined);
       if (nextEl === inputEl) {
         attachFormListener();
         return;
@@ -701,7 +706,10 @@ export const NumberInput = defineComponent({
           ...restAttrs,
           ...rootAttrs,
           class: [rootAttrs.class, attrClass],
-          style: widthStyle ? [attrStyle, widthStyle] : attrStyle
+          style:
+            props.width === undefined
+              ? [widthStyle, attrStyle]
+              : [attrStyle, widthStyle]
         },
         [
           h(
