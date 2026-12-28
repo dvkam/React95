@@ -156,7 +156,7 @@ Use `new FormData(form).getAll('paper')` to read the submitted strings. The brow
 
 ## Use the custom menu
 
-Use Select for a Windows 95 menu. Pass `open` to decide when the menu appears. The control calls `onOpen(event)` or `onClose(event)` to request a change. Update `open` to accept the request. Omit it to let the control manage the menu.
+Use Select for a Windows 95 menu. Pass `open` to decide when the menu appears. The control calls `onOpen(event)` or `onClose(event)` to request a change. Update `open` to accept the request. Omit it to let the control manage the menu. If the parent keeps the menu open after Enter, the highlight stays on the chosen row. A form reset closes an uncontrolled menu. A controlled menu that stays open moves its highlight to the restored value.
 
 A disabled fieldset blocks the custom menu except in its first legend. If your app inserts another legend before it, Select closes the menu and leaves the Tab order. Mount the field inside its fieldset, or insert a detached host before the next microtask. Select watches its enclosing fieldsets for changes.
 

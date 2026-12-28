@@ -337,7 +337,7 @@ export function createSelect(Frame: typeof SelectFrame) {
             ref={handleSetDropdownRef}
             role='listbox'
             style={dropdownMenuStyle}
-            tabIndex={combobox ? -1 : 0}
+            tabIndex={-1}
           >
             {optionsContent}
           </div>

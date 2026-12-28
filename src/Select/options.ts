@@ -13,3 +13,21 @@ export function revealOption(menu: HTMLElement, row: HTMLElement) {
   else if (end > menu.scrollTop + menu.clientHeight)
     menu.scrollTo(0, end - menu.clientHeight);
 }
+
+// Tab and an outside press also blur a combobox. If its owner keeps the
+// popup open, the same interaction still gets only one close request.
+export function createCloseGuard() {
+  let requested = false;
+  return (type: string) => {
+    if (type === 'blur' || type === 'focusout') {
+      const duplicate = requested;
+      requested = false;
+      return !duplicate;
+    }
+    requested = true;
+    setTimeout(() => {
+      requested = false;
+    }, 0);
+    return true;
+  };
+}
