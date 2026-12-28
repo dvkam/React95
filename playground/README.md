@@ -84,11 +84,20 @@ Choose **Print ticket** to try eleven Kit95 controls without client JavaScript. 
 
 ### Open an example without JavaScript
 
-Check **Prefer static HTML** before choosing an example. For 20 controls, the preview and source viewer share one HTML file with inline CSS. The header reads **Static HTML preview**. **Reset example** restores the original values. Clear the checkbox to compare the live adapters again. The playground remembers your last framework.
+Check **Prefer static HTML** before choosing an example. For 24 controls, the preview and source viewer share one HTML file with inline CSS. The header reads **Static HTML preview**. **Reset example** restores the original values. Clear the checkbox to compare the live adapters again. The playground remembers your last framework.
 
 Choose **Anchor** to follow a link to the instructions. Try editing **TextInput**, changing **ColorInput** or moving **Slider** to its maximum. The browser handles those changes. **Download HTML** saves the original file. You can also download it from a live preview that has a static version.
 
-The [build](../scripts/build-adapter-playground.mjs) renders [native fields, a link and a table](../examples/html/offline.mjs) with the server helpers. It mounts 13 display controls in a temporary document and saves their markup. The other 14 examples still load the selected framework. A static example does not test a framework's bindings or hydration.
+Try the same task in a static example and a live one.
+
+| Example     | What works offline                                             | What the live adapter adds                            |
+| ----------- | -------------------------------------------------------------- | ----------------------------------------------------- |
+| NumberInput | Type a number or step with the arrow keys.                     | Kit95 step buttons and change callbacks               |
+| Select      | Choose a paper size in the browser's native picker.            | A custom menu with a separate highlight and selection |
+| Tabs        | Follow links to General and Paper. Both sections stay visible. | A tab list with arrow keys and one visible panel      |
+| TreeView    | Open and close Files with a native disclosure.                 | Tree navigation and file selection                    |
+
+The [build](../scripts/build-adapter-playground.mjs) uses the [server helpers](../examples/html/offline.mjs) for fields, links, sections and the table. It renders TreeView and 13 display controls in a temporary document. The other 10 examples still load the selected framework. Switch to a live example to test its bindings. For server rendering and client startup, see [the adapter checks](../examples/server-controls.md).
 
 The default preview check opens each static file with JavaScript disabled. It also exercises the full app, Button, Tabs and TokenField in each framework. Add `--all-browsers --catalog` to check every example, source file and stylesheet in Chromium, Firefox and WebKit.
 
@@ -107,7 +116,7 @@ node scripts/measure-catalog.mjs ../kit95-apps --prefer-static > static.jsonl
 node scripts/measure-catalog.mjs ../kit95-apps --prefer-static --cache > static-tour.jsonl
 ```
 
-With `--prefer-static`, the script visits the same 34 examples for each of the six integrations. It requests the shared HTML file for each eligible visit and sets `offline` to true in that record. Compare all 204 visits to measure the effect of this choice. Count the 120 static visits separately if you want to compare only the examples that can run without scripts.
+With `--prefer-static`, the script visits the same 34 examples for each of the six integrations. It requests the shared HTML file for each eligible visit and sets `offline` to true in that record. Compare all 204 visits to measure the effect of this choice. Count the 144 static visits separately if you want to compare only the examples that can run without scripts.
 
 Append `--brotli` for Brotli instead of gzip. The `total` field includes HTML and HTTP/1.1 request and response headers on the local server. It excludes the parent playground, source viewer, TLS and packet headers. The browser reuses connections.
 

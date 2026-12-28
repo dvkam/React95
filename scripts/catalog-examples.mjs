@@ -19,6 +19,54 @@ export const offlineSamples = {
   Handle: { size: 36 },
   Hourglass: { size: '3rem' },
   Monitor: { children: 'Online' },
+  NumberInput: {
+    ariaLabel: 'Copies',
+    name: 'copies',
+    defaultValue: 2,
+    min: 1,
+    max: 10,
+    width: 132
+  },
+  Select: {
+    ariaLabel: 'Paper',
+    name: 'paper',
+    defaultValue: 'a4',
+    options: [
+      { label: 'A4', value: 'a4' },
+      { label: 'Letter', value: 'letter' }
+    ]
+  },
+  Tabs: {
+    ariaLabel: 'Printer',
+    items: [
+      {
+        id: 'general',
+        panelId: 'general-panel',
+        label: 'General',
+        panel: 'Print in color.'
+      },
+      {
+        id: 'paper',
+        panelId: 'paper-panel',
+        label: 'Paper',
+        panel: 'A4, portrait.'
+      }
+    ]
+  },
+  TreeView: {
+    ariaLabel: 'Project',
+    tree: [
+      {
+        id: 1,
+        label: 'Files',
+        items: [
+          { id: 2, label: 'Letter.txt' },
+          { id: 3, label: 'Ticket.pdf' }
+        ]
+      }
+    ],
+    defaultExpanded: [1]
+  },
   ProgressBar: { ariaLabel: 'Copying files', value: 64, variant: 'tile' },
   Radio: { label: 'Portrait', name: 'orientation', value: 'portrait' },
   ScrollView: {
@@ -50,11 +98,14 @@ export const offlineSamples = {
 
 // Each snippet is the actual source for one lazy preview. Stateful examples
 // use the host's reactive state and the public options for that integration.
-export const catalog = STANDALONE_CONTROLS.map(({ slug, smokeCheck }) => ({
-  slug,
-  name: slug === 'tabs' ? 'Tabs' : smokeCheck.component,
-  offline: Object.hasOwn(offlineSamples, smokeCheck.component) || undefined
-}));
+export const catalog = STANDALONE_CONTROLS.map(({ slug, smokeCheck }) => {
+  const name = slug === 'tabs' ? 'Tabs' : smokeCheck.component;
+  return {
+    slug,
+    name,
+    offline: Object.hasOwn(offlineSamples, name) || undefined
+  };
+});
 
 const ticket = color =>
   'data:image/svg+xml,' +
@@ -76,9 +127,11 @@ function sample(name, app) {
   if (
     Object.hasOwn(offlineSamples, name) &&
     name !== 'Anchor' &&
+    name !== 'Tabs' &&
     !(react && name === 'Table')
   ) {
     const { ariaLabel, ...options } = offlineSamples[name];
+    if (name === 'Select') options.role = 'combobox';
     const fields = JSON.stringify(options).slice(1, -1);
     return {
       props: ariaLabel
@@ -118,15 +171,9 @@ function sample(name, app) {
           props:
             "ariaLabel:'File',items:[{id:'Open',label:'Open'},{id:'Save',label:'Save'}],onSelect:id=>report(id+' selected.')"
         },
-    NumberInput: {
-      props: `${label}:'Copies',name:'copies',defaultValue:2,min:1,max:10,width:132`
-    },
     PresenceGroup: {
       props:
         "people:[{id:'jo',name:'Jo Lin',state:'Editing'},{id:'ada',name:'Ada Perez',state:'Viewing'}],connection:'connected',lastUpdated:'12:00'"
-    },
-    Select: {
-      props: `${label}:'Paper',role:'combobox',name:'paper',defaultValue:'a4',options:[{label:'A4',value:'a4'},{label:'Letter',value:'letter'}]`
     },
     Table: {
       imports: ',TableHead,TableBody,TableRow,TableHeadCell,TableDataCell',
@@ -151,9 +198,6 @@ function sample(name, app) {
       initial: 'true',
       props:
         "items:value?[{id:'a',name:'Ticket.pdf',attemptId:1,phase:'queued'}]:[],onAction:()=>{set(false);report('Ticket.pdf removed.')}"
-    },
-    TreeView: {
-      props: `${label}:'Project',tree:[{id:1,label:'Files',items:[{id:2,label:'Letter.txt'},{id:3,label:'Ticket.pdf'}]}],defaultExpanded:[1]`
     },
     VersionCompare: {
       initial: '50',

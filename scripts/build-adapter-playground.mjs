@@ -70,6 +70,13 @@ for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
 const { renderSample } = await import(
   pathToFileURL(join(examples, 'html/offline.mjs')).href
 );
+const standaloneStyles = {
+  Anchor:
+    '#instructions:not(:target){display:none}#instructions:focus{outline:1px dotted currentColor}',
+  NumberInput:
+    '.kit95-number-input__buttons{display:none}.kit95-number-input__input{appearance:auto}.kit95-number-input__input::-webkit-inner-spin-button,.kit95-number-input__input::-webkit-outer-spin-button{appearance:auto}',
+  Tabs: '.kit95-tab-body:target{outline:2px dotted currentColor;outline-offset:-4px}'
+};
 const dom = new JSDOM();
 try {
   for (const sample of catalog) {
@@ -91,7 +98,7 @@ try {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
   <title>${name} | Kit95</title>
-  <style>h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}${css}${name === 'Anchor' ? '#instructions:not(:target){display:none}#instructions:focus{outline:1px dotted currentColor}' : ''}</style>
+  <style>h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}${css}${standaloneStyles[name] ?? ''}</style>
 </head>
 <body><main><h1>${name} example</h1><app-root>${body}</app-root></main></body>
 </html>`

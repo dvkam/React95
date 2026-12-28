@@ -161,9 +161,21 @@ mount(Example, { target: document.querySelector('app-root') });
         input,
         preserveEntrySignatures: false,
         output: {
-          // Only group widely used modules. Keep code shared by just a
-          // few controls, such as DatePicker and Select, out of that file.
-          codeSplitting: { groups: [{ name: 'shared', minShareCount: 10 }] }
+          entryFileNames: '[hash].js',
+          chunkFileNames: '[hash].js',
+          codeSplitting: {
+            groups: [
+              { name: 'shared', minShareCount: 10, priority: 1 },
+              // One request can carry both ID generation and key composition.
+              // Keep larger modules such as form reset in their own chunks.
+              {
+                name: 'helpers',
+                minShareCount: 8,
+                maxModuleSize: 256,
+                includeDependenciesRecursively: false
+              }
+            ]
+          }
         }
       }
     }
