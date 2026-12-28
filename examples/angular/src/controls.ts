@@ -3,7 +3,7 @@ import {
   type ElementRef,
   computed,
   signal,
-  viewChild
+  viewChildren
 } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { connectFilterBar } from 'kit95/filter-bar/angular';
@@ -30,18 +30,18 @@ import { copies, printSettings } from '../../shared/print';
     @if (visible()) {
       <section>
         <h2>Files</h2>
-        <div #filters></div>
+        <div #control id="filters"></div>
         <p class="files">{{ filenames() }}</p>
         <h2>Pinned preview of ticket.svg</h2>
-        <div #preview></div>
+        <div #control id="preview"></div>
         <h2>People</h2>
-        <div #presence></div>
-        <div #tokens></div>
+        <div #control id="presence"></div>
+        <div #control id="tokens"></div>
         <h2>Print settings</h2>
-        <div #settings></div>
+        <div #control id="settings"></div>
         <form class="copies" method="dialog">
           <label for="copies">Copies</label>
-          <div #quantity></div>
+          <div #control id="quantity"></div>
           <button type="reset" class="kit95-button">Reset</button>
         </form>
       </section>
@@ -51,44 +51,39 @@ import { copies, printSettings } from '../../shared/print';
 class Artwork {
   readonly visible = signal(true);
   readonly owner = signal('Me');
-  readonly reveal = signal(50);
   readonly filenames = computed(() => fileNames(this.owner()));
-  readonly filters = viewChild<ElementRef<HTMLElement>>('filters');
-  readonly preview = viewChild<ElementRef<HTMLElement>>('preview');
 
-  readonly alone = signal(false);
-  readonly people = signal<Person[]>([]);
-  readonly query = signal('');
-  readonly presence = viewChild<ElementRef<HTMLElement>>('presence');
-  readonly tokens = viewChild<ElementRef<HTMLElement>>('tokens');
-
-  readonly tab = signal('general');
-  readonly settings = viewChild<ElementRef<HTMLElement>>('settings');
-
-  readonly quantity = viewChild<ElementRef<HTMLElement>>('quantity');
-
+  readonly hosts = viewChildren<ElementRef<HTMLElement>>('control');
   constructor() {
-    connectNumberInput(this.quantity, () => copies);
-    connectTabs(this.settings, () =>
-      printSettings(this.tab(), next => this.tab.set(next))
+    const host = (id: string) =>
+      computed(() => this.hosts().find(ref => ref.nativeElement.id === id));
+    const reveal = signal(50);
+    const alone = signal(false);
+    const people = signal<Person[]>([]);
+    const query = signal('');
+    const tab = signal('general');
+
+    connectNumberInput(host('quantity'), () => copies);
+    connectTabs(host('settings'), () =>
+      printSettings(tab(), next => tab.set(next))
     );
-    connectFilterBar(this.filters, () =>
+    connectFilterBar(host('filters'), () =>
       fileFilters(this.owner(), next => this.owner.set(next))
     );
-    connectVersionCompare(this.preview, () => ({
+    connectVersionCompare(host('preview'), () => ({
       ...revisions,
-      reveal: this.reveal(),
-      onRevealChange: next => this.reveal.set(next)
+      reveal: reveal(),
+      onRevealChange: next => reveal.set(next)
     }));
-    connectPresenceGroup(this.presence, () =>
-      roster(this.alone(), next => this.alone.set(next))
+    connectPresenceGroup(host('presence'), () =>
+      roster(alone(), next => alone.set(next))
     );
-    connectTokenField(this.tokens, () => ({
-      value: this.people(),
-      query: this.query(),
-      suggestions: search(this.query()),
-      onChange: next => this.people.set(next),
-      onQueryChange: next => this.query.set(next)
+    connectTokenField(host('tokens'), () => ({
+      value: people(),
+      query: query(),
+      suggestions: search(query()),
+      onChange: next => people.set(next),
+      onQueryChange: next => query.set(next)
     }));
   }
 }
