@@ -8,13 +8,15 @@ import { version as vite } from 'vite';
 
 import { buildStores } from './build.mjs';
 import { serve } from './http.mjs';
+import { clients, prerender } from './prerender.mjs';
 
-const includeFrameworks = process.argv.includes('--frameworks');
+const progressive = process.argv.includes('--progressive');
+const includeFrameworks = progressive || process.argv.includes('--frameworks');
 const encoding = process.argv.includes('--brotli') ? 'br' : 'gzip';
 const output = resolve(
   import.meta.dirname,
   '../dist/benchmark',
-  includeFrameworks ? 'frameworks' : '',
+  progressive ? 'progressive' : includeFrameworks ? 'frameworks' : '',
   encoding === 'br' ? 'brotli' : ''
 );
 const viewport = { width: 1280, height: 720 };
@@ -191,11 +193,24 @@ function median(values) {
 }
 
 mkdirSync(output, { recursive: true });
-const stores = await buildStores(includeFrameworks);
+let stores = await buildStores(includeFrameworks, progressive);
+const shellGzipBytes = progressive
+  ? await (await import('./frameworks/shells.mjs')).shells()
+  : undefined;
+if (progressive)
+  process.stdout.write(
+    'Minimal client JS in gzip bytes ' + JSON.stringify(shellGzipBytes) + '\n'
+  );
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH
 });
 try {
+  if (progressive) {
+    stores = await prerender(browser, stores, join(output, 'sites'));
+    await checkEarlyEdit(browser, stores.island);
+    for (const client of clients)
+      await checkEarlyEdit(browser, stores[client + '-static']);
+  }
   await checkEarlyEdit(browser, stores.html);
   await checkEarlyEdit(browser, stores.server);
   const runs = Object.fromEntries(Object.keys(stores).map(name => [name, []]));
@@ -209,6 +224,7 @@ try {
     node: process.version,
     vite,
     viewport,
+    shellGzipBytes,
     encoding,
     runs
   };
@@ -227,12 +243,24 @@ try {
     const requests = median(samples.map(run => run.cumulative.requests));
     const change = (100 * (total / totals.root - 1)).toFixed(1);
     const comparison =
-      name === 'html' || name === 'server'
+      name === 'html' || name === 'server' || name.endsWith('-static')
         ? ''
         : `  HTML saves ${(100 * (1 - html / total)).toFixed(1)}%`;
     process.stdout.write(
       `${name}  ${requests} requests  ${initial} B initial  ${total} B cumulative  ${change}% vs root  ${ready.toFixed(1)} ms ready${comparison}\n`
     );
+  }
+  if (progressive) {
+    for (const name of clients) {
+      const size = totals[name + '-static'];
+      process.stdout.write(
+        name +
+          ' static savings ' +
+          (100 * (1 - size / totals[name])).toFixed(1) +
+          '%\n'
+      );
+      assert.ok(size * 2 <= totals[name], name + ' missed the 50% target');
+    }
   }
   for (const name of ['server', 'html']) {
     assert.ok(

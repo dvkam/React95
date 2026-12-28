@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdtempSync, readdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -55,8 +55,19 @@ async function bundle(root, archive, name, prepare) {
     for (const peer of ['react', 'react-dom']) {
       linkDirectory(join(repo, 'node_modules', peer), join(modules, peer));
     }
-    if (name === 'server') {
+    if (name === 'server' || name === 'island') {
       server = await buildServer(root);
+      if (name === 'island') {
+        mkdirSync(join(root, 'frameworks'));
+        copyFileSync(
+          join(benchmark, 'frameworks/departments.js'),
+          join(root, 'frameworks/departments.js')
+        );
+        copyFileSync(join(example, 'order.js'), join(root, '../order.js'));
+        copyFileSync(join(benchmark, 'island.jsx'), join(root, 'client.jsx'));
+      }
+    } else if (name === 'fixed') {
+      copyFileSync(join(benchmark, 'fixed-tabs.js'), join(root, 'client.jsx'));
     } else {
       copyFileSync(join(benchmark, 'client.jsx'), join(root, 'client.jsx'));
     }
@@ -86,7 +97,10 @@ async function bundle(root, archive, name, prepare) {
   return files;
 }
 
-export async function buildStores(includeFrameworks = false) {
+export async function buildStores(
+  includeFrameworks = false,
+  progressive = false
+) {
   const work = mkdtempSync(join(tmpdir(), 'kit95-store-'));
   try {
     runPackageManager('pnpm', ['pack', '--pack-destination', work], {
@@ -97,6 +111,15 @@ export async function buildStores(includeFrameworks = false) {
     const stores = {};
     for (const name of ['root', 'standalone', 'server', 'html']) {
       stores[name] = await bundle(join(work, name), join(work, archive), name);
+    }
+    if (progressive) {
+      for (const name of ['island', 'fixed']) {
+        stores[name] = await bundle(
+          join(work, name),
+          join(work, archive),
+          name
+        );
+      }
     }
     if (includeFrameworks) {
       const { frameworks, prepare } = await import('./frameworks/build.mjs');
