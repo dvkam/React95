@@ -7,6 +7,7 @@ import {
 } from 'react';
 
 import type { ButtonProps } from '../Button/Button';
+import { isComposing } from '../common/isComposing';
 import { mergeClassName } from '../common/layout';
 import type { NumberInput } from '../NumberInput/NumberInput';
 import type { ScrollView } from '../ScrollView/ScrollView';
@@ -73,7 +74,7 @@ function Calendar({
       event.ctrlKey ||
       event.metaKey ||
       event.defaultPrevented ||
-      event.nativeEvent.isComposing ||
+      isComposing(event) ||
       event.currentTarget.matches(':disabled')
     )
       return;

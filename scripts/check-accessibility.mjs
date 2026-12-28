@@ -71,6 +71,8 @@ async function checkArtwork(page, rtl) {
   await role('group', 'Add filter').waitFor();
   await checkWidth(page);
   await move(role('combobox', 'Operator'));
+  await checkComposition(role('combobox', 'Operator'), 'Escape');
+  assert.equal(await add.getAttribute('aria-expanded'), 'true');
   await move(role('combobox', 'Value'));
   await move(button('Apply'));
   await move(button('Cancel'));
@@ -122,6 +124,8 @@ async function checkArtwork(page, rtl) {
   const selected = list.getByRole('option', { name: /Design/, selected: true });
   await selected.waitFor();
   await checkReference(search, 'aria-activedescendant', selected);
+  await checkComposition(selected, 'Enter');
+  assert.equal(await search.inputValue(), 'Sam');
   await checkWidth(page);
   await move(search, 'Enter');
   const remove = button('Remove Sam Lee');

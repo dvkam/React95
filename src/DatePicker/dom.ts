@@ -6,6 +6,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
+import { isComposing } from '../common/isComposing';
 import { mountClientNumberInput } from '../NumberInput/dom';
 import { mountSelect } from '../Select/dom';
 import { initialDate, months, monthSelect, weekdays } from './calendar';
@@ -188,7 +189,7 @@ export function mountDatePicker(
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
-      event.isComposing ||
+      isComposing(event) ||
       event.defaultPrevented ||
       !enabledDay(event)
     )
