@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
 
+import { mergeClassName } from '../common/layout';
 import { noOp } from '../common/utils';
 import type { CommonStyledProps, Sizes } from '../types';
 
@@ -87,22 +88,8 @@ const ButtonImpl = forwardRef<HTMLElement, InternalButtonProps>(
     const isNativeButtonElement = as === 'button';
     const isNonButtonIntrinsicElement =
       typeof as === 'string' && !isNativeButtonElement;
-    const { 'aria-disabled': ariaDisabled, ...restProps } = otherProps;
-    const elementProps =
-      disabled && 'href' in restProps
-        ? Object.fromEntries(
-            Object.entries(restProps).filter(([key]) => key !== 'href')
-          )
-        : restProps;
-    const hasButtonClass =
-      typeof className === 'string' &&
-      className.split(/\s+/).includes(BUTTON_CLASS_NAME);
-    const mergedClassName =
-      typeof className === 'string' && className
-        ? hasButtonClass
-          ? className
-          : `${BUTTON_CLASS_NAME} ${className}`
-        : BUTTON_CLASS_NAME;
+    const { 'aria-disabled': ariaDisabled, ...elementProps } = otherProps;
+    if (disabled) delete elementProps['href'];
 
     return (
       <Component
@@ -110,7 +97,10 @@ const ButtonImpl = forwardRef<HTMLElement, InternalButtonProps>(
         aria-disabled={
           isNativeButtonElement ? ariaDisabled : disabled ? true : ariaDisabled
         }
-        className={mergedClassName}
+        className={mergeClassName(
+          BUTTON_CLASS_NAME,
+          typeof className === 'string' ? className : undefined
+        )}
         data-active={active ? '' : undefined}
         data-disabled={disabled ? '' : undefined}
         data-full-width={fullWidth ? '' : undefined}

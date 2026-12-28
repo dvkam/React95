@@ -23,6 +23,7 @@ import {
 
 import {
   TAB_BODY_CLASS_NAME,
+  TAB_CLASS_NAME,
   createTabsState,
   getTabAttributes,
   getTabPanelAttributes,
@@ -43,6 +44,7 @@ import {
   type TabsRow,
   type TabsState
 } from './core';
+import { getTabControlAttributes, getTabIds, mapTabRows } from './layout';
 
 export type VueTabsProps<T = unknown> = {
   readonly modelValue?: T;
@@ -173,10 +175,6 @@ export type UseTabsReturn<
     options?: TabsClassOptions
   ) => TabPanelAttributes;
   readonly onKeyDown: (event: KeyboardEvent) => HTMLElement | undefined;
-};
-
-type VueTabVNodeDescriptor = TabDescriptor & {
-  readonly vnode: VNode;
 };
 
 function isVNodeBooleanPropTrue(value: unknown): boolean {
@@ -353,7 +351,7 @@ const TabsImpl = defineComponent({
 
     return () => {
       const childVNodes = flattenSlotVNodes(slots['default']?.());
-      const items: VueTabVNodeDescriptor[] = childVNodes.map(vnode => {
+      const items = childVNodes.map((vnode, index) => {
         const vnodeProps: Record<string, unknown> = vnode.props ?? {};
         const panelIdRaw =
           vnodeProps['panelId'] ??
@@ -371,25 +369,37 @@ const TabsImpl = defineComponent({
           disabled: isVNodeBooleanPropTrue(vnodeProps['disabled']),
           ...(ariaDisabled !== undefined ? { ariaDisabled } : {}),
           hidden: isVNodeBooleanPropTrue(vnodeProps['hidden']),
-          ...(id !== undefined ? { id } : {}),
-          ...(panelId !== undefined ? { panelId } : {})
+          ids: getTabIds(props.idPrefix, index, id, panelId)
         };
       });
 
       const activeValue =
         props.modelValue !== undefined ? props.modelValue : props.value;
 
-      const tabsState = createTabsState<unknown, VueTabVNodeDescriptor>({
+      const { orderedRows } = mapTabRows(
         items,
-        ...(activeValue !== undefined ? { value: activeValue } : {}),
-        rows: props.rows,
-        orientation: props.orientation,
-        ...(props.idPrefix !== undefined ? { idPrefix: props.idPrefix } : {})
-      });
+        activeValue,
+        props.rows,
+        ({ vnode, ids }, selected, tabindex) =>
+          cloneVNode(vnode, {
+            selected,
+            tabindex,
+            ...ids,
+            ...(vnode.props?.['styled'] === undefined
+              ? { styled: props.styled }
+              : {}),
+            onSelect: (tabValue: unknown, event: MouseEvent) => {
+              if (event.defaultPrevented) return;
+              emit('update:modelValue', tabValue);
+              emit('change', tabValue, event);
+            }
+          })
+      );
 
-      const listAttrs = getTabsListAttributes(tabsState, {
-        styled: props.styled
-      });
+      const listAttrs = getTabsListAttributes(
+        { isMultiRow: orderedRows.length > 1, orientation: props.orientation },
+        { styled: props.styled }
+      );
       const { class: attrClass, onKeydown, ...restAttrs } = attrs;
       latestOnKeydown = onKeydown;
 
@@ -403,7 +413,7 @@ const TabsImpl = defineComponent({
           ref: setListElement,
           class: [listAttrs.class, attrClass]
         },
-        tabsState.orderedRows.map(row => {
+        orderedRows.map(row => {
           const rowAttrs = getTabRowAttributes(row, { styled: props.styled });
           return h(
             'div',
@@ -412,23 +422,7 @@ const TabsImpl = defineComponent({
               ...rowAttrs,
               'data-testid': 'tab-row'
             },
-            row.tabs.map(tab => {
-              const vnodeProps = tab.item.vnode.props ?? {};
-              return cloneVNode(tab.item.vnode, {
-                selected: tab.selected,
-                tabindex: tab.tabIndex,
-                ...(tab.id !== undefined ? { id: tab.id } : {}),
-                ...(tab.panelId !== undefined ? { panelId: tab.panelId } : {}),
-                ...(vnodeProps['styled'] === undefined
-                  ? { styled: props.styled }
-                  : {}),
-                onSelect: (tabValue: unknown, event: MouseEvent) => {
-                  if (event.defaultPrevented) return;
-                  emit('update:modelValue', tabValue);
-                  emit('change', tabValue, event);
-                }
-              });
-            })
+            row.tabs
           );
         })
       );
@@ -510,50 +504,41 @@ const TabImpl = defineComponent({
         resolveOptionalString(props.panelId) ??
         resolveOptionalString(attrAriaControls);
       const isNativeButton = props.as === 'button';
-      const isNonButtonIntrinsic = !isNativeButton;
-      const isDisabled = isTabDisabled({
+      const item = {
+        type: props.type,
+        href: props.href,
         disabled: props.disabled,
         ...(resolvedAriaDisabled !== undefined
           ? { ariaDisabled: resolvedAriaDisabled }
           : {})
-      });
+      };
+      const isDisabled = isTabDisabled(item);
       const resolvedTabIndex: 0 | -1 =
         props.tabindex === 0 || (props.tabindex === undefined && props.selected)
           ? 0
           : -1;
 
-      const tabAttrs = getTabAttributes(
-        {
-          selected: props.selected,
-          disabled: isDisabled,
-          hidden: props.hidden,
-          tabIndex: resolvedTabIndex,
-          ...(props.id !== undefined ? { id: props.id } : {}),
-          ...(resolvedPanelId !== undefined
-            ? { panelId: resolvedPanelId }
-            : {}),
-          item: {
-            disabled: props.disabled,
-            ...(resolvedAriaDisabled !== undefined
-              ? { ariaDisabled: resolvedAriaDisabled }
-              : {})
-          }
-        },
-        {
-          nativeButton: isNativeButton,
-          nonButtonIntrinsic: isNonButtonIntrinsic,
-          ...(props.href !== undefined ? { href: props.href } : {}),
-          ...(props.type !== undefined ? { type: props.type } : {}),
-          styled: props.styled
-        }
+      const control = getTabControlAttributes(
+        item,
+        props.selected,
+        isDisabled,
+        isNativeButton,
+        !isNativeButton
       );
 
       return h(
         props.as,
         {
           ...restAttrs,
-          ...tabAttrs,
-          class: [tabAttrs.class, attrClass],
+          ...control,
+          role: 'tab',
+          id: props.id,
+          'aria-controls': resolvedPanelId,
+          'data-disabled':
+            control['data-disabled'] ?? restAttrs['data-disabled'],
+          hidden: props.hidden,
+          tabindex: resolvedTabIndex,
+          class: [props.styled ? TAB_CLASS_NAME : undefined, attrClass],
           ...(!insideTabs || onKeydown !== undefined
             ? {
                 onKeydown: (event: KeyboardEvent) => {
