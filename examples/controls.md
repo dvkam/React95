@@ -162,7 +162,7 @@ When you reorder links, save the visible section's ID before disconnecting. Pass
 
 ```js
 const initialPanelId = settings.querySelector(
-  '[role="tabpanel"]:not([hidden])'
+  ':scope > [role="tabpanel"]:not([hidden])'
 )?.id;
 tabs.destroy();
 const row = settings.querySelector('.kit95-tab-row');

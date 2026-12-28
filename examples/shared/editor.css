@@ -1,0 +1,41 @@
+body {
+  margin: 1rem;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  color: var(--kit95-material-text);
+  background: var(--kit95-material);
+}
+
+main {
+  display: block;
+  max-width: 32rem;
+  margin: auto;
+}
+
+input {
+  font: inherit;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  color: var(--kit95-canvas-text);
+  background: var(--kit95-canvas);
+}
+
+.kit95-table-frame {
+  margin-bottom: 1.5rem;
+}
+
+.kit95-tab {
+  color: inherit;
+}
+
+output {
+  display: block;
+  margin-top: 1rem;
+}
+
+h1 {
+  margin: 0.25rem 0;
+  font-size: 1.125rem;
+}
