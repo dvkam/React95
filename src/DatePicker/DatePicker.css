@@ -5,6 +5,13 @@
 @import '../Toolbar/Toolbar.css';
 @import '../Window/Window.css';
 
+.kit95-date-picker {
+  /* The 234px calendar, content padding and frame use 278px together.
+     Shrink the outside margins first when the page gets narrow. */
+  margin-block: 20px;
+  margin-inline: clamp(0px, (100% - 278px) / 2, 20px);
+}
+
 .kit95-date-picker .kit95-toolbar {
   justify-content: space-between;
 }

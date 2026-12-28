@@ -150,7 +150,6 @@ export function createDatePicker({
           className={mergeClassName(DATE_PICKER_CLASS_NAME, className)}
           ref={ref}
           shadow={shadow}
-          style={{ margin: 20 }}
         >
           <WindowHeader>
             <span role='img' aria-label='Calendar'>
