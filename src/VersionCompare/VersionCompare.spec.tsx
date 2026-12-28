@@ -70,6 +70,29 @@ function action(name: string) {
 }
 
 describe.each(['react', 'dom'])('VersionCompare %s', mode => {
+  it('keeps a styled root ref and isolates labels in fitted previews', () => {
+    const data = setup();
+    const ref = { current: null as HTMLDivElement | null };
+    const preview = mount(mode, {
+      ...data,
+      ref,
+      className: 'edits',
+      style: { minWidth: 210 },
+      before: { ...data.before, label: 'نسخة', height: 800 }
+    });
+    const root = ref.current;
+    expect(root).toHaveClass('kit95-version-compare', 'edits');
+    expect(root).toHaveStyle({ minWidth: '210px' });
+    expect(root?.querySelector('figcaption strong bdi')).toHaveTextContent(
+      'نسخة'
+    );
+    preview.update({ ...data, ref });
+    expect(ref.current).toBe(root);
+    expect(root?.style.minWidth).toBe('');
+    preview.destroy();
+    expect(ref.current).toBeNull();
+  });
+
   it('keeps focus and the latest callback across updates and limits steps at both endpoints', () => {
     const options = setup();
     const compare = mount(mode, options);

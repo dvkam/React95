@@ -3,7 +3,13 @@ import {
   keyedRows,
   setText
 } from '../common/controlElements';
-import { attribute } from '../common/elementProps';
+import {
+  attribute,
+  createRefBinding,
+  setStyle,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
 import { openEditor } from './editor';
 import {
   filterSummary,
@@ -11,13 +17,15 @@ import {
   rememberFocus,
   removalLabel,
   type FilterBarItem,
-  type FilterBarOptions
+  type FilterBarOptions as FilterOptions
 } from './model';
-export type {
-  FilterBarOptions,
-  FilterBarItem,
-  FilterBarAddConfig
-} from './model';
+export type { FilterBarItem, FilterBarAddConfig } from './model';
+
+export type FilterBarOptions = Omit<FilterOptions, 'addTriggerSlot'> & {
+  addTriggerSlot?: ChildNode | string | number | null;
+  style?: NativeStyle;
+  ref?: ElementRef<HTMLDivElement>;
+};
 
 let panelId = 0;
 
@@ -27,6 +35,7 @@ export function mountFilterBar(
 ) {
   const { el, button } = createControlElements(element.ownerDocument);
   const root = el('div');
+  const bind = createRefBinding<HTMLDivElement>();
   const title = el('strong', '', 'Filters');
   title.tabIndex = -1;
   const list = el('ul');
@@ -59,6 +68,7 @@ export function mountFilterBar(
   let current = options;
   let editor: ReturnType<typeof openEditor> | undefined;
   let destroyed = false;
+  const mounted = () => !destroyed;
   function close() {
     editor?.destroy();
     editor = undefined;
@@ -109,13 +119,14 @@ export function mountFilterBar(
   const rows = keyedRows<FilterBarItem>(list, item => item.id, createRow);
 
   function update(next: FilterBarOptions) {
-    if (destroyed) return;
+    if (!mounted()) return;
     const active = root.querySelector<HTMLElement>(':focus');
     const restore = active && rememberFocus(list, active);
     current = next;
     const { filters, busy, addFilterConfig, addTriggerSlot } = next;
     const summary = filterSummary(next);
     root.className = summary.className;
+    setStyle(root, next.style);
     attribute(root, 'dir', next.dir);
 
     if (addFilterConfig) {
@@ -123,8 +134,12 @@ export function mountFilterBar(
       editor?.update(addFilterConfig);
     } else {
       if (editor) close();
-      if (addTriggerSlot !== add.firstElementChild) {
-        add.replaceChildren(...(addTriggerSlot ? [addTriggerSlot] : []));
+      if (addTriggerSlot !== add.firstChild) {
+        const slot =
+          typeof addTriggerSlot === 'number'
+            ? String(addTriggerSlot)
+            : addTriggerSlot;
+        add.replaceChildren(...(slot == null ? [] : [slot]));
       }
     }
 
@@ -139,10 +154,11 @@ export function mountFilterBar(
     setText(total, summary.count);
     setText(status, summary.announcement);
     restore?.();
+    if (mounted()) bind(current.ref, root);
   }
 
-  update(options);
   element.append(root);
+  update(options);
   return {
     update,
     destroy() {
@@ -150,6 +166,7 @@ export function mountFilterBar(
       editor?.destroy();
       trigger.onclick = clear.onclick = null;
       rows([]);
+      bind();
       root.remove();
     }
   };

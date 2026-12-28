@@ -28,6 +28,19 @@ function setup(renderer: 'React' | 'DOM') {
 }
 
 describe.each(['React', 'DOM'] as const)('PresenceGroup in %s', renderer => {
+  it('updates roster styling without replacing a loaded portrait', () => {
+    const { container, view, update } = setup(renderer);
+    const image = container.querySelector('img');
+    const root = view.getByRole('region');
+    update({ ...options, className: 'team', style: { paddingInline: 9 } });
+    expect(root).toHaveClass('kit95-presence-group', 'team');
+    expect(root).toHaveStyle({ paddingInline: '9px' });
+    update(options);
+    expect(root).not.toHaveClass('team');
+    expect(root.style.paddingInline).toBe('');
+    expect(container.querySelector('img')).toBe(image);
+  });
+
   it('keeps focus on the disclosure until it disappears', () => {
     const { view, update } = setup(renderer);
     const button = view.getByRole('button', { name: '1 more' });

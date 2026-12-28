@@ -52,6 +52,38 @@ function setup(
 }
 
 describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
+  it('exposes the search input without replacing it when styles change', () => {
+    const inputRef = { current: null as HTMLInputElement | null };
+    const { input, container, update } = setup(renderer, {
+      inputRef,
+      className: 'people',
+      style: { width: 360 }
+    });
+    const root = container.firstElementChild;
+    expect(root).toHaveClass('kit95-token-field', 'people');
+    expect(root).toHaveStyle({ width: '360px' });
+    expect(inputRef.current).toBe(input);
+    const next = vi.fn();
+    update({ inputRef: next, className: '', style: {} });
+    expect(inputRef.current).toBeNull();
+    expect(next).toHaveBeenCalledExactlyOnceWith(input);
+    expect(input).toHaveFocus();
+    expect(root).not.toHaveClass('people');
+    expect(root).not.toHaveStyle({ width: '360px' });
+  });
+
+  it.each(['Enter', ' '])(
+    'commits a suggestion on a direct %j key event',
+    key => {
+      const { view, input, onChange } = setup(renderer);
+      const option = view.getByRole('option', { name: /Ada Perez/ });
+      expect(option).toHaveAttribute('tabindex', '-1');
+      expect(fireEvent.keyDown(option, { key })).toBe(false);
+      expect(onChange).toHaveBeenCalledExactlyOnceWith([ada]);
+      expect(input).toHaveFocus();
+    }
+  );
+
   it('keeps focus when the host removes a token or clears an error', () => {
     const { view, input, update } = setup(renderer, { value: [ada, sam] });
     const button = (name: string) => view.getByRole('button', { name });
@@ -229,4 +261,25 @@ it('mounts independent fields, escapes names and detaches event handlers', () =>
   expect(within(host).getByRole('combobox')).toBe(b);
   other.destroy();
   expect(host.innerHTML).toBe('Keep me');
+});
+
+it('does not rebind the input after the previous ref destroys the field', () => {
+  const { container } = render(null);
+  const props = {
+    value: [],
+    query: '',
+    suggestions,
+    onChange: vi.fn(),
+    onQueryChange: vi.fn()
+  };
+  const field = mountTokenField(container, {
+    ...props,
+    inputRef(input) {
+      if (!input) field.destroy();
+    }
+  });
+  const next = vi.fn();
+  field.update({ ...props, inputRef: next });
+  expect(next).not.toHaveBeenCalled();
+  expect(container).toBeEmptyDOMElement();
 });

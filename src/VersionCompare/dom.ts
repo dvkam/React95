@@ -1,14 +1,25 @@
 import { createControlElements, setText } from '../common/controlElements';
-import { attribute } from '../common/elementProps';
+import {
+  attribute,
+  createRefBinding,
+  setStyle,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
 import {
   bindPreviewDrag,
   comparison,
   percent,
   sides,
   type Side,
-  type VersionCompareOptions
+  type VersionCompareOptions as ComparisonOptions
 } from './model';
-export type { VersionCompareOptions, VersionCompareSide } from './model';
+export type { VersionCompareSide } from './model';
+
+export type VersionCompareOptions = ComparisonOptions & {
+  style?: NativeStyle;
+  ref?: ElementRef<HTMLDivElement>;
+};
 
 let descriptionId = 0;
 
@@ -19,9 +30,11 @@ export function mountVersionCompare(
   const { el, button } = createControlElements(element.ownerDocument);
   let current = options;
   let destroyed = false;
+  const mounted = () => !destroyed;
   let endDrag: (() => void) | undefined;
   const errors: Partial<Record<Side, string>> = {};
   const root = el('div');
+  const bind = createRefBinding<HTMLDivElement>();
 
   function text(value = '') {
     const node = el('bdi', '', value);
@@ -104,13 +117,16 @@ export function mountVersionCompare(
     const figure = el('figure');
     figure.dataset['side'] = side;
     const caption = el('figcaption');
-    const label = el('strong');
+    const title = el('strong');
+    const label = el('bdi');
     const dimensions = text();
-    caption.append(label, dimensions);
+    title.append(label);
+    caption.append(title, dimensions);
     const error = text();
     const retry = button('Retry preview');
     retry.onclick = () => {
       describe.focus();
+      if (!mounted()) return;
       delete errors[side];
       update(current);
       current.onRetryPreview?.(side);
@@ -140,7 +156,10 @@ export function mountVersionCompare(
           return;
         }
         error.remove();
-        if (root.ownerDocument.activeElement === retry) describe.focus();
+        if (retry.matches(':focus')) {
+          describe.focus();
+          if (!mounted()) return;
+        }
         retry.remove();
         if (!image || image.getAttribute('src') !== data.src) {
           discard();
@@ -166,7 +185,7 @@ export function mountVersionCompare(
   stage.append(divider);
 
   function update(next: VersionCompareOptions) {
-    if (destroyed) return;
+    if (!mounted()) return;
     const changed = sides.some(side => next[side].src !== current[side].src);
     current = next;
     for (const side of sides)
@@ -174,6 +193,7 @@ export function mountVersionCompare(
     const view = comparison(next, errors);
     const { reveal, fitted, draggable } = view;
     root.className = view.className;
+    setStyle(root, next.style);
     attribute(root, 'dir', next.dir);
     if (
       fitted &&
@@ -226,10 +246,11 @@ export function mountVersionCompare(
       attribute(describe, 'aria-expanded', 'false');
     }
     setText(changes, description.hidden ? '' : next.description);
+    if (mounted()) bind(current.ref, root);
   }
 
-  update(options);
   element.append(root);
+  update(options);
   return {
     update,
     destroy() {
@@ -239,6 +260,7 @@ export function mountVersionCompare(
       for (const { action } of buttons) action.onclick = null;
       input.oninput = null;
       decrease.onclick = increase.onclick = describe.onclick = null;
+      bind();
       root.remove();
     }
   };

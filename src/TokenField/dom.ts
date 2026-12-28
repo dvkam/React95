@@ -3,16 +3,28 @@ import {
   keyedRows,
   setText
 } from '../common/controlElements';
-import { attribute } from '../common/elementProps';
+import {
+  attribute,
+  createRefBinding,
+  frame,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
 import {
   getField,
   scrollToActive,
   TOKEN_FIELD_CLASS_NAME,
   type FieldState,
-  type TokenFieldOptions
+  type TokenFieldOptions as FieldOptions
 } from './core';
 
-export type { PersonRef, TokenFieldOptions } from './core';
+export type { PersonRef } from './core';
+
+export type TokenFieldOptions = FieldOptions & {
+  className?: string;
+  style?: NativeStyle;
+  inputRef?: ElementRef<HTMLInputElement>;
+};
 
 let nextId = 0;
 
@@ -24,7 +36,8 @@ export function mountTokenField(
 ) {
   const { el, button } = createControlElements(element.ownerDocument);
   const id = `kit95-token-${++nextId}`;
-  const root = el('div', TOKEN_FIELD_CLASS_NAME);
+  const root = el('div');
+  const bind = createRefBinding<HTMLInputElement>();
   const labels = el('div', 'kit95-token-field__labels');
   const label = el('label');
   const count = el('span');
@@ -57,6 +70,7 @@ export function mountTokenField(
   let field: Field;
   let composing = false;
   let destroyed = false;
+  const mounted = () => !destroyed;
 
   const tokens = keyedRows<Field['tokens'][number]>(
     list,
@@ -97,6 +111,7 @@ export function mountTokenField(
       const team = el('bdi');
       const badge = el('span', '', 'Already added');
       row.role = 'option';
+      row.tabIndex = -1;
       marker.ariaHidden = 'true';
       row.append(marker, name, email, team, badge);
       return {
@@ -122,7 +137,7 @@ export function mountTokenField(
   }
 
   function render() {
-    if (destroyed) return;
+    if (!mounted()) return;
     const previous = input.getAttribute('aria-activedescendant');
     field = getField(current, state, setState, id);
     if (state.active && !field.activeId) state = { open: state.open };
@@ -161,14 +176,16 @@ export function mountTokenField(
   }
 
   function update(next: TokenFieldOptions) {
-    if (destroyed) return;
+    if (!mounted()) return;
     current = next;
+    frame(root, TOKEN_FIELD_CLASS_NAME, next);
     if (!composing) {
       if (input.value !== current.query) input.value = current.query;
       if (input.defaultValue !== current.query)
         input.defaultValue = current.query;
     }
     render();
+    if (mounted()) bind(current.inputRef, input);
   }
 
   input.onfocus = () => field.open();
@@ -191,11 +208,18 @@ export function mountTokenField(
     }
   };
   listbox.onmousedown = event => event.preventDefault();
-  listbox.onclick = event => {
+  function commit(event: Event) {
     const option = (event.target as Element).closest<HTMLElement>(
       '[role="option"]'
     );
     if (option) field.commit(Number(option.dataset['index']), root);
+  }
+  listbox.onclick = commit;
+  listbox.onkeydown = event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      commit(event);
+    }
   };
   list.onclick = event => {
     const remove = (event.target as Element).closest('button');
@@ -214,8 +238,10 @@ export function mountTokenField(
         well.onmousedown =
         listbox.onmousedown =
         listbox.onclick =
+        listbox.onkeydown =
         list.onclick =
           null;
+      bind();
       root.remove();
     }
   };

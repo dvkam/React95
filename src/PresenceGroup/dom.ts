@@ -3,7 +3,7 @@ import {
   keyedRows,
   setText
 } from '../common/controlElements';
-import { attribute } from '../common/elementProps';
+import { attribute, frame, type NativeStyle } from '../common/elementProps';
 import {
   getRoster,
   initials,
@@ -11,17 +11,21 @@ import {
   PRESENCE_GROUP_CLASS_NAME,
   presenceGlyph,
   refreshPresence,
-  type PresenceGroupOptions,
+  type PresenceGroupOptions as RosterOptions,
   type PresencePerson
 } from './core';
 
 export type {
   PresenceConnection,
-  PresenceGroupOptions,
   PresencePerson,
   PresenceRefreshResult,
   PresenceState
 } from './core';
+
+export type PresenceGroupOptions = RosterOptions & {
+  className?: string;
+  style?: NativeStyle;
+};
 
 let nextId = 0;
 
@@ -30,7 +34,7 @@ export function mountPresenceGroup(
   options: PresenceGroupOptions
 ) {
   const { el, button } = createControlElements(element.ownerDocument);
-  const root = el('div', PRESENCE_GROUP_CLASS_NAME);
+  const root = el('div');
   const label = el('strong');
   const message = el('span');
   const list = el('ul');
@@ -137,6 +141,7 @@ export function mountPresenceGroup(
     if (destroyed) return;
     disconnect?.();
     current = next;
+    frame(root, PRESENCE_GROUP_CLASS_NAME, next);
     render();
     if (!expanded) {
       disconnect = observeRoster(root, nextCapacity => {

@@ -129,11 +129,15 @@ Use stable filter IDs. Add `addFilterConfig` to show the built-in editor or supp
 
 Keep the last result count visible with `busy: true` while a search runs. Discard outdated responses in the app. Pass the latest count and clear `busy` together. Set `liveAnnouncement` to customize the spoken result.
 
+For a custom trigger in a browser adapter, pass a button element to `addTriggerSlot`. Reuse the same button on updates to keep keyboard focus. A string appears as plain text. React accepts a React node. Use `className` and `style` to style the bar and `ref` to access its root element.
+
 ## VersionCompare
 
 Pass `before` and `after` with a label, image URL (`src`), alt text, width and height. Describe the actual change in `description`. Store the value received by `onRevealChange` and pass it back as `reveal`. At 0% you see the after image. At 100% you see the before image.
 
 Home and End reach those endpoints. The step buttons move five percentage points. Set `disablePreviewDrag` to keep scrolling available over the preview. Different aspect ratios use separate fitted frames. A failed image gets a retry button. Use `onRetryPreview` to refresh its URL or reset an app-supplied `failed` flag.
+
+Use `className`, `style` and `ref` on the comparison root. The root stays in place when a failed preview switches to a retry button or the images need separate frames.
 
 ## TokenField
 
@@ -141,9 +145,20 @@ Load `kit95/token-field.css`. The control keeps the search input separate from t
 
 Arrow keys highlight a suggestion. Enter adds it. Escape closes the list and keeps the query. Backspace in an empty input focuses the last removal button. For a remote directory, supply `busy`, `error` and `onRetry`. Apply only responses for the latest search.
 
+Use `className` and `style` on the field. Pass `inputRef` to focus the search input from another control. For example, give an invite button this handler and pass the same object to the field.
+
+```js
+const inputRef = { current: null };
+inviteButton.onclick = () => inputRef.current?.focus();
+```
+
+The browser adapters accept a ref object or a callback. Replacing a ref or removing the control clears the old ref with `null`.
+
 ## PresenceGroup
 
 Load `kit95/presence-group.css`. Pass `people`, `connection`, `lastUpdated` and `maxVisible`. The roster shows initials if an avatar fails. The disclosure reveals additional people. Supply `onRefresh` to let users request a new snapshot and update the roster in your app. Keep access permissions separate from presence.
+
+Use `className` and `style` to size the roster. The number of visible people adjusts to the available width. Keep each person's ID stable so a reorder can reuse a loaded portrait.
 
 See [the directory and snapshots](shared/people.ts) for example data.
 
