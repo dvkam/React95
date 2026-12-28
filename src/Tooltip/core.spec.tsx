@@ -1,8 +1,9 @@
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { Tooltip as Root } from '../index';
+import { TokenField } from '../TokenField/TokenField';
 import { createTooltipController, getTooltipPlacement } from './core';
 import { Tooltip } from './Tooltip';
 
@@ -46,6 +47,35 @@ describe('tooltip interactions', () => {
       'print-label'
     );
     expect(getByTestId('tooltip-wrapper').tabIndex).toBe(-1);
+  });
+
+  it('lets Escape close directory suggestions before closing the tooltip', () => {
+    const close = vi.fn();
+    const ada = { id: 'a', name: 'Ada', email: 'ada@example.org', team: 'Art' };
+    const ui = render(
+      <Tooltip text='Choose a reviewer' enterDelay={0} onClose={close}>
+        <TokenField
+          value={[]}
+          query='Ada'
+          suggestions={[ada]}
+          onChange={vi.fn()}
+          onQueryChange={vi.fn()}
+        />
+      </Tooltip>
+    );
+    const field = ui.getByRole('combobox');
+    act(() => field.focus());
+    vi.runAllTimers();
+    expect(field).toHaveAttribute('aria-expanded', 'true');
+    const tip = ui.getByRole('tooltip');
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(field).toHaveAttribute('aria-expanded', 'false');
+    expect(field).toHaveFocus();
+    expect(tip).not.toHaveAttribute('hidden');
+    expect(close).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(tip).toHaveAttribute('hidden');
+    expect(close).toHaveBeenCalledOnce();
   });
 
   it('closes once when Escape is followed by blur', () => {

@@ -280,7 +280,7 @@ Tooltip calls `onMouseEnter`, `onMouseLeave`, `onFocus` and `onBlur` when you en
 - Slider supports arrow keys, Home and End. Pass `step: null` and an array of marks to snap to those values.
 - DatePicker uses arrow keys for days, Page Up and Page Down for months, and Shift with either page key for years. Changing `date` replaces the draft. OK returns a date in `YYYY-MM-DD` format. Supply `onCancel` to enable Cancel.
 - MenuList needs unique item IDs. Arrow keys skip disabled items. Use `inline: true` for a horizontal menu.
-- Tooltip opens on hover or focus and closes on Escape. Pass a string or an existing element as `trigger`. The control restores the original element when destroyed.
+- Tooltip opens on hover or focus and closes on Escape. A nested control can keep it open by calling `preventDefault()` or `stopPropagation()` on that key. For example, the first Escape closes TokenField suggestions and the next closes the tooltip. Pass a string or an existing element as `trigger`. The control restores the original element when destroyed.
 
 ## Render a Vue select on the server
 
