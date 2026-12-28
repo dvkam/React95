@@ -217,3 +217,31 @@ it('activates the three native controls in place with callbacks alone', () => {
     density: '40'
   });
 });
+
+it('escapes group names and chooses the first enabled option for a missing dropdown value', () => {
+  const label = '"><option selected value="injected">';
+  const options = [
+    { label, disabled: true, options: [{ value: 'A4' }] },
+    { value: 'Roll', disabled: true },
+    { value: 'A5' }
+  ];
+  const form = formWith(
+    renderSelectNative({ name: 'paper', options, defaultValue: 'missing' }),
+    renderSelectNative({ name: 'list', size: 3, options, required: true }),
+    renderSelectNative({ name: 'many', multiple: true, options })
+  );
+  expect(form.querySelector('optgroup')?.label).toBe(label);
+  expect(form.querySelectorAll('option')).toHaveLength(9);
+  expect(form.querySelector('option')?.parentElement).toHaveAttribute(
+    'disabled'
+  );
+  expect([...new FormData(form)]).toEqual([['paper', 'A5']]);
+  expect(form.checkValidity()).toBe(false);
+  const control = mountSelectNative(form, { name: 'paper', hydrate: true });
+  const field = form.querySelector('select');
+  if (!field) throw new Error('Missing dropdown');
+  field.value = 'A4';
+  form.reset();
+  expect(field.value).toBe('A5');
+  control.destroy();
+});

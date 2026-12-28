@@ -25,6 +25,7 @@ const fields = [
   ['Button', { type: 'button', children: 'Save' }],
   ['Anchor', { href: '#help', children: 'Help' }],
   ['TextInput', { name: 'subject', defaultValue: 'Initial' }],
+  ['TextInput', { name: 'fixed-quantity', type: 'number', value: '' }],
   [
     'SelectNative',
     {
@@ -48,6 +49,33 @@ const fields = [
       max: 20,
       step: 2,
       defaultValue: 4
+    }
+  ],
+  [
+    'SelectNative',
+    {
+      name: 'paper',
+      'aria-label': 'Paper',
+      multiple: true,
+      size: 5,
+      required: true,
+      defaultValue: ['a5', 'legal', 'letter', 'draft'],
+      options: [
+        { value: 'letter', label: 'Letter' },
+        {
+          label: 'ISO',
+          options: [
+            { value: 'a4', label: 'A4' },
+            { value: 'a5', label: 'A5' }
+          ]
+        },
+        { value: 'legal', label: 'Legal', disabled: true },
+        {
+          label: 'Other',
+          disabled: true,
+          options: [{ value: 'draft', label: 'Draft' }]
+        }
+      ]
     }
   ]
 ];
@@ -130,10 +158,15 @@ const vueApp =
       p.multiline ? h('textarea',{name:p.name,class:'kit95-text-input__field'},p.defaultValue)
         : h('input',{name:p.name,class:'kit95-text-input__field',type:p.type??'text',value:p.name==='subject'?subject.value:p.defaultValue})
     ]);
+    function row(item) {
+      if(item.options) return h('optgroup',{label:item.label,disabled:item.disabled},item.options.map(row));
+      const selected=p.multiple?p.defaultValue.includes(item.value):item.value===p.defaultValue;
+      return h('option',{value:item.value,disabled:item.disabled,selected},item.label);
+    }
     if(name==='SelectNative')return h('div',{class:'kit95-select','data-native':''},[
       h('div',{class:'kit95-select__trigger'},[
-        h('select',{name:p.name,class:'kit95-select__native'},p.options.map(option=>
-          h('option',{value:option.value,selected:option.value===p.defaultValue},option.label))),
+        h('select',{name:p.name,'aria-label':p['aria-label'],size:p.size,multiple:p.multiple,
+          required:p.required,class:'kit95-select__native'},p.options.map(row)),
         h('div',{class:'kit95-button kit95-select__button'},[h('span',{class:'kit95-select__icon'})])
       ])
     ]);
@@ -180,13 +213,24 @@ function client(app, root) {
     const hosts=document.querySelector('form').children;
     window.refs=controls.map(()=>null);
     window.edits=0;
+    window.textCommits=[];
     window.actions=0;
     window.steps=[];
+    window.choices=[];
     function options(i) {
-      return {hydrate:true,
+      const [name,props]=fields[i];
+      return {hydrate:true,...(props.multiple && {multiple:true}),
+        ...(props.name==='fixed-quantity' && {value:props.value}),
         ref(node){window.refs[i]=node;},
-        onInput(){if(fields[i][0]==='TextInput')window.edits++;},
-        onChange(value){if(fields[i][0]==='NumberInput')window.steps.push(value);},
+        onInput(value,event){
+          if(name==='TextInput')window.edits++;
+          if(props.multiple)window.choices.push([event.type,value.map(option=>option.value)]);
+        },
+        onChange(value,event){
+          if(name==='NumberInput')window.steps.push(value);
+          if(props.name==='notes')window.textCommits.push(value);
+          if(props.multiple)window.choices.push([event.type,value.map(option=>option.value)]);
+        },
         onClick(event){if (i===5||i===6) {event.preventDefault(); window.actions++;}}
       };
     }
@@ -260,7 +304,7 @@ async function fixture(app) {
     const entry = join(root, 'client.mjs');
     const styles =
       app === 'html'
-        ? "import 'kit95/color-input.css'; import 'kit95/slider.css'; import 'kit95/number-input.css';"
+        ? "import 'kit95/color-input.css'; import 'kit95/slider.css'; import 'kit95/number-input.css'; import 'kit95/select.css';"
         : '';
     writeFileSync(entry, styles + client(app, root));
     const [{ output }] = await build({
@@ -302,6 +346,10 @@ async function previews(page, native) {
     assert.deepEqual(pair, native ? ['1', 'hidden'] : ['0', 'visible']);
 }
 
+function submitted(field) {
+  return new FormData(field.form).getAll(field.name);
+}
+
 async function checkNative(browser, css) {
   const page = await browser.newPage({ javaScriptEnabled: false });
   try {
@@ -316,6 +364,25 @@ async function checkNative(browser, css) {
     );
     const range = page.locator('[name=level]');
     const ink = page.locator('[name=ink]');
+    const paper = page.getByRole('listbox', { name: 'Paper' });
+    assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
+    assert.ok(
+      await paper.evaluate(
+        field =>
+          field.offsetHeight > 36 && !field.nextElementSibling.offsetWidth
+      )
+    );
+    await paper.press('Home');
+    await paper.press('ArrowDown');
+    await paper.press('Shift+ArrowDown');
+    assert.deepEqual(await paper.evaluate(submitted), ['a4', 'a5']);
+    await paper.selectOption([]);
+    assert.equal(
+      await paper.evaluate(field => field.validity.valueMissing),
+      true
+    );
+    await paper.selectOption('a4');
+    assert.deepEqual(await paper.evaluate(submitted), ['a4']);
     await previews(page, true);
     assert.equal(await range.getAttribute('aria-valuenow'), null);
     await range.press('ArrowRight');
@@ -335,6 +402,7 @@ async function checkNative(browser, css) {
     assert.equal(await range.inputValue(), '20');
     assert.equal(await copies.inputValue(), '4');
     assert.equal(await ink.inputValue(), '#112233');
+    assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
   } finally {
     await page.close();
   }
@@ -389,8 +457,13 @@ async function check(browser, { app, html, script, css }) {
     });
     await page.getByRole('checkbox').uncheck();
     await page.getByRole('radio', { name: 'Full' }).check();
+    const quantity = page.locator('[name=fixed-quantity]');
+    await quantity.press('-');
+    assert.ok(await quantity.evaluate(input => input.validity.badInput));
     const subject = page.locator('[name=subject]');
-    const size = page.locator('select');
+    const size = page.locator('[name=size]');
+    const paper = page.getByRole('listbox', { name: 'Paper' });
+    await paper.selectOption(['a5', 'a4']);
     const ink = page.locator('[type=color]');
     const level = page.locator('[type=range]');
     await subject.fill('Earlier edit');
@@ -466,11 +539,31 @@ async function check(browser, { app, html, script, css }) {
         0
       ]
     );
+    assert.equal(await quantity.inputValue(), '');
+    assert.ok(await quantity.evaluate(input => input.validity.valid));
     await previews(page, false);
+    assert.deepEqual(await paper.evaluate(submitted), ['a4', 'a5']);
+    assert.deepEqual(await page.evaluate(() => window.choices), []);
+    await paper.selectOption(['letter', 'a4']);
+    await paper.selectOption([]);
+    assert.deepEqual(await page.evaluate(() => window.choices), [
+      ['input', ['letter', 'a4']],
+      ['change', ['letter', 'a4']],
+      ['input', []],
+      ['change', []]
+    ]);
     await level.press('ArrowRight');
     assert.equal(await level.inputValue(), '40');
+    const priorCommits = await page.evaluate(() => window.textCommits);
     await notes.fill('Another draft');
     assert.equal(await page.evaluate(() => window.edits), 1);
+    assert.deepEqual(
+      await page.evaluate(() => window.textCommits),
+      priorCommits
+    );
+    await notes.blur();
+    const commits = [...priorCommits, 'Another draft'];
+    assert.deepEqual(await page.evaluate(() => window.textCommits), commits);
     await page.getByRole('button', { name: 'Save' }).click();
     await page.getByRole('link').click();
     assert.equal(await page.evaluate(() => window.actions), 2);
@@ -483,8 +576,10 @@ async function check(browser, { app, html, script, css }) {
     assert.deepEqual(await page.evaluate(() => window.steps), [10]);
     await notes.evaluate(field => field.form.reset());
     assert.equal(await notes.inputValue(), 'Saved');
+    assert.deepEqual(await page.evaluate(() => window.textCommits), commits);
     assert.equal(await subject.inputValue(), 'Initial');
     assert.equal(await size.inputValue(), 's');
+    assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
     assert.equal(await ink.inputValue(), '#112233');
     assert.equal(await level.inputValue(), '20');
     assert.equal(await copies.inputValue(), '4');
@@ -503,7 +598,9 @@ async function check(browser, { app, html, script, css }) {
         );
       }
       await notes.fill('Native again');
+      await notes.blur();
       assert.equal(await page.evaluate(() => window.edits), 1);
+      assert.deepEqual(await page.evaluate(() => window.textCommits), commits);
     }
     assert.deepEqual(errors, []);
   } catch (error) {
@@ -514,6 +611,61 @@ async function check(browser, { app, html, script, css }) {
       {
         cause: error
       }
+    );
+  } finally {
+    await page.close();
+  }
+}
+
+const sortKey = 'Name + "A&B" β';
+const reportHTML = await server(
+  'html',
+  `
+  import { renderTable } from 'kit95/table/server';
+  const column = ${JSON.stringify(sortKey)};
+  function report(caption) {
+    return renderTable({
+      caption,
+      columns: [{ key: column, label: 'Name' }, { key: 'id', label: 'ID', sortable: false }],
+      rows: [{ [column]: 'Report', id: 1 }],
+      sort: { column, direction: 'asc' },
+      sortButton(next) {
+        return { form: 'files', name: 'sort', value: JSON.stringify(next) };
+      }
+    });
+  }
+  export const html = '<form id="files" action="/order"><input type="hidden" name="folder" value="inbox"></form>'
+    + report('Files') + '<fieldset disabled>' + report('Locked') + '</fieldset>';
+`
+);
+
+async function checkNativeTable(browser) {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.route('https://kit95.test/**', route =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><meta charset="utf-8">' + reportHTML
+      })
+    );
+    await page.goto('https://kit95.test/');
+    const files = page.getByRole('table', { name: 'Files' });
+    const locked = page.getByRole('table', { name: 'Locked' });
+    assert.ok(await locked.getByRole('button').isDisabled());
+    assert.equal(await files.getByRole('button').count(), 1);
+    const heading = files.getByRole('columnheader', { name: 'Name' });
+    assert.equal(await heading.getAttribute('aria-sort'), 'ascending');
+    await Promise.all([
+      page.waitForURL(url => url.pathname === '/order'),
+      heading.getByRole('button').press('Enter')
+    ]);
+    const params = new URL(page.url()).searchParams;
+    assert.deepEqual(
+      [...params],
+      [
+        ['folder', 'inbox'],
+        ['sort', JSON.stringify({ column: sortKey, direction: 'desc' })]
+      ]
     );
   } finally {
     await page.close();
@@ -542,10 +694,15 @@ for (const engine of process.argv.includes('--all-browsers')
       engine,
       'section links, tab history and native form validation passed'
     );
+    await checkNativeTable(browser);
+    console.log(
+      engine,
+      'table submitted the next sort order without JavaScript'
+    );
     await checkNative(browser, css);
     console.log(
       engine,
-      'native range, swatch and reset passed without JavaScript'
+      'native range, swatch, multiple selection and reset passed without JavaScript'
     );
     for (const sample of fixtures) {
       if (sample.app === 'vue' && engine === 'chromium')

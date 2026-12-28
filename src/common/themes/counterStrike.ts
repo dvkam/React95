@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'counterStrike',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#c2cbe8',
+  anchorVisited: '#d4c6e2',
   borderDark: '#2c3125',
   borderDarkest: '#0a0a0a',
   borderLight: '#5d6d54',

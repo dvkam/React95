@@ -180,7 +180,7 @@ it('leaves malformed, mismatched and unrelated host children untouched', () => {
       <div className='kit95-select' data-native=''>
         <div className='kit95-select__trigger'>
           <select className='kit95-select__native' aria-label='Grouped'>
-            <optgroup label='Sizes'>
+            <optgroup>
               <option value='m'>Medium</option>
             </optgroup>
           </select>

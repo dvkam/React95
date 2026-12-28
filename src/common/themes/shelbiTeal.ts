@@ -6,8 +6,8 @@ import type { Theme } from './types';
 
 const theme: Theme = {
   name: 'shelbiTeal',
-  anchor: 'rgb(0, 128, 128)',
-  anchorVisited: 'rgb(0, 128, 128)',
+  anchor: '#005252',
+  anchorVisited: '#005252',
   borderDark: 'rgb(96, 128, 128)',
   borderDarkest: 'rgb(0, 0, 0)',
   borderLight: 'rgb(192, 204, 204)',

@@ -9,6 +9,8 @@ import {
 
 export type {
   SelectOptions,
+  SelectNativeGroup,
+  SelectNativeOption,
   SelectNativeOptions,
   SelectOption,
   SelectRef

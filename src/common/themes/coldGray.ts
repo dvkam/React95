@@ -3,7 +3,7 @@ import type { Theme } from './types';
 export default {
   name: 'coldGray',
 
-  anchor: '#8d88c2',
+  anchor: '#3a374f',
   anchorVisited: '#440381',
   background: '#4C6663',
   borderDark: '#5b57a1',

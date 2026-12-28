@@ -1185,9 +1185,13 @@ assert.ok(bytes <= 6300, 'NumberInput DOM exceeds 6,300 gzip bytes');
     stdio: 'inherit'
   });
 
-  const serverImport = "import * as fields from 'kit95/fields/server';";
+  const serverImport = [
+    "import * as fields from 'kit95/fields/server';",
+    "import { renderTable } from 'kit95/table/server';"
+  ].join('\n');
   const frameworkNeutralImports = [serverImport];
   const frameworkNeutralAssertions = [
+    "assert.match(renderTable({ caption: 'A & B', bodies: [] }), /A &amp; B/);",
     "assert.match(fields.renderButton({ children: 'A & B' }), /A &amp; B/);",
     "assert.match(fields.renderAnchor({ href: '#help' }), /kit95-anchor/);",
     'assert.match(fields.renderTextInput({ multiline: true }), /<textarea/);',
@@ -1680,6 +1684,17 @@ export const selectExamples = <>
     options={[{value:'1',label:'January'}]}
     ref={React.createRef<HTMLSelectElement>()}
     onChange={option => { const month: string = option.value; void month; }}
+  />
+  <Standalone_select_SelectNative
+    multiple
+    options={[{label:'Months',options:[{value:'1'},{value:'2',disabled:true}]}]}
+    defaultValue={['1'] as const}
+    onChange={(options, { fromEvent }) => {
+      const months: string[] = options.map(option => option.value);
+      const field: HTMLSelectElement = fromEvent.currentTarget;
+      void months;
+      void field;
+    }}
   />
 </>;
 const monthState = extra_select_core_getSelectState(selectOptions, 1);

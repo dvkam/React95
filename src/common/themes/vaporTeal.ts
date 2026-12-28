@@ -3,7 +3,7 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'vaporTeal',
 
-  anchor: '#1034a6',
+  anchor: '#0b2576',
   anchorVisited: '#440381',
   borderDark: '#00706f',
   borderDarkest: '#000000',

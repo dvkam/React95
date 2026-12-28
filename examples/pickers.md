@@ -90,7 +90,7 @@ To control a field, pass `value` and update it from your callback. Select suppli
 
 ## Choose a select
 
-Use SelectNative when you want the browser's option picker or native form validation. It shares the Select stylesheet and accepts string values. The browser keeps the edited option when you reorder the list. If two options have the same value, reset selects the first match.
+Use SelectNative when you want the browser's option picker or native form validation. It shares the Select stylesheet and accepts string values. The browser keeps the edited option when you reorder the list. For a single choice, reset selects the first match.
 
 ```ts
 import { mountSelectNative } from 'kit95/select/dom';
@@ -112,10 +112,49 @@ const field = mountSelectNative(document.getElementById('print')!, {
 | Adapter | Export                | Import path            |
 | ------- | --------------------- | ---------------------- |
 | DOM     | `mountSelectNative`   | `kit95/select/dom`     |
+| React   | `SelectNative`        | `kit95/select/react`   |
 | Vue     | `SelectNative`        | `kit95/select/vue`     |
 | Solid   | `createSelectNative`  | `kit95/select/solid`   |
 | Svelte  | `attachSelectNative`  | `kit95/select/svelte`  |
 | Angular | `connectSelectNative` | `kit95/select/angular` |
+
+## Choose several options
+
+[Generate a form](native-select.mjs) with the server renderer. Run these commands at the repository root and open `paper.html`. The file includes the styles and needs no JavaScript. Apply submits one `paper` entry for each selected option. Reset restores A4 and Letter.
+
+```sh
+pnpm run build
+node examples/native-select.mjs > paper.html
+```
+
+Set `multiple: true` to use arrays of strings for `defaultValue` and `value`. Omit both to start with an empty selection. Set `size` to show a fixed number of rows. A group has a `label` and an `options` list. Set `disabled` on a group or an option to exclude it from editing and submission.
+
+```ts
+import { mountSelectNative } from 'kit95/select/dom';
+
+const paper = mountSelectNative(document.getElementById('print')!, {
+  name: 'paper',
+  ariaLabel: 'Paper sizes',
+  multiple: true,
+  size: 5,
+  required: true,
+  defaultValue: ['A4', 'Letter'],
+  options: [
+    { label: 'ISO', options: [{ value: 'A4' }, { value: 'A5' }] },
+    { value: 'Letter' },
+    { value: 'Legal', disabled: true }
+  ],
+  onChange(options) {
+    console.log(options.map(option => option.value));
+  }
+});
+```
+
+The browser adapters call `onInput(selection, event)` and `onChange(selection, event)`. A single selection is one option. A multiple selection is an array of selected options in document order. Clearing the list reports `[]`. React keeps its native `onInput(event)` and passes `{ fromEvent }` as the second argument of `onChange`.
+
+Use `new FormData(form).getAll('paper')` to read the submitted strings. The browser omits disabled options even when they appear in `selectedOptions`. A controlled value or reset default selects every option with a matching value in a multiple list. Give each option a unique value to control it independently.
+
+## Use the custom menu
 
 Use Select for a Windows 95 menu. Pass `open` to decide when the menu appears. The control calls `onOpen(event)` or `onClose(event)` to request a change. Update `open` to accept the request. Omit it to let the control manage the menu.
 
@@ -123,7 +162,7 @@ Give a labeled Select the `combobox` role to expose its name and current value s
 
 With `role="combobox"`, focus stays on the trigger. Press Enter or Space to open the list. Arrow keys, Home, End and typing move the highlight. Enter and Space accept a choice. Tab accepts the choice and moves to the next control. Escape cancels. Omitting `role` keeps the default button behavior, which moves focus into the menu.
 
-Both controls call `onChange(option, event)`. A SelectNative ref points to the `<select>`. A Select ref exposes the submitted input as `node`, its current string `value` and a `focus()` method for the trigger. Pass `inputProps` to set attributes on the submitted input. The `as` option changes the trigger element. The frame keeps `className`, `style` and `width`.
+The custom menu calls `onChange(option, event)` in the browser adapters. A SelectNative ref points to the `<select>`. A Select ref exposes the submitted input as `node`, its current string `value` and a `focus()` method for the trigger. Pass `inputProps` to set attributes on the submitted input. The `as` option changes the trigger element. The frame keeps `className`, `style` and `width`.
 
 ## Reach a field by ref
 
@@ -205,7 +244,7 @@ const paper = mountSelectNative(document.getElementById('paper-host'), {
 
 These are the supported structures from the React components.
 
-- **SelectNative** needs a `div.kit95-select[data-native]`. Inside `.kit95-select__trigger`, put a single `select.kit95-select__native` with a flat list of options followed by `.kit95-select__button`. If values repeat, the original selected option remains the reset target until you supply a value or default.
+- **SelectNative** needs a `div.kit95-select[data-native]`. Inside `.kit95-select__trigger`, put a single `select.kit95-select__native` with options or labeled option groups followed by `.kit95-select__button`. For a multiple list, pass `multiple: true` alongside `hydrate: true` and on each update. The adapter keeps the original reset choices until you supply a value or default.
 - **ColorInput** needs a `div.kit95-color-input` containing an `input.kit95-color-input__input` of type `color`, a `.kit95-color-input__preview` and a `.kit95-color-input__chevron`. The adapter updates the preview from the live input.
 - **Slider** needs a `div.kit95-slider` with a range input with class `kit95-slider-input`, optional ticks, a `.kit95-slider-groove` and a `.kit95-slider-thumb`. For a custom tag, pass the matching `as` option. Set `data-step` on the frame and `data-value` on each tick. A step of `"null"` restricts edits to the marks. Supply `step` and `marks` explicitly when enhancing older markup without those attributes.
 

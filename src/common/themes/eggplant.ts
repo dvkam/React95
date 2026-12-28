@@ -3,7 +3,7 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'eggplant',
 
-  anchor: '#1034a6',
+  anchor: '#0f3098',
   anchorVisited: '#440381',
   borderDark: '#526d67',
   borderDarkest: '#050608',

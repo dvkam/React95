@@ -2,6 +2,7 @@ import type React from 'react';
 
 import type { CommonStyledProps, HTMLDataAttributes } from '../types';
 import type { SelectOption } from './core';
+import type { NativeSelection, SelectNativeOption } from './nativeOptions';
 
 export type { SelectOption } from './core';
 
@@ -79,8 +80,22 @@ export type SelectProps<T = string> = SelectInnerProps<T> &
   > &
   CommonStyledProps;
 
-export type SelectNativeProps = SelectCommonProps<string> &
+type NativeChange<T> = {
+  onChange?: (
+    selection: T,
+    options: { fromEvent: React.ChangeEvent<HTMLSelectElement> }
+  ) => void;
+};
+
+export type SelectNativeProps = Omit<
+  SelectCommonProps<string>,
+  'defaultValue' | 'value' | 'options' | 'onChange'
+> &
+  NativeSelection<
+    NativeChange<SelectNativeOption>,
+    NativeChange<SelectNativeOption[]>
+  > &
   Omit<
     React.SelectHTMLAttributes<HTMLSelectElement>,
-    'defaultValue' | 'name' | 'onChange' | 'style' | 'value'
+    'defaultValue' | 'multiple' | 'name' | 'onChange' | 'style' | 'value'
   >;

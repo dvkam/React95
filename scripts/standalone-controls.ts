@@ -724,6 +724,12 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         source: 'Table/core.ts',
         frameworkNeutral: true,
         namedExports: ['nextTableSort', 'getTableSortAttributes']
+      },
+      {
+        exportPath: './table/server',
+        source: 'Table/server.ts',
+        frameworkNeutral: true,
+        namedExports: ['renderTable']
       }
     ],
     classNames: { TABLE_CLASS_NAME: 'kit95-table' },

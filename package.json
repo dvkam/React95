@@ -865,6 +865,10 @@
       "types": "./dist/Table/core.d.ts",
       "import": "./dist/Table/core.js"
     },
+    "./table/server": {
+      "types": "./dist/Table/server.d.ts",
+      "import": "./dist/Table/server.js"
+    },
     "./table.css": "./dist/Table/Table.css",
     "./Table/Table.css": "./dist/Table/Table.css",
     "./dist/Table/Table.css": "./dist/Table/Table.css",

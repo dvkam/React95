@@ -73,3 +73,40 @@ describe('<SelectNative />', () => {
     });
   });
 });
+
+it.each(['value', 'defaultValue'] as const)(
+  'skips a disabled duplicate when %s is missing',
+  prop => {
+    const choices = [
+      { label: 'Unavailable', disabled: true, options: [{ value: '10' }] },
+      ...options
+    ];
+    renderWithTheme(
+      <form>
+        <SelectNative
+          name='paper'
+          options={choices}
+          {...{ [prop]: 'missing' }}
+        />
+      </form>
+    );
+    const field = screen.getByRole<HTMLSelectElement>('combobox');
+    expect(field.selectedIndex).toBe(1);
+    fireEvent.change(field, { target: { value: '20' } });
+    expect(field.selectedIndex).toBe(prop === 'value' ? 1 : 2);
+    field.form?.reset();
+    expect(field.selectedIndex).toBe(1);
+  }
+);
+
+it('retains the selected option when it moves between groups', () => {
+  const { rerender } = renderWithTheme(
+    <SelectNative options={[{ label: 'Sizes', options }]} />
+  );
+  const field = screen.getByRole<HTMLSelectElement>('combobox');
+  fireEvent.change(field, { target: { value: '20' } });
+  rerender(<SelectNative options={[{ label: 'Renamed', options }]} />);
+  expect(field.value).toBe('20');
+  rerender(<SelectNative options={options} />);
+  expect(field.value).toBe('20');
+});

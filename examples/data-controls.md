@@ -70,7 +70,9 @@ The picker sets `browseFocusRef.current` to its file input and clears the ref on
 
 The picker clears its native input after each choice so the user can pick the same file again. Read the files in `onPick`. A form reset clears local rejections. To manage errors in your app, pass `rejections` and remove an entry by ID in `onDismissRejection`.
 
-Pass a new `items` array for each update. Replace changed transfer records so the queue can compare phases and announce each result once. You can reuse the remaining records or supply a fresh snapshot from your service. In React, keep `onAction` and `onSelectItem` stable when possible. A new handler makes every row update.
+Pass a new `items` array for each update. Replace changed transfer records so the queue can compare phases and announce each result once. You can reuse the remaining records or supply a fresh snapshot from your service. React uses the latest `onAction` and `onSelectItem` callbacks even when it skips unchanged rows. You can pass inline functions.
+
+Read each file's progress from its native `<progress>` element. The decorative meter uses eight grid columns and omits trailing empty cells. The `data-filled` attribute marks each visible block.
 
 Your app starts uploads and reports progress through the [transfer queue](transfers). The queue groups completion and failure announcements. Set `announceInternally: false` on either control if your app already announces those events.
 
@@ -235,6 +237,36 @@ List cells in document order. Omit the places that an earlier cell spans. Each h
 
 In a body or footer, `scope` makes a cell a `th`. Use `scope: 'rowgroup'` with `rowSpan: 0` for a heading that covers all remaining rows in one body. Pass events and refs on a section, row or cell. Use `captionProps` for the caption.
 
+## Sort on the server
+
+Run `pnpm run build` and `node examples/table-server.mjs` at the repository root. Open the local address that the [example server](table-server.mjs) prints. Activate Size in bytes to sort the files by size. Activate it again to reverse the order. The browser sends a GET request for each sort. It needs no JavaScript.
+
+Use `renderTable` inside a form with either the [column layout](#sort-files) or [explicit sections](#build-a-table-by-section). The function accepts text and numbers. It escapes cell contents, labels and attributes.
+
+```js
+import { renderTable } from 'kit95/table/server';
+
+const table = renderTable({
+  caption: 'Documents',
+  columns: [
+    { key: 'name', label: 'Name' },
+    { key: 'size', label: 'Size in bytes' }
+  ],
+  rows: [
+    { name: 'Proof.pdf', size: 8192 },
+    { name: 'Cover.pdf', size: 16384 }
+  ],
+  sort: { column: 'size', direction: 'asc' },
+  sortButton: next => ({ name: next.column, value: next.direction })
+});
+
+const form = `<form method="get">${table}</form>`;
+```
+
+The `sort` option describes the current order. Your server checks the submitted column and direction, sorts the rows and sends the next page. In this example the Size in bytes button submits `size=desc`.
+
+Return a nonempty `name` and a `value` from `sortButton`. Include `form` with a form ID to submit a form outside the table. Return `undefined` or set `sortable: false` for a plain heading. Omit `sortButton` for a static report. A disabled column or enclosing disabled fieldset prevents the button from submitting.
+
 ## Browse folders
 
 Give each folder a unique ID. Arrow keys move focus and open or close branches. Enter and Space select the focused item. Type a few letters to find a visible item.
@@ -296,6 +328,6 @@ Run the following command against the same builds used for tables and trees.
 node scripts/measure-data-controls.mjs --transfers ../kit95-apps .
 ```
 
-The script mounts 100 and 1,000 uploads in the DOM and React renderers. It advances one file with focus on its Cancel button and checks the progress value after every update. `Fresh` creates a new record for every file. `Shared` replaces only the changed file. Both use stable callbacks. React commits synchronously for this comparison.
+The script mounts 100 and 1,000 uploads in the DOM and React renderers. It advances one file with focus on its Cancel button and checks the progress value after every update. `Fresh` creates a new record for every file. `Shared` replaces only the changed file. Both keep the same callback. `FreshInline` replaces every record and the callback on each edit. The script clicks Cancel after each series to check which handler receives the action.
 
-Each renderer gets eight mounts and 48 edits per size and snapshot type. The script counts mutations on a separate edit. In Chromium 156, a fresh snapshot of 1,000 files produced 12 DOM mutations in the DOM adapter, down from 8,005.
+Each renderer gets eight mounts per size and 48 edits per snapshot type. React commits synchronously. Times include layout unless the key ends with `Call`. The script counts mutations on a separate edit. In Chromium 156, the DOM adapter made nine mutations for a fresh snapshot of 1,000 files, down from 12 at `aa6df13`.
