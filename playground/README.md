@@ -73,3 +73,18 @@ To reuse a component, put `<app-root></app-root><output></output>` in a page wit
 The default preview check exercises the full app, Button, Tabs and TokenField in each framework. Add `--all-browsers --catalog` to check every example, source file and stylesheet in Chromium, Firefox and WebKit.
 
 The numbers below each Artwork preview count its HTML, CSS and JavaScript response bodies at gzip and Brotli level 6. They include the framework runtime. The host playground, code viewer and HTTP headers are separate. A regular `pnpm run build:playground` replaces this build with the source viewer.
+
+### Measure a component preview
+
+Each component preview reports the compressed size of its JavaScript and CSS, including the framework. The build counts each shared file once per preview. The numbers exclude the HTML that displays them. Switch frameworks to compare the same example.
+
+Run these commands after building the live previews. The measurement script visits all 204 examples in Chromium. It prints one JSON record per visit. An uncached visit must match the preview's size for JavaScript and CSS.
+
+```sh
+node scripts/measure-catalog.mjs ../kit95-apps > previews.jsonl
+node scripts/measure-catalog.mjs ../kit95-apps --cache > tour.jsonl
+```
+
+Append `--brotli` for Brotli instead of gzip. The `total` field includes HTML and HTTP/1.1 request and response headers on the local server. It excludes the parent playground, source viewer, TLS and packet headers. The browser reuses connections.
+
+The default run disables caching. The cached tour visits every component in HTML, React, Vue, Angular, Solid and Svelte in that order. Later previews can reuse a framework or stylesheet. Compare totals for the whole tour. For example, the HTML previews fetch the stylesheets before React gets a turn.

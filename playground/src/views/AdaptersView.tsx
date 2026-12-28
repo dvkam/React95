@@ -169,6 +169,13 @@ function AppPanel({
   themeKey: ThemeKey;
 }) {
   const iframe = useRef<HTMLIFrameElement>(null);
+  const [assets, setAssets] = useState<Pick<Preview, 'gzip' | 'br'>>();
+  function loaded() {
+    applyTheme();
+    const data = iframe.current?.contentDocument?.documentElement.dataset;
+    if (demo && data?.['component'] === demo.slug && data['gzip'] && data['br'])
+      setAssets({ gzip: Number(data['gzip']), br: Number(data['br']) });
+  }
   // A new URL would remount the app and discard edits. The packed previews
   // share this page's origin and already include the control styles.
   const applyTheme = useCallback(() => {
@@ -200,6 +207,7 @@ function AppPanel({
   const [file, setFile] = useState(files[0] ?? '');
   const [revision, setRevision] = useState(0);
   const preview = previews?.[app.id];
+  const size = demo ? assets : preview;
   const url = demo ? './' + base + demo.slug + '.html' : preview?.url;
   return (
     <div className='pg-adapter-grid'>
@@ -221,7 +229,7 @@ function AppPanel({
           <Frame variant='field' className='pg-adapter-screen'>
             <iframe
               ref={iframe}
-              onLoad={applyTheme}
+              onLoad={loaded}
               key={revision}
               title={`${app.name} ${demo?.name ?? 'Artwork'}`}
               src={url}
@@ -243,17 +251,20 @@ function AppPanel({
                 ? ' Mount the Svelte component inside the host.'
                 : ''}
             </p>
-          ) : (
+          ) : null}
+          {size && (
             <>
               <p className='pg-adapter-note'>
-                Compressed page including runtime, styles and HTML
+                {demo
+                  ? 'JavaScript and CSS including the framework, before caching'
+                  : 'Compressed page including runtime, styles and HTML'}
               </p>
               <div className='pg-adapter-sizes'>
                 <span>
-                  gzip <strong>{preview.gzip.toLocaleString('en-US')} B</strong>
+                  gzip <strong>{size.gzip.toLocaleString('en-US')} B</strong>
                 </span>
                 <span>
-                  Brotli <strong>{preview.br.toLocaleString('en-US')} B</strong>
+                  Brotli <strong>{size.br.toLocaleString('en-US')} B</strong>
                 </span>
               </div>
             </>
