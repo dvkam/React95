@@ -89,6 +89,7 @@ export default defineConfig({
         !id.startsWith('.') && !isAbsolute(id) && !id.startsWith('\0'),
       output: {
         preserveModules: true,
+        minify: true,
         preserveModulesRoot: 'src',
         entryFileNames: chunkInfo => {
           const normalizedName = chunkInfo.name.replaceAll('\\', '/');
