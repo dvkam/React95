@@ -23,9 +23,16 @@ export async function checkActions(page, rtl) {
   const check = role('checkbox', 'checkbox');
   await check.press('Space');
   assert.ok(!(await check.isChecked()));
+  const events = async name =>
+    JSON.parse(await page.locator('main').getAttribute('data-' + name));
   const radio = role('radio', 'radio');
   await radio.press('Space');
+  assert.ok(!(await radio.isChecked()));
+  assert.equal(await events('radio'), null);
+  await radio.press('Space');
   assert.ok(await radio.isChecked());
+  await radio.press('Space');
+  assert.deepEqual((await events('radio')).sort(), ['change', 'input']);
 
   const select = family('select').getByRole('combobox', { name: 'Month' });
   const list = family('select').getByRole('listbox', { name: 'Month' });
@@ -116,8 +123,6 @@ export async function checkActions(page, rtl) {
     letter,
     { ...letter, name: 'Wrong.csv', mimeType: 'text/csv' }
   ]);
-  const events = async name =>
-    JSON.parse(await page.locator('main').getAttribute('data-' + name));
   const firstPick = { accepted: ['Letter.txt'], rejected: ['Wrong.csv'] };
   assert.deepEqual(await events('files'), [firstPick]);
   assert.equal(await input.inputValue(), '');

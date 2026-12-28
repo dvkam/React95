@@ -50,8 +50,19 @@ export function options({ component, props = {}, children }) {
             event.currentTarget.hash;
         }
       };
-    case 'Radio':
-      return { ...props, defaultChecked: false };
+    case 'Radio': {
+      let cancel = true;
+      return {
+        ...props,
+        defaultChecked: false,
+        onClick(event) {
+          if (cancel) event.preventDefault();
+          cancel = false;
+        },
+        onChange: () => record('radio', 'change'),
+        onInput: () => record('radio', 'input')
+      };
+    }
     case 'FileDropField':
       return {
         accept: ['.txt'],
