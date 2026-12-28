@@ -1,44 +1,32 @@
-import { createControlElements, setText } from '../common/controlElements';
+import {
+  createControlElements,
+  keyedRows,
+  setText
+} from '../common/controlElements';
+import {
+  attribute,
+  createRefBinding,
+  frame,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
 import {
   getField,
   scrollToActive,
   TOKEN_FIELD_CLASS_NAME,
   type FieldState,
-  type TokenFieldOptions
+  type TokenFieldOptions as FieldOptions
 } from './core';
 
-export type { PersonRef, TokenFieldOptions } from './core';
+export type { PersonRef } from './core';
+
+export type TokenFieldOptions = FieldOptions & {
+  className?: string;
+  style?: NativeStyle;
+  inputRef?: ElementRef<HTMLInputElement>;
+};
 
 let nextId = 0;
-
-// Keep the input, Remove buttons and highlighted options in place when a
-// framework updates unrelated props. Reorder only when the host changes order.
-function keyedRows<T>(
-  parent: HTMLElement,
-  create: () => {
-    row: HTMLElement;
-    update: (data: T, index: number) => void;
-  }
-) {
-  const rows = new Map<string, ReturnType<typeof create>>();
-  return (data: readonly T[], keyOf: (item: T) => string) => {
-    const keys = new Set(data.map(keyOf));
-    for (const [key, item] of rows) {
-      if (!keys.has(key)) {
-        item.row.remove();
-        rows.delete(key);
-      }
-    }
-    data.forEach((value, index) => {
-      const key = keyOf(value);
-      const item = rows.get(key) ?? create();
-      rows.set(key, item);
-      item.update(value, index);
-      const before = parent.children.item(index);
-      if (before !== item.row) parent.insertBefore(item.row, before);
-    });
-  };
-}
 
 type Field = ReturnType<typeof getField>;
 
@@ -48,7 +36,8 @@ export function mountTokenField(
 ) {
   const { el, button } = createControlElements(element.ownerDocument);
   const id = `kit95-token-${++nextId}`;
-  const root = el('div', TOKEN_FIELD_CLASS_NAME);
+  const root = el('div');
+  const bind = createRefBinding<HTMLInputElement>();
   const labels = el('div', 'kit95-token-field__labels');
   const label = el('label');
   const count = el('span');
@@ -60,16 +49,16 @@ export function mountTokenField(
   const retry = button('Retry');
   const listbox = el('div', 'kit95-token-field__listbox');
   const status = el('span');
-  well.setAttribute('role', 'presentation');
+  well.role = 'presentation';
   input.type = 'text';
   input.autocomplete = 'off';
   input.spellcheck = false;
-  input.setAttribute('role', 'combobox');
-  input.setAttribute('aria-autocomplete', 'list');
-  listbox.setAttribute('role', 'listbox');
-  listbox.setAttribute('aria-label', 'Directory suggestions');
-  status.setAttribute('role', 'status');
-  status.setAttribute('aria-atomic', 'true');
+  input.role = 'combobox';
+  attribute(input, 'aria-autocomplete', 'list');
+  listbox.role = 'listbox';
+  attribute(listbox, 'aria-label', 'Directory suggestions');
+  status.role = 'status';
+  status.ariaAtomic = 'true';
   labels.append(label, count);
   well.append(list, input);
   feedback.append(message, retry);
@@ -81,57 +70,66 @@ export function mountTokenField(
   let field: Field;
   let composing = false;
   let destroyed = false;
+  const mounted = () => !destroyed;
 
-  const tokens = keyedRows<Field['tokens'][number]>(list, () => {
-    const row = el('li');
-    const plate = el('span', 'kit95-token-field__plate');
-    const name = el('bdi');
-    const remove = el('button');
-    const cross = el('span', '', '×');
-    const note = el('span');
-    remove.type = 'button';
-    cross.setAttribute('aria-hidden', 'true');
-    note.setAttribute('role', 'note');
-    remove.append(cross);
-    plate.append(name, remove);
-    row.append(plate, note);
-    return {
-      row,
-      update(token, index) {
-        setText(name, token.label);
-        remove.setAttribute('aria-label', `Remove ${token.label}`);
-        remove.dataset['index'] = String(index);
-        note.hidden = !token.reason;
-        setText(note, token.reason ?? '');
-      }
-    };
-  });
-  const results = keyedRows<Field['results'][number]>(listbox, () => {
-    const row = el('div');
-    const marker = el('span');
-    const name = el('bdi');
-    const email = el('bdi');
-    const team = el('bdi');
-    const badge = el('span', '', 'Already added');
-    row.setAttribute('role', 'option');
-    marker.setAttribute('aria-hidden', 'true');
-    row.append(marker, name, email, team, badge);
-    return {
-      row,
-      update(result, index) {
-        row.id = result.id;
-        row.dataset['index'] = String(index);
-        row.setAttribute('aria-selected', String(result.selected));
-        if (result.disabled) row.setAttribute('aria-disabled', 'true');
-        else row.removeAttribute('aria-disabled');
-        setText(marker, result.selected ? '▸' : '');
-        setText(name, result.person.name);
-        setText(email, result.person.email);
-        setText(team, result.person.team);
-        badge.hidden = !result.disabled;
-      }
-    };
-  });
+  const tokens = keyedRows<Field['tokens'][number]>(
+    list,
+    token => token.id,
+    () => {
+      const row = el('li');
+      const plate = el('span', 'kit95-token-field__plate');
+      const name = el('bdi');
+      const remove = el('button');
+      const cross = el('span', '', '×');
+      const note = el('span');
+      remove.type = 'button';
+      cross.ariaHidden = 'true';
+      note.role = 'note';
+      remove.append(cross);
+      plate.append(name, remove);
+      row.append(plate, note);
+      return {
+        row,
+        update(token, index) {
+          setText(name, token.label);
+          attribute(remove, 'aria-label', `Remove ${token.label}`);
+          remove.dataset['index'] = String(index);
+          note.hidden = !token.reason;
+          setText(note, token.reason ?? '');
+        }
+      };
+    }
+  );
+  const results = keyedRows<Field['results'][number]>(
+    listbox,
+    result => result.person.id,
+    () => {
+      const row = el('div');
+      const marker = el('span');
+      const name = el('bdi');
+      const email = el('bdi');
+      const team = el('bdi');
+      const badge = el('span', '', 'Already added');
+      row.role = 'option';
+      row.tabIndex = -1;
+      marker.ariaHidden = 'true';
+      row.append(marker, name, email, team, badge);
+      return {
+        row,
+        update(result, index) {
+          row.id = result.id;
+          row.dataset['index'] = String(index);
+          attribute(row, 'aria-selected', result.selected);
+          attribute(row, 'aria-disabled', result.disabled || undefined);
+          setText(marker, result.selected ? '▸' : '');
+          setText(name, result.person.name);
+          setText(email, result.person.email);
+          setText(team, result.person.team);
+          badge.hidden = !result.disabled;
+        }
+      };
+    }
+  );
 
   function setState(next: FieldState) {
     state = next;
@@ -139,17 +137,17 @@ export function mountTokenField(
   }
 
   function render() {
-    if (destroyed) return;
+    if (!mounted()) return;
     const previous = input.getAttribute('aria-activedescendant');
     field = getField(current, state, setState, id);
     if (state.active && !field.activeId) state = { open: state.open };
     label.htmlFor = input.id = field.inputId;
     setText(label, field.searchLabel);
     setText(count, field.count);
-    list.setAttribute('aria-label', field.committedLabel);
+    attribute(list, 'aria-label', field.committedLabel);
     const focused = list.querySelector<HTMLButtonElement>(':focus');
     list.hidden = !field.tokens.length;
-    tokens(field.tokens, token => token.id);
+    tokens(field.tokens);
     if (focused && !focused.matches(':focus')) {
       const remaining = list.querySelectorAll('button');
       const target = list.contains(focused)
@@ -160,18 +158,14 @@ export function mountTokenField(
       target.focus();
     }
     input.placeholder = field.placeholder;
-    input.setAttribute('aria-expanded', String(field.visible));
-    if (current.busy) input.setAttribute('aria-busy', 'true');
-    else input.removeAttribute('aria-busy');
+    attribute(input, 'aria-expanded', field.visible);
+    attribute(input, 'aria-busy', current.busy || undefined);
     listbox.id = field.listId;
     listbox.hidden = !field.visible;
-    results(field.results, result => result.person.id);
-    if (field.visible) input.setAttribute('aria-controls', field.listId);
-    else input.removeAttribute('aria-controls');
-    if (field.activeId) {
-      input.setAttribute('aria-activedescendant', field.activeId);
-      if (previous !== field.activeId) scrollToActive(root);
-    } else input.removeAttribute('aria-activedescendant');
+    results(field.results);
+    attribute(input, 'aria-controls', field.visible ? field.listId : undefined);
+    attribute(input, 'aria-activedescendant', field.activeId);
+    if (field.activeId && previous !== field.activeId) scrollToActive(root);
     if (retry.matches(':focus') && (!current.error || !current.onRetry))
       input.focus();
     feedback.hidden = !field.feedback;
@@ -182,14 +176,16 @@ export function mountTokenField(
   }
 
   function update(next: TokenFieldOptions) {
-    if (destroyed) return;
+    if (!mounted()) return;
     current = next;
+    frame(root, TOKEN_FIELD_CLASS_NAME, next);
     if (!composing) {
       if (input.value !== current.query) input.value = current.query;
       if (input.defaultValue !== current.query)
         input.defaultValue = current.query;
     }
     render();
+    if (mounted()) bind(current.inputRef, input);
   }
 
   input.onfocus = () => field.open();
@@ -212,11 +208,18 @@ export function mountTokenField(
     }
   };
   listbox.onmousedown = event => event.preventDefault();
-  listbox.onclick = event => {
+  function commit(event: Event) {
     const option = (event.target as Element).closest<HTMLElement>(
       '[role="option"]'
     );
     if (option) field.commit(Number(option.dataset['index']), root);
+  }
+  listbox.onclick = commit;
+  listbox.onkeydown = event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      commit(event);
+    }
   };
   list.onclick = event => {
     const remove = (event.target as Element).closest('button');
@@ -235,8 +238,10 @@ export function mountTokenField(
         well.onmousedown =
         listbox.onmousedown =
         listbox.onclick =
+        listbox.onkeydown =
         list.onclick =
           null;
+      bind();
       root.remove();
     }
   };

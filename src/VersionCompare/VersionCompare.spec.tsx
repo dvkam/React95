@@ -70,6 +70,29 @@ function action(name: string) {
 }
 
 describe.each(['react', 'dom'])('VersionCompare %s', mode => {
+  it('keeps a styled root ref and isolates labels in fitted previews', () => {
+    const data = setup();
+    const ref = { current: null as HTMLDivElement | null };
+    const preview = mount(mode, {
+      ...data,
+      ref,
+      className: 'edits',
+      style: { minWidth: 210 },
+      before: { ...data.before, label: 'نسخة', height: 800 }
+    });
+    const root = ref.current;
+    expect(root).toHaveClass('kit95-version-compare', 'edits');
+    expect(root).toHaveStyle({ minWidth: '210px' });
+    expect(root?.querySelector('figcaption strong bdi')).toHaveTextContent(
+      'نسخة'
+    );
+    preview.update({ ...data, ref });
+    expect(ref.current).toBe(root);
+    expect(root?.style.minWidth).toBe('');
+    preview.destroy();
+    expect(ref.current).toBeNull();
+  });
+
   it('keeps focus and the latest callback across updates and limits steps at both endpoints', () => {
     const options = setup();
     const compare = mount(mode, options);
@@ -153,4 +176,16 @@ it('renders a clamped, labelled native range on the server', () => {
   const html = renderToString(<VersionCompare {...setup()} reveal={104} />);
   expect(html).toContain('type="range"');
   expect(html).toContain('100% local, 0% shared');
+});
+
+it('stops updating previews if moving focus unmounts the comparison', () => {
+  const { container } = render(null);
+  const data = setup();
+  const view = mountVersionCompare(container, data);
+  const root = container.firstElementChild;
+  screen.getByRole('slider').focus();
+  container.addEventListener('focusin', () => view.destroy(), { once: true });
+  view.update({ ...data, after: { ...data.after, width: 900 } });
+  expect(root).not.toBeInTheDocument();
+  expect(root?.querySelector('img')).toBeNull();
 });

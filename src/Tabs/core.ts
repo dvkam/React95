@@ -2,7 +2,8 @@ import {
   getTabControlAttributes,
   isTabDisabled,
   isTabEnabled,
-  mapTabRows
+  mapTabRows,
+  nextInRows
 } from './layout';
 
 export { isTabDisabled, isTabEnabled };
@@ -264,40 +265,12 @@ export function resolveNextTab<
   const enabledRows = state.logicalRows
     .map(row => row.tabs.filter(tab => tab.enabled))
     .filter(row => row.length > 0);
-  const enabledTabs = enabledRows.flat();
-  const currentIndex = enabledTabs.findIndex(tab => tab.value === currentValue);
-  if (currentIndex < 0) {
-    return undefined;
-  }
-
-  const direction = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
-  const vertical = key === 'ArrowUp' || key === 'ArrowDown';
-
-  if (key === 'Home') {
-    return enabledTabs[0];
-  }
-  if (key === 'End') {
-    return enabledTabs.at(-1);
-  }
-  if (vertical && enabledRows.length > 1) {
-    const rowIndex = enabledRows.findIndex(row =>
-      row.some(tab => tab.value === currentValue)
-    );
-    const currentRow = enabledRows[rowIndex];
-    const column =
-      currentRow?.findIndex(tab => tab.value === currentValue) ?? 0;
-    const adjacent = enabledRows.at(
-      (rowIndex + direction) % enabledRows.length
-    );
-    return adjacent?.[column] ?? adjacent?.at(-1);
-  }
-  if (vertical && state.orientation !== 'vertical') {
-    return undefined;
-  }
-
-  const rtl = !vertical && options?.direction === 'rtl';
-  return enabledTabs.at(
-    (currentIndex + (rtl ? -direction : direction)) % enabledTabs.length
+  return nextInRows(
+    enabledRows,
+    tab => tab.value === currentValue,
+    key,
+    state.orientation === 'vertical',
+    options?.direction === 'rtl'
   );
 }
 
@@ -551,35 +524,17 @@ export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
   }
 
   const rows = collectDomTabRows(list);
-  const tabs = rows.flat();
-  const index = tabs.indexOf(target);
-  if (index < 0) {
-    return undefined;
-  }
-
-  const direction = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
-  const vertical = key === 'ArrowUp' || key === 'ArrowDown';
-  let next: HTMLElement | undefined;
-
-  if (key === 'Home') {
-    [next] = tabs;
-  } else if (key === 'End') {
-    next = tabs.at(-1);
-  } else if (vertical && rows.length > 1) {
-    const row = rows.findIndex(items => items.includes(target));
-    const adjacent = rows.at((row + direction) % rows.length);
-    const column = rows[row]?.indexOf(target) ?? 0;
-    next = adjacent?.[column] ?? adjacent?.at(-1);
-  } else {
-    if (vertical && !list.matches('[aria-orientation="vertical"]')) {
-      return undefined;
-    }
-    const rtl = !vertical && getComputedStyle(list).direction === 'rtl';
-    next = tabs.at((index + (rtl ? -direction : direction)) % tabs.length);
-  }
-
+  const next = nextInRows(
+    rows,
+    item => item === target,
+    key,
+    list.matches('[aria-orientation="vertical"]'),
+    (key === 'ArrowLeft' || key === 'ArrowRight') &&
+      getComputedStyle(list).direction === 'rtl'
+  );
+  if (!next) return;
   event.preventDefault();
-  if (next && next !== target) {
+  if (next !== target) {
     watchTabFocus(list, next, event, true);
     return next;
   }
