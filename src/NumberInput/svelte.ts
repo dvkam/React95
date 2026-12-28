@@ -1,4 +1,5 @@
 import { isComposing } from '../common/isComposing';
+import { resetRoot } from '../common/observeReset';
 import {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_BUTTON_CLASS_NAME,
@@ -257,6 +258,32 @@ function resolvePendingInputReset(inputEl: HTMLInputElement | null): void {
   inputResetStates.get(inputEl)?.resolveBeforeStepOrReset();
 }
 
+// A Svelte attachment can run before its host joins the form. Resolve the
+// owner at reset time so the next submit or FormData read sees the model.
+function observeSvelteReset(
+  input: HTMLInputElement,
+  handle: (event: Event) => void,
+  read: () => string | undefined,
+  inherited?: Event
+) {
+  const target = input.form ?? resetRoot(input);
+  let stopReads: (() => void) | undefined;
+  function reset(event: Event) {
+    stopReads?.();
+    stopReads = observeNumberInputResetReads(input, read);
+    handle(event);
+  }
+  function onReset(event: Event) {
+    if (event.target === input.form) reset(event);
+  }
+  target.addEventListener('reset', onReset, true);
+  if (inherited && !inherited.defaultPrevented) reset(inherited);
+  return () => {
+    stopReads?.();
+    target.removeEventListener('reset', onReset, true);
+  };
+}
+
 function createInputResetAttachment(
   expectedValue: string | undefined,
   onChange: ChangeHandler | undefined
@@ -265,7 +292,6 @@ function createInputResetAttachment(
   return (node: HTMLInputElement) => {
     const targetInput = node;
     if (isControlled && onChange) blurHandlers.set(node, onChange);
-    const form = targetInput.form;
     let disposed = false;
     let pendingTimer: ReturnType<typeof setTimeout> | undefined;
     let pendingEvent: Event | undefined;
@@ -320,11 +346,6 @@ function createInputResetAttachment(
         targetInput.value = expectedValue;
       }
     };
-    const stopObserving = observeNumberInputResetReads(node, () =>
-      pendingEvent?.eventPhase === Event.NONE && !pendingEvent.defaultPrevented
-        ? expectedValue
-        : undefined
-    );
     const handler = (event: Event) => {
       pendingBlurs.delete(node);
       resolveBeforeStepOrReset();
@@ -352,12 +373,18 @@ function createInputResetAttachment(
       resolveBeforeStepOrReset
     };
     inputResetStates.set(targetInput, stateEntry);
-    form?.addEventListener('reset', handler, true);
     const inheritedReset = reattachInputResets.get(targetInput);
     reattachInputResets.delete(targetInput);
-    if (inheritedReset && !inheritedReset.defaultPrevented) {
-      handler(inheritedReset);
-    }
+    const stopObserving = observeSvelteReset(
+      node,
+      handler,
+      () =>
+        pendingEvent?.eventPhase === Event.NONE &&
+        !pendingEvent.defaultPrevented
+          ? expectedValue
+          : undefined,
+      inheritedReset
+    );
     return () => {
       // A render can replace the attachment after native reset but before
       // the focused input leaves. An accepted reset must still suppress the blur.
@@ -374,7 +401,6 @@ function createInputResetAttachment(
       cancel();
       stopObserving();
       blurHandlers.delete(node);
-      form?.removeEventListener('reset', handler, true);
       if (inputResetStates.get(targetInput) === stateEntry) {
         inputResetStates.delete(targetInput);
       }
@@ -904,20 +930,6 @@ function createManagedNumberInputController(
       }
     }
   };
-  const boundForm = elements.input?.form ?? null;
-  const stopObserving =
-    input &&
-    observeNumberInputResetReads(input, () => {
-      if (
-        pendingResetEvent?.eventPhase !== Event.NONE ||
-        pendingResetEvent.defaultPrevented
-      )
-        return undefined;
-      const current = getControlledState();
-      return current.controlled
-        ? formatNumberInputValue(current.value)
-        : undefined;
-    });
   const onControlledInput = () => {
     if (input) pendingBlurs.delete(input);
     cancelPendingReset();
@@ -1069,10 +1081,24 @@ function createManagedNumberInputController(
   });
   elements.incrementButton?.addEventListener('blur', onButtonBlurForSpinner);
   elements.decrementButton?.addEventListener('blur', onButtonBlurForSpinner);
-  boundForm?.addEventListener('reset', onControlledFormReset, true);
-  if (hasActiveInheritedReset && inheritedReset) {
-    onControlledFormReset(inheritedReset);
-  }
+  const stopObserving =
+    input &&
+    observeSvelteReset(
+      input,
+      onControlledFormReset,
+      () => {
+        if (
+          pendingResetEvent?.eventPhase !== Event.NONE ||
+          pendingResetEvent.defaultPrevented
+        )
+          return undefined;
+        const current = getControlledState();
+        return current.controlled
+          ? formatNumberInputValue(current.value)
+          : undefined;
+      },
+      inheritedReset
+    );
 
   return {
     getValue: () => controller.getValue(),
@@ -1175,7 +1201,6 @@ function createManagedNumberInputController(
       );
       if (input) blurHandlers.delete(input);
       stopObserving?.();
-      boundForm?.removeEventListener('reset', onControlledFormReset, true);
       controller.destroy();
       for (const [el, classes] of generatedClasses) {
         for (const cls of classes) {

@@ -194,24 +194,19 @@ export function bindNumberInput(
     sync();
   };
 
-  const boundForm = input.form;
-  const resetTarget: EventTarget | null = boundForm
-    ? (input.ownerDocument.defaultView ?? input.ownerDocument)
-    : null;
+  const form = input.form;
   const resetTargets: EventTarget[] = [];
-  if (resetTarget) {
-    resetTargets.push(resetTarget);
-  }
-  if (boundForm && boundForm !== resetTarget) {
-    resetTargets.push(boundForm);
+  // A detached control can join its form without another update.
+  if (form || !input.isConnected || input.hasAttribute('form')) {
+    resetTargets.push(input.ownerDocument.defaultView ?? input.ownerDocument);
+    const local = form ?? input.getRootNode();
+    // Reset events stay inside a shadow root.
+    if (form || local !== input.getRootNode({ composed: true }))
+      resetTargets.push(local);
   }
 
   const onResetTriggerClick = (event: Event) => {
-    if (
-      !boundForm ||
-      event === lastResetClickEvent ||
-      !(event.target instanceof Element)
-    ) {
+    if (event === lastResetClickEvent || !(event.target instanceof Element)) {
       return;
     }
     const resetControl = event.target.closest<
@@ -221,7 +216,8 @@ export function bindNumberInput(
       !resetControl ||
       resetControl.disabled ||
       resetControl.type !== 'reset' ||
-      resetControl.form !== boundForm
+      !resetControl.form ||
+      resetControl.form !== input.form
     ) {
       return;
     }
@@ -231,7 +227,7 @@ export function bindNumberInput(
   };
 
   const onFormReset = (event: Event) => {
-    if (event.target !== boundForm || event === pendingResetEvent) {
+    if (event.target !== input.form || event === pendingResetEvent) {
       return;
     }
     // Finish the previous reset before a new listener can cancel this one.
@@ -259,14 +255,14 @@ export function bindNumberInput(
   };
 
   const onFormSubmit = (event: Event) => {
-    if (event.target !== boundForm) {
+    if (event.target !== input.form) {
       return;
     }
     flushAcceptedResetOverride();
   };
 
   const onFormData = (event: Event) => {
-    if (!boundForm || event.target !== boundForm || !('formData' in event)) {
+    if (event.target !== input.form || !('formData' in event)) {
       return;
     }
     const previousValue = input.value;
