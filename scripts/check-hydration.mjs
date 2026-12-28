@@ -81,9 +81,14 @@ function fixtureSource() {
               'aria-label':'Size', name:'size', defaultValue:'s', readOnly:true, onChange:blocked,
               options:[{value:'s',label:'Small'},{value:'m',label:'Medium'},{value:'m',label:'Alternate'}]
             }));
+        case 'NumberInput':
+          return h('form', null,
+            h(NumberInput, { ...props, name: 'copies', step: 0.5 }),
+            h(NumberInput, { name: 'fixed-number', value: 4, onChange: blocked }));
         case 'TextInput':
           return h('form', null,
-            h(TextInput, { defaultValue: 'Title' }),
+            h(TextInput, { name: 'title', defaultValue: 'Title' }),
+            h(TextInput, { name: 'fixed-title', value: 'Title', onChange: blocked }),
             h(TextInput, { ...props, name: 'notes', defaultValue: 'Notes\\r\\nRevision' }));
         case 'TokenField':
           return h(TokenField, { ...props, onQueryChange: noop, onChange: noop });
@@ -234,7 +239,20 @@ async function checkPage(page, { html, script }) {
     {},
     { mode: 'true', paper: 'letter' }
   ]);
-  const draft = first.locator('[data-family="text-input"] input');
+  const numbers = first.locator('[data-family="number-input"] form');
+  const copies = numbers.locator('input[name=copies]');
+  const empty = page.locator(
+    'section[data-kit95-theme="highContrast"] input[name=copies]'
+  );
+  const submitted = () =>
+    numbers.evaluate(form => Object.fromEntries(new FormData(form)));
+  assert.equal(await numbers.locator('button:disabled').count(), 4);
+  await copies.fill('3.50');
+  await numbers.locator('input[name=fixed-number]').fill('6');
+  await empty.fill('');
+  const fixedTitle = first.locator('input[name=fixed-title]');
+  await fixedTitle.fill('Early');
+  const draft = first.locator('input[name=title]');
   await draft.fill('Unsaved draft');
   const notes = first.locator('textarea[name="notes"]');
   const original = 'Notes\nRevision';
@@ -308,6 +326,14 @@ async function checkPage(page, { html, script }) {
   await cleared.evaluate(field => field.form.reset());
   assert.equal(await cleared.inputValue(), original);
   assert.equal(await notes.inputValue(), edited);
+  assert.equal(await fixedTitle.inputValue(), 'Title');
+  assert.equal(await empty.inputValue(), '');
+  assert.equal(await numbers.locator('button:disabled').count(), 0);
+  assert.deepEqual(await submitted(), { copies: '3.50', 'fixed-number': '4' });
+  await numbers.getByRole('button', { name: 'Increment' }).first().click();
+  assert.equal(await copies.inputValue(), '4');
+  await numbers.evaluate(form => form.reset());
+  assert.deepEqual(await submitted(), { copies: '3', 'fixed-number': '4' });
   const locked = [{ fixed: 'on' }, { mode: 'true', paper: 'a4' }];
   assert.deepEqual(await first.evaluate(readChoices), locked);
   const radios = first.locator('[data-family="radio"] input[name="mode"]');

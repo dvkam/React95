@@ -49,7 +49,7 @@ it('keeps an edited React input, validation, labels and reset default without re
     )
   );
   const root = host.firstElementChild;
-  const before = host.innerHTML;
+  const before = host.cloneNode(true);
   input.focus();
   input.value = '4.00';
   const ref = vi.fn();
@@ -102,7 +102,7 @@ it('keeps an edited React input, validation, labels and reset default without re
   view.destroy();
   expect(host.firstElementChild).toBe(root);
   expect(input).toHaveFocus();
-  expect(host.innerHTML).toBe(before);
+  expect(host.isEqualNode(before)).toBe(true);
   expect(ref).toHaveBeenLastCalledWith(null);
   down.click();
   expect(input).toHaveValue(6);
@@ -164,7 +164,7 @@ it('leaves mismatched and already active controls attached', () => {
   const { host, input, up } = setup(
     renderToString(<NumberInput {...copies} />)
   );
-  const original = host.innerHTML;
+  const original = host.cloneNode(true);
   const first = mountNumberInput(host, { hydrate: true, name: 'other' });
   expect(host.childElementCount).toBe(2);
   first.destroy();
@@ -175,7 +175,7 @@ it('leaves mismatched and already active controls attached', () => {
   expect(input).toHaveValue(4);
   current.destroy();
   second.destroy();
-  expect(host.innerHTML).toBe(original);
+  expect(host.isEqualNode(original)).toBe(true);
   up.type = 'submit';
   const malformed = mountNumberInput(host, { hydrate: true });
   expect(host.childElementCount).toBe(2);
