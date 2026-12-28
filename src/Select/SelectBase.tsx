@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
+import { observeSelectFieldsets } from './fieldset';
 import type { SelectOption, SelectProps, SelectRef } from './Select.types';
 import { DropdownButton, type SelectFrame } from './SelectFrame';
 import { useSelectOptions } from './useSelectOptions';
@@ -28,18 +29,7 @@ function useInputDisabled(
     if (!input || disabled) return undefined;
     const update = () => setInDisabledGroup(input.matches(':disabled'));
     update();
-    let group = input.closest('fieldset');
-    if (!group) return undefined;
-
-    const observer = new MutationObserver(update);
-    while (group) {
-      observer.observe(group, {
-        attributes: true,
-        attributeFilter: ['disabled']
-      });
-      group = group.parentElement?.closest('fieldset') ?? null;
-    }
-    return () => observer.disconnect();
+    return observeSelectFieldsets(input, update);
   }, [inputRef, disabled]);
   return disabled || inDisabledGroup;
 }
@@ -135,6 +125,7 @@ export function createSelect(Frame: typeof SelectFrame) {
       role = 'button',
       shadow = true,
       style,
+      tabIndex = readOnly ? undefined : 0,
       variant = 'default',
       value: valueProp,
       width,
@@ -222,7 +213,6 @@ export function createSelect(Frame: typeof SelectFrame) {
       typeof displayLabel === 'string' || typeof displayLabel === 'number'
         ? String(displayLabel)
         : label;
-    const tabIndex = isEnabled ? 0 : undefined;
 
     const dropdownMenuStyle = useMemo(
       () =>
@@ -311,20 +301,21 @@ export function createSelect(Frame: typeof SelectFrame) {
           onBlur={handleBlur}
           onFocus={handleFocus}
           onKeyDown={isEnabled ? handleButtonKeyDown : onKeyDown}
-          onMouseDown={isEnabled ? handleTriggerPress : onMouseDown}
+          onMouseDown={(event: React.MouseEvent<HTMLDivElement>) => {
+            if (inputRef.current?.matches(':disabled')) return;
+            if (isEnabled) handleTriggerPress(event);
+            else onMouseDown?.(event);
+          }}
           ref={selectRef}
           role={role}
-          tabIndex={tabIndex}
+          tabIndex={inputDisabled ? undefined : tabIndex}
           {...otherProps}
-          onClick={
-            isEnabled
-              ? (event: React.MouseEvent<HTMLDivElement>) => {
-                  otherProps.onClick?.(event);
-                  if (!event.defaultPrevented && !event.detail)
-                    handleTriggerPress(event);
-                }
-              : otherProps.onClick
-          }
+          onClick={(event: React.MouseEvent<HTMLDivElement>) => {
+            if (inputRef.current?.matches(':disabled')) return;
+            otherProps.onClick?.(event);
+            if (isEnabled && !event.defaultPrevented && !event.detail)
+              handleTriggerPress(event);
+          }}
         >
           <div className='kit95-select__content'>{displayLabel}</div>
 
