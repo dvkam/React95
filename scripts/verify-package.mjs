@@ -322,6 +322,17 @@ for (const control of STANDALONE_CONTROLS) {
   }
 }
 
+const defaultButton = readFileSync(join(distDir, 'Button/Default.css'), 'utf8');
+const fullButton = readFileSync(join(distDir, 'Button/Button.css'), 'utf8');
+for (const sheet of [defaultButton, fullButton]) {
+  assert.ok(!sheet.includes('@import'));
+  assert.ok(sheet.includes('--kit95-button-active-hatch'));
+  assert.ok(sheet.includes('[data-primary]'));
+}
+assert.ok(defaultButton.length < fullButton.length);
+assert.ok(fullButton.includes('.kit95-button[data-variant=flat]'));
+assert.ok(!defaultButton.includes('.kit95-button[data-variant=flat]'));
+
 const rootPackageJson = JSON.parse(
   readFileSync(join(rootDir, 'package.json'), 'utf8')
 );
