@@ -1,3 +1,4 @@
+import { mountNumberInput } from '../NumberInput/dom';
 import { renderNumberInput } from './server';
 
 function setup(...fields: string[]) {
@@ -76,4 +77,41 @@ it('shares the step, finite number and disabled-button rules with the controller
   expect(form.querySelector('[name=empty]')).toHaveAttribute('step', '1');
   expect(form.querySelectorAll('button:disabled')).toHaveLength(6);
   expect(form.querySelectorAll('button:enabled')).toHaveLength(2);
+});
+
+it('activates the existing quantity and buttons, then restores the native form', () => {
+  const form = setup(
+    renderNumberInput({
+      name: 'copies',
+      defaultValue: 1.5,
+      min: 0.5,
+      step: 0.5,
+      incrementLabel: 'Add half'
+    })
+  );
+  const field = form.querySelector('input');
+  const up = form.querySelector('button');
+  if (!field || !up) throw new Error('Missing number control');
+  const html = form.innerHTML;
+  field.focus();
+  field.value = '3.50';
+  const ref = { current: null as HTMLInputElement | null };
+  const onChange = vi.fn();
+  const control = mountNumberInput(form, { hydrate: true, ref, onChange });
+  expect(form.childElementCount).toBe(1);
+  expect(ref.current).toBe(field);
+  expect(field).toHaveFocus();
+  expect(field.value).toBe('3.50');
+  expect(up).toHaveAccessibleName('Add half');
+  expect(onChange).not.toHaveBeenCalled();
+  up.click();
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(new FormData(form).get('copies')).toBe('4');
+  control.destroy();
+  expect(ref.current).toBeNull();
+  expect(form.innerHTML).toBe(html);
+  up.click();
+  expect(field.value).toBe('4');
+  form.reset();
+  expect(field.value).toBe('1.5');
 });
