@@ -323,11 +323,5 @@ export {
 export type { TabsItem, TabsOptions } from './dom';
 export const connectTabs = /* @__PURE__ */ angularEventControl(
   mountTabs,
-  (current, refresh) => ({
-    ...current,
-    onChange(value, event) {
-      current.onChange?.(value, event);
-      refresh();
-    }
-  })
+  'onChange'
 );

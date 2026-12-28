@@ -74,8 +74,14 @@ export function checkReport({ runs, encoding, latencyMs }, modern = false) {
   }
 }
 
-export async function timeKey(page, key, expected, maxFrames = Infinity) {
-  const { ms, frames } = await sampleKey(page, key, expected);
+export async function timeKey(
+  page,
+  key,
+  expected,
+  maxFrames = Infinity,
+  control
+) {
+  const { ms, frames } = await sampleKey(page, key, expected, control);
   within(key, 'frames until ' + expected, frames, maxFrames);
   return ms;
 }

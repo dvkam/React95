@@ -379,6 +379,9 @@ async function checkFirstFrame(page) {
   await page.getByRole('spinbutton', { name: 'Copies' }).focus();
   await timeKey(page, 'ArrowUp', '4', 1);
   await timeKey(page, 'ArrowDown', '2', 1);
+  await page.getByRole('slider').focus();
+  await timeKey(page, 'ArrowRight', '51', 1, 'versionCompare');
+  await timeKey(page, 'ArrowLeft', '50', 1, 'versionCompare');
 }
 
 async function checkBrowser(browser, dist, check, budgetName) {
