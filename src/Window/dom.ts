@@ -46,6 +46,7 @@ export function mountWindow(host: HTMLElement, options: WindowOptions = {}) {
   );
 
   const bind = createRefBinding<HTMLSpanElement>();
+  let revision = 0;
   let destroyed = false;
   function sync(next: WindowOptions) {
     bind(next.resizeRef, next.resizable ? handle : undefined);
@@ -53,11 +54,15 @@ export function mountWindow(host: HTMLElement, options: WindowOptions = {}) {
   sync(options);
   return {
     update(next: WindowOptions) {
+      if (destroyed) return;
+      // The window ref can update or close the window before the handle attaches.
+      const version = ++revision;
       control.update(next);
-      if (!destroyed) sync(next);
+      if (version === revision) sync(next);
     },
     destroy() {
       destroyed = true;
+      revision++;
       bind();
       control.destroy();
     }
