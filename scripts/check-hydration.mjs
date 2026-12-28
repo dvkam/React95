@@ -58,9 +58,23 @@ function fixtureSource() {
         h(Checkbox, { name: 'duplex', label: 'Duplex', ...handlers }));
     }
 
+    function ControlledChoices() {
+      const [size, setSize] = useState('a4');
+      return h('form', { 'data-controlled': '' },
+        ['a4','letter'].map(value => h(Radio, {
+          key: value, name: 'sheet', value, label: value, checked: value === size,
+          onClick(event) { if (window.cancelChoice) event.preventDefault(); },
+          onChange(event) {
+            window.sheetEdits.push(event.currentTarget.value);
+            if (!window.rejectChoice) setSize(value);
+          }
+        })));
+    }
+
     function Sample({ fixture }) {
       const { component, props, children } = fixture;
       const [tab, select] = useState('General');
+      const [query, edit] = useState('');
       switch (component) {
         case 'TabBody':
           return h('div', null,
@@ -138,7 +152,7 @@ function fixtureSource() {
             h(TextInput, { name: 'fixed-quantity', type: 'number', value: '', onChange: blocked }),
             h(TextInput, { ...props, ref: listen, name: 'notes', defaultValue: 'Notes\\r\\nRevision' }));
         case 'TokenField':
-          return h(TokenField, { ...props, onQueryChange: noop, onChange: noop });
+          return h(TokenField, { ...props, query, onQueryChange: next => { if (next.length <= 4) edit(next); }, onChange: noop });
         case 'TransferQueue':
           return h(TransferQueue, { onAction: noop,
             items: [{ id: 'a', name: 'Letter.txt', attemptId: 1, phase: 'queued' }] });
@@ -166,7 +180,7 @@ function fixtureSource() {
       useEffect(() => { ready(); }, []);
       return ['original', 'highContrast'].map(theme =>
         h('section', { key: theme, 'data-kit95-theme': theme },
-          h(ChoiceEvents),
+          h(ChoiceEvents),h(ControlledChoices),
           fixtures.map(fixture =>
             h('div', { key: fixture.slug, 'data-family': fixture.slug },
               h(Sample, { fixture })))));
@@ -195,6 +209,7 @@ async function buildFixture() {
       window.issues = [];
       window.textCommits = [];
       window.choiceEvents = [];
+      window.sheetEdits = [];
       window.cancelChoice = true;
       const root = document.getElementById('root');
       const drafts = Array.from(root.querySelectorAll('textarea[name="notes"]'),
@@ -498,6 +513,30 @@ async function checkPage(page, { html, script }) {
   assert.equal(await field.inputValue(), 'Name');
   assert.equal(await value.inputValue(), 'Jo');
   await filters.getByRole('button', { name: 'Cancel' }).click();
+  const sheetsForm = first.locator('form[data-controlled]');
+  const letter = sheetsForm.locator('[value=letter]');
+  const sheetReport = () =>
+    sheetsForm.evaluate(form => [
+      new FormData(form).getAll('sheet'),
+      window.sheetEdits
+    ]);
+  await letter.evaluate(node => node.click());
+  assert.deepEqual(await sheetReport(), [['a4'], []]);
+  await page.evaluate(() => {
+    window.cancelChoice = false;
+    window.rejectChoice = true;
+  });
+  await letter.evaluate(node => node.click());
+  assert.deepEqual(await sheetReport(), [['a4'], ['letter']]);
+  await page.evaluate(() => {
+    window.rejectChoice = false;
+  });
+  await letter.evaluate(node => node.click());
+  await sheetsForm.evaluate(form => form.reset());
+  assert.deepEqual(await sheetReport(), [['letter'], ['letter', 'letter']]);
+  await page.evaluate(() => {
+    window.cancelChoice = true;
+  });
   const choices = first.locator('form[data-choice-events]');
   const duplex = choices.locator('[name=duplex]');
   const report = () =>
@@ -579,6 +618,11 @@ async function checkPage(page, { html, script }) {
   assert.deepEqual(await page.evaluate(() => window.textCommits), commits);
 
   // Native keyboard input should reach the React handlers after hydration.
+  const query = first.getByRole('combobox', { name: 'Find a person' });
+  await query.fill('Ada');
+  assert.equal(await query.inputValue(), 'Ada');
+  await query.fill('Declined');
+  assert.equal(await query.inputValue(), 'Ada');
   await checkPickerEvents(page, first, level);
   await first.getByRole('tab', { name: 'General' }).press('ArrowRight');
   await first

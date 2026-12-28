@@ -45,3 +45,11 @@ Copy this row for each combination you ran. Mark any other combination as untest
 |          |               |                             |           |                |                                  | Untested |
 
 The [automated checks](../examples/README.md#release-checks) cover roles, geometry, keyboard actions and simulated touch. Record physical devices and listening tests separately.
+
+## Check repeated slider announcements
+
+Open the React VersionCompare preview with the original theme. Focus the range with Tab. Start at 50% local. Press Right, then Left, twelve times each. Leave time for speech to finish between keys. Repeat on the HTML preview. Count a second reading of the same pair of percentages as a repeat. Record missing or stale percentages separately.
+
+In Firefox 162 with Orca 48.1 on Linux, the range produced two accessible value notifications per key. A minimal React range with a changing `aria-valuetext` did the same. Orca sometimes discarded the older notification and sometimes spoke both. Removing the value text lost the comparison between the two images.
+
+Kit95 keeps the native range and both percentages. React now replaces the text node in the visible percentage readout when the value changes. The step buttons use a separate live region. Check those buttons separately so a repeated slider value does not count as a second button announcement.

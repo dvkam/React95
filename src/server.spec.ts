@@ -9,6 +9,7 @@ import { mountRadio } from './Radio/dom';
 import { mountSelectNative } from './Select/dom';
 import { renderControl } from './server';
 import { mountSlider } from './Slider/dom';
+import { mountTable } from './Table/dom';
 import { mountTabs } from './Tabs/dom';
 import { mountTextInput } from './TextInput/dom';
 import { mountTokenField } from './TokenField/dom';
@@ -329,3 +330,106 @@ it.each([false, true])(
     control.destroy();
   }
 );
+
+it('keeps edited field hosts across nested Tabs, panel reordering and teardown', () => {
+  const form = setup();
+  const notes = { name: 'notes', defaultValue: 'Saved' };
+  const slot = document.createElement('div');
+  slot.dataset['kit95Slot'] = 'notes';
+  slot.innerHTML = renderControl(document, mountTextInput, notes);
+  const items = (panel: HTMLElement) => [
+    { value: 'paper', label: 'Paper', panel: 'A4' },
+    { value: 'notes', label: 'Notes', panel }
+  ];
+  const options = { ariaLabel: 'Settings', value: 'notes', items: items(slot) };
+  form.innerHTML = renderControl(document, mountTabs, options);
+  const original = form.innerHTML;
+  const live = form.querySelector<HTMLElement>('[data-kit95-slot]');
+  const input = live?.querySelector('input');
+  if (!live || !input) throw new Error('Missing notes');
+  input.value = 'Early draft';
+  input.focus();
+  input.setSelectionRange(1, 5, 'backward');
+  const field = hydrateControl(live, mountTextInput, notes);
+  const reordered = { ...options, items: items(live).reverse() };
+  const check = () => {
+    expect(form.querySelector('input')).toBe(input);
+    expect(input).toHaveFocus();
+    expect([
+      input.selectionStart,
+      input.selectionEnd,
+      input.selectionDirection
+    ]).toEqual([1, 5, 'backward']);
+    expect(new FormData(form).getAll('notes')).toEqual(['Early draft']);
+  };
+  const tabs = hydrateControl(form, mountTabs, reordered);
+  check();
+  tabs.update({ ...options, items: items(live) });
+  check();
+  tabs.destroy();
+  check();
+  field.destroy();
+  expect(form.innerHTML).toBe(original);
+  form.reset();
+  expect(input).toHaveValue('Saved');
+});
+
+it('puts adjacent slots back when a parent fails to mount', () => {
+  const host = setup();
+  host.innerHTML =
+    '<div><div data-kit95-slot="a">One</div><div data-kit95-slot="b">Two</div>End</div>';
+  const before = host.innerHTML;
+  const slots = [...host.querySelectorAll('[data-kit95-slot]')];
+  expect(() =>
+    hydrateControl(
+      host,
+      (target: HTMLElement, _: object) => {
+        target.appendChild(document.createElement('div')).append(...slots);
+        throw new Error('Failed');
+      },
+      {}
+    )
+  ).toThrow('Failed');
+  expect(host.innerHTML).toBe(before);
+  expect([...host.querySelectorAll('[data-kit95-slot]')]).toEqual(slots);
+});
+
+it('keeps a controlled native select in a table cell through sort, rejection and reset', () => {
+  const form = setup();
+  const slot = document.createElement('div');
+  slot.dataset['kit95Slot'] = 'size';
+  const options = {
+    name: 'size',
+    value: 'a4',
+    options: [{ value: 'a4' }, { value: 'letter' }]
+  };
+  slot.innerHTML = renderControl(document, mountSelectNative, options);
+  const data = (size: HTMLElement) => ({
+    columns: [{ key: 'size', label: 'Size' }],
+    rows: [{ size }, { size: 'Other' }]
+  });
+  form.innerHTML = renderControl(document, mountTable, data(slot));
+  const live = form.querySelector<HTMLElement>('[data-kit95-slot]');
+  const select = live?.querySelector('select');
+  if (!live || !select) throw new Error('Missing size');
+  select.value = 'letter';
+  const table = hydrateControl(form, mountTable, data(live));
+  const choice = hydrateControl(live, mountSelectNative, options);
+  const read = () => new FormData(form).getAll('size');
+  expect(read()).toEqual(['a4']);
+  select.focus();
+  table.update({ ...data(live), rows: data(live).rows.toReversed() });
+  expect(select).toHaveFocus();
+  select.value = 'letter';
+  select.dispatchEvent(new Event('change'));
+  expect(read()).toEqual(['a4']);
+  choice.update({ ...options, value: 'letter' });
+  form.reset();
+  expect(read()).toEqual(['letter']);
+  choice.destroy();
+  table.destroy();
+  expect(form.querySelector('select')).toBe(select);
+  expect(read()).toEqual(['letter']);
+  form.reset();
+  expect(read()).toEqual(['a4']);
+});

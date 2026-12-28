@@ -50,6 +50,8 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
     const current = useRef(props);
     const view = comparison(props, errors);
     const { reveal, fitted, draggable } = view;
+    const readout = useRef<HTMLElement>(null);
+    const [initialReadout] = useState(view.readout);
 
     useLayoutEffect(() => {
       const previous = current.current;
@@ -76,6 +78,10 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
       }
     });
     useLayoutEffect(() => {
+      // React supplies the server text. Replace the text node on edits as
+      // the DOM adapter does. In-place edits can make Orca repeat the value.
+      if (readout.current && readout.current.textContent !== view.readout)
+        readout.current.textContent = view.readout;
       if (status.current)
         status.current.textContent = steps.report(fitted ? '' : view.readout);
     }, [steps, fitted, view.readout]);
@@ -243,7 +249,9 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
               >
                 −
               </Button>
-              <bdi dir='ltr'>{view.readout}</bdi>
+              <bdi ref={readout} dir='ltr'>
+                {initialReadout}
+              </bdi>
               <Button
                 size='sm'
                 aria-label={view.increase}

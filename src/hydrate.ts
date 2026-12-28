@@ -68,6 +68,42 @@ function captureFocus(root: Element) {
   };
 }
 
+// A parent can move a server host into a new tab panel or table cell.
+// Move the actual node back on teardown, including any FileList it owns.
+function rememberSlots(root: Element) {
+  const slots = Array.from(
+    root.querySelectorAll('[data-kit95-slot]'),
+    node => ({
+      node,
+      parent: node.parentNode,
+      end: node.nextSibling
+    })
+  ).reverse();
+  if (!slots.length) return;
+  function focused() {
+    const active = root.ownerDocument.activeElement;
+    if (!active || !slots.some(({ node }) => node.contains(active))) return;
+    return (container: Element) => {
+      const doc = active.ownerDocument;
+      if (
+        doc.activeElement === doc.body &&
+        container.contains(active) &&
+        !active.closest('[hidden],[inert],:disabled,[aria-disabled=true]')
+      )
+        (active as HTMLElement).focus({ preventScroll: true });
+    };
+  }
+  return {
+    focused,
+    restore() {
+      // Restore later siblings first so the insertion point is in place.
+      for (const { node, parent, end } of slots)
+        if (parent && !node.isConnected && !root.contains(node))
+          parent.insertBefore(node, end?.parentNode === parent ? end : null);
+    }
+  };
+}
+
 /** Attach one DOM adapter to its dedicated host. Keep matching native fields. */
 export function hydrateControl<Mount extends MountControl<never>>(
   host: HTMLElement,
@@ -87,17 +123,22 @@ export function hydrateControl<Options>(
   )
     throw new Error('Use a dedicated host for each server control.');
 
-  const focus = original && captureFocus(original);
+  const slots = original && rememberSlots(original);
+  const resume = slots?.focused();
+  const focus = original && !resume && captureFocus(original);
   const end = original?.nextSibling ?? null;
   let control: MountedControl<Options> | undefined;
   let replaced = false;
   function release() {
+    const refocus = control ? slots?.focused() : resume;
     try {
       control?.destroy();
     } finally {
+      slots?.restore();
       if (replaced && original && !host.childElementCount)
         host.insertBefore(original, end?.parentNode === host ? end : null);
       activeControls.delete(host);
+      refocus?.(host);
     }
   }
 
@@ -115,6 +156,7 @@ export function hydrateControl<Options>(
       if (end?.parentNode === host) original.replaceWith(next);
       else original.remove();
       if (restore) focus(next);
+      resume?.(next);
     }
   } catch (error) {
     if (!control)

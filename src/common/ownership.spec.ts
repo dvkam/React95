@@ -2,6 +2,7 @@ import { fireEvent, within } from '@testing-library/react';
 
 import { renderNumberInput, renderTextInput } from '../fields/server';
 import { mountNumberInput } from '../NumberInput/dom';
+import { mountRadio } from '../Radio/dom';
 import { mountTextInput } from '../TextInput/dom';
 
 // A second bundle evaluates its own copy of every Kit95 module.
@@ -105,4 +106,27 @@ it('releases a claim when the host freezes a live root', () => {
   expect(ui.getAllByRole('textbox')).toHaveLength(2);
   third.destroy();
   next.destroy();
+});
+
+it('restores a controlled radio from a separate bundle after a declined change', async () => {
+  const other = await import('../Radio/dom');
+  expect(other.mountRadio).not.toBe(mountRadio);
+  const form = document.body.appendChild(document.createElement('form'));
+  onTestFinished(() => form.remove());
+  const name = 'mode';
+  const first = mountRadio(form, { name, value: 'draft', checked: true });
+  const second = other.mountRadio(form, {
+    name,
+    value: 'final',
+    checked: false
+  });
+  const [a, b] = form.querySelectorAll('input');
+  b?.click();
+  expect(new FormData(form).getAll(name)).toEqual(['draft']);
+  expect(a).toBeChecked();
+  first.update({ name, value: 'draft', checked: false });
+  b?.click();
+  expect(new FormData(form).has(name)).toBe(false);
+  first.destroy();
+  second.destroy();
 });

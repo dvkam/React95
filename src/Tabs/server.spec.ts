@@ -235,6 +235,48 @@ describe('server tabs', () => {
     expect(size).toBeVisible();
   });
 
+  it('follows router and page-cache navigation to nested fields without adding history', () => {
+    const { root, start } = mount();
+    const paperPanel = root.querySelectorAll('section')[1];
+    if (!paperPanel) throw new Error('Missing Paper panel.');
+    const nested = paperPanel.appendChild(document.createElement('div'));
+    nested.innerHTML =
+      renderTabLinks({
+        ariaLabel: 'Stock',
+        items: [
+          { label: 'Sheets', panelId: 'sheets' },
+          { label: 'Roll', panelId: 'roll' }
+        ]
+      }) +
+      '<section id="sheets">A4</section><section id="roll"><input id="length" value="15"></section>';
+    const field = nested.querySelector('input');
+    const outer = start();
+    const inner = enhanceTabs(nested);
+    onTestFinished(() => inner.destroy());
+    expect(field).not.toBeVisible();
+    const state = { route: 'print' };
+    window.history.replaceState(state, '', '#length');
+    const length = window.history.length;
+    outer.sync();
+    inner.sync();
+    expect(field).toBeVisible();
+    field?.focus();
+    window.history.replaceState(state, '', '#general');
+    window.dispatchEvent(
+      new PageTransitionEvent('pageshow', { persisted: true })
+    );
+    expect(field).not.toBeVisible();
+    expect(document.activeElement).toHaveTextContent('Tray 1');
+    expect(window.history.length).toBe(length);
+    expect(window.history.state).toEqual(state);
+    inner.destroy();
+    outer.destroy();
+    outer.sync();
+    inner.sync();
+    expect(field).toBeVisible();
+    expect(root.querySelector('[aria-selected]')).toBeNull();
+  });
+
   it('leaves invalid or disconnected native links alone', () => {
     const { root, view, start } = mount();
     const link = view.getByRole('link', { name: 'Paper' });

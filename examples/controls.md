@@ -162,6 +162,8 @@ let tabs = enhanceTabs(settings);
 
 A fragment can link to a section or to a field inside it. Switching tabs updates the address so Back and Forward can revisit a section.
 
+If your router calls `history.pushState` or `history.replaceState`, call `tabs.sync()` after the destination exists. Those history methods do not send a hash change event. For nested sections, call the outer controller first, then the inner one. Each reads the same fragment without writing a history entry. The controller also checks the fragment when a browser restores a cached page.
+
 When you reorder links, save the visible section's ID before disconnecting. Pass it as `initialPanelId` when you reconnect. The controller checks the focused tab or field first, then the requested section ID, then the address fragment. If none match, it opens the first section. Reconnecting keeps the address and browser history intact.
 
 ```js
@@ -245,7 +247,7 @@ Use `className`, `style` and `ref` on the comparison root. The root stays in pla
 
 ## TokenField
 
-Load `kit95/token-field.css`. The control keeps the search input separate from the list of selected people. Pass `value`, `query` and `suggestions`. Store the arrays from `onChange` and the draft from `onQueryChange`. Use a stable ID for each person and include their email address so people who share a name are distinguishable.
+Load `kit95/token-field.css`. The control keeps the search input separate from the list of selected people. Pass `value`, `query` and `suggestions`. Store the arrays from `onChange` and the draft from `onQueryChange`. Update the query in that callback, even when the directory search takes longer. If you decline an edit, the field returns to the last accepted query. Use a stable ID for each person and include their email address so people who share a name are distinguishable.
 
 Set `name: 'reviewer'` to submit each selected ID with the enclosing form. Read them in display order with `new FormData(form).getAll('reviewer')`. The search text stays out of the submission. A disabled fieldset omits its IDs. The app owns the selection, so handle the form's reset event if it should restore an earlier list.
 

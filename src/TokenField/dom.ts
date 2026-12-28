@@ -208,9 +208,19 @@ export function mountTokenField(
 
   input.addEventListener('focus', () => field.open(), events);
   input.addEventListener('blur', () => field.close(), events);
+  // A declined query produces no framework update. Let a queued render
+  // accept the edit first. Leave unfinished composition text alone.
+  function reconcile() {
+    if (mountedRoot && !composing && input.value !== current.query)
+      input.value = current.query;
+  }
   input.addEventListener(
     'input',
-    () => field.change(input.value, readRoot),
+    () => {
+      field.change(input.value, readRoot);
+      if (!composing && input.value !== current.query)
+        queueMicrotask(reconcile);
+    },
     events
   );
   input.addEventListener(
@@ -229,6 +239,9 @@ export function mountTokenField(
     'compositionend',
     () => {
       composing = false;
+      // Firefox runs microtasks between compositionend and the final input.
+      // Let that input reach the parent before restoring a declined edit.
+      if (input.value !== current.query) setTimeout(reconcile, 0);
     },
     events
   );
