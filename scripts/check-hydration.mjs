@@ -21,6 +21,50 @@ const families = STANDALONE_CONTROLS.map(({ slug, smokeCheck, cssMarkers }) => {
   return { slug, selector: cssMarkers[0], ...smokeCheck };
 });
 
+// The host sees the live value before React initializes the textarea.
+// Keep the original default for form.reset(). See examples/hydration.md.
+function captureDraft(root) {
+  const field = root.querySelector('textarea[name="notes"]');
+  const { defaultValue } = field;
+  const events = new AbortController();
+  const { signal } = events;
+  let draft;
+  function save() {
+    const { value, selectionStart, selectionEnd, selectionDirection } = field;
+    draft = { value, selectionStart, selectionEnd, selectionDirection };
+  }
+  save();
+  field.addEventListener('input', save, { signal });
+  field.form.addEventListener(
+    'reset',
+    event => {
+      queueMicrotask(() => {
+        if (!event.defaultPrevented && !signal.aborted) save();
+      });
+    },
+    { signal }
+  );
+
+  return () => {
+    if (signal.aborted) return;
+    events.abort();
+    if (
+      !field.isConnected ||
+      field.defaultValue !== defaultValue ||
+      field.value !== defaultValue ||
+      draft.value === defaultValue
+    )
+      return;
+    field.value = draft.value;
+    if (field === document.activeElement)
+      field.setSelectionRange(
+        draft.selectionStart,
+        draft.selectionEnd,
+        draft.selectionDirection
+      );
+  };
+}
+
 // Use the same component tree on the server and in the browser. Exercise
 // composition and generated IDs with two copies of every family on one page.
 function fixtureSource() {
@@ -30,7 +74,7 @@ function fixtureSource() {
   );
   const controls = families.map(({ component }) => component);
   return `
-    import { createElement as h, useEffect, useState } from 'react';
+    import { createElement as h, useEffect, useLayoutEffect, useState } from 'react';
     ${imports.join('\n')}
     const fixtures = ${JSON.stringify(families)};
     const components = { ${controls.join(', ')} };
@@ -62,8 +106,9 @@ function fixtureSource() {
         case 'Select':
           return h(Select, { ...props, options: [{ value: '3', label: 'March' }] });
         case 'TextInput':
-          return h('div', null,
-            h(TextInput, { defaultValue: 'Title' }), h(TextInput, props));
+          return h('form', null,
+            h(TextInput, { defaultValue: 'Title' }),
+            h(TextInput, { ...props, name: 'notes' }));
         case 'TokenField':
           return h(TokenField, { ...props, onQueryChange: noop, onChange: noop });
         case 'TransferQueue':
@@ -77,7 +122,8 @@ function fixtureSource() {
       }
     }
 
-    export function App({ ready }) {
+    export function App({ ready, restore = noop }) {
+      useLayoutEffect(restore, [restore]);
       useEffect(() => { ready(); }, []);
       return ['original', 'highContrast'].map(theme =>
         h('section', { key: theme, 'data-kit95-theme': theme },
@@ -104,8 +150,11 @@ async function buildFixture() {
       import { App } from './app.mjs';
       const report = error => { window.issues.push(error.message); };
       window.issues = [];
-      window.root = hydrateRoot(document.getElementById('root'),
-        createElement(App, { ready() { window.committed = true; } }),
+      ${captureDraft.toString()}
+      const root = document.getElementById('root');
+      const restore = captureDraft(root);
+      window.root = hydrateRoot(root,
+        createElement(App, { restore, ready() { window.committed = true; } }),
         { onRecoverableError: report, onCaughtError: report, onUncaughtError: report });
     `
     );
@@ -152,7 +201,12 @@ async function checkPage(page, { html, script }) {
   const first = page.locator('section[data-kit95-theme="original"]');
   const draft = first.locator('[data-family="text-input"] input');
   await draft.fill('Unsaved draft');
-  await first.locator('[data-family="text-input"] textarea').focus();
+  const notes = first.locator('textarea[name="notes"]');
+  const original = 'Notes';
+  const edited = 'First line\nSecond line';
+  assert.equal(await notes.inputValue(), original);
+  await notes.fill(edited);
+  await notes.evaluate(field => field.setSelectionRange(2, 7));
   const before = await page.evaluateHandle(fixtures => {
     const root = document.getElementById('root');
     for (const { slug, selector } of fixtures) {
@@ -194,6 +248,22 @@ async function checkPage(page, { html, script }) {
       throw new Error('Hydration moved focus');
   }, before);
   assert.equal(await draft.inputValue(), 'Unsaved draft');
+  assert.deepEqual(
+    await notes.evaluate(field => [
+      field.value,
+      field.selectionStart,
+      field.selectionEnd,
+      field.defaultValue,
+      new FormData(field.form).get(field.name)
+    ]),
+    [edited, 2, 7, original, edited]
+  );
+  await notes.evaluate(field => field.form.reset());
+  assert.equal(await notes.inputValue(), original);
+  await notes.fill('After hydration');
+  assert.equal(await notes.inputValue(), 'After hydration');
+  await notes.evaluate(field => field.form.reset());
+  assert.equal(await notes.inputValue(), original);
 
   // Native keyboard input should reach the React handlers after hydration.
   await first.getByRole('tab', { name: 'General' }).press('ArrowRight');
