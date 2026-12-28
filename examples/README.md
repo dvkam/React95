@@ -34,6 +34,17 @@ Under Print settings, press Right Arrow on General. Focus skips the disabled Pri
 
 Copies starts at 2. Up Arrow steps to 4. The maximum is 5, so another step stays at 4. Enter 3 to check step validation, then clear the field to check required validation. Reset restores 2 immediately, including in form data.
 
+The Artwork apps create Copies in an empty host. These entries let the bundler drop the code that reads server markup.
+
+| App     | Empty host                   | Existing field with `hydrate: true` |
+| ------- | ---------------------------- | ----------------------------------- |
+| HTML    | `mountClientNumberInput`     | `mountNumberInput`                  |
+| Angular | `connectClientNumberInput`   | `connectNumberInput`                |
+| Solid   | `createClientNumberInputRef` | `createNumberInputRef`              |
+| Svelte  | `attachClientNumberInput`    | `attachNumberInput`                 |
+
+Both entries use the same import path in each app. The client entry always appends a field. If the server already printed a field, use the existing field entry to preserve any edits. React and Vue use their own NumberInput components.
+
 ## Release checks
 
 Build a fresh tarball and keep the installed examples. Run these commands from the repository root. The browser scripts use Playwright Core from the isolated HTML app. Install its Firefox and WebKit builds and their Linux dependencies before the cross-browser checks.

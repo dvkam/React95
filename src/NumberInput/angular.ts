@@ -32,7 +32,7 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
-import { mountNumberInput } from './dom';
+import { mountClientNumberInput, mountNumberInput } from './dom';
 import { observeNumberInputResetReads } from './resetRead';
 import { numberInputStepKey } from './step';
 
@@ -801,6 +801,10 @@ export {
   type NumberInputVariant
 };
 
-export type { NumberInputOptions } from './dom';
+export type { ClientNumberInputOptions, NumberInputOptions } from './dom';
 export const connectNumberInput =
   /* @__PURE__ */ angularControl(mountNumberInput);
+
+export const connectClientNumberInput = /* @__PURE__ */ angularControl(
+  mountClientNumberInput
+);

@@ -1,9 +1,20 @@
 import { fromAction } from 'svelte/attachments';
 
-import { mountNumberInput, type NumberInputOptions } from './dom';
+import {
+  mountClientNumberInput,
+  mountNumberInput,
+  type ClientNumberInputOptions,
+  type NumberInputOptions
+} from './dom';
 
-export type { NumberInputOptions } from './dom';
+export type { ClientNumberInputOptions, NumberInputOptions } from './dom';
 
 export function attachNumberInput(options: () => NumberInputOptions) {
   return fromAction(mountNumberInput, options);
+}
+
+export function attachClientNumberInput(
+  options: () => ClientNumberInputOptions
+) {
+  return fromAction(mountClientNumberInput, options);
 }

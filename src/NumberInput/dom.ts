@@ -81,9 +81,78 @@ function existing(host: HTMLElement, options: NumberInputOptions) {
   return;
 }
 
+function claim(host: HTMLElement, options: NumberInputOptions) {
+  const elements = existing(host, options);
+  if (!elements) return;
+  const { root, field, buttons, input, up, down } = elements;
+  const read = (name: string) => input.getAttribute(name) ?? undefined;
+  const defaults: NumberInputOptions = {
+    as: options.as ?? 'div',
+    className: [...root.classList]
+      .filter(name => name !== classes.root)
+      .join(' '),
+    variant: root.dataset['variant'] === 'flat' ? 'flat' : 'default',
+    id: read('id'),
+    name: read('name'),
+    form: read('form'),
+    ariaLabel: read('aria-label'),
+    ariaLabelledBy: read('aria-labelledby'),
+    ariaDescribedBy: read('aria-describedby'),
+    placeholder: read('placeholder'),
+    incrementLabel: up.button.ariaLabel ?? undefined,
+    decrementLabel: down.button.ariaLabel ?? undefined,
+    disabled: input.disabled,
+    required: input.required,
+    readOnly: input.readOnly,
+    defaultValue: parseNumberInputValue(input.defaultValue),
+    min: parseNumberInputValue(input.min),
+    max: parseNumberInputValue(input.max),
+    step: resolveStep(input.step === 'any' ? 'any' : Number(input.step))
+  };
+  const css = root.style.cssText;
+  const dir = root.getAttribute('dir') ?? undefined;
+  const restore = [
+    root,
+    input,
+    field,
+    buttons,
+    up.button,
+    down.button,
+    up.icon,
+    down.icon
+  ].map(rememberAttributes);
+
+  // React prints both disabled and data-disabled on spinner buttons.
+  // The binding manages the native disabled state from here.
+  up.button.removeAttribute('data-disabled');
+  down.button.removeAttribute('data-disabled');
+
+  return { elements, defaults, css, dir, restore };
+}
+
 export function mountNumberInput(
   host: HTMLElement,
   options: NumberInputOptions = {}
+): MountedControl<NumberInputOptions> {
+  return mount(host, options, claim(host, options));
+}
+
+export type ClientNumberInputOptions = Omit<NumberInputOptions, 'hydrate'> & {
+  readonly hydrate?: never;
+};
+
+/** Always create a new field. Bundlers can omit the server markup reader. */
+export function mountClientNumberInput(
+  host: HTMLElement,
+  options: ClientNumberInputOptions = {}
+): MountedControl<ClientNumberInputOptions> {
+  return mount(host, options);
+}
+
+function mount(
+  host: HTMLElement,
+  options: NumberInputOptions,
+  claimed?: ReturnType<typeof claim>
 ): MountedControl<NumberInputOptions> {
   const el = host.ownerDocument.createElement.bind(host.ownerDocument);
   const bind = createRefBinding<HTMLInputElement>();
@@ -110,57 +179,11 @@ export function mountNumberInput(
     host.append(root);
     return { root, field, buttons, input, up, down };
   }
-  const claimed = existing(host, options);
-  const elements = claimed ?? create();
+  const elements = claimed?.elements ?? create();
   const { field, buttons, input, up, down } = elements;
   let root = elements.root;
   activeControls.add(root);
-  const read = (name: string) => input.getAttribute(name) ?? undefined;
-  const defaults: NumberInputOptions | undefined = claimed && {
-    as: options.as ?? 'div',
-    className: [...root.classList]
-      .filter(name => name !== classes.root)
-      .join(' '),
-    variant: root.dataset['variant'] === 'flat' ? 'flat' : 'default',
-    id: read('id'),
-    name: read('name'),
-    form: read('form'),
-    ariaLabel: read('aria-label'),
-    ariaLabelledBy: read('aria-labelledby'),
-    ariaDescribedBy: read('aria-describedby'),
-    placeholder: read('placeholder'),
-    incrementLabel: up.button.ariaLabel ?? undefined,
-    decrementLabel: down.button.ariaLabel ?? undefined,
-    disabled: input.disabled,
-    required: input.required,
-    readOnly: input.readOnly,
-    defaultValue: parseNumberInputValue(input.defaultValue),
-    min: parseNumberInputValue(input.min),
-    max: parseNumberInputValue(input.max),
-    step: resolveStep(input.step === 'any' ? 'any' : Number(input.step))
-  };
-  const css = root.style.cssText;
-  const dir = root.getAttribute('dir') ?? undefined;
-  const restore =
-    claimed &&
-    [
-      root,
-      input,
-      field,
-      buttons,
-      up.button,
-      down.button,
-      up.icon,
-      down.icon
-    ].map(rememberAttributes);
-
-  // React prints both disabled and data-disabled on spinner buttons.
-  // The binding manages the native disabled state from here.
-  if (claimed) {
-    up.button.removeAttribute('data-disabled');
-    down.button.removeAttribute('data-disabled');
-  }
-
+  const defaults = claimed?.defaults;
   let current = options;
   let previousStyle: boolean | undefined;
   let controller: ReturnType<typeof bindNumberInput> | undefined;
@@ -258,10 +281,10 @@ export function mountNumberInput(
       if (stale()) return;
     }
     frame(root, styled ? classes.root : '', next);
-    if (claimed && !next.style) root.style.cssText = css;
+    if (claimed && !next.style) root.style.cssText = claimed.css;
     attribute(root, 'data-variant', resolveVariant(next.variant));
     if (next.width !== undefined) root.style.width = formatSize(next.width);
-    attribute(root, 'dir', next.dir ?? dir);
+    attribute(root, 'dir', next.dir ?? claimed?.dir);
     if (previousStyle !== styled) {
       previousStyle = styled;
       field.className = styled ? classes.field : '';
@@ -338,11 +361,11 @@ export function mountNumberInput(
       controller = undefined;
       input.removeEventListener('keydown', keydown);
       input.removeEventListener('input', edit);
-      if (restore) {
+      if (claimed) {
         const value = input.value;
         move(elements.root);
         up.icon.textContent = down.icon.textContent = '';
-        for (const undo of restore) undo();
+        for (const undo of claimed.restore) undo();
         if (input.value !== value) input.value = value;
       } else root.remove();
       activeControls.delete(root);
