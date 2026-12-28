@@ -177,3 +177,5 @@ node scripts/measure-controls.mjs ../kit95-apps --check --brotli
 Each command measures both controls. It fails if the 95th percentile exceeds 25 ms for either control in any app. This leaves room above the roughly 16 ms observed on a 60 Hz browser and catches the previous 32 ms Angular delay. Each cold run also has a wire limit of the listed body budget plus 3,000 bytes for HTTP headers in both directions. The three requests used about 2,350 bytes of headers in Chromium 156.
 
 Keep the workload fixed when comparing revisions. When adding a control to Artwork, record the change per app before revising [the limits](../scripts/control-budgets.mjs). The [store comparison](html/benchmark/frameworks/README.md) measures the separate 50% reduction goal.
+
+See [pickers and menus](pickers.md) for Select, MenuList, Tooltip, Slider, DatePicker and ColorInput.

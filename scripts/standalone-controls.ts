@@ -181,6 +181,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     slug: 'color-input',
     source: 'ColorInput/ColorInput.tsx',
     css: { kind: 'static', source: 'ColorInput/ColorInput.css' },
+    extraEntries: controlAdapters('color-input', 'ColorInput'),
     components: ['ColorInput'],
     classNames: { COLOR_INPUT_CLASS_NAME: 'kit95-color-input' },
     propTypes: ['ColorInputProps'],
@@ -221,6 +222,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'DatePicker/DatePickerStandalone.tsx',
     css: { kind: 'static', source: 'DatePicker/DatePicker.css' },
     extraEntries: [
+      ...controlAdapters('date-picker', 'DatePicker'),
       {
         exportPath: './date-picker/core',
         source: 'DatePicker/core.ts',
@@ -383,6 +385,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     css: { kind: 'static', source: 'MenuList/MenuList.css' },
     components: ['MenuList', 'MenuListItem'],
     extraEntries: [
+      ...controlAdapters('menu-list', 'MenuList'),
       {
         exportPath: './menu-list/core',
         source: 'MenuList/core.ts',
@@ -586,6 +589,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Select/SelectStandalone.tsx',
     css: { kind: 'static', source: 'Select/Select.css' },
     extraEntries: [
+      ...controlAdapters('select', 'Select'),
       {
         exportPath: './select/core',
         source: 'Select/core.ts',
@@ -642,6 +646,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'Slider/Slider.tsx',
     css: { kind: 'static', source: 'Slider/Slider.css' },
     extraEntries: [
+      ...controlAdapters('slider', 'Slider'),
       {
         exportPath: './slider/core',
         source: 'Slider/core.ts',
@@ -843,6 +848,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     css: { kind: 'static', source: 'Tooltip/Tooltip.css' },
     components: ['Tooltip'],
     extraEntries: [
+      ...controlAdapters('tooltip', 'Tooltip'),
       {
         exportPath: './tooltip/core',
         source: 'Tooltip/core.ts',
