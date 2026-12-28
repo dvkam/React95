@@ -14,7 +14,7 @@
   overflow-wrap: anywhere;
 }
 
-.kit95-version-compare [role='status'] {
+.kit95-version-compare__buttons > [aria-live='polite'] {
   position: absolute;
   width: 1px;
   height: 1px;
