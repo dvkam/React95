@@ -1,6 +1,6 @@
 import type { MountedControl } from '../common/adapters/control';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
-import { claimControl } from '../common/hydration';
+import { claimControl, nativeDefaults } from '../common/hydration';
 import {
   activeControls,
   attribute,
@@ -9,7 +9,6 @@ import {
 } from '../common/native';
 import {
   fieldAttributes,
-  fieldIdentity,
   matchesField,
   type FieldOptions
 } from '../common/nativeField';
@@ -52,7 +51,13 @@ export function mountTextInput(
 ): MountedControl<TextInputOptions> {
   const doc = host.ownerDocument;
   const bindRef = createRefBinding<HTMLInputElement | HTMLTextAreaElement>();
-  const tag = options.as ?? (options.multiline ? 'textarea' : 'input');
+  const requestedTag =
+    options.as ??
+    (options.multiline === undefined
+      ? undefined
+      : options.multiline
+        ? 'textarea'
+        : 'input');
   const claimed = claimControl(
     host,
     options,
@@ -62,11 +67,12 @@ export function mountTextInput(
       const child = candidate.firstElementChild;
       return (
         candidate.childElementCount === 1 &&
-        child?.localName === tag &&
+        (child?.localName === 'input' || child?.localName === 'textarea') &&
+        (!requestedTag || child.localName === requestedTag) &&
         child.classList.contains('kit95-text-input__field') &&
-        (tag === 'textarea' ||
-          (child.getAttribute('type') ?? 'text') ===
-            (options.type ?? 'text')) &&
+        (options.type === undefined ||
+          (child.localName === 'input' &&
+            (child.getAttribute('type') ?? 'text') === options.type)) &&
         matchesField(child, options)
       );
     }
@@ -78,8 +84,13 @@ export function mountTextInput(
   >('.kit95-text-input__field');
   if (existing) claimed?.track(existing);
   const fallback = existing?.defaultValue ?? '';
-  const identity = claimed && fieldIdentity(existing);
-  let field = createField(tag, existing);
+  const defaults = claimed &&
+    existing && { ...claimed.appearance, ...nativeDefaults(existing) };
+  const multilineByDefault = existing?.localName === 'textarea';
+  let field = createField(
+    requestedTag ?? (multilineByDefault ? 'textarea' : 'input'),
+    existing
+  );
   let current = options;
   let destroyed = false;
 
@@ -114,9 +125,12 @@ export function mountTextInput(
     field.oninput = field.onchange = null;
   }
 
-  function update(next: TextInputOptions) {
+  function update(snapshot: TextInputOptions) {
     if (destroyed) return;
-    const tag = next.as ?? (next.multiline ? 'textarea' : 'input');
+    const next = defaults ? { ...defaults, ...snapshot } : snapshot;
+    const tag =
+      next.as ??
+      ((next.multiline ?? multilineByDefault) ? 'textarea' : 'input');
     const multiline = tag === 'textarea';
     const variant = next.variant ?? 'default';
     frame(
@@ -140,7 +154,7 @@ export function mountTextInput(
       detach();
       field = createField(tag);
     }
-    fieldAttributes(field, identity ? { ...identity, ...next } : next);
+    fieldAttributes(field, next);
     field.toggleAttribute('data-multiline', multiline);
     attribute(field, 'type', multiline ? undefined : (next.type ?? 'text'));
     attribute(field, 'rows', multiline ? next.rows : undefined);

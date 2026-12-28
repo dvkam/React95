@@ -165,7 +165,10 @@ export function mountContainer<Options extends ContainerOptions>(
   activeControls.add(root);
   const bind = createRefBinding<HTMLElement>();
   let destroyed = false;
-  function renderRoot(next: Options) {
+  function renderRoot(snapshot: Options) {
+    const next = claimed
+      ? { ...claimed.defaults, ...claimed.appearance, ...snapshot }
+      : snapshot;
     const nextTag = next.as ?? tag;
     if (root.localName !== nextTag) {
       const replacement = host.ownerDocument.createElement(nextTag);

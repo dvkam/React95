@@ -159,3 +159,26 @@ const folders = mountTreeView(document.getElementById('folders'), {
 TypeScript accepts string and numeric IDs by default. For object IDs, use `TreeViewOptions<Folder>` with your own `Folder` type. Keep each object reference stable between updates. The tree uses the same reference for selection and expansion. An `icon` can contain text or a DOM node such as an SVG.
 
 To control selection or expansion, pass `selected` or `expanded`. Apply changes from `onNodeSelect(event, id)` and `onNodeToggle(event, ids)` with `folders.update(options)`. When the page closes, call `folders.destroy()`, `table.destroy()` and `dispose()` for the examples you mounted.
+
+## Measure large tables and trees
+
+Keep the directory from an earlier `pnpm run verify:package --examples ../kit95-apps`. Build the current checkout and compare the two builds in Chromium.
+
+```sh
+pnpm run build
+node scripts/measure-data-controls.mjs ../kit95-apps .
+```
+
+The [benchmark](../scripts/measure-data-controls.mjs) alternates which build runs first. It mounts a five-column table and a tree with all rows visible. Each build gets eight mounts, 80 edits and 160 arrow presses per size. The checks verify that editing a status cell preserves the selection in a nearby input and that renaming a tree item preserves focus. The arrow checks move focus down one row and back.
+
+These times include synchronous layout. Each number is the median of three runs of the script on Linux with Chromium 156. The first build uses the controls from commit `44cfcf3`. The second skips unchanged plain cells and reuses the visible tree rows for focus management. Times vary with machine load.
+
+| Operation          | 1,000 before | 1,000 after | 5,000 before | 5,000 after |
+| ------------------ | -----------: | ----------: | -----------: | ----------: |
+| Mount table        |     49.45 ms |     38.7 ms |    307.65 ms |    221.6 ms |
+| Edit one cell      |      4.25 ms |     2.25 ms |        29 ms |    17.55 ms |
+| Mount tree         |      34.1 ms |     31.2 ms |    211.55 ms |   166.15 ms |
+| Rename one item    |      2.55 ms |        1 ms |     17.65 ms |      6.6 ms |
+| Move focus one row |       1.4 ms |      0.8 ms |       7.8 ms |      4.1 ms |
+
+The script also reports the time spent in each update call before it reads the layout. With 5,000 rows, the table call fell from 13.9 ms to 2.5 ms and the tree call fell from 13.35 ms to 2.6 ms.

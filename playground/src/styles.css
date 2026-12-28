@@ -1680,3 +1680,91 @@ body {
     border-color: ButtonText;
   }
 }
+
+.pg-adapters {
+  container-type: inline-size;
+}
+.pg-adapters .kit95-tab-row {
+  flex-wrap: wrap;
+}
+.pg-adapter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.pg-adapter-grid p {
+  margin: 8px 0;
+  line-height: 1.45;
+}
+.pg-adapter-grid pre {
+  font: 13px/1.5 monospace;
+  white-space: pre;
+  user-select: text;
+  overflow: auto;
+}
+.pg-adapter-bar,
+.pg-adapter-sizes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.pg-adapter-bar {
+  min-height: 36px;
+}
+.pg-adapter-bar .pg-adapter-selector {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+.pg-adapter-screen {
+  display: block;
+  padding: 0;
+  width: 100%;
+  height: clamp(280px, 100dvh - 510px, 580px);
+  background: var(--kit95-canvas);
+  color: var(--kit95-canvas-text);
+}
+.pg-adapter-screen iframe,
+.pg-adapter-screen textarea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: none;
+}
+.pg-adapter-screen textarea {
+  padding: 10px;
+  resize: none;
+  font: 13px/1.5 monospace;
+  color: inherit;
+  background: inherit;
+  user-select: text;
+}
+.pg-adapter-screen textarea:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -3px;
+}
+.pg-adapter-note {
+  font-size: 12px;
+  min-height: 1.5em;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.pg-adapter-sizes {
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:750px) {
+  .pg-adapter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 410px) {
+  .pg-adapters .kit95-tab {
+    flex: 1 0 30%;
+    min-width: 0;
+  }
+}

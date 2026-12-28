@@ -1052,6 +1052,23 @@ export function CommandPalette({
         run: () => onNavigate('examples')
       },
       {
+        id: 'nav-adapters',
+        label: 'Open Framework adapters',
+        group: 'Views',
+        description: 'Compare the Artwork app and copy its source',
+        keywords: [
+          'javascript',
+          'html',
+          'react',
+          'angular',
+          'vue',
+          'svelte',
+          'solid',
+          'source'
+        ],
+        run: () => onNavigate('adapters')
+      },
+      {
         id: 'nav-catalog',
         label: 'Open Component catalog',
         group: 'Views',

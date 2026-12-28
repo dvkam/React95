@@ -39,3 +39,21 @@ The [production build](./vite.config.mjs) shares token names across themes and s
 4. In Theme studio, show all 59 themes, search for Tokyo and apply Tokyo Dark. Open Docs and setup, check the theme in the snippet and return to the workbench. Include traffic through another 500 ms and page close. The transfer example runs locally and makes no upload requests.
 
 The first two rows show medians of five runs each at 1366 by 850 and 320 by 700 pixels on Linux. All byte counts agreed. Screenshots matched at nine points on each viewport. The last two rows each use one desktop run. The last run checked all 59 themes, starting with Original and applying Tokyo Dark last.
+
+## Compare framework adapters
+
+Open **Adapters** or press Ctrl+K and search for a framework. The regular playground loads the selected source file on demand. Pick a file to see the entry point, page markup, shared data or styles. Copy file copies the complete source. If the browser denies clipboard access, the source stays selected for manual copying.
+
+To include live previews, run these commands from the repository root. Start with a new directory for the installed examples.
+
+```sh
+pnpm run build
+pnpm run verify:package --examples ../kit95-apps
+node scripts/build-adapter-playground.mjs ../kit95-apps
+node scripts/check-adapter-playground.mjs ../kit95-apps
+pnpm run preview:playground
+```
+
+The build puts six independent production apps under `playground-dist/adapters/`. Serve `playground-dist` as the site root. Only the selected tab loads its app. Switch tabs with Left or Right Arrow, or press Home or End. Switching apps starts a new session. Use **Open in new tab** to compare two apps side by side.
+
+The numbers below each preview count its HTML, CSS and JavaScript response bodies at gzip and Brotli level 6. They include the framework runtime. The host playground, code viewer and HTTP headers are separate. A regular `pnpm run build:playground` replaces this build with the source viewer.

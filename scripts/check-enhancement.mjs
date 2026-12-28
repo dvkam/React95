@@ -121,7 +121,7 @@ function client(app, root) {
     window.edits=0;
     window.actions=0;
     function options(i) {
-      return {...fields[i][1],hydrate:true,
+      return {hydrate:true,
         ref(node){window.refs[i]=node;},
         onInput(){window.edits++;},
         onClick(event){if (i>=5) {event.preventDefault(); window.actions++;}}
