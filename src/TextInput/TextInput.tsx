@@ -77,3 +77,5 @@ const TextInput = forwardRef<
 TextInput.displayName = 'TextInput';
 
 export { TextInput, type TextInputProps };
+
+export { captureTextInputDraft } from './draft';

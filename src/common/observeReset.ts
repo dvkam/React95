@@ -1,6 +1,6 @@
 // A second reset or a user edit can arrive before the first timer runs.
 export function observeReset(
-  input: HTMLInputElement | HTMLSelectElement,
+  input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
   restore: () => void
 ) {
   let pending: Event | undefined;
