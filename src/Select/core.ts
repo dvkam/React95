@@ -1,3 +1,5 @@
+import { isComposing, type CompositionKey } from '../common/isComposing';
+
 export type SelectOption<T> = {
   disabled?: boolean;
   label?: string;
@@ -92,14 +94,13 @@ export type SelectKeyAction =
   | { type: 'commit'; focusTrigger: boolean }
   | { type: 'search'; letter: string };
 
-export type SelectKey = {
+export type SelectKey = CompositionKey & {
   key?: string;
   code?: string;
   altKey?: boolean;
   ctrlKey?: boolean;
   metaKey?: boolean;
   shiftKey?: boolean;
-  isComposing?: boolean;
 };
 
 /** An undefined action leaves the event to the browser. Shift+Tab commits
@@ -110,12 +111,12 @@ export function getSelectKeyAction(
   open: boolean,
   combobox = false
 ): SelectKeyAction | undefined {
-  const { altKey, ctrlKey, metaKey, shiftKey, isComposing } = event;
+  const { altKey, ctrlKey, metaKey, shiftKey } = event;
   const key =
     event.key && event.key !== 'Unidentified' ? event.key : event.code;
   if (
     !key ||
-    isComposing ||
+    isComposing(event) ||
     altKey ||
     ctrlKey ||
     metaKey ||

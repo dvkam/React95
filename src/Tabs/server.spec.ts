@@ -188,6 +188,11 @@ describe('server tabs', () => {
     expect(fireEvent.keyDown(selected(), { key: 'End', ctrlKey: true })).toBe(
       true
     );
+    expect(
+      fireEvent.keyDown(selected(), { key: 'ArrowRight', isComposing: true })
+    ).toBe(true);
+    expect(fireEvent.keyDown(link, { key: ' ', keyCode: 229 })).toBe(true);
+    expect(selected()).toHaveTextContent('Tray 1');
     fireEvent.keyDown(selected(), { key: 'ArrowRight' });
     expect(selected()).toHaveTextContent('Quality');
     fireEvent.keyDown(selected(), { key: 'ArrowRight' });

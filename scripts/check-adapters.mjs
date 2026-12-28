@@ -368,6 +368,9 @@ async function checkSelects(page) {
   await size.selectOption({ index: 2 });
   const paper = page.getByRole('button', { name: 'Paper' });
   await page.evaluate(() => window.selects.paper.current.focus());
+  await paper.dispatchEvent('keydown', { key: 'ArrowDown', isComposing: true });
+  await paper.dispatchEvent('keydown', { key: 'Enter', keyCode: 229 });
+  assert.equal(await page.evaluate(() => window.selects.requests), 0);
   await page.keyboard.press('ArrowDown');
   assert.equal(await page.evaluate(() => window.selects.requests), 1);
   assert.equal(await paper.getAttribute('aria-expanded'), 'false');

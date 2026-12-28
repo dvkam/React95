@@ -29,11 +29,19 @@ export type NumberInputStepDirection = 'up' | 'down';
 
 // Browsers may increment by one on ArrowUp even when stepUp() rejects "any".
 export function numberInputStepKey(
-  event: Pick<KeyboardEvent, 'key' | 'defaultPrevented' | 'preventDefault'>,
+  event: Pick<
+    KeyboardEvent,
+    'key' | 'keyCode' | 'defaultPrevented' | 'preventDefault'
+  >,
   step: NumberInputStep,
   managed: boolean
 ): NumberInputStepDirection | undefined {
-  if (event.defaultPrevented || (!managed && step !== 'any')) return;
+  if (
+    event.defaultPrevented ||
+    event.keyCode === 229 ||
+    (!managed && step !== 'any')
+  )
+    return;
   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
   event.preventDefault();
   if (step === 'any') return;

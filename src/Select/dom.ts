@@ -1,5 +1,6 @@
 import { createControlElements, setText } from '../common/controlElements';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
+import { isComposing } from '../common/isComposing';
 import {
   attribute,
   clearHandlers,
@@ -307,7 +308,7 @@ export function mountSelect<T extends SelectValue = SelectValue>(
       if (
         !open() &&
         event.key === 'Enter' &&
-        !event.isComposing &&
+        !isComposing(event) &&
         !event.ctrlKey &&
         !event.metaKey &&
         !event.altKey

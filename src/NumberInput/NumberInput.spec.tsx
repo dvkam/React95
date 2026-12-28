@@ -62,6 +62,20 @@ describe('<NumberInput />', () => {
     expect(new FormData(form).get('copies')).toBe('2');
   });
 
+  it('keeps a controlled number during composition', () => {
+    const onChange = vi.fn();
+    const view = render(<NumberInput value={2} onChange={onChange} />);
+    const input = view.getByRole('spinbutton');
+    expect(
+      fireEvent.keyDown(input, { key: 'ArrowUp', isComposing: true })
+    ).toBe(true);
+    expect(fireEvent.keyDown(input, { key: 'ArrowDown', keyCode: 229 })).toBe(
+      true
+    );
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue(2);
+  });
+
   it('leaves the field editable without spin actions for step="any"', () => {
     const view = render(<NumberInput step='any' />);
     const input = view.getByRole('spinbutton');

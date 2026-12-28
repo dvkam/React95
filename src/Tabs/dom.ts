@@ -6,6 +6,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
+import { isComposing } from '../common/isComposing';
 import { setChildren, type Content } from '../common/native';
 import {
   TABS_CLASS_NAMES as classes,
@@ -248,6 +249,7 @@ export function mountTabs(host: HTMLElement, options: TabsOptions) {
   list.onkeydown = event => {
     current.onKeyDown?.(event);
     if (
+      isComposing(event) ||
       destroyed ||
       event.defaultPrevented ||
       event.altKey ||
