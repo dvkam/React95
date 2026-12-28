@@ -87,10 +87,12 @@ export type SelectKey = {
 };
 
 /** An undefined action leaves the event to the browser. Shift+Tab commits
- * the active option and lets the browser move focus. */
+ * the active option and lets the browser move focus. A combobox does this
+ * in both directions because the listbox never takes DOM focus. */
 export function getSelectKeyAction(
   event: SelectKey,
-  open: boolean
+  open: boolean,
+  combobox = false
 ): SelectKeyAction | undefined {
   const { altKey, ctrlKey, metaKey, shiftKey, isComposing } = event;
   const key =
@@ -104,6 +106,13 @@ export function getSelectKeyAction(
     (shiftKey && key !== 'Tab')
   )
     return undefined;
+
+  if (combobox) {
+    if (!open && key === 'Enter') return { type: 'open' };
+    if (open && key === 'Tab') return { type: 'commit', focusTrigger: false };
+    if (key === 'Home') return { type: 'move', move: 'first' };
+    if (key === 'End') return { type: 'move', move: 'last' };
+  }
 
   switch (key) {
     case 'ArrowDown':

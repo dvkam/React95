@@ -13,7 +13,7 @@ import type { ScrollView } from '../ScrollView/ScrollView';
 import type { Select } from '../Select/SelectStandalone';
 import type { ToolbarProps } from '../Toolbar/Toolbar';
 import type { Window, WindowContent, WindowHeader } from '../Window/Window';
-import { initialDate, months, weekdays } from './calendar';
+import { initialDate, months, monthSelect, weekdays } from './calendar';
 import {
   changeDatePickerMonth,
   formatDatePickerDate,
@@ -160,12 +160,9 @@ export function createDatePicker({
           <WindowContent>
             <Toolbar noPadding>
               <Select
-                aria-label='Month'
-                options={months}
+                {...monthSelect}
                 value={date.month}
                 onChange={changeMonth}
-                width={128}
-                menuMaxHeight={200}
               />
               <NumberInput
                 aria-label='Year'

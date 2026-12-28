@@ -13,6 +13,7 @@ import { PokemonOptions } from './Select.stories.data';
 import type { SelectOption } from './Select.types';
 
 const options = PokemonOptions;
+const choice = { 'aria-label': 'Choice', role: 'combobox' };
 
 const nativeOptions = options.map(option => ({
   ...option,
@@ -35,7 +36,7 @@ export function Default() {
     <div className='example-selects'>
       <GroupBox label='default'>
         <Select
-          aria-label='Choice'
+          {...choice}
           defaultValue={2}
           options={options}
           menuMaxHeight={160}
@@ -47,7 +48,7 @@ export function Default() {
           onFocus={e => console.log('focus', e)}
         />
         <Select
-          aria-label='Choice'
+          {...choice}
           disabled
           onChange={onChange}
           defaultValue={2}
@@ -91,7 +92,7 @@ export function Flat() {
           <p>Use the flat variant on light backgrounds.</p>
           <GroupBox label='flat' variant='flat'>
             <Select
-              aria-label='Choice'
+              {...choice}
               variant='flat'
               onChange={onChange}
               options={options}
@@ -99,7 +100,7 @@ export function Flat() {
               menuMaxHeight={160}
             />
             <Select
-              aria-label='Choice'
+              {...choice}
               variant='flat'
               disabled
               onChange={onChange}
@@ -137,7 +138,7 @@ Flat.story = {
 export function CustomDisplayFormatting() {
   return (
     <Select
-      aria-label='Choice'
+      {...choice}
       formatDisplay={opt => `${opt.label?.toUpperCase()} 👍 👍`}
       onChange={onChange}
       options={options}

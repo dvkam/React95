@@ -27,18 +27,34 @@ export async function checkActions(page, rtl) {
   await radio.press('Space');
   assert.ok(await radio.isChecked());
 
-  const select = role('select', 'button');
-  await select.press('Space');
+  const select = family('select').getByRole('combobox', { name: 'Month' });
+  const list = family('select').getByRole('listbox', { name: 'Month' });
+  const april = list.getByRole('option', { name: 'April' });
+  async function checkActiveMonth() {
+    await focus(select);
+    await april.waitFor();
+    assert.equal(await select.getAttribute('aria-expanded'), 'true');
+    const activeId = await april.getAttribute('id');
+    assert.ok(activeId);
+    assert.equal(await select.getAttribute('aria-activedescendant'), activeId);
+    assert.equal(
+      await select.getAttribute('aria-controls'),
+      await list.getAttribute('id')
+    );
+  }
+  await select.press('Enter');
   await page.keyboard.press('End');
-  const april = page.getByRole('option', { name: 'April' });
-  await focus(april);
+  await checkActiveMonth();
   await page.keyboard.press('Escape');
   await focus(select);
-  await select.press('Space');
-  await page.keyboard.press('a');
-  await focus(april);
+  assert.equal(await select.textContent(), 'March');
+  await select.press('a');
+  await checkActiveMonth();
   await page.keyboard.press('Enter');
   await focus(select);
+  assert.equal(await select.getAttribute('aria-expanded'), 'false');
+  assert.equal(await select.getAttribute('aria-controls'), null);
+  assert.equal(await select.getAttribute('aria-activedescendant'), null);
   assert.equal(
     await family('select').locator('input[name=month]').inputValue(),
     '4'

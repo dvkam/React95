@@ -8,12 +8,14 @@ import {
   searchSelectOptions,
   type SelectMove
 } from './core';
+import { revealOption } from './options';
 import type { ForwardedSelectProps, SelectOption } from './Select.types';
 import { useSelectReset } from './useSelectReset';
 
 const TYPING_RESET_DELAY = 1000;
 
 export const useSelectState = <T>({
+  combobox,
   controlled,
   inputRef,
   resetValue,
@@ -42,6 +44,7 @@ export const useSelectState = <T>({
   | 'onOpen'
   | 'open'
 > & {
+  combobox: boolean;
   controlled: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
   resetValue: T | undefined;
@@ -62,7 +65,6 @@ export const useSelectState = <T>({
   const {
     selectedOption,
     selectedIndex: computedSelectedIndex,
-    activeOption,
     activeIndex: computedActiveIndex
   } = useMemo(
     () => getSelectState(options, value, rawActiveOption),
@@ -109,23 +111,12 @@ export const useSelectState = <T>({
       }
       focusIndexWhenSetRef.current = undefined;
 
-      const dropdownHeight = dropdownEl.clientHeight;
-      const dropdownScrollTop = dropdownEl.scrollTop;
-      const dropdownScrollEnd = dropdownEl.scrollTop + dropdownHeight;
-      const optionTop = optionEl.offsetTop;
-      const optionHeight = optionEl.offsetHeight;
-      const optionBottom = optionEl.offsetTop + optionEl.offsetHeight;
-
-      if (optionTop < dropdownScrollTop) {
-        dropdownEl.scrollTo(0, optionTop);
-      }
-      if (optionBottom > dropdownScrollEnd) {
-        dropdownEl.scrollTo(0, optionTop - dropdownHeight + optionHeight);
-      }
+      revealOption(dropdownEl, optionEl);
+      if (combobox) return;
       hadDropdownFocusRef.current = true;
       optionEl.focus({ preventScroll: true });
     },
-    [dropdownRef]
+    [combobox, dropdownRef]
   );
 
   useEffect(() => {
@@ -330,22 +321,19 @@ export const useSelectState = <T>({
     [activateOption, clearSearchFromTyping, options, selectOptionIndex]
   );
 
-  // MouseDown handler for the select button
-  const handleMouseDown = useCallback(
+  // Assistive clicks can arrive without a preceding mouse down. Either
+  // the click listener or focusing the trigger can unmount this field.
+  const handleTriggerPress = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      // ignore everything but left-click
-      if (event.button !== 0) {
-        return;
-      }
-
+      const trigger = event.currentTarget;
+      if (event.button !== 0 || selectRef.current !== trigger) return;
       flushReset();
-      // hijack the default focus behavior.
       event.preventDefault();
-      selectRef.current?.focus();
-
+      trigger.focus();
+      if (selectRef.current !== trigger) return;
       toggleDropdown({ fromEvent: event });
-
-      onMouseDown?.(event);
+      if (event.type === 'mousedown' && selectRef.current === trigger)
+        onMouseDown?.(event);
     },
     [flushReset, onMouseDown, selectRef, toggleDropdown]
   );
@@ -367,11 +355,18 @@ export const useSelectState = <T>({
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (event.nativeEvent.isComposing) return;
       flushReset();
-      const action = getSelectKeyAction(event, open);
+      const action = getSelectKeyAction(event, open, combobox);
       if (!action) return;
 
       if (action.type !== 'commit' || action.focusTrigger)
         event.preventDefault();
+      if (
+        combobox &&
+        !open &&
+        (action.type === 'move' || action.type === 'search')
+      ) {
+        openDropdown({ fromEvent: event });
+      }
       switch (action.type) {
         case 'open':
           openDropdown({ fromEvent: event });
@@ -390,13 +385,17 @@ export const useSelectState = <T>({
           break;
         case 'search':
           event.stopPropagation();
-          searchFromTyping(action.letter, { select: !open, fromEvent: event });
+          searchFromTyping(action.letter, {
+            select: !open && !combobox,
+            fromEvent: event
+          });
           break;
       }
     },
     [
       activateOption,
       closeDropdown,
+      combobox,
       flushReset,
       open,
       openDropdown,
@@ -425,15 +424,15 @@ export const useSelectState = <T>({
   // Blur handler for the select button
   const handleBlur = useCallback(
     (event: React.FocusEvent<HTMLDivElement>) => {
-      // Trigger onBlur only when dropdown is closed, otherwise it would be
-      // triggered when switching focus to the menu.
+      // With the default button, opening moves focus into the menu.
       if (open) {
-        return;
+        if (!combobox) return;
+        closeDropdown({ focusSelect: false, fromEvent: event });
       }
       clearSearchFromTyping();
       onBlur?.(event);
     },
-    [clearSearchFromTyping, onBlur, open]
+    [clearSearchFromTyping, closeDropdown, combobox, onBlur, open]
   );
 
   // Focus handler for the select button
@@ -501,7 +500,7 @@ export const useSelectState = <T>({
 
   return useMemo(
     () => ({
-      activeOption,
+      activeIndex: computedActiveIndex,
       handleActivateOptionIndex,
       handleBlur,
       handleButtonKeyDown,
@@ -509,7 +508,7 @@ export const useSelectState = <T>({
       handleDropdownFocus,
       handleDropdownKeyDown: handleKeyDown,
       handleFocus,
-      handleMouseDown,
+      handleTriggerPress,
       handleOptionClick,
       handleSetDropdownRef,
       handleSetOptionRef,
@@ -517,7 +516,7 @@ export const useSelectState = <T>({
       selectedOption
     }),
     [
-      activeOption,
+      computedActiveIndex,
       handleActivateOptionIndex,
       handleBlur,
       handleButtonKeyDown,
@@ -525,7 +524,7 @@ export const useSelectState = <T>({
       handleDropdownFocus,
       handleFocus,
       handleKeyDown,
-      handleMouseDown,
+      handleTriggerPress,
       handleOptionClick,
       handleSetDropdownRef,
       handleSetOptionRef,

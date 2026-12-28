@@ -27,6 +27,7 @@ function row(label) {
 
 const paper = mountSelect(row('Paper'), {
   ariaLabel: 'Paper',
+  role: 'combobox',
   name: 'paper',
   defaultValue: 'a4',
   options: [
@@ -117,6 +118,10 @@ const field = mountSelectNative(document.getElementById('print')!, {
 | Angular | `connectSelectNative` | `kit95/select/angular` |
 
 Use Select for a Windows 95 menu. Pass `open` to decide when the menu appears. The control calls `onOpen(event)` or `onClose(event)` to request a change. Update `open` to accept the request. Omit it to let the control manage the menu.
+
+Give a labeled Select the `combobox` role to expose its name and current value separately. The example above has the name “Paper” and the value “A4”. In React, use `<Select role="combobox" aria-label="Paper" options={sizes} />`. DatePicker gives its month the name “Month” in the same way. An existing visible label can also supply the name through `aria-labelledby`.
+
+With `role="combobox"`, focus stays on the trigger. Press Enter or Space to open the list. Arrow keys, Home, End and typing move the highlight. Enter and Space accept a choice. Tab accepts the choice and moves to the next control. Escape cancels. Omitting `role` keeps the default button behavior, which moves focus into the menu.
 
 Both controls call `onChange(option, event)`. A SelectNative ref points to the `<select>`. A Select ref exposes the submitted input as `node`, its current string `value` and a `focus()` method for the trigger. Pass `inputProps` to set attributes on the submitted input. The `as` option changes the trigger element. The frame keeps `className`, `style` and `width`.
 
