@@ -258,6 +258,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'FileDropField/FileDropField.tsx',
     css: { kind: 'static', source: 'FileDropField/FileDropField.css' },
     extraEntries: [
+      ...controlAdapters('file-drop-field', 'FileDropField'),
       {
         exportPath: './file-drop-field/core',
         source: 'FileDropField/core.ts',
@@ -683,6 +684,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       'TableHeadCell'
     ],
     extraEntries: [
+      ...controlAdapters('table', 'Table'),
       {
         exportPath: './table/core',
         source: 'Table/core.ts',
@@ -879,6 +881,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'TransferQueue/TransferQueue.tsx',
     css: { kind: 'static', source: 'TransferQueue/TransferQueue.css' },
     extraEntries: [
+      ...controlAdapters('transfer-queue', 'TransferQueue'),
       {
         exportPath: './transfer-queue/core',
         source: 'TransferQueue/core.ts',
@@ -917,6 +920,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     source: 'TreeView/TreeView.tsx',
     css: { kind: 'static', source: 'TreeView/TreeView.css' },
     extraEntries: [
+      ...controlAdapters('tree-view', 'TreeView'),
       {
         exportPath: './tree-view/core',
         source: 'TreeView/core.ts',

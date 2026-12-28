@@ -1,0 +1,87 @@
+import { fireEvent, within } from '@testing-library/react';
+
+import { mountFileDropField } from './dom';
+
+it('keeps the picker and drag depth across updates and validates with the latest settings', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const ui = within(host);
+  const onPick = vi.fn();
+  const field = mountFileDropField(host, { onPick, accept: ['.png'] });
+  const input = field.input;
+  expect(input).toHaveAccessibleName('Files to upload Browse files…');
+  expect(input).toHaveAccessibleDescription('PNG');
+  input.focus();
+  const file = new File(['report'], 'report.pdf');
+  const dataTransfer = { types: ['Files'], files: [file] };
+  fireEvent.dragEnter(input, { dataTransfer });
+  const next = vi.fn();
+  field.update({ onPick: next, accept: ['.pdf'], multiple: false });
+  expect(ui.getByText('Release to add files')).toBeInTheDocument();
+  expect(input).toHaveFocus();
+  expect(input).toHaveAccessibleDescription('PDF');
+  expect(input.multiple).toBe(false);
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(ui.getByText('Drop files here')).toBeInTheDocument();
+  fireEvent.drop(input, { dataTransfer });
+  expect(next).toHaveBeenCalledWith({
+    accepted: [file],
+    rejected: [],
+    summary: 'One file added.'
+  });
+  expect(ui.getByRole('status')).toHaveTextContent('One file added.');
+  fireEvent.dragEnter(input, { dataTransfer });
+  field.update({ onPick, disabled: true, announceInternally: false });
+  expect(ui.getByText('Drop files here')).toBeInTheDocument();
+  expect(ui.queryByRole('status')).toBeNull();
+  fireEvent.drop(input, { dataTransfer });
+  field.update({ onPick });
+  field.destroy();
+  field.update({ onPick });
+  expect(fireEvent.drop(input, { dataTransfer })).toBe(true);
+  fireEvent.change(input, { target: { files: [file] } });
+  expect(onPick).not.toHaveBeenCalled();
+  expect(host).toBeEmptyDOMElement();
+  host.remove();
+});
+
+it('moves focus after dismissal and clears local rejections on form reset', async () => {
+  const form = document.createElement('form');
+  document.body.append(form);
+  const ui = within(form);
+  const options = { onPick: vi.fn(), accept: ['.pdf'] };
+  const field = mountFileDropField(form, options);
+  const files = ['first.txt', 'last.txt'].map(name => new File(['test'], name));
+  const pick = () => fireEvent.change(field.input, { target: { files } });
+  pick();
+  const first = ui.getByRole('button', { name: 'Dismiss first.txt' });
+  const last = ui.getByRole('button', { name: 'Dismiss last.txt' });
+  first.focus();
+  first.click();
+  expect(last).toHaveFocus();
+  last.click();
+  expect(field.input).toHaveFocus();
+  pick();
+  form.addEventListener('reset', event => event.preventDefault(), {
+    once: true
+  });
+  form.reset();
+  await Promise.resolve();
+  expect(ui.getByRole('list')).toBeInTheDocument();
+  form.reset();
+  await Promise.resolve();
+  expect(ui.queryByRole('list')).toBeNull();
+  expect(ui.getByRole('status')).toBeEmptyDOMElement();
+  const rejection = { id: 'a', name: 'a.pdf', size: 1, reason: 'Locked' };
+  const onDismissRejection = vi.fn();
+  field.update({ ...options, rejections: [rejection], onDismissRejection });
+  const button = ui.getByRole('button', { name: 'Dismiss a.pdf' });
+  button.focus();
+  button.click();
+  expect(onDismissRejection).toHaveBeenCalledWith('a');
+  expect(button).toHaveFocus();
+  field.update({ ...options, rejections: [] });
+  expect(field.input).toHaveFocus();
+  field.destroy();
+  form.remove();
+});
