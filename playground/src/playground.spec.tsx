@@ -323,7 +323,9 @@ describe('Kit95 Playground regressions', () => {
       bubbles: true,
       cancelable: true
     });
-    canceled.preventDefault();
+    input.addEventListener('keydown', event => event.preventDefault(), {
+      once: true
+    });
     fireEvent(input, canceled);
     expect(input).toHaveFocus();
     fireEvent.keyDown(input, { key: 'Escape', isComposing: true });

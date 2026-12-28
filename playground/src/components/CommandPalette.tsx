@@ -339,8 +339,8 @@ export function CommandPaletteDialog({
         onClose();
       }
     };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [embedded, open, isActive, onClose]);
 
   const { groups, flatItems } = useMemo(() => {

@@ -30,6 +30,10 @@ Orca is a free screen reader for Linux. It can speak the focused control or send
 
 Switch back to the embedded preview to check focus against the selected theme. Try a contrast theme, 200% zoom and a narrow window. On a phone, rotate the screen with a picker open. Check that the selected value survives and that each control stays in reach.
 
+## Return through stacked dialogs
+
+In **Examples**, choose **Narrow (320px)** and **Open as modal dialog**. Type `sam`. Press Escape once to close the suggestions. Check that the name stays in the field. Move to **Close share access**, then press Ctrl+K or Command+K and search for the theme token inspector. Press Enter to open it. Escape should return to **Close share access** with the draft intact. Press Escape again to return to **Open as modal dialog**.
+
 ## Distinguish focus and selection
 
 Try the gold selection in aiee and the pink selection in High Contrast. In Themes, check the selection ratios against the window and list. Both should reach 3:1. Open Select and move the highlight with the arrow keys. The dotted outline follows the active option. The solid line stays beside the current choice. Escape keeps that choice. Reopen the list, move to a different option and press Enter. Reopen it and check the line moved.

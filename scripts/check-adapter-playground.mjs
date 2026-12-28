@@ -39,6 +39,50 @@ async function checkHeading(page, name) {
   assert.equal(await title.count(), 1, name);
 }
 
+async function checkNestedKeys(page, url) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(url);
+  const button = name => page.getByRole('button', { name, exact: true });
+  const press = key => page.keyboard.press(key);
+  await button('Examples').click();
+  await button('Narrow (320px)').click();
+  const opener = button('Open as modal dialog');
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Share access' });
+  const input = dialog.getByRole('combobox', { name: 'Find a person' });
+  await dialog.locator('[role="combobox"]:focus').waitFor();
+  await input.fill('sam');
+  const suggestions = dialog.getByRole('listbox', {
+    name: 'Directory suggestions'
+  });
+  await suggestions.waitFor();
+  await press('Escape');
+  await suggestions.waitFor({ state: 'hidden' });
+  assert.equal(await input.inputValue(), 'sam');
+  const close = button('Close share access');
+  await close.focus();
+  await press('Control+k');
+  const palette = page.getByRole('dialog', { name: /Run \/ Command/ });
+  const filter = palette.getByRole('combobox', { name: 'Filter commands' });
+  await palette.locator('[role="combobox"]:focus').waitFor();
+  await press('Tab');
+  assert.ok(
+    await button('Close command palette').evaluate(el => el.matches(':focus'))
+  );
+  await press('Shift+Tab');
+  assert.ok(await filter.evaluate(el => el.matches(':focus')));
+  await filter.fill('Theme token inspector');
+  await press('Enter');
+  const drawer = page.getByRole('dialog', { name: /Theme token inspector/ });
+  await drawer.locator(':focus').waitFor();
+  await press('Escape');
+  await dialog.locator('[aria-label="Close share access"]:focus').waitFor();
+  assert.equal(await input.inputValue(), 'sam');
+  await press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await opener.and(page.locator(':focus')).waitFor();
+}
+
 async function checkPreferences(page) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -633,7 +677,13 @@ async function check(browser) {
     const subset = process.argv.includes('--catalog')
       ? catalog
       : catalog.filter(({ slug }) =>
-          ['button', 'tabs', 'token-field', 'version-compare'].includes(slug)
+          [
+            'button',
+            'tabs',
+            'token-field',
+            'tree-view',
+            'version-compare'
+          ].includes(slug)
         );
     const frameworkTabs = page.getByRole('tablist', { name: 'Framework' });
     assert.ok(
@@ -758,6 +808,28 @@ async function check(browser) {
             .and(page.locator(':enabled'))
             .waitFor();
         }
+        if (entry.slug === 'tree-view') {
+          const rows = sample.getByRole('treeitem');
+          const file = rows.nth(1);
+          // Simulate an inline editor in a custom row.
+          await file.evaluate(node => {
+            const input = node.ownerDocument.createElement('input');
+            input.setAttribute('aria-label', 'Rename');
+            node.append(input);
+          });
+          const editor = file.getByRole('textbox', { name: 'Rename' });
+          await editor.click();
+          await page.keyboard.type('ab');
+          await page.keyboard.press('Home');
+          await page.keyboard.type('c');
+          assert.equal(await editor.inputValue(), 'cab');
+          await page.keyboard.press('ArrowUp');
+          assert.ok(await editor.evaluate(node => node.matches(':focus')));
+          await file.press('ArrowUp');
+          assert.ok(
+            await rows.first().evaluate(node => node.matches(':focus'))
+          );
+        }
         if (entry.slug === 'tabs') {
           await sample
             .getByRole('tab', { name: 'General' })
@@ -785,6 +857,7 @@ async function check(browser) {
     await checkReference(browser, server.url);
     await frame.getByRole('tab', { name: 'General' }).waitFor();
     await checkPreferences(page);
+    await checkNestedKeys(page, server.url);
     assert.deepEqual(errors, []);
     console.log(
       browser.browserType().name(),

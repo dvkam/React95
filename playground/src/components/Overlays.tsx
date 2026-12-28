@@ -105,6 +105,7 @@ export function KeyboardMenu({
   useEffect(() => {
     if (!open || !isActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -141,8 +142,8 @@ export function KeyboardMenu({
         }
       }
     };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, isActive, actionableItems, activeIndex, onClose]);
 
   const actionIndexById = useMemo(() => {
@@ -250,14 +251,15 @@ export function ModalDialog({
   useEffect(() => {
     if (!modal || !isActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Escape' && modal.kind === 'modal') {
         e.preventDefault();
         e.stopPropagation();
         onClose();
       }
     };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [modal, isActive, onClose]);
 
   useEffect(() => {
@@ -358,14 +360,15 @@ export function EdgeDrawer({
   useEffect(() => {
     if (!drawer.open || !isActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         onClose();
       }
     };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [drawer.open, isActive, onClose]);
 
   useEffect(() => {

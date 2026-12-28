@@ -1,21 +1,36 @@
 import React, { useEffect, useRef } from 'react';
 
-const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function canTabTo(element: HTMLElement) {
+  if (
+    element.tabIndex < 0 ||
+    element.matches(':disabled, input[type="hidden"]') ||
+    element.closest('[hidden], [inert], [aria-hidden="true"]')
+  )
+    return false;
+  if (typeof element.checkVisibility === 'function')
+    return element.checkVisibility({ visibilityProperty: true });
+  // DOM test environments lack a layout engine.
+  for (
+    let node: HTMLElement | null = element;
+    node;
+    node = node.parentElement
+  ) {
+    if (getComputedStyle(node).display === 'none') return false;
+    if (
+      node.matches('details:not([open])') &&
+      !node.querySelector(':scope > summary')?.contains(element)
+    )
+      return false;
+  }
+  return getComputedStyle(element).visibility === 'visible';
+}
 
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(
-    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-  ).filter(el => {
-    if (
-      el.hasAttribute('disabled') ||
-      el.getAttribute('aria-hidden') === 'true'
-    ) {
-      return false;
-    }
-    const style = window.getComputedStyle(el);
-    return style.display !== 'none' && style.visibility !== 'hidden';
-  });
+    container.querySelectorAll<HTMLElement>(
+      'button, a[href], input, select, textarea, [tabindex], summary, iframe, [contenteditable="true"]'
+    )
+  ).filter(canTabTo);
 }
 
 export function focusMainFallback() {
@@ -68,14 +83,27 @@ export function useDialogFocusTrap(
     }
   }, [open]);
 
-  // Move focus inside when active or focusKey changes
+  // Resume at the last control even if the overlay above us was replaced.
+  const resume = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    resume.current = null;
+    const container = containerRef.current;
+    if (!open || !container) return;
+    const remember = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement) resume.current = event.target;
+    };
+    container.addEventListener('focusin', remember);
+    return () => container.removeEventListener('focusin', remember);
+  }, [open, focusKey, containerRef]);
+
   useEffect(() => {
     if (!open || !isActive) return;
     const rafId = requestAnimationFrame(() => {
       const container = containerRef.current;
       if (!container) return;
-      if (initialFocusRef?.current && initialFocusRef.current.isConnected) {
-        initialFocusRef.current.focus();
+      const target = resume.current ?? initialFocusRef?.current;
+      if (target && container.contains(target) && canTabTo(target)) {
+        target.focus();
         return;
       }
       const focusables = getFocusableElements(container);
@@ -91,7 +119,13 @@ export function useDialogFocusTrap(
   useEffect(() => {
     if (!open || !isActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
+      if (
+        e.key !== 'Tab' ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.keyCode === 229
+      )
+        return;
       const container = containerRef.current;
       if (!container) return;
       const focusables = getFocusableElements(container);
@@ -116,7 +150,7 @@ export function useDialogFocusTrap(
         first.focus();
       }
     };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, isActive, containerRef]);
 }
