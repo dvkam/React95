@@ -10,6 +10,7 @@ export type PersonRef = {
 };
 
 export type TokenFieldOptions = {
+  name?: string;
   value: readonly PersonRef[];
   query: string;
   suggestions: readonly PersonRef[];
@@ -110,7 +111,9 @@ export function getField(
           : '';
 
   function focusInput(root: ReadRoot, target?: HTMLElement) {
-    (target ?? root()?.querySelector('input'))?.focus();
+    (
+      target ?? root()?.querySelector<HTMLInputElement>('[role=combobox]')
+    )?.focus();
     return root();
   }
   const removals = (root: ReadRoot) =>

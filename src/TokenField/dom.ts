@@ -78,8 +78,9 @@ export function mountTokenField(
   const tokens = keyedRows<Field['tokens'][number]>(
     list,
     token => token.id,
-    () => {
+    id => {
       const row = el('li');
+      let hidden: HTMLInputElement | undefined;
       const plate = el('span', 'kit95-token-field__plate');
       const name = el('bdi');
       const remove = el('button');
@@ -94,6 +95,18 @@ export function mountTokenField(
       return {
         row,
         update(token, index) {
+          if (current.name) {
+            if (!hidden) {
+              hidden = el('input');
+              hidden.type = 'hidden';
+              hidden.value = id;
+              row.append(hidden);
+            }
+            attribute(hidden, 'name', current.name);
+          } else if (hidden) {
+            hidden.remove();
+            hidden = undefined;
+          }
           setText(name, token.label);
           attribute(remove, 'aria-label', `Remove ${token.label}`);
           attribute(remove, 'data-index', index);

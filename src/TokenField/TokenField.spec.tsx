@@ -21,7 +21,8 @@ const suggestions = [ada, sam, second];
 
 function setup(
   renderer: 'React' | 'DOM',
-  props: Partial<TokenFieldOptions> = {}
+  props: Partial<TokenFieldOptions> = {},
+  host?: HTMLElement
 ) {
   const onChange = vi.fn();
   const onQueryChange = vi.fn();
@@ -34,7 +35,8 @@ function setup(
     ...props
   };
   const { container, rerender, unmount } = render(
-    renderer === 'React' ? <TokenField {...options} /> : null
+    renderer === 'React' ? <TokenField {...options} /> : null,
+    host ? { container: host } : {}
   );
   const control =
     renderer === 'DOM' ? mountTokenField(container, options) : null;
@@ -62,6 +64,47 @@ function setup(
 }
 
 describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
+  it('submits the chosen IDs in order and leaves the search draft out', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    const group = form.appendChild(document.createElement('fieldset'));
+    onTestFinished(() => form.remove());
+    const { update, view, input, destroy } = setup(
+      renderer,
+      { value: [sam, second], query: 'Ad' },
+      group
+    );
+    const entries = () => [...new FormData(form)];
+    expect(entries()).toEqual([]);
+    update({ name: 'reviewer' });
+    expect(entries()).toEqual([
+      ['reviewer', sam.id],
+      ['reviewer', second.id]
+    ]);
+    group.disabled = true;
+    expect(entries()).toEqual([]);
+    group.disabled = false;
+    update({ name: 'guest', value: [second, sam] });
+    form.reset();
+    expect(entries()).toEqual([
+      ['guest', second.id],
+      ['guest', sam.id]
+    ]);
+    update({ value: [second] });
+    expect(entries()).toEqual([['guest', second.id]]);
+    const remove = view.getByRole('button', { name: 'Remove Sam Lee' });
+    act(() => remove.focus());
+    fireEvent.click(remove);
+    expect(input).toHaveFocus();
+    update({ name: '' });
+    expect(entries()).toEqual([]);
+    update({ name: 'reviewer', value: [] });
+    expect(entries()).toEqual([]);
+    update({ value: [ada] });
+    expect(entries()).toEqual([['reviewer', ada.id]]);
+    destroy();
+    expect(entries()).toEqual([]);
+  });
+
   it('exposes the search input without replacing it when styles change', () => {
     const inputRef = { current: null as HTMLInputElement | null };
     const { input, container, update } = setup(renderer, {
@@ -334,6 +377,27 @@ it('does not clear the query when a selection closes an enclosing React form', (
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(input).not.toBeInTheDocument();
   expect(onQueryChange).not.toHaveBeenCalled();
+});
+
+it('includes escaped ID values in a React form before hydration', () => {
+  const name = 'reviewer & guest';
+  const id = 'a"><em> & +é';
+  const form = document.createElement('form');
+  form.innerHTML = renderToString(
+    <TokenField
+      name={name}
+      value={[{ ...ada, id }, sam]}
+      query='Sam'
+      suggestions={suggestions}
+      onChange={vi.fn()}
+      onQueryChange={vi.fn()}
+    />
+  );
+  expect(form.querySelector('em')).toBeNull();
+  expect([...new FormData(form)]).toEqual([
+    [name, id],
+    [name, sam.id]
+  ]);
 });
 
 it('preserves the current directory query on a host form reset', () => {
