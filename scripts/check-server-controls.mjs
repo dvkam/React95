@@ -49,7 +49,16 @@ export async function checkServerControls(load) {
     client.window.document.body.append(host);
     for (const [index, { slug, name, options }] of serverSamples.entries()) {
       const { [name]: mount } = await load(slug + '/dom');
-      const { expectedHtml } = STANDALONE_CONTROLS[index].smokeCheck;
+      const expectedHtml =
+        slug === 'tree-view'
+          ? [
+              'kit95-tree-view',
+              '<details',
+              '<summary',
+              'aria-current="true"',
+              'Letter.txt'
+            ]
+          : STANDALONE_CONTROLS[index].smokeCheck.expectedHtml;
       const html = renderControl(server.window.document, mount, options);
       host.innerHTML = html;
       const root = host.firstElementChild;

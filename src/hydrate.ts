@@ -4,6 +4,7 @@ import type {
   MountedControl
 } from './common/adapters/control';
 import { activeControls } from './common/elementProps';
+import { readDisclosures } from './TreeView/disclosures';
 
 // A non-field adapter rebuilds the widget. Transfer focus only when the
 // same control still occupies the same position in the new markup.
@@ -35,7 +36,10 @@ function captureFocus(root: Element) {
       'data-day'
     ])
       if (next.getAttribute(key) !== active.getAttribute(key)) return;
-    (next as HTMLElement).focus({ preventScroll: true });
+    const target = next.matches('summary.kit95-tree-summary')
+      ? next.closest<HTMLElement>('[role="treeitem"]')
+      : (next as HTMLElement);
+    target?.focus({ preventScroll: true });
   };
 }
 
@@ -74,7 +78,10 @@ export function hydrateControl<Options>(
 
   activeControls.add(host);
   try {
-    control = mount(host, { ...options, hydrate: true });
+    const folders = original?.classList.contains('kit95-tree-view')
+      ? readDisclosures(original, options)
+      : undefined;
+    control = mount(host, { ...options, ...folders, hydrate: true });
     const next = original?.parentNode === host && original.nextElementSibling;
     if (next) {
       const restore = focus && original.matches(':focus-within');
