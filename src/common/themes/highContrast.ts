@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'highContrast',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#00ffff',
+  anchorVisited: '#ffafff',
   borderDark: '#888c8f',
   borderDarkest: '#ffffff',
   borderLight: '#dfe0e3',
