@@ -306,6 +306,12 @@ describe('Tabs Angular adapter', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(tabs.select('printer')).toBe(false);
 
+    const canceled = new MouseEvent('click', { cancelable: true });
+    canceled.preventDefault();
+    tabs.onTabClick(sound, canceled);
+    expect(controlled()).toBe('display');
+    expect(onChange).not.toHaveBeenCalled();
+
     const enabledClick = new MouseEvent('click', { cancelable: true });
     tabs.onTabClick(sound, enabledClick);
     expect(controlled()).toBe('sound');

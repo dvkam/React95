@@ -423,6 +423,7 @@ const TabsImpl = defineComponent({
                   ? { styled: props.styled }
                   : {}),
                 onSelect: (tabValue: unknown, event: MouseEvent) => {
+                  if (event.defaultPrevented) return;
                   emit('update:modelValue', tabValue);
                   emit('change', tabValue, event);
                 }
@@ -578,7 +579,8 @@ const TabImpl = defineComponent({
               event.preventDefault();
               return;
             }
-            invokeAttrListener(onClick, event);
+            if (!event.defaultPrevented) invokeAttrListener(onClick, event);
+            if (event.defaultPrevented) return;
             const tabEl =
               event.currentTarget instanceof HTMLElement
                 ? event.currentTarget

@@ -222,8 +222,8 @@ export function createTabs<
         if (list && target && state().isMultiRow) {
           preserveTabFocus(list, target, event);
         }
-        propsOptions?.onClick?.(tab.value, event);
-        select(tab.value, event);
+        if (!event.defaultPrevented) propsOptions?.onClick?.(tab.value, event);
+        if (!event.defaultPrevented) select(tab.value, event);
       }
     };
   };

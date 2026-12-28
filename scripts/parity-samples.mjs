@@ -13,7 +13,20 @@ const image =
 export function tabs(copies) {
   return [
     { value: 'tray', label: ['Tray ', 1], panel: [copies, ' copies'] },
-    { value: 'paper', label: 'Paper', panel: 'A4', panelTabIndex: 0 }
+    {
+      value: 'paper',
+      label: 'Paper',
+      panel: 'A4',
+      panelTabIndex: 0,
+      href: '#paper-settings',
+      onClick(_value, event) {
+        if (
+          document.querySelector('[aria-label="Copies per sheet"]').value ===
+          '0'
+        )
+          event.preventDefault();
+      }
+    }
   ];
 }
 export function options({ component, props = {}, children }) {

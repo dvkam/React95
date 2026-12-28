@@ -201,8 +201,24 @@ export async function checkActions(page, rtl) {
   const copies = settings.getByRole('textbox', { name: 'Copies per sheet' });
   await tray.press('Tab');
   await focus(copies);
+  await copies.fill('0');
+  await paper.click();
+  await paper.press('Enter');
+  await paper.press('Space');
+  assert.equal(await tray.getAttribute('aria-selected'), 'true');
+  assert.equal(new URL(page.url()).hash, '');
   await copies.fill('12');
+  await paper.evaluate(tab =>
+    tab.addEventListener('click', event => event.preventDefault(), {
+      once: true,
+      capture: true
+    })
+  );
+  await paper.click();
+  assert.equal(await tray.getAttribute('aria-selected'), 'true');
+  assert.equal(new URL(page.url()).hash, '');
   await tray.press('End');
+  await page.waitForURL('**/#paper-settings');
   await focus(paper);
   await page.keyboard.press('Tab');
   await focus(settings.getByRole('tabpanel', { name: 'Paper' }));
