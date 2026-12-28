@@ -1,4 +1,9 @@
-import { createControlElements, setText } from '../common/controlElements';
+import {
+  createControlElements,
+  keyedRows,
+  setText
+} from '../common/controlElements';
+import { attribute } from '../common/elementProps';
 import {
   getRoster,
   initials,
@@ -32,43 +37,54 @@ export function mountPresenceGroup(
   const disclosure = button('');
   const refresh = button('Refresh');
   const status = el('span');
-  root.setAttribute('role', 'region');
+  root.role = 'region';
   root.tabIndex = -1;
   list.id = `kit95-roster-${++nextId}`;
-  disclosure.setAttribute('aria-controls', list.id);
-  refresh.setAttribute('aria-label', 'Refresh presence');
+  attribute(disclosure, 'aria-controls', list.id);
+  attribute(refresh, 'aria-label', 'Refresh presence');
   refresh.dataset['refresh'] = '';
-  status.setAttribute('role', 'status');
-  status.setAttribute('aria-atomic', 'true');
+  status.role = 'status';
+  status.ariaAtomic = 'true';
   root.append(label, message, list, disclosure, refresh, status);
   element.append(root);
 
   let current = options;
   let capacity = Infinity;
   let expanded = false;
+  let visible = 0;
   let disconnect: (() => void) | undefined;
   let destroyed = false;
 
   function entry() {
     const row = el('li');
     const avatar = el('span', 'kit95-presence-group__avatar');
-    avatar.setAttribute('aria-hidden', 'true');
+    avatar.ariaHidden = 'true';
     const name = el('bdi');
     const activity = el('span');
     const glyph = el('span');
-    glyph.setAttribute('aria-hidden', 'true');
+    glyph.ariaHidden = 'true';
     row.append(avatar, name, activity);
     let url: string | undefined;
-    function update(person: PresencePerson) {
+    let state: PresencePerson['state'] | undefined;
+    function releaseImage() {
+      const image = avatar.querySelector('img');
+      if (image) image.onerror = null;
+    }
+    function update(person: PresencePerson, index: number) {
+      row.hidden = index >= visible;
       setText(name, person.name);
-      setText(glyph, presenceGlyph[person.state] + ' ');
-      activity.replaceChildren(glyph, person.state);
+      if (state !== person.state) {
+        state = person.state;
+        setText(glyph, presenceGlyph[state] + ' ');
+        activity.replaceChildren(glyph, state);
+      }
+      if (person.imageUrl !== url) releaseImage();
       if (person.imageUrl && person.imageUrl !== url) {
         const image = el('img');
         image.alt = '';
         image.onerror = () => {
-          if (image.parentNode === avatar)
-            setText(avatar, initials(name.textContent));
+          image.onerror = null;
+          setText(avatar, initials(name.textContent));
         };
         avatar.replaceChildren(image);
         image.src = person.imageUrl;
@@ -77,18 +93,18 @@ export function mountPresenceGroup(
       }
       url = person.imageUrl;
     }
-    return { row, update };
+    return { row, update, destroy: releaseImage };
   }
 
-  const rows = new Map<string, ReturnType<typeof entry>>();
+  const rows = keyedRows<PresencePerson>(list, person => person.id, entry);
 
   function render() {
     if (destroyed) return;
     const view = getRoster(current, expanded, capacity);
     expanded = view.expanded;
-    root.setAttribute('aria-label', view.label);
+    attribute(root, 'aria-label', view.label);
     setText(label, view.label);
-    list.setAttribute('aria-label', `${view.label} roster`);
+    attribute(list, 'aria-label', `${view.label} roster`);
     list.hidden = view.reconnecting || !current.people.length;
     message.hidden = !list.hidden;
     if (view.reconnecting) {
@@ -104,21 +120,8 @@ export function mountPresenceGroup(
       'data-limited',
       current.people.length > view.entries.length
     );
-    const retained = new Set(view.entries.map(person => person.id));
-    for (const [id, item] of rows) {
-      if (!retained.has(id)) {
-        item.row.remove();
-        rows.delete(id);
-      }
-    }
-    view.entries.forEach((person, index) => {
-      const item = rows.get(person.id) ?? entry();
-      rows.set(person.id, item);
-      item.update(person);
-      item.row.hidden = index >= view.visible;
-      const before = list.children.item(index);
-      if (before !== item.row) list.insertBefore(item.row, before);
-    });
+    visible = view.visible;
+    rows(view.entries);
     if (
       (!view.overflow && disclosure.matches(':focus')) ||
       (!current.onRefresh && refresh.matches(':focus'))
@@ -126,7 +129,7 @@ export function mountPresenceGroup(
       root.focus();
     disclosure.hidden = !view.overflow;
     setText(disclosure, view.disclosure);
-    disclosure.setAttribute('aria-expanded', String(expanded));
+    attribute(disclosure, 'aria-expanded', expanded);
     refresh.hidden = !current.onRefresh;
   }
 
@@ -158,7 +161,7 @@ export function mountPresenceGroup(
       disconnect?.();
       disclosure.onclick = null;
       refresh.onclick = null;
-      rows.clear();
+      rows([]);
       root.remove();
     }
   };

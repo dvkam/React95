@@ -101,6 +101,32 @@ describe.each(['react', 'dom'])('FilterBar %s', mode => {
     bar.destroy();
   });
 
+  it('keeps focus outside the bar when the host hides an open editor', () => {
+    const data = setup();
+    const bar = mount(mode, data);
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter…' }));
+    render(<button>Outside</button>);
+    const outside = screen.getByText('Outside');
+    outside.focus();
+    const next: FilterBarOptions = { ...data };
+    delete next.addFilterConfig;
+    bar.update(next);
+    expect(outside).toHaveFocus();
+    bar.destroy();
+  });
+
+  it('keeps a focused filter attached to its id after a reorder', () => {
+    const data = setup();
+    const bar = mount(mode, data);
+    const chip = screen.getByRole('button', { name: 'C, remove filter' });
+    chip.focus();
+    bar.update({ ...data, filters: data.filters.toReversed() });
+    expect(chip).toHaveFocus();
+    fireEvent.click(chip);
+    expect(data.onRemove).toHaveBeenCalledExactlyOnceWith('C');
+    bar.destroy();
+  });
+
   it('uses the latest position after successive host removals', () => {
     const data = setup();
     data.filters.push({ id: 'D', label: 'D' });

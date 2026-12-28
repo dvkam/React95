@@ -1,10 +1,16 @@
-import { createControlElements, setText } from '../common/controlElements';
+import {
+  createControlElements,
+  keyedRows,
+  setText
+} from '../common/controlElements';
+import { attribute } from '../common/elementProps';
 import { openEditor } from './editor';
 import {
   filterSummary,
   focusAfterRemoval,
   rememberFocus,
   removalLabel,
+  type FilterBarItem,
   type FilterBarOptions
 } from './model';
 export type {
@@ -24,7 +30,7 @@ export function mountFilterBar(
   const title = el('strong', '', 'Filters');
   title.tabIndex = -1;
   const list = el('ul');
-  list.setAttribute('aria-label', 'Filters');
+  attribute(list, 'aria-label', 'Filters');
   const add = el('div', 'kit95-filter-bar__add');
   const trigger = button('');
   const heading = el('bdi', '', 'Add filter…');
@@ -32,11 +38,11 @@ export function mountFilterBar(
   trigger.append(heading);
   const panel = el('div', 'kit95-filter-bar__panel');
   panel.role = 'group';
-  panel.setAttribute('aria-label', 'Add filter');
+  attribute(panel, 'aria-label', 'Add filter');
   panel.id = 'kit95-filter-editor-' + ++panelId;
   panel.hidden = true;
-  trigger.setAttribute('aria-controls', panel.id);
-  trigger.setAttribute('aria-expanded', 'false');
+  attribute(trigger, 'aria-controls', panel.id);
+  attribute(trigger, 'aria-expanded', 'false');
   const meta = el('div', 'kit95-filter-bar__meta');
   const clear = button('Clear all');
   const count = el('div');
@@ -47,7 +53,7 @@ export function mountFilterBar(
   meta.append(count);
   const status = el('div');
   status.role = 'status';
-  status.setAttribute('aria-atomic', 'true');
+  status.ariaAtomic = 'true';
   root.append(title, list, add, meta, status);
 
   let current = options;
@@ -57,8 +63,8 @@ export function mountFilterBar(
     editor?.destroy();
     editor = undefined;
     panel.hidden = true;
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.focus();
+    attribute(trigger, 'aria-expanded', 'false');
+    if (current.addFilterConfig) trigger.focus();
   }
   trigger.onclick = () => {
     if (editor) {
@@ -66,7 +72,7 @@ export function mountFilterBar(
       return;
     }
     if (!current.addFilterConfig) return;
-    trigger.setAttribute('aria-expanded', 'true');
+    attribute(trigger, 'aria-expanded', 'true');
     panel.hidden = false;
     editor = openEditor(panel, close);
     editor.update(current.addFilterConfig);
@@ -82,28 +88,35 @@ export function mountFilterBar(
     const remove = button('');
     const label = el('bdi');
     const cross = el('span', '', '×');
-    cross.setAttribute('aria-hidden', 'true');
+    cross.ariaHidden = 'true';
     remove.append(label, cross);
     row.append(remove);
     remove.onclick = () => {
       focusAfterRemoval(list, Array.from(list.children).indexOf(row));
       current.onRemove(id);
     };
-    return { row, remove, label };
+    return {
+      row,
+      update(item: FilterBarItem) {
+        setText(label, item.label);
+        attribute(remove, 'aria-label', removalLabel(item));
+      },
+      destroy() {
+        remove.onclick = null;
+      }
+    };
   }
-  const rows = new Map<string, ReturnType<typeof createRow>>();
+  const rows = keyedRows<FilterBarItem>(list, item => item.id, createRow);
 
   function update(next: FilterBarOptions) {
     if (destroyed) return;
-    const active = root.ownerDocument.activeElement;
-    const restore =
-      active && root.contains(active) ? rememberFocus(list, active) : undefined;
+    const active = root.querySelector<HTMLElement>(':focus');
+    const restore = active && rememberFocus(list, active);
     current = next;
     const { filters, busy, addFilterConfig, addTriggerSlot } = next;
     const summary = filterSummary(next);
     root.className = summary.className;
-    if (next.dir) root.dir = next.dir;
-    else root.removeAttribute('dir');
+    attribute(root, 'dir', next.dir);
 
     if (addFilterConfig) {
       if (!add.contains(trigger)) add.replaceChildren(trigger, panel);
@@ -115,30 +128,14 @@ export function mountFilterBar(
       }
     }
 
-    const ids = new Set(filters.map(item => item.id));
-    for (const [id, { row, remove }] of rows) {
-      if (ids.has(id)) continue;
-      remove.onclick = null;
-      row.remove();
-      rows.delete(id);
-    }
-    filters.forEach((item, index) => {
-      const record = rows.get(item.id) ?? createRow(item.id);
-      rows.set(item.id, record);
-      const { row, remove, label } = record;
-      setText(label, item.label);
-      remove.setAttribute('aria-label', removalLabel(item));
-      const position = list.children.item(index);
-      if (position !== row) {
-        list.insertBefore(row, position);
-        if (active === remove) remove.focus();
-      }
-    });
+    rows(filters);
+    if (active && list.contains(active) && !active.matches(':focus'))
+      active.focus();
     if (filters.length && !meta.contains(clear)) meta.prepend(clear);
     if (!filters.length) clear.remove();
     if (busy && !count.contains(updating)) count.prepend(updating);
     if (!busy) updating.remove();
-    count.setAttribute('aria-busy', String(Boolean(busy)));
+    attribute(count, 'aria-busy', Boolean(busy));
     setText(total, summary.count);
     setText(status, summary.announcement);
     restore?.();
@@ -152,8 +149,7 @@ export function mountFilterBar(
       destroyed = true;
       editor?.destroy();
       trigger.onclick = clear.onclick = null;
-      for (const { remove } of rows.values()) remove.onclick = null;
-      rows.clear();
+      rows([]);
       root.remove();
     }
   };

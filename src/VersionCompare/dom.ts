@@ -1,4 +1,5 @@
 import { createControlElements, setText } from '../common/controlElements';
+import { attribute } from '../common/elementProps';
 import {
   bindPreviewDrag,
   comparison,
@@ -50,7 +51,7 @@ export function mountVersionCompare(
   const field = frame('field');
   const stage = el('div', 'kit95-version-compare__stage');
   const divider = el('div', 'kit95-version-compare__divider');
-  divider.setAttribute('aria-hidden', 'true');
+  divider.ariaHidden = 'true';
   divider.append(el('span', '', '||'));
   field.append(stage);
   const slider = el('div', 'kit95-slider');
@@ -81,12 +82,12 @@ export function mountVersionCompare(
   description.hidden = true;
   const changes = text();
   description.append(changes);
-  describe.setAttribute('aria-controls', description.id);
-  describe.setAttribute('aria-expanded', 'false');
+  attribute(describe, 'aria-controls', description.id);
+  attribute(describe, 'aria-expanded', 'false');
   describe.onclick = () => {
     description.hidden = !description.hidden;
     setText(changes, description.hidden ? '' : current.description);
-    describe.setAttribute('aria-expanded', String(!description.hidden));
+    attribute(describe, 'aria-expanded', !description.hidden);
   };
   decrease.onclick = () => {
     const value = percent(current.reveal);
@@ -134,7 +135,7 @@ export function mountVersionCompare(
         if (info.error) {
           discard();
           setText(error, info.error);
-          retry.setAttribute('aria-label', info.retryLabel);
+          attribute(retry, 'aria-label', info.retryLabel);
           if (!retry.parentNode) figure.append(error, retry);
           return;
         }
@@ -173,8 +174,7 @@ export function mountVersionCompare(
     const view = comparison(next, errors);
     const { reveal, fitted, draggable } = view;
     root.className = view.className;
-    if (next.dir) root.dir = next.dir;
-    else root.removeAttribute('dir');
+    attribute(root, 'dir', next.dir);
     if (
       fitted &&
       [decrease, increase, input, ...buttons.map(({ action }) => action)].some(
@@ -197,7 +197,7 @@ export function mountVersionCompare(
       const item = buttons[index];
       if (!item) return;
       setText(item.label, label);
-      item.action.setAttribute('aria-pressed', String(reveal === value));
+      attribute(item.action, 'aria-pressed', reveal === value);
       item.action.toggleAttribute('data-active', reveal === value);
     });
     preview.style.maxWidth = view.width;
@@ -213,17 +213,17 @@ export function mountVersionCompare(
     if (draggable && !endDrag) endDrag = bindPreviewDrag(stage, () => current);
     input.defaultValue = String(reveal);
     input.value = String(reveal);
-    input.setAttribute('aria-label', view.rangeLabel);
-    input.setAttribute('aria-valuetext', view.valueText);
+    attribute(input, 'aria-label', view.rangeLabel);
+    attribute(input, 'aria-valuetext', view.valueText);
     slider.style.setProperty('--kit95-slider-position', reveal + '%');
-    decrease.setAttribute('aria-label', view.decrease);
-    decrease.setAttribute('aria-disabled', String(reveal === 0));
-    increase.setAttribute('aria-label', view.increase);
-    increase.setAttribute('aria-disabled', String(reveal === 100));
+    attribute(decrease, 'aria-label', view.decrease);
+    attribute(decrease, 'aria-disabled', reveal === 0);
+    attribute(increase, 'aria-label', view.increase);
+    attribute(increase, 'aria-disabled', reveal === 100);
     setText(readout, view.readout);
     if (changed) {
       description.hidden = true;
-      describe.setAttribute('aria-expanded', 'false');
+      attribute(describe, 'aria-expanded', 'false');
     }
     setText(changes, description.hidden ? '' : next.description);
   }

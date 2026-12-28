@@ -108,3 +108,15 @@ it('removes its own DOM and handlers only', () => {
   expect(onRefresh).not.toHaveBeenCalled();
   expect(host.innerHTML).toBe('Keep me');
 });
+
+it('reuses portraits by id and releases handlers when a person leaves', () => {
+  const { container } = render(null);
+  const roster = mountPresenceGroup(container, options);
+  const image = container.querySelector('img');
+  if (!image) throw new Error('Missing portrait');
+  roster.update({ ...options, people: options.people.slice(0, 2).reverse() });
+  expect(container.querySelector('img')).toBe(image);
+  roster.update({ ...options, people: [] });
+  expect(image.onerror).toBeNull();
+  roster.destroy();
+});
