@@ -8,6 +8,7 @@ import {
 } from 'solid-js';
 
 import { solidControl } from '../common/adapters/solid';
+import { resetRoot } from '../common/observeReset';
 import {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_CLASS_NAME,
@@ -282,14 +283,16 @@ export function createNumberInput(
   };
 
   const onFormReset = (event: Event) => {
-    if (event.target !== boundForm || pendingResetEvent === event) {
+    const input = inputEl;
+    if (event.target !== input?.form || pendingResetEvent === event) {
       return;
     }
     flushPendingReset();
+    if (input !== inputEl) return;
     pendingResetEvent = event;
-    if (inputEl && isControlled) {
+    if (isControlled) {
       const previous = value();
-      stopObserving = observeNumberInputResetReads(inputEl, () => {
+      stopObserving = observeNumberInputResetReads(input, () => {
         if (event.eventPhase !== Event.NONE) return undefined;
         flush();
         const current = value();
@@ -318,20 +321,15 @@ export function createNumberInput(
       return;
     }
     const nextForm = expectedInput.form;
-    if (!nextForm) {
-      detachFormReset();
-      return;
-    }
-    const liveDoc = nextForm.isConnected
-      ? nextForm.ownerDocument
+    // Solid can bind a template ref before the host joins its form.
+    const liveDoc = expectedInput.isConnected
+      ? expectedInput.ownerDocument
       : typeof document !== 'undefined'
         ? document
-        : nextForm.ownerDocument;
-    const nextRoot = nextForm.isConnected ? nextForm.getRootNode() : null;
+        : expectedInput.ownerDocument;
+    const nextRoot = hasOwner ? resetRoot(expectedInput) : null;
     const targetRoot =
-      hasOwner && nextRoot && nextRoot !== nextForm && nextRoot !== liveDoc
-        ? nextRoot
-        : null;
+      nextRoot !== nextForm && nextRoot !== liveDoc ? nextRoot : null;
     const targetDoc = hasOwner ? liveDoc : null;
     if (
       nextForm !== boundForm ||
@@ -342,7 +340,7 @@ export function createNumberInput(
       boundForm = nextForm;
       boundFormRoot = targetRoot;
       boundFormDocument = targetDoc;
-      boundForm.addEventListener('reset', onFormReset, true);
+      boundForm?.addEventListener('reset', onFormReset, true);
       boundFormRoot?.addEventListener('reset', onFormReset, true);
       boundFormDocument?.addEventListener('reset', onFormReset, true);
     }
