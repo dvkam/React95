@@ -1,4 +1,4 @@
-import { within } from '@testing-library/react';
+import { fireEvent, within } from '@testing-library/react';
 
 import { mountTable } from './dom';
 
@@ -71,4 +71,155 @@ it('keeps a custom control and its draft when rows change order', () => {
   expect(host.querySelector('tbody tr:last-child input')).toBe(editor);
   table.destroy();
   host.remove();
+});
+
+it('allows a custom heading beside a sort button and honors disabled handlers', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const control = document.createElement('button');
+  control.type = 'button';
+  control.textContent = 'Choose files';
+  const handler = vi.fn();
+  const onSort = vi.fn();
+  const onClick = vi.fn();
+  const onTouchStart = vi.fn();
+  const ref = vi.fn();
+  const head = { current: null };
+  const names = {
+    key: 'name',
+    label: control,
+    ref: head,
+    onClick,
+    onTouchStart
+  };
+  const size = { key: 'size', label: 'Size', onSort: handler, onClick };
+  const options = {
+    ref,
+    caption: 'Files',
+    columns: [names, size],
+    rows: [],
+    onSort
+  };
+  const table = mountTable(host, options);
+  const ui = within(host);
+  const grid = ui.getByRole('table', { name: 'Files' });
+  expect(ref).toHaveBeenCalledWith(grid);
+  const heading = ui.getByRole('columnheader', { name: 'Choose files' });
+  expect(head.current).toBe(heading);
+  expect(ui.getAllByRole('button')).toHaveLength(2);
+  control.click();
+  expect(onClick).toHaveBeenCalledOnce();
+  fireEvent.touchStart(heading);
+  expect(onTouchStart).toHaveBeenCalledOnce();
+  const sort = ui.getByRole('button', { name: 'Size' });
+  sort.click();
+  expect(handler).toHaveBeenCalledWith({ column: 'size', direction: 'asc' });
+  expect(onClick).toHaveBeenCalledTimes(2);
+  expect(onSort).not.toHaveBeenCalled();
+  control.focus();
+  table.update({ ...options, columns: [size, { ...names, disabled: true }] });
+  expect(control).toHaveFocus();
+  control.click();
+  fireEvent.touchStart(heading);
+  expect(onClick).toHaveBeenCalledTimes(2);
+  expect(onTouchStart).toHaveBeenCalledOnce();
+  expect(ref).toHaveBeenCalledOnce();
+  table.update({ rows: [], columns: [] });
+  expect(head.current).toBeNull();
+  expect(ref).toHaveBeenLastCalledWith(null);
+  expect(grid.querySelector('caption')).toBeNull();
+  sort.click();
+  expect(handler).toHaveBeenCalledOnce();
+  table.destroy();
+  host.remove();
+});
+
+it('applies spans and native attributes and resets reused rows and cells', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const onClick = vi.fn();
+  const onFocus = vi.fn();
+  const ref = { current: null };
+  const editor = document.createElement('input');
+  const columns = [
+    { key: 'name', label: 'Name', id: 'name' },
+    { key: 'size', label: 'Size', id: 'size', style: { padding: 20 } },
+    { key: 'details', label: 'Details', id: 'details' }
+  ];
+  const table = mountTable(host, {
+    columns,
+    ariaLabel: 'Documents',
+    onFocus,
+    bodyProps: { 'data-kit95-theme': 'matrix' },
+    rowProps: (_, index) => ({ 'data-position': index, className: 'file' }),
+    rows: [
+      {
+        name: {
+          children: 'Proof.pdf',
+          headers: 'name',
+          rowSpan: 2,
+          onClick,
+          ref
+        },
+        size: { children: [32, ' KB'], colSpan: 2, style: { textAlign: 'end' } }
+      },
+      { size: 0, details: editor }
+    ]
+  });
+  const ui = within(host);
+  const name = ui.getByRole('cell', { name: 'Proof.pdf' });
+  expect(ref.current).toBe(name);
+  name.click();
+  expect(onClick).toHaveBeenCalledOnce();
+  expect(name).toHaveAttribute('headers', 'name');
+  expect(name).toHaveAttribute('rowspan', '2');
+  expect(name.closest('tr')).toHaveClass('kit95-table-row', 'file');
+  expect(name.closest('tr')).toHaveAttribute('data-position', '0');
+  expect(name.closest('tbody')).toHaveAttribute('data-kit95-theme', 'matrix');
+  const size = ui.getByRole('cell', { name: '32 KB' });
+  expect(size).toHaveAttribute('colspan', '2');
+  expect(size).toHaveStyle({ 'text-align': 'end' });
+  expect(ui.getByRole('columnheader', { name: 'Size' })).toHaveStyle({
+    padding: '20px'
+  });
+  expect(ui.getAllByRole('cell')).toHaveLength(4);
+  editor.focus();
+  expect(onFocus).toHaveBeenCalledOnce();
+  table.update({
+    columns,
+    rows: [{ name: 'Single', size: 0, details: editor }]
+  });
+  expect(editor).toHaveFocus();
+  expect(ref.current).toBeNull();
+  expect(name).toHaveTextContent('Single');
+  expect(name).not.toHaveAttribute('headers');
+  expect(name).not.toHaveAttribute('rowspan');
+  expect(name.closest('tr')).not.toHaveClass('file');
+  expect(name.closest('tr')).not.toHaveAttribute('data-position');
+  expect(name.closest('tbody')).not.toHaveAttribute('data-kit95-theme');
+  expect(size).not.toHaveAttribute('colspan');
+  expect(size).not.toHaveAttribute('style');
+  name.click();
+  expect(onClick).toHaveBeenCalledOnce();
+  table.destroy();
+  host.remove();
+});
+
+it('releases displaced refs before reporting the new row order', () => {
+  const host = document.createElement('div');
+  const ref = { current: null };
+  const old = vi.fn();
+  const rows = [
+    { name: { children: 'A', ref: old } },
+    { name: { children: 'B', ref } }
+  ];
+  const options = { columns: [{ key: 'name', label: 'Name' }], rows };
+  const table = mountTable(host, options);
+  table.update({ ...options, rows: rows.toReversed() });
+  expect(ref.current).toBe(within(host).getByText('B'));
+  expect(old).toHaveBeenNthCalledWith(2, null);
+  expect(old).toHaveBeenLastCalledWith(within(host).getByText('A'));
+  table.destroy();
+  expect(ref.current).toBeNull();
+  expect(old).toHaveBeenLastCalledWith(null);
 });
