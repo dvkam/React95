@@ -155,10 +155,25 @@ export function getContrastRatio(fg: string, bg: string): number {
   if (fgStops.length === 0 || bgStops.length === 0) {
     return 1;
   }
+  // The built-in gradients use opaque sRGB stops. Even when both
+  // ends pass, text can disappear into a color between them.
+  const samples = bgStops.slice();
+  for (const [index, end] of bgStops.entries()) {
+    const start = bgStops[index - 1];
+    if (!start) continue;
+    for (let step = 1; step < 256; step++) {
+      const t = step / 256;
+      samples.push([
+        start[0] + (end[0] - start[0]) * t,
+        start[1] + (end[1] - start[1]) * t,
+        start[2] + (end[2] - start[2]) * t
+      ]);
+    }
+  }
   let minRatio = Infinity;
   for (const fgRgb of fgStops) {
     const l1 = relativeLuminance(fgRgb);
-    for (const bgRgb of bgStops) {
+    for (const bgRgb of samples) {
       const l2 = relativeLuminance(bgRgb);
       const lighter = Math.max(l1, l2);
       const darker = Math.min(l1, l2);
@@ -278,7 +293,12 @@ export function getThemeContrastAudit(theme: Theme): ContrastAuditRow[] {
       bgToken: 'canvas'
     },
     {
-      pair: 'Header text on active titlebar',
+      pair: 'Title in an inactive window',
+      fgToken: 'headerNotActiveText',
+      bgToken: 'headerNotActiveBackground'
+    },
+    {
+      pair: 'Title in the active window',
       fgToken: 'headerText',
       bgToken: 'headerBackground'
     },
@@ -312,7 +332,8 @@ export function getThemeContrastAudit(theme: Theme): ContrastAuditRow[] {
           ? theme.canvasText
           : theme.materialText
         : theme[fgToken];
-    const bgValue = theme[bgToken];
+    const bgValue =
+      theme[bgToken] === 'transparent' ? theme.material : theme[bgToken];
     const ratio = getContrastRatio(fgValue, bgValue);
     let grade: ContrastAuditRow['grade'] = 'Fail';
     if (ratio >= 7) {
