@@ -198,3 +198,163 @@ it('does not adopt a sibling created by another live binding', () => {
   next.destroy();
   expect(form).toBeEmptyDOMElement();
 });
+
+it('preserves destinations, form actions, identities and accessible names until explicitly overridden', () => {
+  const { form, ui } = setup(
+    <>
+      <Anchor
+        id='instructions'
+        href='#help'
+        target='_blank'
+        rel='noreferrer'
+        aria-label='Read help'
+      >
+        ?
+      </Anchor>
+      <Button
+        id='send'
+        type='submit'
+        name='action'
+        value='send'
+        formMethod='post'
+        formNoValidate
+        aria-label='Send form'
+      >
+        Send
+      </Button>
+    </>
+  );
+  const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
+  const link = ui.getByRole('link');
+  const submit = ui.getByRole('button');
+  const anchor = mountAnchor(form, { hydrate: true, onClick });
+  const button = mountButton(form, { hydrate: true, onClick });
+  expect(ui.getByRole('link', { name: 'Read help' })).toBe(link);
+  expect(link).toHaveAttribute('id', 'instructions');
+  expect(link).toHaveAttribute('href', '#help');
+  expect(link).toHaveAttribute('target', '_blank');
+  expect(link).toHaveAttribute('rel', 'noreferrer');
+  expect(ui.getByRole('button', { name: 'Send form' })).toBe(submit);
+  expect(submit).toHaveAttribute('id', 'send');
+  expect(submit).toHaveAttribute('type', 'submit');
+  expect(submit).toHaveAttribute('formmethod', 'post');
+  expect(submit).toHaveAttribute('formnovalidate');
+  expect(new FormData(form, submit).get('action')).toBe('send');
+  anchor.update({ href: '#docs', ariaLabel: 'Docs' });
+  button.update({ type: 'button', formNoValidate: false, 'aria-label': 'Run' });
+  expect(ui.getByRole('link', { name: 'Docs' })).toHaveAttribute(
+    'href',
+    '#docs'
+  );
+  expect(ui.getByRole('button', { name: 'Run' })).toHaveAttribute(
+    'type',
+    'button'
+  );
+  expect(submit).not.toHaveAttribute('formnovalidate');
+  anchor.destroy();
+  button.destroy();
+  expect(link).toHaveAttribute('href', '#help');
+  expect(submit).toHaveAttribute('type', 'submit');
+});
+
+it('inherits field constraints, native types and names for callback-only enhancement', () => {
+  const { form, ui } = setup(
+    <>
+      <TextInput
+        id='copies'
+        name='copies'
+        type='number'
+        defaultValue='3'
+        required
+        min={1}
+        max={10}
+        step={2}
+        aria-label='Copies'
+      />
+      <TextInput
+        multiline
+        name='notes'
+        rows={3}
+        disabled
+        defaultValue='Draft'
+        aria-label='Notes'
+      />
+      <Checkbox name='publish' defaultChecked disabled aria-label='Publish' />
+      <Radio name='format' value='brief' required aria-label='Brief' />
+    </>
+  );
+  const text = ui.getByRole('spinbutton');
+  const notes = ui.getByRole('textbox');
+  const check = ui.getByRole('checkbox');
+  const radio = ui.getByRole('radio');
+  const options = { hydrate: true, onChange: vi.fn() };
+  const a = mountTextInput(form, options);
+  const b = mountTextInput(form, options);
+  const c = mountCheckbox(form, options);
+  const d = mountRadio(form, options);
+  expect(ui.getByRole('spinbutton', { name: 'Copies' })).toBe(text);
+  expect(ui.getByRole('textbox', { name: 'Notes' })).toBe(notes);
+  expect(ui.getByRole('checkbox', { name: 'Publish' })).toBe(check);
+  expect(ui.getByRole('radio', { name: 'Brief' })).toBe(radio);
+  expect(text).toBeRequired();
+  expect(text).toHaveAttribute('min', '1');
+  expect(text).toHaveAttribute('max', '10');
+  expect(text).toHaveAttribute('step', '2');
+  expect(notes).toHaveAttribute('rows', '3');
+  expect(notes).toBeDisabled();
+  expect(check).toBeDisabled();
+  expect(radio).toBeRequired();
+  a.update({ min: 0, required: false });
+  b.update({ disabled: false, readOnly: false, rows: 4 });
+  c.update({ disabled: false, readOnly: false });
+  d.update({ required: false });
+  expect(text).not.toBeRequired();
+  expect(text).toHaveAttribute('min', '0');
+  expect(notes).toHaveAttribute('rows', '4');
+  expect(notes).toBeEnabled();
+  expect(check).toBeEnabled();
+  expect(radio).not.toBeRequired();
+  for (const item of [a, b, c, d]) item.destroy();
+});
+
+it('retains the server appearance and mixed state until the host overrides them', () => {
+  const { form, ui } = setup(
+    <>
+      <Button
+        size='sm'
+        primary
+        variant='raised'
+        className='print'
+        style={{ width: 140 }}
+      >
+        Print
+      </Button>
+      <Checkbox className='mixed' indeterminate variant='flat' label='All' />
+      <TextInput type='file' capture />
+    </>
+  );
+  const button = mountButton(form, { hydrate: true });
+  const checkbox = mountCheckbox(form, { hydrate: true });
+  const file = mountTextInput(form, { hydrate: true });
+  const print = ui.getByRole('button', { name: 'Print' });
+  const check = ui.getByRole<HTMLInputElement>('checkbox');
+  expect(print).toHaveClass('print');
+  expect(print).toHaveStyle({ width: '140px' });
+  expect(print).toHaveAttribute('data-primary');
+  expect(print).toHaveAttribute('data-size', 'sm');
+  expect(print).toHaveAttribute('data-variant', 'raised');
+  expect(check.parentElement).toHaveClass('mixed');
+  expect(check.parentElement).toHaveAttribute('data-variant', 'flat');
+  expect(check.indeterminate).toBe(true);
+  expect(check).toHaveAttribute('aria-checked', 'mixed');
+  expect(form.querySelector('input[type=file]')).toHaveAttribute('capture');
+  checkbox.update({ indeterminate: false, variant: 'default' });
+  button.update({ size: 'lg', primary: false });
+  expect(print).not.toHaveAttribute('data-primary');
+  expect(print).toHaveAttribute('data-size', 'lg');
+  expect(check.indeterminate).toBe(false);
+  expect(check).not.toHaveAttribute('aria-checked', 'mixed');
+  file.destroy();
+  checkbox.destroy();
+  button.destroy();
+});

@@ -99,8 +99,10 @@ previous selection. For a download link, both Anchor and Button with
 
 Set `hydrate: true` on the first mount to reuse a server-rendered control.
 Each example below has a host and one direct child. Keep the classes, tags
-and order shown. Use the same options on the server and client. For links
-and submit buttons, include the destination or submit type in both places.
+and order shown. You can attach callbacks without repeating the server's
+link destinations, form actions, field constraints or accessible names.
+Explicit options override the original markup. Omit an option on a later
+update to use its original value again.
 
 ```html
 <form id="settings">
@@ -176,9 +178,13 @@ mountAnchor(host('help'), {
 ```
 
 A single-line TextInput uses `<input class="kit95-text-input__field" type="text" name="notes">`
-inside the same wrapper. Set `type` to match the server input for other
-kinds of fields. A flat TextInput omits `kit95-scrollview`. Use matching
-`id`, `name`, `form` and choice `value` when you supply them.
+inside the same wrapper. The adapter recognizes an existing textarea or
+input type when omitted. A flat TextInput omits `kit95-scrollview`.
+
+Use `as` for a nonstandard button or anchor tag. With several controls in
+one host, pass a matching `id` or the field's `name`, `form` and choice
+`value` to identify it. Otherwise the adapter takes the first matching
+control that has no active binding.
 
 A user can select a file, change a radio button or edit the notes while
 the script loads. Uncontrolled fields keep those edits, focus and selection.

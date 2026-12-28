@@ -1,11 +1,10 @@
 import type { MountedControl } from './adapters/control';
 import { createControlElements, setText } from './controlElements';
 import { createRefBinding, type ElementRef } from './elementProps';
-import { claimControl } from './hydration';
+import { claimControl, nativeDefaults } from './hydration';
 import { activeControls, attribute, clearHandlers, frame } from './native';
 import {
   fieldAttributes,
-  fieldIdentity,
   matchesField,
   type FieldOptions
 } from './nativeField';
@@ -80,7 +79,10 @@ export function mountChoice(
   const label =
     claimed?.root.querySelector<HTMLSpanElement>('.' + prefix + '__label') ??
     el('span', prefix + '__label');
-  const identity = claimed && fieldIdentity(input);
+  const defaults = claimed && {
+    ...claimed.appearance,
+    ...nativeDefaults(input)
+  };
   const originalValue = input.getAttribute('value') ?? undefined;
   const defaultChecked = input.defaultChecked;
   const indeterminate = input.indeterminate;
@@ -124,13 +126,14 @@ export function mountChoice(
     });
   }
 
-  function update(next: Options) {
+  function update(snapshot: Options) {
     if (destroyed) return;
+    const next = defaults ? { ...defaults, ...snapshot } : snapshot;
     current = next;
     frame(root, radio ? 'kit95-switch kit95-radio' : base, next);
     attribute(root, 'data-variant', next.variant ?? 'default');
     root.toggleAttribute('data-disabled', Boolean(next.disabled));
-    fieldAttributes(input, identity ? { ...identity, ...next } : next);
+    fieldAttributes(input, next);
     attribute(input, 'value', next.value ?? originalValue);
     if (radio) {
       if (next.checked) selectedRadios.add(input);
