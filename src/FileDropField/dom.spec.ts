@@ -108,3 +108,32 @@ it('binds refs to the native picker and updates the wrapper style without replac
   expect(replacement.current).toBeNull();
   host.remove();
 });
+
+it('retains a new rejection picked between an accepted and a canceled reset', async () => {
+  const form = document.body.appendChild(document.createElement('form'));
+  const host = document.createElement('div');
+  const options = { onPick: vi.fn(), validate: () => 'Locked' };
+  const field = mountFileDropField(host, options);
+  form.append(host);
+  field.update(options);
+  onTestFinished(() => {
+    field.destroy();
+    form.remove();
+  });
+  const pick = (name: string) =>
+    fireEvent.change(field.input, {
+      target: { files: [new File(['test'], name)] }
+    });
+  pick('first.pdf');
+  form.reset();
+  pick('second.pdf');
+  form.addEventListener('reset', event => event.preventDefault(), {
+    once: true
+  });
+  form.reset();
+  await Promise.resolve();
+  const ui = within(form);
+  expect(ui.queryByText('first.pdf: Locked')).toBeNull();
+  expect(ui.getByText('second.pdf: Locked')).toBeVisible();
+  expect(ui.getByRole('status')).toHaveTextContent(/rejected/i);
+});
