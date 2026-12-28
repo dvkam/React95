@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { createSSRApp, h, nextTick } from 'vue';
 import { renderToString as renderVue } from 'vue/server-renderer';
 
+import { renderNumberInput } from '../fields/server';
 import { mountNumberInput } from './dom';
 import { NumberInput } from './NumberInput';
 import { NumberInput as VueNumberInput } from './vue';
@@ -193,6 +194,7 @@ it.each(['4.00', ''])(
           h(VueNumberInput, { ...copies, hydrate: true, inputRef, onChange })
       });
     const { host, form, input, up } = setup(await renderVue(create()));
+    expect(up).toBeDisabled();
     input.focus();
     input.value = draft;
     const app = create();
@@ -200,6 +202,7 @@ it.each(['4.00', ''])(
     await nextTick();
     expect(input).toHaveFocus();
     expect(input.value).toBe(draft);
+    expect(up).toBeEnabled();
     expect(inputRef).toHaveBeenCalledExactlyOnceWith(input);
     expect(onChange).not.toHaveBeenCalled();
     input.blur();
@@ -215,6 +218,32 @@ it.each(['4.00', ''])(
     expect(new FormData(form).getAll('amount')).toEqual(['4']);
     app.unmount();
     expect(inputRef).toHaveBeenLastCalledWith(null);
+  }
+);
+
+it.each([
+  [{}, true],
+  [{ readOnly: true }, false],
+  [{ disabled: true }, false],
+  [{ step: 'any' as const }, false]
+] as const)(
+  'hydrates server number buttons in Vue with %j',
+  async (props, enabled) => {
+    const options = { ...copies, ...props };
+    const { host, up, down, input } = setup(renderNumberInput(options));
+    expect(up).toBeDisabled();
+    expect(down).toBeDisabled();
+    const app = createSSRApp({
+      render: () => h(VueNumberInput, { ...options, hydrate: true })
+    });
+    app.mount(host);
+    await nextTick();
+    expect(up.disabled).toBe(!enabled);
+    expect(down.disabled).toBe(!enabled);
+    up.click();
+    await nextTick();
+    expect(input).toHaveValue(enabled ? 4 : 2);
+    app.unmount();
   }
 );
 

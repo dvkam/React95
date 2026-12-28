@@ -484,7 +484,12 @@ export const NumberInput = defineComponent({
       buttonsEl = el instanceof HTMLDivElement ? el : null;
     };
 
-    onMounted(attachFormListener);
+    // Match the disabled server buttons until Vue can handle a step.
+    const pending = ref(props.hydrate);
+    onMounted(() => {
+      pending.value = false;
+      attachFormListener();
+    });
     onBeforeUnmount(() => {
       isUnmounted = true;
       invalidatePendingReset();
@@ -576,10 +581,13 @@ export const NumberInput = defineComponent({
         getNumberInputInputAttributes(state, {
           styled: props.styled
         });
-      const incButtonAttrs = getNumberInputButtonAttributes(state, 'up', {
+      const buttons = pending.value
+        ? { ...state, buttonsDisabled: true }
+        : state;
+      const incButtonAttrs = getNumberInputButtonAttributes(buttons, 'up', {
         styled: props.styled
       });
-      const decButtonAttrs = getNumberInputButtonAttributes(state, 'down', {
+      const decButtonAttrs = getNumberInputButtonAttributes(buttons, 'down', {
         styled: props.styled
       });
 
