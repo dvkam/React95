@@ -88,3 +88,18 @@
     outline-color: GrayText;
   }
 }
+
+/* The browser moves its thumb without a script. Keep the styled track's space. */
+.kit95-slider-input[data-kit95-native-preview] {
+  opacity: 1;
+}
+
+.kit95-slider-input[data-kit95-native-preview][aria-orientation='vertical'] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+}
+
+.kit95-slider-input[data-kit95-native-preview]
+  ~ :is(.kit95-slider-thumb, .kit95-slider-groove) {
+  visibility: hidden;
+}

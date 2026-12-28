@@ -22,7 +22,21 @@ const fields = [
   ['Radio', { name: 'format', label: 'Full', value: 'full' }],
   ['Button', { type: 'button', children: 'Save' }],
   ['Anchor', { href: '#help', children: 'Help' }],
-  ['TextInput', { name: 'subject', defaultValue: 'Initial' }]
+  ['TextInput', { name: 'subject', defaultValue: 'Initial' }],
+  [
+    'SelectNative',
+    {
+      name: 'size',
+      defaultValue: 's',
+      options: [
+        { value: 's', label: 'Small' },
+        { value: 'm', label: 'Medium' },
+        { value: 'm', label: 'Second medium' }
+      ]
+    }
+  ],
+  ['ColorInput', { name: 'ink', defaultValue: '#112233' }],
+  ['Slider', { name: 'level', min: 10, max: 90, step: 5, defaultValue: 20 }]
 ];
 
 function controls(app) {
@@ -35,7 +49,12 @@ function controls(app) {
     angular: 'connect'
   }[app];
   const imports = Array.from(new Set(fields.map(([name]) => name)), name => {
-    const slug = name === 'TextInput' ? 'text-input' : name.toLowerCase();
+    const slug =
+      name === 'SelectNative'
+        ? 'select'
+        : name
+            .replace(/[a-z][A-Z]/g, match => match[0] + '-' + match[1])
+            .toLowerCase();
     const path =
       app === 'react' ? slug : slug + '/' + (app === 'html' ? 'dom' : app);
     return `import { ${prefix}${name} as ${name} } from 'kit95/${path}';`;
@@ -93,6 +112,24 @@ const vueApp =
     if(name==='TextInput')return h('div',{class:'kit95-text-input kit95-scrollview'},[
       p.multiline ? h('textarea',{name:p.name,class:'kit95-text-input__field'},p.defaultValue)
         : h('input',{name:p.name,class:'kit95-text-input__field',type:p.type??'text',value:p.name==='subject'?subject.value:p.defaultValue})
+    ]);
+    if(name==='SelectNative')return h('div',{class:'kit95-select','data-native':''},[
+      h('div',{class:'kit95-select__trigger'},[
+        h('select',{name:p.name,class:'kit95-select__native'},p.options.map(option=>
+          h('option',{value:option.value,selected:option.value===p.defaultValue},option.label))),
+        h('div',{class:'kit95-button kit95-select__button'},[h('span',{class:'kit95-select__icon'})])
+      ])
+    ]);
+    if(name==='ColorInput')return h('div',{class:'kit95-button kit95-color-input'},[
+      h('input',{type:'color',class:'kit95-color-input__input',name:p.name,value:p.defaultValue}),
+      h('div',{class:'kit95-color-input__preview'}),
+      h('div',{class:'kit95-separator'}),
+      h('span',{class:'kit95-color-input__chevron'})
+    ]);
+    if(name==='Slider')return h('div',{class:'kit95-slider','data-step':p.step},[
+      h('input',{type:'range',class:'kit95-slider-input',name:p.name,min:p.min,max:p.max,step:'any',value:p.defaultValue}),
+      h('span',{class:'kit95-slider-groove'}),
+      h('span',{class:'kit95-slider-thumb'})
     ]);
     const type=name.toLowerCase();
     const prefix=type==='radio'?'kit95-switch':'kit95-checkbox';
@@ -198,7 +235,11 @@ async function fixture(app) {
   const root = mkdtempSync(join(directory, 'enhance-'));
   try {
     const entry = join(root, 'client.mjs');
-    writeFileSync(entry, client(app, root));
+    const styles =
+      app === 'html'
+        ? "import 'kit95/color-input.css'; import 'kit95/slider.css';"
+        : '';
+    writeFileSync(entry, styles + client(app, root));
     const [{ output }] = await build({
       root,
       logLevel: 'error',
@@ -211,14 +252,64 @@ async function fixture(app) {
     return {
       app,
       html: app === 'vue' ? vueHTML : reactHTML,
-      script: asset.code
+      script: asset.code,
+      css: output.find(
+        item => item.type === 'asset' && item.fileName.endsWith('.css')
+      )?.source
     };
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 }
 
-async function check(browser, { app, html, script }) {
+async function previews(page, native) {
+  const values = await page.evaluate(() =>
+    ['input[type=color]', 'input[type=range]'].map(selector => {
+      const field = document.querySelector(selector);
+      const styled = field.parentElement.querySelector(
+        '.kit95-color-input__preview,.kit95-slider-thumb'
+      );
+      return [
+        getComputedStyle(field).opacity,
+        getComputedStyle(styled).visibility
+      ];
+    })
+  );
+  for (const pair of values)
+    assert.deepEqual(pair, native ? ['1', 'hidden'] : ['0', 'visible']);
+}
+
+async function checkNative(browser, css) {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.setContent(
+      '<!doctype html><style>' +
+        css +
+        '</style>' +
+        nativeHTML.replace(
+          '</form>',
+          '<button type="reset">Reset</button></form>'
+        )
+    );
+    const range = page.locator('[name=level]');
+    const ink = page.locator('[name=ink]');
+    await previews(page, true);
+    assert.equal(await range.getAttribute('aria-valuenow'), null);
+    await range.press('ArrowRight');
+    assert.ok(Number(await range.inputValue()) > 20);
+    await range.press('End');
+    assert.equal(await range.inputValue(), '90');
+    await ink.fill('#445566');
+    assert.equal(await ink.inputValue(), '#445566');
+    await page.getByRole('button', { name: 'Reset' }).click();
+    assert.equal(await range.inputValue(), '20');
+    assert.equal(await ink.inputValue(), '#112233');
+  } finally {
+    await page.close();
+  }
+}
+
+async function check(browser, { app, html, script, css }) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -228,7 +319,11 @@ async function check(browser, { app, html, script }) {
   page.setDefaultTimeout(5000);
   try {
     await page.setContent(
-      '<!doctype html><main>' + html + '</main><aside></aside>'
+      '<!doctype html><style>' +
+        css +
+        '</style><main>' +
+        html +
+        '</main><aside></aside>'
     );
     const notes = page.locator('textarea');
     await page.locator('[type="file"]').setInputFiles({
@@ -239,13 +334,19 @@ async function check(browser, { app, html, script }) {
     await page.getByRole('checkbox').uncheck();
     await page.getByRole('radio', { name: 'Full' }).check();
     const subject = page.locator('[name=subject]');
+    const size = page.locator('select');
+    const ink = page.locator('[type=color]');
+    const level = page.locator('[type=range]');
     await subject.fill('Earlier edit');
     await subject.evaluate(node => node.setSelectionRange(1, 5, 'backward'));
+    await size.selectOption({ index: 2 });
+    await ink.fill('#445566');
+    await level.fill('35');
     await notes.fill('Draft in progress');
     await notes.evaluate(field => {
       field.setSelectionRange(2, 7, 'backward');
       window.original = [
-        ...field.form.querySelectorAll('textarea,input,button,a')
+        ...field.form.querySelectorAll('textarea,input,button,a,select')
       ];
     });
     await page.addScriptTag({ type: 'module', content: script });
@@ -258,7 +359,10 @@ async function check(browser, { app, html, script }) {
         const data = new FormData(input.form);
         return [
           window.original.every(
-            (node, i) => node === window.refs[i] && node.isConnected
+            (node, i) =>
+              node.isConnected &&
+              (node.type === 'range' ? node.parentElement : node) ===
+                window.refs[i]
           ),
           input === document.activeElement,
           input.selectionStart,
@@ -271,6 +375,10 @@ async function check(browser, { app, html, script }) {
           data.getAll('subject'),
           input.form.elements.namedItem('subject').selectionStart,
           input.form.elements.namedItem('subject').selectionEnd,
+          data.getAll('size'),
+          input.form.querySelector('select').selectedIndex,
+          data.getAll('ink'),
+          data.getAll('level'),
           window.edits
         ];
       }),
@@ -287,9 +395,16 @@ async function check(browser, { app, html, script }) {
         ['Earlier edit'],
         1,
         5,
+        ['m'],
+        2,
+        ['#445566'],
+        ['35'],
         0
       ]
     );
+    await previews(page, false);
+    await level.press('ArrowRight');
+    assert.equal(await level.inputValue(), '40');
     await notes.fill('Another draft');
     assert.equal(await page.evaluate(() => window.edits), 1);
     await page.getByRole('button', { name: 'Save' }).click();
@@ -298,6 +413,9 @@ async function check(browser, { app, html, script }) {
     await notes.evaluate(field => field.form.reset());
     assert.equal(await notes.inputValue(), 'Saved');
     assert.equal(await subject.inputValue(), 'Initial');
+    assert.equal(await size.inputValue(), 's');
+    assert.equal(await ink.inputValue(), '#112233');
+    assert.equal(await level.inputValue(), '20');
     assert.ok(await page.getByRole('checkbox').isChecked());
     assert.ok(await page.getByRole('radio', { name: 'Brief' }).isChecked());
     await page.evaluate(() => window.dispose());
@@ -305,6 +423,7 @@ async function check(browser, { app, html, script }) {
       await page.evaluate(() => window.refs.every(node => node === null))
     );
     if (app !== 'vue') {
+      if (html === nativeHTML) await previews(page, true);
       await notes.fill('Native again');
       assert.equal(await page.evaluate(() => window.edits), 1);
     }
@@ -326,6 +445,8 @@ async function check(browser, { app, html, script }) {
 const fixtures = [];
 for (const app of ['html', 'vue', 'solid', 'svelte', 'angular'])
   fixtures.push(await fixture(app));
+const css = fixtures[0].css;
+assert.ok(css);
 for (const engine of process.argv.includes('--all-browsers')
   ? ['chromium', 'firefox', 'webkit']
   : ['chromium']) {
@@ -337,13 +458,18 @@ for (const engine of process.argv.includes('--all-browsers')
       : {}
   );
   try {
+    await checkNative(browser, css);
+    console.log(
+      engine,
+      'native range, swatch and reset passed without JavaScript'
+    );
     for (const sample of fixtures) {
-      await check(browser, sample);
-      await check(browser, { ...sample, html: nativeHTML });
+      await check(browser, { ...sample, css });
+      await check(browser, { ...sample, css, html: nativeHTML });
       console.log(
         engine,
         sample.app,
-        'enhanced five controls from both HTML sources'
+        'enhanced eight controls from both HTML sources'
       );
     }
   } finally {

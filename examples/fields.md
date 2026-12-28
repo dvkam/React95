@@ -97,7 +97,7 @@ previous selection. For a download link, both Anchor and Button with
 
 ## Render fields on the server
 
-Import the five renderers from `kit95/fields/server`. Each returns an HTML string you can include in a server response. They run in Node without a browser or framework. Load the same theme and field styles as in the browser examples.
+Import the renderers from `kit95/fields/server`. Each returns an HTML string you can include in a server response. They run in Node without a browser or framework. Load the same theme and field styles as in the browser examples.
 
 ```js
 import {
@@ -130,6 +130,42 @@ const form = `<form id="settings">
 The renderers escape labels, text and attribute values. Use plain strings or numbers for content and `className` for styling. Links accept relative URLs, HTTP, HTTPS, mailto and tel. Other schemes throw a `TypeError`. Supply callbacks, refs and inline styles on the client. A file input always starts without a file.
 
 The client code below works with this form or the hand-written HTML in the next section.
+
+### Render a list, color picker and slider
+
+```js
+import {
+  renderColorInput,
+  renderSelectNative,
+  renderSlider
+} from 'kit95/fields/server';
+
+const format = renderSelectNative({
+  name: 'paper',
+  ariaLabel: 'Paper size',
+  options: [{ value: 'A4' }, { value: 'Letter' }],
+  defaultValue: 'Letter',
+  width: 180
+});
+const color = renderColorInput({
+  name: 'ink',
+  ariaLabel: 'Ink color',
+  defaultValue: '#008080'
+});
+const density = renderSlider({
+  name: 'density',
+  ariaLabel: 'Ink density',
+  min: 0,
+  max: 100,
+  step: 10,
+  defaultValue: 40,
+  size: 220
+});
+```
+
+Wrap each result in its own host inside the form. The browser submits the native values even when JavaScript stays off. Use string values for select options, a six-digit hex color for the swatch and pixel counts for `width` and `size`. Invalid colors throw a `TypeError`. The select uses the first matching option and falls back to the first option when no value matches.
+
+Until activation, the browser draws the live swatch and slider thumb. The native range accepts any value between its endpoints. Activation adds the Windows 95 styling, snapping to steps or marks, and select locking for `readOnly`. Pass custom slider value text through the client options and update it when the value changes. Removing the adapter restores the native previews.
 
 ## Keep edits made before JavaScript loads
 
