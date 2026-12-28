@@ -34,3 +34,9 @@ export function endpoint(path) {
   const term = url.searchParams.get('q');
   if (url.pathname === '/people' && term) return JSON.stringify(people(term));
 }
+
+export function selected(ids) {
+  return [...new Set(ids)]
+    .map(id => directory.find(person => person.id === id))
+    .filter(Boolean);
+}
