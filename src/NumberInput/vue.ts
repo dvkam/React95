@@ -3,6 +3,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  onBeforeMount,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -54,6 +55,7 @@ export {
 };
 
 export type VueNumberInputProps = {
+  readonly hydrate?: boolean;
   readonly inputRef?: ElementRef<HTMLInputElement>;
   readonly modelValue?: number | undefined;
   readonly value?: number | undefined;
@@ -221,6 +223,7 @@ export const NumberInput = defineComponent({
   name: 'Kit95NumberInput',
   inheritAttrs: false,
   props: {
+    hydrate: Boolean,
     modelValue: {
       type: Number as PropType<number | undefined>,
       default: undefined
@@ -323,15 +326,9 @@ export const NumberInput = defineComponent({
       () => props.modelValue !== undefined || props.value !== undefined
     );
 
-    const currentValue = computed<number | undefined>(() => {
-      if (props.modelValue !== undefined) {
-        return props.modelValue;
-      }
-      if (props.value !== undefined) {
-        return props.value;
-      }
-      return internalValue.value;
-    });
+    const currentValue = computed(
+      () => props.modelValue ?? props.value ?? internalValue.value
+    );
 
     const clearPendingReset = () => {
       if (pendingResetTimer !== null) {
@@ -398,6 +395,7 @@ export const NumberInput = defineComponent({
 
     const commitBlur = (event: FocusEvent) => {
       pendingBlurCommit = false;
+      if (inputEl?.matches(':disabled') || props.readOnly) return;
       if (inputEl) {
         const formatted = formatNumberInputValue(currentValue.value);
         if (inputEl.value !== formatted || inputEl.validity.badInput) {
@@ -453,22 +451,31 @@ export const NumberInput = defineComponent({
       }
     };
 
+    // During SSR Vue must print the reset value. On the first client
+    // render, omit the value patch to keep even partial numeric drafts.
+    let adopt = false;
+    onBeforeMount(() => {
+      adopt = props.hydrate && !isControlled.value;
+    });
+
     const bind = createRefBinding<HTMLInputElement>();
     const setInputElement = (el: unknown) => {
       const nextEl = el instanceof HTMLInputElement ? el : null;
       // Vue mirrors its live value to the attribute on each patch.
       if (nextEl) {
+        if (adopt) {
+          adopt = false;
+          if (!nextEl.hasAttribute('value'))
+            nextEl.defaultValue = formatNumberInputValue(props.defaultValue);
+          if (!nextEl.validity.badInput && nextEl.value !== nextEl.defaultValue)
+            internalValue.value = parseNumberInputValue(nextEl.value);
+        }
         setNumberInputDefault(
           nextEl,
           isControlled.value ? currentValue.value : props.defaultValue
         );
       }
       bind(props.inputRef, nextEl ?? undefined);
-      if (nextEl === inputEl) {
-        attachFormListener();
-        return;
-      }
-      detachFormListener();
       inputEl = nextEl;
       attachFormListener();
     };
@@ -565,9 +572,10 @@ export const NumberInput = defineComponent({
       const fieldAttrs = getNumberInputFieldAttributes({
         styled: props.styled
       });
-      const inputAttrs = getNumberInputInputAttributes(state, {
-        styled: props.styled
-      });
+      const { value: renderedValue, ...inputAttrs } =
+        getNumberInputInputAttributes(state, {
+          styled: props.styled
+        });
       const incButtonAttrs = getNumberInputButtonAttributes(state, 'up', {
         styled: props.styled
       });
@@ -588,7 +596,10 @@ export const NumberInput = defineComponent({
           return;
         }
         const target = event.target;
-        if (!(target instanceof HTMLInputElement)) {
+        if (
+          !(target instanceof HTMLInputElement) ||
+          target.matches(':disabled')
+        ) {
           return;
         }
         invalidatePendingReset();
@@ -690,15 +701,14 @@ export const NumberInput = defineComponent({
       const activeInput = inputEl;
       const shouldPreserveFocusedDraft =
         activeInput !== null &&
-        typeof document !== 'undefined' &&
-        document.activeElement === activeInput &&
+        activeInput.matches(':focus') &&
         (activeInput.validity.badInput ||
           (activeInput.value !== '' &&
             currentValue.value !== undefined &&
             parseNumberInputValue(activeInput.value) === currentValue.value));
       const renderedInputValue = shouldPreserveFocusedDraft
         ? activeInput.value
-        : inputAttrs.value;
+        : renderedValue;
 
       return h(
         props.as,
@@ -725,7 +735,7 @@ export const NumberInput = defineComponent({
                 form: props.form,
                 placeholder: props.placeholder,
                 required: props.required,
-                value: renderedInputValue,
+                ...(adopt ? {} : { value: renderedInputValue }),
                 ref: setInputElement,
                 onFocus: handleFocus,
                 onInput: handleInput,
