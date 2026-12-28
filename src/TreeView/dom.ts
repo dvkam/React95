@@ -106,8 +106,8 @@ export function mountTreeView<T = NodeId>(
     if (destroyed) return;
     current = next;
     frame(root, TREE_VIEW_CLASS_NAME, next);
-    nativeAttributes(root, next);
-    root.role = 'tree';
+    // Removing the role even briefly makes Firefox replace the accessible tree.
+    nativeAttributes(root, next, 'tree');
     root.onkeydown = keyDown;
     attribute(root, 'aria-disabled', next.disabled || undefined);
 
