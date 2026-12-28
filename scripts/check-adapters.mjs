@@ -25,14 +25,28 @@ const samples = {
   Slider: { ariaLabel: 'Volume', defaultValue: 40 },
   ColorInput: { ariaLabel: 'Ink' },
   DatePicker: { date: '2024-02-29' },
-  FileDropField: {},
-  TransferQueue: { items: [] },
-  Table: {
-    ariaLabel: 'Files',
-    columns: [{ key: 'name', label: 'Name' }],
-    rows: [{ name: 'Draft' }]
+  FileDropField: { accept: ['.pdf'] },
+  TransferQueue: {
+    items: [{ id: 'a', name: 'Draft.pdf', phase: 'queued', attemptId: 1 }]
   },
-  TreeView: { ariaLabel: 'Files', tree: [{ id: 1, label: 'Files' }] },
+  Table: {
+    caption: 'Files',
+    columns: [
+      { key: 'name', label: 'Name' },
+      { key: 'size', label: 'Size' }
+    ],
+    rows: [{ name: { children: 'Draft', colSpan: 2 } }]
+  },
+  TreeView: {
+    ariaLabel: 'Files',
+    tree: [
+      {
+        id: 1,
+        label: 'Files',
+        items: [{ id: { path: '/draft' }, label: 'Draft' }]
+      }
+    ]
+  },
   Avatar: { children: 'MK' },
   AppBar: { children: 'Tools' },
   Counter: { value: 42 },
@@ -94,7 +108,28 @@ function client(app, root) {
     const title = { current: null };
     window.refs = { panel, resizeRef, title };
     window.touches = 0;
+    const picker = { current: null };
+    window.picker = picker;
     function options(name, state) {
+      if (name === 'FileDropField') return {
+        ...samples.FileDropField, className: state, ref: picker, onPick() {}
+      };
+      if (name === 'TransferQueue') return {
+        className: state, browseFocusRef: picker,
+        items: state === 'before' ? samples.TransferQueue.items : [],
+        onAction(id, action) {
+          if (id === 'a' && action === 'remove') window.update('after');
+        }
+      };
+      if (name === 'Table') return {
+        ...samples.Table, className: state,
+        sort: state === 'after' ? { column: 'name', direction: 'asc' } : null,
+        onSort(sort) { window.sort = sort; }
+      };
+      if (name === 'TreeView') return {
+        ...samples.TreeView, className: state,
+        onNodeSelect(_, id) { window.selectedPath = id.path; }
+      };
       if (name === 'Button') return {
         ...samples.Button, className: state, disabled: state === 'before',
         onTouchStart() { window.touches++; }
@@ -193,6 +228,41 @@ async function checkFields(page) {
   assert.equal(await page.locator('a.kit95-button').getAttribute('href'), null);
 }
 
+async function checkData(page) {
+  const table = page.getByRole('table', { name: 'Files' });
+  assert.equal(await table.getByRole('cell').getAttribute('colspan'), '2');
+  const heading = table.getByRole('columnheader', { name: 'Name' });
+  await heading.getByRole('button').press('Enter');
+  assert.deepEqual(await page.evaluate(() => window.sort), {
+    column: 'name',
+    direction: 'asc'
+  });
+
+  await page.getByRole('treeitem', { name: 'Files' }).press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => window.selectedPath), '/draft');
+
+  const picker = page.locator('input[type=file]');
+  await picker.setInputFiles({
+    name: 'Draft.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Draft')
+  });
+  await page.getByRole('button', { name: 'Dismiss Draft.txt' }).press('Enter');
+  await picker.and(page.locator(':focus')).waitFor();
+  await page.getByRole('button', { name: 'Remove Draft.pdf' }).press('Enter');
+  await page.waitForFunction(
+    () => document.activeElement === window.picker.current
+  );
+  assert.equal(await heading.getAttribute('aria-sort'), 'ascending');
+  await page.evaluate(() => window.update('before'));
+  await page.waitForFunction(
+    count => document.querySelectorAll('.before').length === count,
+    fixtures.length
+  );
+}
+
 async function check(browser, app) {
   const directory = join(examples, app);
   const root = mkdtempSync(join(directory, 'adapter-test-'));
@@ -223,6 +293,7 @@ async function check(browser, app) {
       count => document.querySelectorAll('.before').length === count,
       fixtures.length
     );
+    await checkData(page);
     await checkFields(page);
     const input = page.getByRole('textbox', { name: 'Title' });
     await input.fill('draft');
@@ -281,6 +352,7 @@ async function check(browser, app) {
     );
     await page.evaluate(() => window.dispose());
     await page.waitForFunction(() => !document.querySelector('.before'));
+    assert.equal(await page.evaluate(() => window.picker.current), null);
     assert.equal(await page.evaluate(() => window.refs.title.current), null);
     assert.equal(await page.evaluate(() => window.refs.panel.current), null);
     assert.equal(

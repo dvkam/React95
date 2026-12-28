@@ -1,48 +1,59 @@
 import { createControlElements, setText } from '../common/controlElements';
+import { createRefBinding, type ElementRef } from '../common/elementProps';
+import {
+  attribute,
+  clearHandlers,
+  frame,
+  nativeAttributes,
+  setChildren,
+  type Content,
+  type NativeOptions
+} from '../common/native';
 import { TREE_VIEW_CLASS_NAME, toggleTreeNode } from './core';
 import { bindTreeNavigation } from './navigation';
 
 type NodeId = string | number;
 
-export type TreeViewItem = {
-  id: NodeId;
+export type TreeViewItem<T = NodeId> = {
+  id: T;
   label: string;
-  icon?: string | HTMLElement;
+  icon?: Content | readonly Content[];
   disabled?: boolean;
-  items?: readonly TreeViewItem[];
+  items?: readonly TreeViewItem<T>[];
 };
 
-export type TreeViewOptions = {
-  ariaLabel: string;
-  tree: readonly TreeViewItem[];
-  className?: string;
-  dir?: 'ltr' | 'rtl';
+export type TreeViewOptions<T = NodeId> = NativeOptions & {
+  ref?: ElementRef<HTMLUListElement>;
+  // A tree can mix numeric and string IDs. Do not narrow T to the first node.
+  tree: readonly TreeViewItem<NoInfer<T>>[];
   disabled?: boolean;
-  defaultExpanded?: readonly NodeId[];
-  defaultSelected?: NodeId;
-  expanded?: readonly NodeId[];
-  selected?: NodeId | null;
-  onNodeSelect?: (event: MouseEvent, id: NodeId) => void;
-  onNodeToggle?: (event: MouseEvent, ids: NodeId[]) => void;
-  onKeyDown?: (event: KeyboardEvent) => void;
+  defaultExpanded?: readonly NoInfer<T>[];
+  defaultSelected?: NoInfer<T>;
+  expanded?: readonly NoInfer<T>[];
+  selected?: NoInfer<T> | null;
+  onNodeSelect?(event: MouseEvent, id: T): void;
+  onNodeToggle?(event: MouseEvent, ids: T[]): void;
 };
 
-export function mountTreeView(host: HTMLElement, options: TreeViewOptions) {
+export function mountTreeView<T = NodeId>(
+  host: HTMLElement,
+  options: TreeViewOptions<T>
+) {
   const { el } = createControlElements(host.ownerDocument);
   const root = el('ul');
-  root.role = 'tree';
+  const bindRef = createRefBinding<HTMLUListElement>();
   const navigation = bindTreeNavigation(root);
   let current = options;
   let expanded = options.defaultExpanded ?? [];
   let selected = options.defaultSelected;
   let destroyed = false;
 
-  root.onkeydown = event => {
+  function keyDown(event: KeyboardEvent) {
     current.onKeyDown?.(event);
     if (!destroyed) navigation.keyDown(event);
-  };
+  }
 
-  function createItem(id: NodeId, branch: boolean) {
+  function createItem(id: T, branch: boolean) {
     const row = el('li', 'kit95-tree-item');
     row.role = 'treeitem';
     const icon = el('span', 'kit95-tree-icon');
@@ -67,10 +78,14 @@ export function mountTreeView(host: HTMLElement, options: TreeViewOptions) {
       row.append(title);
     }
 
+    const enabled = () =>
+      !destroyed && root.contains(row) && !row.hasAttribute('aria-disabled');
     trigger.onclick = event => {
       event.preventDefault();
-      if (row.hasAttribute('aria-disabled')) return;
+      if (!enabled()) return;
       row.focus({ preventScroll: true });
+      // A host focus handler can close the tree or disable this branch.
+      if (!enabled()) return;
       const choose = !navigation.isToggleOnly();
       const next = branch
         ? toggleTreeNode(current.expanded ?? expanded, id)
@@ -84,27 +99,24 @@ export function mountTreeView(host: HTMLElement, options: TreeViewOptions) {
     return { row, title, icon, text, trigger, details, group };
   }
 
-  let rows = new Map<NodeId, ReturnType<typeof createItem>>();
+  let rows = new Map<T, ReturnType<typeof createItem>>();
 
-  function update(next: TreeViewOptions) {
+  function renderOptions(next: TreeViewOptions<T>) {
     if (destroyed) return;
     current = next;
-    root.className = next.className
-      ? TREE_VIEW_CLASS_NAME + ' ' + next.className
-      : TREE_VIEW_CLASS_NAME;
-    root.setAttribute('aria-label', next.ariaLabel);
-    if (next.dir) root.dir = next.dir;
-    else root.removeAttribute('dir');
-    if (next.disabled) root.setAttribute('aria-disabled', 'true');
-    else root.removeAttribute('aria-disabled');
+    frame(root, TREE_VIEW_CLASS_NAME, next);
+    nativeAttributes(root, next);
+    root.role = 'tree';
+    root.onkeydown = keyDown;
+    attribute(root, 'aria-disabled', next.disabled || undefined);
 
     const open = new Set(next.expanded ?? expanded);
     const choice = next.selected === undefined ? selected : next.selected;
-    const retained = new Map<NodeId, ReturnType<typeof createItem>>();
+    const retained = new Map<T, ReturnType<typeof createItem>>();
 
     function render(
       parent: HTMLUListElement,
-      items: readonly TreeViewItem[],
+      items: readonly TreeViewItem<T>[],
       disabled: boolean
     ) {
       items.forEach((item, index) => {
@@ -126,14 +138,7 @@ export function mountTreeView(host: HTMLElement, options: TreeViewOptions) {
         title.toggleAttribute('data-disabled', inactive);
         if (!branch) title.toggleAttribute('disabled', inactive);
         setText(text, item.label);
-        if (typeof item.icon === 'object') {
-          if (icon.firstChild !== item.icon) icon.replaceChildren(item.icon);
-        } else if (
-          icon.firstElementChild ||
-          icon.textContent !== (item.icon ?? '')
-        ) {
-          icon.replaceChildren(item.icon ?? '');
-        }
+        setChildren(icon, item.icon);
         const before = parent.children.item(index);
         if (before !== row) parent.insertBefore(row, before);
         if (details && group && item.items) {
@@ -157,14 +162,22 @@ export function mountTreeView(host: HTMLElement, options: TreeViewOptions) {
     navigation.sync();
   }
 
-  update(options);
+  function update(next: TreeViewOptions<T>) {
+    renderOptions(next);
+    if (!destroyed && current === next) bindRef(next.ref, root);
+  }
+
+  renderOptions(options);
   host.append(root);
+  bindRef(options.ref, root);
   return {
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       navigation.destroy();
-      root.onkeydown = null;
+      bindRef();
+      clearHandlers(root);
       for (const { trigger } of rows.values()) trigger.onclick = null;
       rows.clear();
       root.remove();

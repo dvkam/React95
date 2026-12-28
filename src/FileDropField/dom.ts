@@ -1,5 +1,11 @@
 import { createControlElements, setText } from '../common/controlElements';
 import {
+  createRefBinding,
+  frame,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
+import {
   attachFileDropField,
   getFileHint,
   type FilePickResult,
@@ -15,6 +21,8 @@ export type {
 
 export type FileDropFieldOptions = FileValidationOptions & {
   className?: string;
+  style?: NativeStyle;
+  ref?: ElementRef<HTMLInputElement>;
   label?: string;
   hint?: string;
   disabled?: boolean;
@@ -32,6 +40,7 @@ export function mountFileDropField(
 ) {
   const { el } = createControlElements(host.ownerDocument);
   const id = 'kit95-file-drop-' + ++nextId;
+  const bindRef = createRefBinding<HTMLInputElement>();
   const root = el('div');
   const label = el('label');
   label.id = id + '-label';
@@ -141,12 +150,10 @@ export function mountFileDropField(
     });
   }
 
-  function update(next: FileDropFieldOptions) {
+  function renderOptions(next: FileDropFieldOptions) {
     if (destroyed) return;
     current = next;
-    root.className = next.className
-      ? 'kit95-file-drop-field ' + next.className
-      : 'kit95-file-drop-field';
+    frame(root, 'kit95-file-drop-field', next);
     setText(label, next.label ?? 'Files to upload');
     setText(hint, next.hint ?? getFileHint(next));
     if (next.accept) input.accept = next.accept.join(',');
@@ -176,13 +183,20 @@ export function mountFileDropField(
     } else if (!status.parentNode) root.append(status);
   }
 
+  function update(next: FileDropFieldOptions) {
+    renderOptions(next);
+    if (!destroyed && current === next) bindRef(next.ref, input);
+  }
+
   host.append(root);
   update(options);
   return {
     input,
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
+      bindRef();
       detach?.();
       form?.removeEventListener('reset', reset);
       for (const { dismiss } of rows.values()) dismiss.onclick = null;

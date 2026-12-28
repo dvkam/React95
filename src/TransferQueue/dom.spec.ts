@@ -108,3 +108,37 @@ it('groups current outcomes and cancels pending announcements on teardown', () =
     vi.useRealTimers();
   }
 });
+
+it('uses the current picker after a remount and falls back to the list when disabled', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const browseFocusRef = { current: document.createElement('input') };
+  const ref = vi.fn();
+  const options = {
+    items: [second],
+    onAction: vi.fn(),
+    ref,
+    browseFocusRef,
+    style: { '--kit95-transfer-ink': '#123456' }
+  };
+  const view = mountTransferQueue(host, options);
+  const picker = document.createElement('input');
+  host.append(picker);
+  browseFocusRef.current = picker;
+  const ui = within(host);
+  const wrapper = host.firstElementChild;
+  expect(ref).toHaveBeenCalledWith(wrapper);
+  expect(wrapper).toHaveStyle({ '--kit95-transfer-ink': '#123456' });
+  ui.getByRole('button').focus();
+  view.update({ ...options, items: [] });
+  expect(picker).toHaveFocus();
+  view.update(options);
+  picker.disabled = true;
+  ui.getByRole('button').focus();
+  view.update({ ...options, items: [] });
+  expect(ui.getByRole('list')).toHaveFocus();
+  expect(ref).toHaveBeenCalledTimes(1);
+  view.destroy();
+  expect(ref).toHaveBeenLastCalledWith(null);
+  host.remove();
+});
