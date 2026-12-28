@@ -7,6 +7,13 @@ import { VersionCompare } from './VersionCompare';
 
 import comparisonCss from './VersionCompare.css?inline';
 
+function stepMessage() {
+  const message = screen.getByText('', { selector: 'bdi[aria-live="polite"]' });
+  expect(message).not.toHaveAttribute('role');
+  expect(message).not.toHaveAttribute('aria-atomic');
+  return message;
+}
+
 function setup() {
   return {
     before: {
@@ -119,7 +126,7 @@ describe.each(['react', 'dom'])('VersionCompare %s', mode => {
     const options = setup();
     const compare = mount(mode, options);
     const readout = screen.getByText('60% local');
-    const status = screen.getByRole('status');
+    const status = stepMessage();
     const plus = action('Increase local reveal by 5%');
     const minus = action('Decrease local reveal by 5%');
     expect(status).toBeEmptyDOMElement();
@@ -170,7 +177,7 @@ describe.each(['react', 'dom'])('VersionCompare %s', mode => {
   it('clears prior steps for presets and fitted previews', () => {
     const options = setup();
     const compare = mount(mode, options);
-    const status = screen.getByRole('status');
+    const status = stepMessage();
     const plus = action('Increase local reveal by 5%');
     plus.focus();
     fireEvent.click(plus);
@@ -225,7 +232,7 @@ describe.each(['react', 'dom'])('VersionCompare %s', mode => {
     );
     const plus = action('Increase local reveal by 5%');
     const readout = screen.getByText('60% local');
-    const status = screen.getByRole('status');
+    const status = stepMessage();
     plus.focus();
     fireEvent.click(plus);
     options.onRevealChange.mockClear();
@@ -262,7 +269,7 @@ it('renders a clamped, labelled native range on the server', () => {
   expect(html).toContain('100% local, 0% shared');
 });
 
-it('hydrates an empty status beside a focused step button', () => {
+it('hydrates an empty live region beside a focused step button', () => {
   const options = setup();
   const view = <VersionCompare {...options} />;
   const container = document.createElement('div');
@@ -272,7 +279,7 @@ it('hydrates an empty status beside a focused step button', () => {
   expect(readout).not.toHaveAttribute('aria-live');
   const plus = action('Increase local reveal by 5%');
   plus.focus();
-  const status = screen.getByRole('status');
+  const status = stepMessage();
   const { rerender } = render(view, { container, hydrate: true });
   expect(plus).toHaveFocus();
   expect(status).toBeEmptyDOMElement();
