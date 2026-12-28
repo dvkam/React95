@@ -16,7 +16,7 @@ const theme: Theme = {
   canvasText: 'rgb(131, 148, 150)',
   canvasTextDisabled: 'rgb(0, 43, 54)',
   canvasTextDisabledShadow: 'rgb(0, 43, 54)',
-  canvasTextInvert: 'rgb(238, 232, 213)',
+  canvasTextInvert: '#000c10',
   checkmark: 'rgb(131, 148, 150)',
   checkmarkDisabled: 'rgb(88, 110, 117)',
   desktopBackground: 'rgb(0, 43, 54)',
@@ -28,14 +28,14 @@ const theme: Theme = {
     'linear-gradient(to right, rgb(7, 54, 66), rgb(7, 54, 66))',
   headerNotActiveText: 'rgb(131, 148, 150)',
   headerText: 'rgb(108, 113, 196)',
-  hoverBackground: 'rgb(211, 54, 130)',
+  hoverBackground: '#d54189',
   material: 'rgb(7, 54, 66)',
   materialDark: 'rgb(7, 54, 66)',
   materialText: '#8e9e9f',
   materialTextDisabled: 'rgb(0, 43, 54)',
   materialTextDisabledShadow: 'rgb(0, 43, 54)',
-  materialTextInvert: 'rgb(238, 232, 213)',
-  progress: 'rgb(211, 54, 130)',
+  materialTextInvert: '#000c10',
+  progress: '#d54189',
   tooltip: 'rgb(253, 246, 227)'
 };
 

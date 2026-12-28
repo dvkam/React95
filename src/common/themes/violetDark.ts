@@ -13,7 +13,7 @@ const theme: Theme = {
   canvasText: '#18051a',
   canvasTextDisabled: '#000000',
   canvasTextDisabledShadow: '#000000',
-  canvasTextInvert: '#c57ece',
+  canvasTextInvert: '#c988d2',
   checkmark: '#000000',
   checkmarkDisabled: '#3c1f3e',
   desktopBackground: '#3b1940',
@@ -30,7 +30,7 @@ const theme: Theme = {
   materialText: '#d4a0db',
   materialTextDisabled: '#3c1f3e',
   materialTextDisabledShadow: '#c47bcc',
-  materialTextInvert: '#c47bcc',
+  materialTextInvert: '#ca88d1',
   progress: '#000080',
   tooltip: '#fefbcc'
 };

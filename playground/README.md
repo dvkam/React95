@@ -22,7 +22,9 @@ Open **Themes** and choose a palette. The table shows normal text, links and vis
 
 Matrix, Polarized, Toner, Too Sexy and Violet Dark mix dark and light backgrounds. No single link color reaches 4.5:1 on both. Their links inherit the surrounding text color with `currentColor`. Keep the underline so readers can recognize a link. The table uses the visited token directly because browsers hide browsing history from computed styles.
 
-These checks cover the listed colors. Recheck custom backgrounds, selected rows, focus indicators and images in the final layout.
+For a selection, check both text colors on the hover background. Menus and trees use the inverted material text. Tables, calendars and Select use the inverted canvas text. Progress labels use canvas text on the empty track and inverted material text on the fill.
+
+These checks cover the listed colors. Recheck custom backgrounds, focus indicators and images in the final layout.
 
 ## Earlier transfer measurements
 

@@ -29,14 +29,14 @@ const theme: Theme = {
     'linear-gradient(to right, rgb(49, 131, 221), rgb(49, 131, 221))',
   headerNotActiveText: 'rgb(0, 0, 128)',
   headerText: 'rgb(255, 255, 255)',
-  hoverBackground: 'rgb(51, 153, 255)',
+  hoverBackground: '#246eb8',
   material: 'rgb(166, 202, 240)',
   materialDark: 'rgb(49, 131, 221)',
   materialText: 'rgb(0, 0, 0)',
   materialTextDisabled: 'rgb(49, 131, 221)',
   materialTextDisabledShadow: 'rgb(211, 228, 248)',
   materialTextInvert: 'rgb(255, 255, 255)',
-  progress: 'rgb(51, 153, 255)',
+  progress: '#246eb8',
   tooltip: 'rgb(225, 225, 255)'
 };
 

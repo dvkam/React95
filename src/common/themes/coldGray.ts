@@ -25,13 +25,13 @@ export default {
   headerNotActiveBackground: '#6063a5',
   headerNotActiveText: '#a1a3ca',
   headerText: '#010601',
-  hoverBackground: '#8d88c2',
+  hoverBackground: '#524f71',
   material: '#a1a3ca',
   materialDark: '#6063a5',
   materialText: '#010601',
   materialTextDisabled: '#5b57a1',
   materialTextDisabledShadow: '#c7c7df',
   materialTextInvert: '#c7c7df',
-  progress: '#8d88c2',
+  progress: '#524f71',
   tooltip: '#fefbcc'
 } as Theme;

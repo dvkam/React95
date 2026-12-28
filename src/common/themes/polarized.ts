@@ -16,7 +16,7 @@ const theme: Theme = {
   canvasText: 'rgb(255, 255, 0)',
   canvasTextDisabled: 'rgb(60, 60, 194)',
   canvasTextDisabledShadow: 'rgb(60, 60, 194)',
-  canvasTextInvert: 'rgb(0, 0, 255)',
+  canvasTextInvert: '#0000f6',
   checkmark: 'rgb(255, 255, 0)',
   checkmarkDisabled: 'rgb(101, 101, 154)',
   desktopBackground: 'rgb(180, 180, 76)',
@@ -35,7 +35,7 @@ const theme: Theme = {
   materialText: '#070700',
   materialTextDisabled: 'rgb(60, 60, 194)',
   materialTextDisabledShadow: 'rgb(60, 60, 194)',
-  materialTextInvert: 'rgb(0, 0, 255)',
+  materialTextInvert: '#0000f6',
   progress: 'rgb(192, 192, 64)',
   tooltip: 'rgb(16, 16, 240)'
 };
