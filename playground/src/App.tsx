@@ -50,6 +50,14 @@ import { DocsView } from './views/DocsView';
 import { ThemesView } from './views/ThemesView';
 import { WorkbenchView } from './views/WorkbenchView';
 
+const AdaptersView = lazy(async () => {
+  try {
+    return await import('./views/AdaptersView');
+  } catch {
+    return { default: ExamplesUnavailable };
+  }
+});
+
 const ExamplesView = lazy(async () => {
   try {
     const examples = await import('./views/ExamplesView');
@@ -268,6 +276,7 @@ export function App() {
     const views: TreeLeaf<string>[] = [
       { id: 'workbench', label: 'Component workbench' },
       { id: 'examples', label: 'Working examples' },
+      { id: 'adapters', label: 'Framework adapters' },
       { id: 'catalog', label: 'Component catalog' },
       { id: 'themes', label: 'Theme studio' },
       { id: 'docs', label: 'Docs and setup' }
@@ -308,6 +317,7 @@ export function App() {
     const viewLabels: Record<ViewId, string> = {
       workbench: 'Component workbench',
       examples: 'Working examples',
+      adapters: 'Framework adapters',
       catalog: 'Component catalog',
       themes: 'Theme studio',
       docs: 'Docs and setup'
@@ -323,6 +333,7 @@ export function App() {
     if (
       id === 'workbench' ||
       id === 'examples' ||
+      id === 'adapters' ||
       id === 'catalog' ||
       id === 'themes' ||
       id === 'docs'
@@ -417,6 +428,15 @@ export function App() {
                 onClick={() => handleNavigate('examples')}
               >
                 Examples
+              </Button>
+              <Button
+                variant='thin'
+                size='sm'
+                active={activeView === 'adapters'}
+                aria-current={activeView === 'adapters' ? 'page' : undefined}
+                onClick={() => handleNavigate('adapters')}
+              >
+                Adapters
               </Button>
               <Button
                 variant='thin'
@@ -561,6 +581,23 @@ export function App() {
                   onToggleZoom200={() => setWorkbenchZoom200(v => !v)}
                   onStatus={setStatusText}
                 />
+              )}
+              {activeView === 'adapters' && (
+                <>
+                  <div className='pg-page-head'>
+                    <div>
+                      <h1>Framework adapters</h1>
+                      <p>
+                        Compare the same Artwork app in six integrations. Each
+                        uses the original theme and the same files, people and
+                        print settings.
+                      </p>
+                    </div>
+                  </div>
+                  <Suspense fallback={<p role='status'>Loading adapters...</p>}>
+                    <AdaptersView />
+                  </Suspense>
+                </>
               )}
               {activeView === 'examples' && (
                 <>

@@ -115,6 +115,24 @@ describe('TreeView HTML controller', () => {
     expect(last).toHaveFocus();
   });
 
+  it('skips inert, hidden and nested trees that appear between arrow presses', () => {
+    const { branch, last, controller, press } = setup();
+    branch.focus();
+    last.insertAdjacentHTML(
+      'beforebegin',
+      `
+      <li role="treeitem" inert><button>Busy</button></li>
+      <li role="treeitem" hidden><button>Hidden</button></li>
+      <li role="tree"><span role="treeitem"><button>Nested</button></span></li>
+    `
+    );
+    press('ArrowDown');
+    expect(last).toHaveFocus();
+    press('ArrowUp');
+    expect(branch).toHaveFocus();
+    controller.destroy();
+  });
+
   it('mirrors expansion and restores focus after the caller closes a branch', () => {
     const { root, branch, leaf, controller, press } = setup();
     root.style.direction = 'rtl';
