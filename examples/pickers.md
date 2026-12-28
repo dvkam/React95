@@ -268,9 +268,44 @@ Tooltip calls `onMouseEnter`, `onMouseLeave`, `onFocus` and `onBlur` when you en
 - MenuList needs unique item IDs. Arrow keys skip disabled items. Use `inline: true` for a horizontal menu.
 - Tooltip opens on hover or focus and closes on Escape. Pass a string or an existing element as `trigger`. The control restores the original element when destroyed.
 
+## Render a Vue select on the server
+
+Set `hydrate: true` on both the server and the client. On Node, Vue renders the native field inside its host. The form submits the selected values even if JavaScript never loads. Use `defaultValue` to preserve an edit made before hydration. A controlled `value` takes precedence over that edit.
+
+```vue
+<script setup>
+import { SelectNative } from 'kit95/select/vue';
+
+import 'kit95/select.css';
+
+const paper = {
+  hydrate: true,
+  name: 'paper',
+  ariaLabel: 'Paper sizes',
+  multiple: true,
+  defaultValue: ['a4', 'letter'],
+  options: [
+    { label: 'ISO', options: [{ value: 'a4', label: 'A4' }] },
+    { value: 'letter', label: 'Letter' }
+  ]
+};
+</script>
+
+<template>
+  <form method="get" data-kit95-theme="original">
+    <SelectNative :options="paper" />
+    <button>Print</button>
+  </form>
+</template>
+```
+
+Give lengths in `style` explicit CSS units, such as `style: { maxWidth: '260px' }`. Vue writes numeric style values without units on the server. The separate `width` option accepts a pixel count.
+
+The server bundle must resolve the `node` condition for `kit95/select/vue`. Node and Vite's Node server builds do this by default. If you supply a default slot, Vue renders that slot instead. You can use a [static slot](fields.md#keep-edits-made-before-javascript-loads) in other server environments.
+
 ## Keep edits made before JavaScript loads
 
-Render each picker inside its own host. The DOM, Vue, Solid, Angular and Svelte adapters accept `hydrate: true` on first mount. For Vue, use a static default slot as shown in [Fields](fields.md). The adapter reuses a matching native field, keeps its focus and reads its current value without calling change handlers.
+Render each picker inside its own host. The DOM, Vue, Solid, Angular and Svelte adapters accept `hydrate: true` on first mount. Vue can [render the select on Node](#render-a-vue-select-on-the-server). For the other pickers, use a static default slot as shown in [Fields](fields.md). The adapter reuses a matching native field, keeps its focus and reads its current value without calling change handlers.
 
 ```js
 import { mountSelectNative } from 'kit95/select/dom';

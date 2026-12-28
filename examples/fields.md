@@ -324,8 +324,9 @@ markup and handlers. The field stays in the form with its current draft.
 Destroying a control created by the adapter removes it.
 
 Solid directives, Svelte attachments and Angular connections accept the
-same option on hosts containing this markup. In Vue, put the static
-server markup in the component's default slot. After mount, update the
+same option on hosts containing this markup. [Vue SelectNative](pickers.md#render-a-vue-select-on-the-server)
+can render its own server markup on Node. For other Vue hosts, put the
+static markup in the component's default slot. After mount, update the
 control through its options. Vue reapplies the slot's input value during
 hydration. The adapter saves any draft, selection and files before that
 step and restores them before applying controlled options. For file

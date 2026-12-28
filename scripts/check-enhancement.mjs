@@ -145,7 +145,7 @@ const reactHTML = await server(
 `
 );
 
-// Vue owns the hosts and renders the same static slot on the server and client.
+// SelectNative supplies its own server field. Other hosts accept static slots.
 const vueApp =
   controls('vue') +
   `
@@ -157,18 +157,6 @@ const vueApp =
     if(name==='TextInput')return h('div',{class:'kit95-text-input kit95-scrollview'},[
       p.multiline ? h('textarea',{name:p.name,class:'kit95-text-input__field'},p.defaultValue)
         : h('input',{name:p.name,class:'kit95-text-input__field',type:p.type??'text',value:p.name==='subject'?subject.value:p.defaultValue})
-    ]);
-    function row(item) {
-      if(item.options) return h('optgroup',{label:item.label,disabled:item.disabled},item.options.map(row));
-      const selected=p.multiple?p.defaultValue.includes(item.value):item.value===p.defaultValue;
-      return h('option',{value:item.value,disabled:item.disabled,selected},item.label);
-    }
-    if(name==='SelectNative')return h('div',{class:'kit95-select','data-native':''},[
-      h('div',{class:'kit95-select__trigger'},[
-        h('select',{name:p.name,'aria-label':p['aria-label'],size:p.size,multiple:p.multiple,
-          required:p.required,class:'kit95-select__native'},p.options.map(row)),
-        h('div',{class:'kit95-button kit95-select__button'},[h('span',{class:'kit95-select__icon'})])
-      ])
     ]);
     if(name==='ColorInput')return h('div',{class:'kit95-button kit95-color-input'},[
       h('input',{type:'color',class:'kit95-color-input__input',name:p.name,value:p.defaultValue}),
@@ -191,6 +179,7 @@ const vueApp =
   }
   const app=createSSRApp({render:()=>h('form',null,controls.map((control,i)=>{
     const props=options(i);
+    if(control===SelectNative)return h(control,{options:props});
     if(control===NumberInput)
       return h('div',null,[h(control,{...fields[i][1],hydrate:true,inputRef:props.ref,onChange:props.onChange})]);
     return h(control,{options:props},{default:()=>fallback(fields[i])});
@@ -463,6 +452,7 @@ async function check(browser, { app, html, script, css }) {
     const subject = page.locator('[name=subject]');
     const size = page.locator('[name=size]');
     const paper = page.getByRole('listbox', { name: 'Paper' });
+    assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
     await paper.selectOption(['a5', 'a4']);
     const ink = page.locator('[type=color]');
     const level = page.locator('[type=range]');

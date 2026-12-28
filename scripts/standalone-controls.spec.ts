@@ -287,6 +287,16 @@ describe('standalone-controls inventory', () => {
     expect(packageJson.exports).toEqual(buildPackageExports());
   });
 
+  it('resolves Vue select on Node before the browser import', () => {
+    const target = buildPackageExports()['./select/vue'];
+    expect(Object.keys(target ?? {})).toEqual(['types', 'node', 'import']);
+    expect(target).toEqual({
+      types: './dist/Select/vue.d.ts',
+      node: './dist/Select/vueServer.js',
+      import: './dist/Select/vue.js'
+    });
+  });
+
   it('points only to existing source and static CSS files', () => {
     const entries = getStandaloneViteEntries(rootDir);
     for (const filePath of Object.values(entries)) {
