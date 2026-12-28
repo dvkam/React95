@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
 
@@ -6,6 +6,7 @@ import { injectStyle } from '../../test/injectStyle';
 import styleReset from '../common/styleReset';
 import themes from '../common/themes';
 import { themesToCss, themeToCss } from '../common/themes/css';
+import { mountScrollView } from './dom';
 import {
   SCROLL_VIEW_CLASS_NAME,
   SCROLL_VIEW_CONTENT_CLASS_NAME,
@@ -26,6 +27,62 @@ describe('<ScrollView />', () => {
     expect(scrollView?.firstElementChild).toHaveClass(
       SCROLL_VIEW_CONTENT_CLASS_NAME
     );
+  });
+
+  it.each(['React', 'DOM'])(
+    'names the scrolling area and keeps its position across %s updates',
+    renderer => {
+      const ui = render(null);
+      const control =
+        renderer === 'DOM' ? mountScrollView(ui.container) : undefined;
+      onTestFinished(() => control?.destroy());
+      function update(scrollLabel?: string) {
+        const props = {
+          role: 'group',
+          'aria-label': 'Files',
+          tabIndex: -1,
+          children: 'Drafts',
+          scrollLabel
+        };
+        if (control) control.update(props);
+        else ui.rerender(<ScrollView {...props} />);
+      }
+
+      update();
+      const outer = ui.getByRole('group', { name: 'Files' });
+      const content = ui.getByText('Drafts');
+      expect(content).not.toHaveAttribute('tabindex');
+      update(' Notes ');
+      expect(ui.getByRole('region', { name: 'Notes' })).toBe(content);
+      expect(content.tabIndex).toBe(0);
+      expect(outer).toHaveAttribute('tabindex', '-1');
+      expect(outer).not.toHaveAttribute('scrolllabel');
+      content.focus();
+      content.scrollTop = 42;
+      update('Review');
+      expect(ui.getByRole('region', { name: 'Review' })).toBe(content);
+      expect(content).toHaveFocus();
+      expect(content.scrollTop).toBe(42);
+      for (const empty of ['  ', undefined]) {
+        update('Notes');
+        update(empty);
+        expect(content).not.toHaveAttribute('role');
+        expect(content).not.toHaveAttribute('aria-label');
+        expect(content).not.toHaveAttribute('tabindex');
+      }
+    }
+  );
+
+  it('renders a named keyboard target on the server', () => {
+    const host = document.createElement('div');
+    const label = 'Drafts & "notes"';
+    host.innerHTML = renderToString(
+      <ScrollView scrollLabel={label}>Read me</ScrollView>
+    );
+    const content = within(host).getByRole('region', { name: label });
+    expect(content).toHaveClass(SCROLL_VIEW_CONTENT_CLASS_NAME);
+    expect(content).toHaveAttribute('tabindex', '0');
+    expect(content).toHaveTextContent('Read me');
   });
 
   it('should render custom styles', () => {

@@ -65,7 +65,11 @@ const samples = {
   Hourglass: {},
   Monitor: { children: 'Ready' },
   ProgressBar: { ariaLabel: 'Copying', value: 42 },
-  ScrollView: { children: 'Details' },
+  ScrollView: {
+    scrollLabel: 'Project notes',
+    style: { height: 96, width: 220 },
+    children: 'Review the print layout. '.repeat(30)
+  },
   Separator: {},
   Toolbar: { children: 'Tools' },
   Window: { header: 'Notes', children: 'Ready' }
@@ -501,6 +505,14 @@ async function check(browser, app, root) {
     await page.waitForFunction(
       count => document.querySelectorAll('.before').length === count,
       fixtures.length
+    );
+    const notes = page.getByRole('region', { name: 'Project notes' });
+    assert.equal(await notes.getAttribute('tabindex'), '0');
+    await notes.focus();
+    await page.keyboard.press('PageDown');
+    await page.waitForFunction(
+      node => node.scrollTop > 0,
+      await notes.elementHandle()
     );
     await checkMenus(page);
     await checkSelects(page);

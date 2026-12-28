@@ -7,6 +7,7 @@ export const SCROLL_VIEW_CONTENT_CLASS_NAME = 'kit95-scrollview-content';
 
 type ScrollViewProps = {
   children?: React.ReactNode;
+  scrollLabel?: string | undefined;
   shadow?: boolean;
 } & React.HTMLAttributes<HTMLDivElement> &
   CommonStyledProps;
@@ -17,12 +18,14 @@ const ScrollView = forwardRef<HTMLDivElement, ScrollViewProps>(
       as = 'div',
       children,
       className,
+      scrollLabel,
       shadow = true,
       ...otherProps
     }: ScrollViewProps,
     ref
   ) => {
     const Component = as as React.ElementType;
+    const label = scrollLabel?.trim() || undefined;
     const hasScrollViewClass =
       typeof className === 'string' &&
       className.split(/\s+/).includes(SCROLL_VIEW_CLASS_NAME);
@@ -39,7 +42,14 @@ const ScrollView = forwardRef<HTMLDivElement, ScrollViewProps>(
         data-shadow={shadow ? undefined : 'false'}
         ref={ref}
       >
-        <div className={SCROLL_VIEW_CONTENT_CLASS_NAME}>{children}</div>
+        <div
+          className={SCROLL_VIEW_CONTENT_CLASS_NAME}
+          role={label ? 'region' : undefined}
+          aria-label={label}
+          tabIndex={label ? 0 : undefined}
+        >
+          {children}
+        </div>
       </Component>
     );
   }

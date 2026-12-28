@@ -41,6 +41,11 @@
   overflow: auto;
 }
 
+.kit95-scrollview-content[tabindex]:focus-visible {
+  outline: 2px dotted currentColor;
+  outline-offset: -2px;
+}
+
 .kit95-scrollview-content::-webkit-scrollbar {
   width: 26px;
   height: 26px;
