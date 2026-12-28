@@ -1,0 +1,298 @@
+import assert from 'node:assert/strict';
+import { copyFileSync, mkdtempDisposableSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
+
+import { build } from 'vite';
+
+import { STANDALONE_CONTROLS } from './standalone-controls.ts';
+
+assert.ok(
+  process.argv[2],
+  'Pass the directory created by verify:package --examples.'
+);
+const examples = resolve(process.argv[2], 'examples');
+const engines = createRequire(join(examples, 'html/package.json'))(
+  'playwright-core'
+);
+const families = STANDALONE_CONTROLS.map(({ slug, smokeCheck }) => ({
+  props: smokeCheck.props,
+  children: smokeCheck.children,
+  slug,
+  component: slug === 'tabs' ? 'Tabs' : smokeCheck.component
+}));
+
+function client(app, root) {
+  const prefix = {
+    html: 'mount',
+    solid: 'create',
+    svelte: 'attach',
+    angular: 'connect'
+  };
+  const imports = families
+    .map(({ slug, component }) => {
+      const special = component === 'NumberInput' || component === 'Tabs';
+      const name =
+        (prefix[app] ?? '') +
+        component +
+        (app === 'solid' && special ? 'Ref' : '');
+      const path =
+        (app === 'html' ? 'dom' : app) +
+        (app === 'svelte' && special ? '/attachment' : '');
+      return `import {${name} as use${component}} from 'kit95/${slug}/${path}';`;
+    })
+    .join('\n');
+  const common = `
+    ${imports}
+    import 'kit95/themes/original.css';
+    import 'kit95/themes/highContrast.css';
+    import 'kit95/controls.css';
+    const host = document.querySelector('main');
+    const families = ${JSON.stringify(families)};
+    const views = [${families.map(f => 'use' + f.component).join(',')}];
+    import {options, sample, tabs} from './parity-samples.mjs';
+    function append(family) {
+      const slot = host.appendChild(document.createElement('section'));
+      slot.dataset.family = family.slug;
+      return slot;
+    }
+  `;
+  let mount;
+  switch (app) {
+    case 'react':
+      mount = `
+      import {createElement as h} from 'react';
+      import {createRoot} from 'react-dom/client';
+      import {MenuListItem} from 'kit95/menu-list/react';
+      import {TableHead,TableBody,TableRow,TableHeadCell,TableDataCell} from 'kit95/table/react';
+      import {Tab,TabBody} from 'kit95/tabs/react';
+      function render(family,i) {
+        const {component,props,children} = family;
+        const view = views[i];
+        switch(component) {
+          case 'MenuList': return h(view,props,h(MenuListItem,null,'Open'),h(MenuListItem,null,'Save'));
+          case 'Table': return h(view,props,
+            h(TableHead,null,h(TableRow,null,h(TableHeadCell,null,'Name'))),
+            h(TableBody,null,h(TableRow,null,h(TableDataCell,null,'Letter.txt'))));
+          case 'Tabs': return [
+            h(view,{key:'tabs',value:'general','aria-label':'Settings'},tabs.map(t=>h(Tab,{key:t.value,value:t.value,id:t.value,'aria-controls':t.value+'-panel'},t.label))),
+            ...tabs.map(t=>h(TabBody,{key:t.value,id:t.value+'-panel','aria-labelledby':t.value,role:'tabpanel',tabIndex:0,hidden:t.value!=='general'},t.panel))
+          ];
+          case 'Tooltip': return h(view,props,children);
+          default: return h(view,options(family));
+        }
+      }
+      createRoot(host).render(families.map((f,i)=>h('section',{'data-family':f.slug,key:f.slug},render(f,i))));
+    `;
+      break;
+    case 'vue':
+      mount = `
+      import {createApp,h} from 'vue';
+      import {Tab,TabBody} from 'kit95/tabs/vue';
+      function render(family,i) {
+        const view=views[i];
+        if(family.component==='NumberInput')return h(view,family.props);
+        if(family.component==='Tabs')return [
+          h(view,{modelValue:'general','aria-label':'Settings'},()=>tabs.map(t=>h(Tab,{value:t.value,id:t.value,panelId:t.value+'-panel'},()=>t.label))),
+          ...tabs.map(t=>h(TabBody,{tabId:t.value,id:t.value+'-panel',tabindex:0,selected:t.value==='general'},()=>t.panel))
+        ];
+        return h(view,{options:sample(families[i])});
+      }
+      createApp({render:()=>families.map((f,i)=>h('section',{'data-family':f.slug},render(f,i)))}).mount(host);
+    `;
+      break;
+    case 'html':
+      mount =
+        'views.forEach((mount,i)=>mount(append(families[i]),sample(families[i])));';
+      break;
+    case 'solid':
+      mount = `
+      import {createRoot} from 'solid-js';
+      createRoot(()=>views.forEach((create,i)=>create(()=>sample(families[i]))(append(families[i]))));
+    `;
+      break;
+    case 'angular':
+      mount = `
+      import '@angular/compiler';
+      import {Component,ElementRef,signal} from '@angular/core';
+      import {bootstrapApplication} from '@angular/platform-browser';
+      class Fixture {
+        constructor() {
+          views.forEach((connect,i)=>connect(signal(new ElementRef(append(families[i]))),()=>sample(families[i])));
+        }
+      }
+      Component({selector:'main',template:'',standalone:true})(Fixture);
+      await bootstrapApplication(Fixture);
+    `;
+      break;
+    case 'svelte':
+      writeFileSync(
+        join(root, 'Gallery.svelte'),
+        `<script>${common}</script>
+        ${families.map(({ slug, component }, i) => `<section data-family="${slug}" {@attach use${component}(()=>sample(families[${i}]))}></section>`).join('\n')}`
+      );
+      return `import {mount} from 'svelte'; import Gallery from './Gallery.svelte'; mount(Gallery,{target:document.querySelector('main')});`;
+  }
+  return common + mount;
+}
+
+async function compile(app, root) {
+  const directory = join(examples, app);
+  copyFileSync(
+    new URL('./parity-samples.mjs', import.meta.url),
+    join(root, 'parity-samples.mjs')
+  );
+  writeFileSync(
+    join(root, 'index.html'),
+    `<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
+  <style>body{margin:0}section[data-family]{display:flow-root;position:relative;padding:8px}</style>
+  <main data-kit95-theme="original"></main><script type="module" src="./client.js"></script>`
+  );
+  writeFileSync(join(root, 'client.js'), client(app, root));
+  await build({
+    root,
+    configFile: app === 'svelte' ? join(directory, 'vite.config.ts') : false,
+    logLevel: 'error',
+    build: { target: 'es2026' }
+  });
+}
+
+async function compare(browser, app, root, reference) {
+  // A static hourglass lets us compare screenshots without timing the animated GIF.
+  const page = await browser.newPage({
+    reducedMotion: 'reduce',
+    viewport: { width: 480, height: 800 }
+  });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.route('**/*', route => {
+    const { pathname, origin } = new URL(route.request().url());
+    if (origin !== 'http://example.test') return route.abort();
+    return route.fulfill({
+      path: join(root, 'dist', pathname === '/' ? 'index.html' : pathname)
+    });
+  });
+  const result = {};
+  try {
+    await page.goto('http://example.test/');
+    await page.waitForFunction(
+      count =>
+        [...document.querySelectorAll('[data-family]')].filter(s =>
+          s.querySelector('[class*=kit95-]')
+        ).length === count,
+      families.length,
+      { timeout: 10000 }
+    );
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.images].map(img => img.decode()));
+    });
+    for (const theme of ['original', 'highContrast']) {
+      if (theme === 'highContrast') {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.evaluate(() => {
+          document.documentElement.dir = 'rtl';
+          document.querySelector('main').dataset.kit95Theme = 'highContrast';
+        });
+      }
+      const label = [browser.browserType().name(), app, theme].join(' ');
+      const tree = await page.locator('main').ariaSnapshot();
+      // WebKit can paint a different phase of the 1px hatch pattern on
+      // consecutive loads of identical HTML. Compare its layout and CSS.
+      const png =
+        browser.browserType().name() === 'webkit'
+          ? undefined
+          : await page.screenshot({
+              fullPage: true,
+              animations: 'disabled'
+            });
+      const boxes = await page.locator('[data-family]').evaluateAll(nodes =>
+        Object.fromEntries(
+          nodes.map(el => [
+            el.dataset.family,
+            [...el.querySelectorAll('[class*="kit95-"]')]
+              .filter(item => item.getClientRects().length)
+              .map(item => {
+                const { x, y, width, height } = item.getBoundingClientRect();
+                const style = getComputedStyle(item);
+                return [
+                  x,
+                  y,
+                  width,
+                  height,
+                  style.color,
+                  style.backgroundColor,
+                  style.backgroundImage,
+                  style.border,
+                  style.font,
+                  style.boxShadow
+                ];
+              })
+          ])
+        )
+      );
+      if (reference) {
+        for (const { slug } of families) {
+          assert.deepEqual(
+            boxes[slug],
+            reference[theme].boxes[slug],
+            label + ' ' + slug + ' layout or style'
+          );
+        }
+        assert.equal(
+          tree,
+          reference[theme].tree,
+          label + ' accessibility tree'
+        );
+        if (png)
+          assert.ok(
+            png.equals(reference[theme].png),
+            label + ' screenshot differs from plain HTML'
+          );
+      }
+      result[theme] = { tree, png, boxes };
+    }
+    assert.deepEqual(errors, []);
+    return result;
+  } catch (e) {
+    console.error(app, errors);
+    throw e;
+  } finally {
+    await page.close();
+  }
+}
+
+// Build each adapter once, then compare it to HTML in the same engine.
+const names = process.argv.includes('--all-browsers')
+  ? ['chromium', 'firefox', 'webkit']
+  : ['chromium'];
+const apps = ['html', 'react', 'vue', 'solid', 'svelte', 'angular'];
+using scratch = new DisposableStack();
+const roots = new Map();
+for (const app of apps) {
+  const root = scratch.use(
+    mkdtempDisposableSync(join(examples, app, 'gallery-'))
+  ).path;
+  await compile(app, root);
+  roots.set(app, root);
+}
+for (const name of names) {
+  const browser = await engines[name].launch(
+    name === 'chromium' && process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH }
+      : {}
+  );
+  try {
+    let reference;
+    for (const [app, root] of roots) {
+      const current = await compare(browser, app, root, reference);
+      reference ??= current;
+      console.log(name, app, families.length, 'families in two themes');
+    }
+  } finally {
+    await browser.close();
+  }
+}
