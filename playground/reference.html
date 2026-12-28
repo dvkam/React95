@@ -204,6 +204,17 @@
         min-width: 0;
         grid-template-columns: 1fr 1fr;
       }
+      .stage:has(#screen[hidden]) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+      }
+      .stage:has(#screen[hidden]) > section:first-child {
+        flex-flow: row wrap;
+        justify-content: space-between;
+      }
+      .stage:has(#screen[hidden]) .strip {
+        gap: 12px;
+      }
       .strip {
         min-height: 38px;
         justify-content: space-between;
@@ -404,9 +415,13 @@
             </select></label
           >
           <label
-            ><input type="checkbox" id="prefer" checked /> Prefer static
-            HTML</label
-          >
+            >Preview
+            <select id="prefer">
+              <option value="static">Prefer static HTML</option>
+              <option value="live">Live</option>
+              <option value="source">Source first</option>
+            </select>
+          </label>
           <a href="./">Full playground</a
           ><a href="ticket.html" download="Print-ticket.html"
             >Save print ticket</a
@@ -507,9 +522,9 @@
               </button>
             </div>
             <p>
-              %%static%% examples work without scripts. Clear
-              <b>Prefer static HTML</b> to see the selected adapter for every
-              component.
+              %%static%% examples work without scripts. Choose <b>Live</b> to
+              run the selected adapter or <b>Source first</b> to read the code
+              before loading it.
             </p>
           </div>
           <div id="stage" class="stage" hidden>

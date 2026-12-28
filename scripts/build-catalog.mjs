@@ -75,7 +75,7 @@ function html({ slug, name }, script, size, reports) {
       <app-root></app-root>
       ${reports ? '<output></output>' : ''}
     </main>
-    <script type="module" src="./${script}"></script>
+    <script type="module" src="../js/${script}"></script>
   </body>
 </html>`.replaceAll(/>\s+</g, '><');
 }
@@ -131,7 +131,7 @@ function buildAngular(host, root, write) {
 }
 
 // Each preview loads its own entry without a catalog router or a second app.
-export async function buildCatalog(examples, app, assets) {
+export async function buildCatalog(examples, app, assets, react) {
   const host = join(examples, app);
   using scratch = mkdtempDisposableSync(join(host, 'catalog-'));
   const root = scratch.path;
@@ -175,6 +175,7 @@ mount(Example, { target: document.querySelector('app-root') });
   const result = await build({
     root,
     base: './',
+    plugins: app === 'react' ? [react.share('./')] : [],
     configFile: svelte ? join(host, 'vite.config.ts') : false,
     logLevel: 'error',
     build: {
@@ -189,7 +190,22 @@ mount(Example, { target: document.querySelector('app-root') });
           chunkFileNames: '[hash].js',
           codeSplitting: {
             groups: [
-              { name: 'shared', minShareCount: 10, priority: 1 },
+              // The React runtime already has its own file. Share small helpers
+              // without pulling Button and other controls into display examples.
+              app === 'react'
+                ? {
+                    name: 'shared',
+                    minShareCount: 5,
+                    maxModuleSize: 512,
+                    includeDependenciesRecursively: false,
+                    priority: 1
+                  }
+                : { name: 'shared', minShareCount: 10, priority: 1 },
+              {
+                name: 'fields',
+                test: /[/\\]common[/\\](hydration|nativeField)\.js$/,
+                includeDependenciesRecursively: false
+              },
               // One request can carry both ID generation and key composition.
               // Keep larger modules such as form reset in their own chunks.
               {
@@ -206,6 +222,11 @@ mount(Example, { target: document.querySelector('app-root') });
   });
   const entries = new Map();
   const scripts = new Map();
+  if (app === 'react')
+    scripts.set('./' + react.entry.fileName, {
+      ...compress(react.entry.code),
+      imports: []
+    });
   for (const item of result.output) {
     if (item.type !== 'chunk')
       throw new Error('Unexpected extra asset ' + item.fileName);
@@ -213,7 +234,10 @@ mount(Example, { target: document.querySelector('app-root') });
       ...compress(item.code),
       imports: item.imports
     });
-    assets.set(prefix + item.fileName, item.code);
+    const key = 'catalog/js/' + item.fileName;
+    if (assets.has(key) && assets.get(key) !== item.code)
+      throw new Error('Different JavaScript files share the name ' + key);
+    assets.set(key, item.code);
     if (item.isEntry) entries.set(item.name, item.fileName);
   }
   for (const control of catalog) {

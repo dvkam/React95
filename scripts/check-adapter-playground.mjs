@@ -410,7 +410,7 @@ async function checkReference(browser, url) {
     await page.waitForURL(/Angular\/static\/slider/);
     await page.locator('#adapter-demo').selectOption('date-picker');
     await frame.getByLabel('Print date').waitFor();
-    await page.locator('#prefer').uncheck();
+    await page.locator('#prefer').selectOption('live');
     const calendar = page
       .frameLocator('iframe[title="Angular DatePicker"]')
       .locator('.kit95-date-picker')
@@ -482,6 +482,52 @@ async function checkReference(browser, url) {
     } finally {
       await full.close();
     }
+    await page.keyboard.press('Escape');
+    await settings.waitFor({ state: 'hidden' });
+    const first = paths.length;
+    await page
+      .getByRole('combobox', { name: 'Preview', exact: true })
+      .selectOption('source');
+    await page.waitForURL(/Angular\/source\/date-picker/);
+    await page
+      .getByRole('textbox', {
+        name: 'Source for catalog/angular/source/DatePicker.ts'
+      })
+      .waitFor();
+    await page.locator('#copy:enabled').waitFor();
+    await page.locator('#app').selectOption({ label: 'React' });
+    await page.waitForURL(/React\/source\/date-picker/);
+    await page
+      .getByRole('textbox', {
+        name: 'Source for catalog/react/source/DatePicker.js'
+      })
+      .waitFor();
+    await page.locator('#copy:enabled').waitFor();
+    assert.equal(await page.locator('iframe').count(), 0);
+    assert.deepEqual(paths.slice(first), [
+      '/catalog/angular/source/DatePicker.ts.txt',
+      '/catalog/react/source/DatePicker.js.txt'
+    ]);
+    await page.locator('#file').selectOption({ label: 'CSS' });
+    await page.locator('#copy:enabled').waitFor();
+    const start = paths.length;
+    await page.getByRole('button', { name: 'Run example' }).press('Enter');
+    const grid = frame.getByRole('grid', { name: 'August 1995' });
+    await grid.waitFor();
+    assert.ok(await page.locator('#restart').evaluate(focused));
+    assert.ok(paths.slice(start).includes('/catalog/react/date-picker.html'));
+    assert.equal(
+      paths.slice(start).filter(path => path.endsWith('.txt')).length,
+      0
+    );
+    assert.equal(await page.locator('#file').inputValue(), 'CSS');
+    await frame.getByRole('combobox', { name: 'Month' }).selectOption('1');
+    await frame.getByRole('grid', { name: 'January 1995' }).waitFor();
+    await page.getByRole('button', { name: 'Reset example' }).press('Enter');
+    await grid.waitFor();
+    await page.reload();
+    await page.getByRole('button', { name: 'Run example' }).waitFor();
+    assert.equal(await page.locator('iframe').count(), 0);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
@@ -589,10 +635,11 @@ async function check(browser) {
         .locator('.pg-main')
         .evaluate(node => node.scrollWidth <= node.clientWidth)
     );
-    assert.equal(
-      server.requests.filter(r => r.url.startsWith('/catalog/')).length,
-      0
+    const catalogFiles = new Set(
+      server.requests.map(r => r.url).filter(url => url.startsWith('/catalog/'))
     );
+    assert.equal(catalogFiles.size, 1);
+    assert.match([...catalogFiles][0], /^\/catalog\/js\/react-[\w-]+\.js$/);
     const example = page.getByRole('combobox', { name: 'Component example' });
     assert.equal(await example.locator('option').count(), catalog.length + 2);
     await example.selectOption('ticket');

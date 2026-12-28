@@ -84,12 +84,18 @@ async function show() {
     data = picker.selectedOptions[0].dataset;
   const live = 'catalog/' + base + '/',
     eligible = !!data.gzip,
-    offline = prefer.checked && eligible;
+    offline = prefer.value === 'static' && eligible,
+    deferred = prefer.value === 'source';
   const mode = offline ? 'Static HTML' : adapter;
   const file = 'catalog/offline/' + slug + '.html';
   $('stage').hidden = !slug;
   $('home').hidden = !!slug;
-  $('screen').replaceChildren();
+  const screen = $('screen'),
+    restart = $('restart');
+  screen.replaceChildren();
+  screen.hidden = deferred;
+  restart.textContent = deferred ? 'Run example' : 'Reset example';
+  restart.onclick = show;
   sizes.hidden = true;
   $('file').selectedIndex = 0;
   $('file').hidden = offline;
@@ -105,14 +111,14 @@ async function show() {
     );
     return;
   }
-  $('mode').textContent = mode + ' preview';
+  $('mode').textContent = mode + (deferred ? ' source' : ' preview');
   $('open').href = offline ? file : live + slug + '.html';
   $('download').hidden = !eligible;
   $('download').href = file;
   $('download').download = slug + '.html';
   $('foot').textContent = offline
     ? 'The size includes the complete HTML file and its styles.'
-    : 'The size includes JavaScript and CSS before caching. The HTML and source viewer are separate.';
+    : 'Run the example or open it in a new tab to load the preview.';
   const ext = base === 'angular' ? 'ts' : base === 'svelte' ? 'svelte' : 'js';
   codePath = offline ? file : live + 'source/' + title + '.' + ext;
   stylePath = 'catalog/styles/' + slug + '.css';
@@ -131,15 +137,28 @@ async function show() {
       )
         showSizes(iframe.contentDocument.documentElement.dataset);
     };
-    iframe.src = $('open').href;
-    $('screen').append(iframe);
-    apply();
+    const run = () => {
+      screen.hidden = false;
+      $('mode').textContent = mode + ' preview';
+      $('foot').textContent =
+        'The size includes JavaScript and CSS before caching. The HTML and source viewer are separate.';
+      restart.textContent = 'Reset example';
+      // A reset can reload the frame without fetching the source again.
+      restart.onclick = () => {
+        iframe.src = live + slug + '.html';
+      };
+      iframe.src = $('open').href;
+      screen.append(iframe);
+      apply();
+    };
+    if (deferred) restart.onclick = run;
+    else run();
   }
   const html = await load(codePath, offline, stamp);
   if (offline && stamp === revision && html) {
     iframe.sandbox = 'allow-same-origin';
     iframe.srcdoc = html.replace('<head>', '<head><base href="about:srcdoc">');
-    $('screen').append(iframe);
+    screen.append(iframe);
     showSizes(data);
   }
 }
@@ -166,17 +185,11 @@ async function load(path, html, stamp) {
       stamp === revision &&
       path === ($('file').selectedIndex ? stylePath : codePath)
     )
-      note('Could not read the file. Try Reset example.', true);
+      note('Could not read the file. Reload the page to try again.', true);
   }
 }
 function navigate() {
-  const path =
-    '#' +
-    app.value +
-    '/' +
-    (prefer.checked ? 'static' : 'live') +
-    '/' +
-    picker.value;
+  const path = '#' + app.value + '/' + prefer.value + '/' + picker.value;
   if (location.hash !== path) location.hash = path;
   else void show();
 }
@@ -184,7 +197,7 @@ function restore() {
   const [name, mode, slug] = location.hash.slice(1).split('/');
   app.value = name || 'HTML';
   if (app.selectedIndex < 0) app.selectedIndex = 0;
-  prefer.checked = mode !== 'live';
+  prefer.value = mode === 'live' || mode === 'source' ? mode : 'static';
   picker.value = slug || '';
   if (picker.selectedIndex < 0) picker.selectedIndex = 0;
   void show();
@@ -192,7 +205,6 @@ function restore() {
 for (const el of [app, picker, prefer]) el.onchange = navigate;
 $('file').onchange = () =>
   load($('file').selectedIndex ? stylePath : codePath, false, revision);
-$('restart').onclick = show;
 $('copy').onclick = async () => {
   const code = $('source'),
     stamp = revision,

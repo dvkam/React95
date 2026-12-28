@@ -9,6 +9,7 @@ import { build } from 'vite';
 
 import { buildCatalog } from './build-catalog.mjs';
 import { catalog, offlineSamples } from './catalog-examples.mjs';
+import { buildReact } from './preview-react.mjs';
 
 assert.ok(
   process.argv[2],
@@ -39,8 +40,19 @@ const { ticket } = await import(
 const printPage = await ticket();
 assets.set('ticket.html', printPage);
 const pages = { ticket: preview('./ticket.html', [printPage]) };
+const react = await buildReact(examples, assets);
 for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
-  await buildCatalog(examples, app, assets);
+  await buildCatalog(examples, app, assets, react);
+  if (app === 'react') {
+    const bodies = [react.entry.code];
+    for (const item of react.artwork) {
+      const body = item.type === 'chunk' ? item.code : item.source;
+      assets.set('adapters/react/' + item.fileName, body);
+      bodies.push(body);
+    }
+    pages.react = preview('./adapters/react/index.html', bodies);
+    continue;
+  }
   const dist = join(
     examples,
     app,
@@ -159,15 +171,32 @@ const reference = readFileSync(
       .join('')
   );
 assets.set('reference.html', reference);
+assets.set(
+  '_headers',
+  '/catalog/js/*\n  Cache-Control: public, max-age=31536000, immutable\n'
+);
 await build({
   configFile: join(import.meta.dirname, '../playground/vite.config.mjs'),
+  build: { target: 'es2026', modulePreload: { polyfill: false } },
   define: {
     __KIT95_ADAPTERS__: JSON.stringify(pages),
     __KIT95_CATALOG__: JSON.stringify(entries)
   },
   plugins: [
+    react.share('../catalog/js/'),
     {
       name: 'packed-adapter-previews',
+      transformIndexHtml() {
+        return [
+          {
+            tag: 'link',
+            attrs: {
+              rel: 'modulepreload',
+              href: './catalog/js/' + react.entry.fileName
+            }
+          }
+        ];
+      },
       buildStart() {
         for (const [fileName, source] of assets)
           this.emitFile({ type: 'asset', fileName, source });
