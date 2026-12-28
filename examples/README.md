@@ -34,16 +34,16 @@ Under Print settings, press Right Arrow on General. Focus skips the disabled Pri
 
 Copies starts at 2. Up Arrow steps to 4. The maximum is 5, so another step stays at 4. Enter 3 to check step validation, then clear the field to check required validation. Reset restores 2 immediately, including in form data.
 
-The Artwork apps create Copies in an empty host. These entries let the bundler drop the code that reads server markup.
+HTML, Angular, Solid and Svelte use `mountNativeNumberInput` from `kit95/number-input/dom`. Copies has a default value and the browser handles reset. The bundler can drop the server markup reader and the extra form listeners for commit callbacks. React and Vue render their own `NumberInput` components.
 
-| App     | Empty host                   | Existing field with `hydrate: true` |
-| ------- | ---------------------------- | ----------------------------------- |
-| HTML    | `mountClientNumberInput`     | `mountNumberInput`                  |
-| Angular | `connectClientNumberInput`   | `connectNumberInput`                |
-| Solid   | `createClientNumberInputRef` | `createNumberInputRef`              |
-| Svelte  | `attachClientNumberInput`    | `attachNumberInput`                 |
+Use these entries when you need `value`, `onChange` or an existing server field. Each row lists the import path for both functions.
 
-Both entries use the same import path in each app. The client entry always appends a field. If the server already printed a field, use the existing field entry to preserve any edits. React and Vue use their own NumberInput components.
+| App     | Import path                            | New field                    | Existing field with `hydrate: true` |
+| ------- | -------------------------------------- | ---------------------------- | ----------------------------------- |
+| HTML    | `kit95/number-input/dom`               | `mountClientNumberInput`     | `mountNumberInput`                  |
+| Angular | `kit95/number-input/angular`           | `connectClientNumberInput`   | `connectNumberInput`                |
+| Solid   | `kit95/number-input/solid`             | `createClientNumberInputRef` | `createNumberInputRef`              |
+| Svelte  | `kit95/number-input/svelte/attachment` | `attachClientNumberInput`    | `attachNumberInput`                 |
 
 ## Release checks
 
