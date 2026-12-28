@@ -1,31 +1,78 @@
 import { createControlElements, setText } from '../common/controlElements';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
-import { attribute, clearHandlers, nativeAttributes } from '../common/native';
-import { observeReset } from '../common/pickerFields';
+import { nativeDefaults, type HydrateOptions } from '../common/hydration';
+import {
+  activeControls,
+  attribute,
+  clearHandlers,
+  nativeAttributes
+} from '../common/native';
+import { claimPicker, observeReset } from '../common/pickerFields';
 import type { SelectOption } from './core';
 import { createSelectFrame, type SelectFieldOptions } from './domShared';
 import { keyedOptions, selectOptions } from './options';
 
-export type SelectNativeOptions = SelectFieldOptions<string> & {
-  options?: readonly (SelectOption<string> | null | undefined)[];
-  autoComplete?: string;
-  required?: boolean;
-  ref?: ElementRef<HTMLSelectElement>;
-};
+export type SelectNativeOptions = HydrateOptions &
+  SelectFieldOptions<string> & {
+    options?: readonly (SelectOption<string> | null | undefined)[];
+    autoComplete?: string;
+    required?: boolean;
+    ref?: ElementRef<HTMLSelectElement>;
+  };
 
 export function mountSelectNative(
   host: HTMLElement,
   options: SelectNativeOptions = {}
 ) {
   const { el } = createControlElements(host.ownerDocument);
-  const { root, arrow, render } = createSelectFrame(host, true);
-  const trigger = el('div', 'kit95-select__trigger');
-  const select = el('select', 'kit95-select__native');
-  trigger.append(select, arrow);
-  root.append(trigger);
-  host.append(root);
+  const claimed = claimPicker(host, options, 'div', 'kit95-select', node => {
+    if (!node.hasAttribute('data-native')) return null;
+    const field = node.querySelector<HTMLSelectElement>(
+      ':scope > div.kit95-select__trigger > select.kit95-select__native'
+    );
+    return field &&
+      !field.multiple &&
+      field.nextElementSibling?.matches('div.kit95-select__button')
+      ? field
+      : null;
+  });
+  const { root, arrow, render } = createSelectFrame(host, true, claimed?.root);
+  activeControls.add(root);
+  const select = claimed?.field ?? el('select', 'kit95-select__native');
+  if (claimed) claimed.track(arrow);
+  else {
+    const trigger = el('div', 'kit95-select__trigger');
+    trigger.append(select, arrow);
+    root.append(trigger);
+    host.append(root);
+  }
   const bind = createRefBinding<HTMLSelectElement>();
   let nodes = new Map<string, HTMLOptionElement>();
+  const initialOptions = Array.from(select.options, node => ({
+    value: node.value,
+    label: node.text
+  }));
+  const defaultOption = Array.from(select.options).find(
+    node => node.defaultSelected
+  );
+  const defaults = claimed && {
+    ...claimed.appearance,
+    ...nativeDefaults(select),
+    shadow: root.dataset['shadow'] !== 'false',
+    readOnly:
+      root.hasAttribute('data-readonly') ||
+      select.getAttribute('aria-readonly') === 'true',
+    options: initialOptions
+  };
+  if (claimed) {
+    keyedOptions(initialOptions).forEach(({ key }, index) => {
+      const option = select.options.item(index);
+      if (option) {
+        nodes.set(key, option);
+        claimed.track(option);
+      }
+    });
+  }
   let choices: SelectOption<string>[] = [];
   let current = options;
   let locked = -1;
@@ -35,9 +82,10 @@ export function mountSelectNative(
     locked = resetIndex;
   });
 
-  function update(next: SelectNativeOptions) {
+  function update(snapshot: SelectNativeOptions) {
     if (destroyed) return;
     reset.flush();
+    const next = defaults ? { ...defaults, ...snapshot } : snapshot;
     current = next;
     render(next);
     nativeAttributes(select, next);
@@ -46,6 +94,8 @@ export function mountSelectNative(
     attribute(select, 'autocomplete', next.autoComplete);
     select.disabled = Boolean(next.disabled);
     select.required = Boolean(next.required);
+    root.toggleAttribute('data-readonly', Boolean(next.readOnly));
+    attribute(select, 'aria-readonly', next.readOnly || undefined);
 
     const previous = select.options.item(select.selectedIndex);
     choices = selectOptions(next.options);
@@ -62,7 +112,7 @@ export function mountSelectNative(
       select.remove(choices.length);
     nodes = retained;
 
-    const initial = next.value ?? next.defaultValue;
+    const initial = next.value ?? next.defaultValue ?? defaultOption?.value;
     const match = choices.findIndex(option => option.value === initial);
     resetIndex = choices.length ? Math.max(0, match) : -1;
     locked =
@@ -101,7 +151,12 @@ export function mountSelectNative(
       clearHandlers(select);
       select.onchange = null;
       bind();
-      root.remove();
+      activeControls.delete(root);
+      if (claimed) {
+        const chosen = select.options.item(select.selectedIndex);
+        claimed.release(root);
+        if (chosen?.parentNode === select) select.selectedIndex = chosen.index;
+      } else root.remove();
     }
   };
 }

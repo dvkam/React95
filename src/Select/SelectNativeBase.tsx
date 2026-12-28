@@ -77,6 +77,7 @@ export function createSelectNative(Frame: typeof SelectFrame) {
       return (
         <Frame
           native
+          data-readonly={readOnly ? '' : undefined}
           className={className}
           disabled={disabled}
           shadow={shadow}
@@ -87,6 +88,7 @@ export function createSelectNative(Frame: typeof SelectFrame) {
             <select
               {...props}
               className='kit95-select__native'
+              aria-readonly={readOnly || undefined}
               defaultValue={value === undefined ? defaultValue : undefined}
               disabled={disabled}
               onChange={handleChange}
