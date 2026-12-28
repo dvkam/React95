@@ -50,6 +50,14 @@ async function checkEarlyEdit(browser, files) {
     await page.waitForLoadState('load');
     await page.getByRole('button', { name: 'Increment' }).click();
     assert.deepEqual(await readOrder(page), [['amount', '8']]);
+    await page.getByRole('button', { name: 'Decrement' }).click();
+    assert.deepEqual(await readOrder(page), [['amount', '7']]);
+    assert.equal(
+      await page
+        .locator('.kit95-number-input__buttons [data-disabled]')
+        .count(),
+      0
+    );
     for (const button of buttons) {
       assert.ok(
         await button.evaluate(node => node.isConnected),
