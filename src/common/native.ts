@@ -6,6 +6,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from './elementProps';
+import type { ClaimedControl } from './hydration';
 
 export { attribute, frame, setStyle, type NativeStyle } from './elementProps';
 
@@ -153,9 +154,11 @@ export function mountContainer<Options extends ContainerOptions>(
   options: Options,
   tag: keyof HTMLElementTagNameMap,
   base: string,
-  render: (node: HTMLElement, next: Options) => void
+  render: (node: HTMLElement, next: Options) => void,
+  claimed?: ClaimedControl
 ): MountedControl<Options> {
-  let root = host.ownerDocument.createElement(options.as ?? tag);
+  let root =
+    claimed?.root ?? host.ownerDocument.createElement(options.as ?? tag);
   const bind = createRefBinding<HTMLElement>();
   let destroyed = false;
   function renderRoot(next: Options) {
@@ -174,7 +177,7 @@ export function mountContainer<Options extends ContainerOptions>(
     if (!destroyed) bind(next.ref, root);
   }
   renderRoot(options);
-  host.append(root);
+  if (!claimed) host.append(root);
   syncRef(options);
   return {
     update(next) {
@@ -191,7 +194,8 @@ export function mountContainer<Options extends ContainerOptions>(
       destroyed = true;
       bind();
       clearHandlers(root);
-      root.remove();
+      if (claimed) claimed.release(root);
+      else root.remove();
     }
   };
 }

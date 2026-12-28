@@ -1,3 +1,4 @@
+import { claimControl, type HydrateOptions } from '../common/hydration';
 import {
   attribute,
   mountContainer,
@@ -6,7 +7,8 @@ import {
 } from '../common/native';
 import { linkAttributes, type LinkOptions } from '../common/nativeLink';
 
-export type ButtonOptions = ContainerOptions &
+export type ButtonOptions = HydrateOptions &
+  ContainerOptions &
   LinkOptions & {
     active?: boolean;
     disabled?: boolean;
@@ -26,6 +28,13 @@ export type ButtonOptions = ContainerOptions &
   } & ({ type?: 'button' | 'submit' | 'reset' } | { as: 'a'; type?: string });
 
 export function mountButton(host: HTMLElement, options: ButtonOptions = {}) {
+  const claimed = claimControl(
+    host,
+    options,
+    options.as ?? 'button',
+    'kit95-button',
+    node => options.id === undefined || node.id === options.id
+  );
   return mountContainer(
     host,
     options,
@@ -56,7 +65,8 @@ export function mountButton(host: HTMLElement, options: ButtonOptions = {}) {
         if (!native) attribute(root, 'aria-disabled', true);
         root.onclick = event => event.preventDefault();
       }
-      setChildren(root, next.children);
-    }
+      setChildren(root, next.children ?? claimed?.children);
+    },
+    claimed
   );
 }

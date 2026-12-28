@@ -1,7 +1,12 @@
 import type { MountedControl } from '../common/adapters/control';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
+import { claimControl } from '../common/hydration';
 import { attribute, clearHandlers, frame } from '../common/native';
-import { fieldAttributes, type FieldOptions } from '../common/nativeField';
+import {
+  fieldAttributes,
+  matchesField,
+  type FieldOptions
+} from '../common/nativeField';
 
 export type TextInputOptions = FieldOptions & {
   as?: 'input' | 'textarea';
@@ -41,16 +46,41 @@ export function mountTextInput(
 ): MountedControl<TextInputOptions> {
   const doc = host.ownerDocument;
   const bindRef = createRefBinding<HTMLInputElement | HTMLTextAreaElement>();
-  const root = doc.createElement('div');
-  let field = createField(
-    options.as ?? (options.multiline ? 'textarea' : 'input')
+  const tag = options.as ?? (options.multiline ? 'textarea' : 'input');
+  const claimed = claimControl(
+    host,
+    options,
+    'div',
+    'kit95-text-input',
+    candidate => {
+      const child = candidate.firstElementChild;
+      return (
+        candidate.childElementCount === 1 &&
+        child?.localName === tag &&
+        child.classList.contains('kit95-text-input__field') &&
+        (tag === 'textarea' ||
+          (child.getAttribute('type') ?? 'text') ===
+            (options.type ?? 'text')) &&
+        matchesField(child, options)
+      );
+    }
   );
+  const root = claimed?.root ?? doc.createElement('div');
+  const existing = root.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+    '.kit95-text-input__field'
+  );
+  if (existing) claimed?.track(existing);
+  const fallback = existing?.defaultValue ?? '';
+  let field = createField(tag, existing);
   let current = options;
   let destroyed = false;
 
-  function createField(tag: 'input' | 'textarea') {
-    const input = doc.createElement(tag);
-    input.className = 'kit95-text-input__field';
+  function createField(
+    tag: 'input' | 'textarea',
+    server?: HTMLInputElement | HTMLTextAreaElement | null
+  ) {
+    const input = server ?? doc.createElement(tag);
+    if (!server) input.className = 'kit95-text-input__field';
     input.oninput = event => {
       if (!input.matches(':disabled') && !input.readOnly)
         current.onInput?.(input.value, event);
@@ -132,7 +162,7 @@ export function mountTextInput(
       attribute(field, 'step', next.step);
     }
 
-    const initial = String(next.value ?? next.defaultValue ?? '');
+    const initial = String(next.value ?? next.defaultValue ?? fallback);
     if (field.defaultValue !== initial) field.defaultValue = initial;
     const value =
       next.value !== undefined ? initial : replace ? draft : undefined;
@@ -159,10 +189,19 @@ export function mountTextInput(
   return {
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       detach();
       bindRef();
-      root.remove();
+      if (claimed && existing) {
+        const draft = field.value;
+        const focused = field.matches(':focus');
+        claimed.release(root);
+        if (existing.type !== 'file' && existing.value !== draft)
+          existing.value = draft;
+        if (focused && field !== existing)
+          existing.focus({ preventScroll: true });
+      } else root.remove();
     }
   };
 }
