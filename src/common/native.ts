@@ -1,9 +1,16 @@
 import type { MountedControl } from './adapters/control';
-import { createRefBinding, type ElementRef } from './elementRef';
+import {
+  attribute,
+  createRefBinding,
+  frame,
+  type ElementRef,
+  type NativeStyle
+} from './elementProps';
+
+export { attribute, frame, setStyle, type NativeStyle } from './elementProps';
 
 type CustomAttribute = `aria-${string}` | `data-${string}`;
 type Attribute = string | number | boolean | undefined;
-export type NativeStyle = Readonly<Record<string, string | number>>;
 export type Content = string | number | ChildNode;
 export type NativeOptions = {
   id?: string;
@@ -34,37 +41,6 @@ export type ContainerOptions = NativeOptions & {
   ref?: ElementRef<HTMLElement>;
   children?: Content | readonly Content[];
 };
-
-export function attribute(node: Element, name: string, value: Attribute) {
-  if (value === undefined) node.removeAttribute(name);
-  else if (node.getAttribute(name) !== String(value)) {
-    node.setAttribute(name, String(value));
-  }
-}
-
-export function setStyle(node: HTMLElement, style?: NativeStyle) {
-  node.removeAttribute('style');
-  if (!style) return;
-  for (const [name, value] of Object.entries(style)) {
-    const key = name.startsWith('--')
-      ? name
-      : name.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
-    if (typeof value === 'number') node.style.removeProperty(key);
-    node.style.setProperty(key, String(value));
-    // The CSS parser accepts unitless numbers for opacity and line-height.
-    // Retry rejected numeric lengths as pixels, as React does for width.
-    if (typeof value === 'number' && value && !node.style.getPropertyValue(key))
-      node.style.setProperty(key, value + 'px');
-  }
-}
-
-export function frame(node: HTMLElement, base: string, options: NativeOptions) {
-  const root = node;
-  root.className = [
-    ...new Set((base + ' ' + (options.className ?? '')).trim().split(/\s+/))
-  ].join(' ');
-  setStyle(root, options.style);
-}
 
 // Keep native focus and blur events for the element itself. Its children
 // report focus changes through the bubbling focusin and focusout events.

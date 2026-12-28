@@ -1,9 +1,23 @@
 import type { MountedControl } from '../common/adapters/control';
-import { createControlElements } from '../common/controlElements';
-import { bindNumberInput, createNumberInputState, formatSize } from './binding';
+import {
+  attribute,
+  createRefBinding,
+  frame,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
+import {
+  bindNumberInput,
+  resolveFiniteNumber,
+  resolveStep,
+  resolveVariant,
+  formatSize
+} from './binding';
 import type { NumberInputStateOptions } from './core';
 import {
   NUMBER_INPUT_CLASS_NAMES as classes,
+  NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
+  NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
   numberInputStepKey,
   formatNumberInputValue,
   parseNumberInputValue,
@@ -11,6 +25,10 @@ import {
 } from './step';
 
 export type NumberInputOptions = Omit<NumberInputStateOptions, 'stepBase'> & {
+  readonly as?: keyof HTMLElementTagNameMap;
+  readonly className?: string;
+  readonly style?: NativeStyle;
+  readonly ref?: ElementRef<HTMLInputElement>;
   readonly defaultValue?: number | undefined;
   readonly form?: string | undefined;
   readonly required?: boolean | undefined;
@@ -24,19 +42,13 @@ export type NumberInputOptions = Omit<NumberInputStateOptions, 'stepBase'> & {
   readonly onChange?: ((value: number, event?: Event) => void) | undefined;
 };
 
-function attribute(node: HTMLElement, name: string, value?: string | number) {
-  if (value === undefined) node.removeAttribute(name);
-  else if (node.getAttribute(name) !== String(value)) {
-    node.setAttribute(name, String(value));
-  }
-}
-
 export function mountNumberInput(
   host: HTMLElement,
   options: NumberInputOptions = {}
 ): MountedControl<NumberInputOptions> {
-  const { el } = createControlElements(host.ownerDocument);
-  const root = el('div');
+  const el = host.ownerDocument.createElement.bind(host.ownerDocument);
+  const bind = createRefBinding<HTMLInputElement>();
+  let root = el(options.as ?? 'div');
   const field = el('div');
   const input = el('input');
   input.type = 'number';
@@ -61,6 +73,7 @@ export function mountNumberInput(
   let controller: ReturnType<typeof bindNumberInput> | undefined;
   let form: HTMLFormElement | null = null;
   let destroyed = false;
+  let moving = false;
   let steppingKey: KeyboardEvent | undefined;
 
   function sync() {
@@ -73,7 +86,7 @@ export function mountNumberInput(
   }
 
   function commit(value: number, event?: Event) {
-    if (destroyed || current.readOnly || current.disabled) return;
+    if (destroyed || moving || current.readOnly || current.disabled) return;
     if (!input.validity.badInput)
       current.onChange?.(value, event ?? steppingKey);
     // A controlled parent can accept, transform or decline the edit.
@@ -118,11 +131,27 @@ export function mountNumberInput(
       form = input.form;
     }
 
-    const state = createNumberInputState(next);
     const styled = next.styled ?? true;
-    root.className = styled ? classes.root : '';
-    root.dataset['variant'] = state.variant;
-    root.style.width = next.width !== undefined ? formatSize(next.width) : '';
+    const tag = next.as ?? 'div';
+    if (root.localName !== tag) {
+      const replacement = el(tag);
+      const focused = root.querySelector<HTMLElement>(':focus');
+      // Removing a focused input in Chromium fires blur and would commit the draft.
+      moving = true;
+      root.before(replacement);
+      if (typeof replacement.moveBefore === 'function') {
+        replacement.moveBefore(field, null);
+        replacement.moveBefore(buttons, null);
+      } else replacement.append(field, buttons);
+      root.remove();
+      root = replacement;
+      moving = false;
+      if (focused && !focused.matches(':focus'))
+        focused.focus({ preventScroll: true });
+    }
+    frame(root, styled ? classes.root : '', next);
+    root.dataset['variant'] = resolveVariant(next.variant);
+    if (next.width !== undefined) root.style.width = formatSize(next.width);
     attribute(root, 'dir', next.dir);
     field.className = styled ? classes.field : '';
     input.className = styled ? classes.input : '';
@@ -132,20 +161,26 @@ export function mountNumberInput(
     down.icon.className = styled ? classes.icon + ' ' + classes.iconDown : '';
     up.icon.textContent = styled ? '' : '▲';
     down.icon.textContent = styled ? '' : '▼';
-    up.button.setAttribute('aria-label', state.incrementLabel);
-    down.button.setAttribute('aria-label', state.decrementLabel);
-    attribute(input, 'id', state.id);
-    attribute(input, 'name', state.name);
-    attribute(input, 'aria-label', state.ariaLabel);
-    attribute(input, 'aria-labelledby', state.ariaLabelledBy);
-    attribute(input, 'aria-describedby', state.ariaDescribedBy);
+    up.button.setAttribute(
+      'aria-label',
+      next.incrementLabel ?? NUMBER_INPUT_DEFAULT_INCREMENT_LABEL
+    );
+    down.button.setAttribute(
+      'aria-label',
+      next.decrementLabel ?? NUMBER_INPUT_DEFAULT_DECREMENT_LABEL
+    );
+    attribute(input, 'id', next.id);
+    attribute(input, 'name', next.name);
+    attribute(input, 'aria-label', next.ariaLabel);
+    attribute(input, 'aria-labelledby', next.ariaLabelledBy);
+    attribute(input, 'aria-describedby', next.ariaDescribedBy);
     attribute(input, 'placeholder', next.placeholder);
-    attribute(input, 'min', state.min);
-    attribute(input, 'max', state.max);
-    attribute(input, 'step', state.step);
+    attribute(input, 'min', resolveFiniteNumber(next.min));
+    attribute(input, 'max', resolveFiniteNumber(next.max));
+    attribute(input, 'step', resolveStep(next.step));
     input.required = Boolean(next.required);
-    input.readOnly = state.readOnly;
-    input.disabled = state.disabled;
+    input.readOnly = Boolean(next.readOnly);
+    input.disabled = Boolean(next.disabled);
 
     // Native reset and immediate FormData reads use the value attribute.
     // Avoid assigning the live value on unrelated renders or a draft echo.
@@ -154,10 +189,10 @@ export function mountNumberInput(
     else setNumberInputDefault(input, resetValue);
     if (
       next.value !== undefined &&
-      (changed || state.disabled || state.readOnly) &&
+      (changed || next.disabled || next.readOnly) &&
       (input.validity.badInput || !Object.is(input.valueAsNumber, next.value))
     ) {
-      input.value = state.inputValue;
+      input.value = formatNumberInputValue(next.value);
     }
     if (controller) controller.sync();
     else {
@@ -169,16 +204,18 @@ export function mountNumberInput(
         sync
       );
     }
+    bind(next.ref, input);
   }
 
-  update(options);
   input.addEventListener('keydown', keydown);
   input.addEventListener('input', edit);
+  update(options);
   return {
     update,
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      bind();
       controller?.destroy();
       controller = undefined;
       input.removeEventListener('keydown', keydown);

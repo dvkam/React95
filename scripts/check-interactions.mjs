@@ -26,7 +26,8 @@ const controls = [
   'FileDropField',
   'TransferQueue',
   'Table',
-  'TreeView'
+  'TreeView',
+  'NumberInput'
 ];
 const styles = [entries['./themes/*.css'].replace('*', 'original')];
 const modules = {};
@@ -196,10 +197,28 @@ async function mount(paths) {
       { id: 'pictures', label: 'Pictures' }
     ]
   });
+  /** @type {{ current: HTMLInputElement | null }} */
+  const ref = { current: null };
+  const quantity = {
+    ariaLabel: 'Pages',
+    defaultValue: 2,
+    ref,
+    onChange: value => window.commits.push(value)
+  };
+  window.commits = [];
+  const number = add('NumberInput', quantity);
+  window.wrapNumber = () => {
+    const field = ref.current;
+    number.update({ ...quantity, as: 'section', style: { width: 140 } });
+    return field === ref.current && field === document.activeElement;
+  };
   window.dispose = () => {
     unsubscribe();
     for (const control of controls) control.destroy();
-    return [...form.children].every(host => !host.hasChildNodes());
+    return (
+      ref.current === null &&
+      [...form.children].every(host => !host.hasChildNodes())
+    );
   };
 }
 
@@ -476,6 +495,16 @@ async function check(browser, rtl) {
       'The transfer queue overflows the viewport'
     );
     await checkData(page, rtl);
+    const pages = page.getByRole('spinbutton', { name: 'Pages' });
+    await pages.fill('7');
+    await page.evaluate(() => {
+      window.commits = [];
+    });
+    assert.ok(await page.evaluate(() => window.wrapNumber()));
+    assert.equal(await pages.inputValue(), '7');
+    assert.deepEqual(await page.evaluate(() => window.commits), []);
+    await pages.blur();
+    assert.deepEqual(await page.evaluate(() => window.commits), [7]);
     assert.ok(
       await page.evaluate(() => window.dispose()),
       'Destroy left controls mounted'
