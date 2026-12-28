@@ -201,6 +201,8 @@ mountSelect(document.getElementById('print')!, quality);
 
 Put the entire visible name of each option in `label`, including units or availability. A formatted option uses this text for its accessible name and keyboard search. Without a label it uses the value. The formatter can style this text and add decorative icons with `aria-hidden="true"`.
 
+Let formatted labels inherit the text color. Use `currentColor` for the icons. When a user turns on forced colors, the active row uses the system highlight and text colors.
+
 Without a value or default, Select starts on the first enabled option. Pointer, arrow keys and typeahead skip disabled options. An explicit `value` or `defaultValue` still displays and submits that value. Use SelectNative when disabled options must be absent from the submitted form.
 
 Call `preventDefault()` in the trigger's `onMouseDown` or `onKeyDown` handler to cancel the menu action.
@@ -227,7 +229,13 @@ ink.current?.focus();
 
 ColorInput now puts `className` and `style` on the input, like React. To style the outer button, target `.kit95-color-input` inside your host. Set `readOnly` to keep the value in form submissions while blocking edits.
 
-Slider keeps `id`, `tabIndex`, the accessible name and `aria-valuetext` on its range input. The wrapper receives `as`, `className` and `style`. Changing the wrapper tag preserves focus and the edited value. To handle a keyboard shortcut yourself, call `event.preventDefault()` in `onKeyDown`.
+The native Slider adapters put `id`, `tabIndex`, the accessible name and `aria-valuetext` on the range input. The wrapper receives `as`, `className` and `style`. Changing the wrapper tag preserves focus and the edited value.
+
+In React, `id` and the ref identify the Slider wrapper. Give the range an accessible name with `aria-label` or `aria-labelledby`. Use `form` on Slider to associate the range with an external form. A reset on that form restores the range value and thumb without firing a callback.
+
+In every adapter, calling `event.preventDefault()` in `onKeyDown` cancels a slider step before `onChange` or `onChangeCommitted` runs. Both callbacks report the proposed value. When a controlled parent declines an edit, the range keeps the previous value for submission.
+
+React ColorInput uses React's `onChange(event)` convention. Read `event.currentTarget.value` in the handler. With the native adapters, use `onInput(value, event)` for a preview and `onChange(value, event)` for the committed color.
 
 ## Menu items and tooltips
 
@@ -268,9 +276,44 @@ Tooltip calls `onMouseEnter`, `onMouseLeave`, `onFocus` and `onBlur` when you en
 - MenuList needs unique item IDs. Arrow keys skip disabled items. Use `inline: true` for a horizontal menu.
 - Tooltip opens on hover or focus and closes on Escape. Pass a string or an existing element as `trigger`. The control restores the original element when destroyed.
 
+## Render a Vue select on the server
+
+Set `hydrate: true` on both the server and the client. On Node, Vue renders the native field inside its host. The form submits the selected values even if JavaScript never loads. Use `defaultValue` to preserve an edit made before hydration. A controlled `value` takes precedence over that edit.
+
+```vue
+<script setup>
+import { SelectNative } from 'kit95/select/vue';
+
+import 'kit95/select.css';
+
+const paper = {
+  hydrate: true,
+  name: 'paper',
+  ariaLabel: 'Paper sizes',
+  multiple: true,
+  defaultValue: ['a4', 'letter'],
+  options: [
+    { label: 'ISO', options: [{ value: 'a4', label: 'A4' }] },
+    { value: 'letter', label: 'Letter' }
+  ]
+};
+</script>
+
+<template>
+  <form method="get" data-kit95-theme="original">
+    <SelectNative :options="paper" />
+    <button>Print</button>
+  </form>
+</template>
+```
+
+Give lengths in `style` explicit CSS units, such as `style: { maxWidth: '260px' }`. Vue writes numeric style values without units on the server. The separate `width` option accepts a pixel count.
+
+The server bundle must resolve the `node` condition for `kit95/select/vue`. Node and Vite's Node server builds do this by default. If you supply a default slot, Vue renders that slot instead. You can use a [static slot](fields.md#keep-edits-made-before-javascript-loads) in other server environments.
+
 ## Keep edits made before JavaScript loads
 
-Render each picker inside its own host. The DOM, Vue, Solid, Angular and Svelte adapters accept `hydrate: true` on first mount. For Vue, use a static default slot as shown in [Fields](fields.md). The adapter reuses a matching native field, keeps its focus and reads its current value without calling change handlers.
+Render each picker inside its own host. The DOM, Vue, Solid, Angular and Svelte adapters accept `hydrate: true` on first mount. Vue can [render the select on Node](#render-a-vue-select-on-the-server). For the other pickers, use a static default slot as shown in [Fields](fields.md). The adapter reuses a matching native field, keeps its focus and reads its current value without calling change handlers.
 
 ```js
 import { mountSelectNative } from 'kit95/select/dom';

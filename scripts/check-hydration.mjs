@@ -30,7 +30,7 @@ function fixtureSource() {
   );
   const controls = families.map(({ component }) => component);
   return `
-    import { createElement as h, useEffect, useLayoutEffect, useState } from 'react';
+    import { createElement as h, useEffect, useId, useLayoutEffect, useState } from 'react';
     ${imports.join('\n')}
     const fixtures = ${JSON.stringify(families)};
     const components = { ${controls.join(', ')} };
@@ -91,9 +91,14 @@ function fixtureSource() {
             h(Radio, { name:'paper', value:'a4', label:'A4', checked:true, readOnly:true, onChange:blocked }),
             h(Radio, { name:'paper', value:'letter', label:'Letter', checked:false, readOnly:true, onChange:blocked }));
         case 'ColorInput':
-          return h('form', null, h(ColorInput, {
-            ...props, readOnly: true, onChange: blocked, onInput: blocked
-          }));
+          return h('form', null,
+            h(ColorInput, { ...props, readOnly: true, onChange: blocked, onInput: blocked }),
+            h(ColorInput, {
+              name: 'paper-ink', defaultValue: '#112233', 'aria-label': 'Paper ink',
+              onChange(event) { window.colorEdits.push(event.currentTarget.value); }
+            }));
+        case 'Slider':
+          return h(RangeForm, { props });
         case 'Select':
           return h('form', null,
             h(Select, { ...props, options: [{ value: '3', label: 'March' }] }),
@@ -134,6 +139,17 @@ function fixtureSource() {
       }
     }
 
+    function RangeForm({ props }) {
+      const owner = useId();
+      return h('div', null, h('form', { id: owner }),
+        h(Slider, {
+          ...props, form: owner,
+          onKeyDown(event) { if (event.key === 'ArrowRight') event.preventDefault(); },
+          onChange(value) { window.sliderEdits.push(['change', value]); },
+          onChangeCommitted(value) { window.sliderEdits.push(['commit', value]); }
+        }));
+    }
+
     export function App({ ready, restore = noop }) {
       useLayoutEffect(restore, [restore]);
       useEffect(() => { ready(); }, []);
@@ -162,6 +178,8 @@ async function buildFixture() {
       import { hydrateRoot } from 'react-dom/client';
       import { captureTextInputDraft } from 'kit95/text-input/react';
       import { App } from './app.mjs';
+      window.sliderEdits = [];
+      window.colorEdits = [];
       const report = error => { window.issues.push(error.message); };
       window.issues = [];
       window.textCommits = [];
@@ -226,6 +244,54 @@ function readChoices(section) {
     }
     return Object.fromEntries(new FormData(form));
   });
+}
+
+async function checkPickerEvents(page, first, level) {
+  const submitted = () =>
+    level.evaluate(field => new FormData(field.form).get(field.name));
+  const composing = await level.evaluate(field =>
+    [{ isComposing: true }, { keyCode: 229 }].map(props =>
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'End',
+          bubbles: true,
+          cancelable: true,
+          ...props
+        })
+      )
+    )
+  );
+  assert.deepEqual(composing, [true, true]);
+  await level.press('ArrowRight');
+  assert.equal(await submitted(), '35');
+  assert.deepEqual(await page.evaluate(() => window.sliderEdits), []);
+  await level.press('ArrowUp');
+  assert.equal(await submitted(), '36');
+  await level.evaluate(field => field.form.reset());
+  assert.equal(await submitted(), '25');
+  assert.equal(await level.getAttribute('aria-valuenow'), '25');
+  assert.deepEqual(await page.evaluate(() => window.sliderEdits), [
+    ['change', 36],
+    ['commit', 36]
+  ]);
+  const ink = first.locator('input[name=paper-ink]');
+  const colors = await ink.evaluate(field => {
+    const property = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value'
+    );
+    function choose() {
+      property.set.call(field, '#aabbcc');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    choose();
+    field.form.reset();
+    const reset = field.value;
+    choose();
+    return [reset, field.value, window.colorEdits];
+  });
+  assert.deepEqual(colors, ['#112233', '#aabbcc', ['#aabbcc', '#aabbcc']]);
 }
 
 async function checkPage(page, { html, script }) {
@@ -481,6 +547,7 @@ async function checkPage(page, { html, script }) {
   assert.deepEqual(await page.evaluate(() => window.textCommits), commits);
 
   // Native keyboard input should reach the React handlers after hydration.
+  await checkPickerEvents(page, first, level);
   await first.getByRole('tab', { name: 'General' }).press('ArrowRight');
   await first
     .locator('[role="tab"][aria-selected="true"]:focus')

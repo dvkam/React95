@@ -187,6 +187,15 @@ async function checkCopies(page) {
     return value;
   };
   assert.equal(await input.evaluate(submit), '4');
+  await input.evaluate(field => {
+    const form = field.form;
+    form.addEventListener('reset', event => event.preventDefault(), {
+      once: true
+    });
+    form.reset();
+  });
+  await checkValue(input, '4');
+  assert.equal(await input.evaluate(submit), '4');
   await input.fill('3');
   assert.ok(await input.evaluate(field => field.validity.stepMismatch));
   assert.equal(await input.evaluate(submit), null);

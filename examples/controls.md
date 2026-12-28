@@ -179,9 +179,9 @@ Put a host inside a form and give the field a visible label. This example uses `
 ```js
 import 'kit95/themes/original.css';
 import 'kit95/number-input.css';
-import { mountNumberInput } from 'kit95/number-input/dom';
+import { mountNativeNumberInput } from 'kit95/number-input/dom';
 
-const quantity = mountNumberInput(document.getElementById('quantity'), {
+const quantity = mountNativeNumberInput(document.getElementById('quantity'), {
   id: 'copies',
   name: 'copies',
   defaultValue: 2,
@@ -198,15 +198,22 @@ The `ref` option in plain JavaScript, Angular, Solid and Svelte receives the num
 
 With `defaultValue`, the browser owns the live value. A reset returns to the default. Use `name` for submission and `form` to associate an external form by ID. The native input checks required, range and step constraints. Use `step: 'any'` to accept arbitrary decimals and disable stepping.
 
-For a controlled DOM mount, pass `value` and call `quantity.update(options)` with the accepted value. `onInput` reports edits and steps. Clearing the field reports `NaN`. `onChange` reports a step or a commit when focus leaves. Call `quantity.destroy()` when removing the host.
+Choose the mount that matches who owns the value. All three functions come from `kit95/number-input/dom`.
 
-| App     | Import                                                          | Example                                               |
-| ------- | --------------------------------------------------------------- | ----------------------------------------------------- |
-| React   | `NumberInput` from `kit95/number-input/react`                   | [Use defaultValue](react/controls/main.tsx)           |
-| Vue     | `NumberInput` from `kit95/number-input/vue`                     | [Bind field props](vue/src/Artwork.vue)               |
-| Angular | `connectNumberInput` from `kit95/number-input/angular`          | [Connect a viewChild signal](angular/src/controls.ts) |
-| Solid   | `createNumberInputRef` from `kit95/number-input/solid`          | [Attach the ref to a host](solid/src/controls.tsx)    |
-| Svelte  | `attachNumberInput` from `kit95/number-input/svelte/attachment` | [Attach the control](svelte/src/Artwork.svelte)       |
+- Use `mountNativeNumberInput` in an empty host when the form owns the value. It renders the Kit95 field and step buttons. Read the value on submit or pass `onInput(value, event)` to follow edits. Clearing the field reports `NaN`. A step that changes the value dispatches bubbling `input` and `change` events. The browser handles reset, including cancellation.
+- Use `mountClientNumberInput` in an empty host for a controlled `value` or an `onChange` callback. This callback reports steps and commits when focus leaves the control. For a controlled field, call `quantity.update(options)` with the accepted value.
+- Use `mountNumberInput` with `hydrate: true` to reuse a server field. Pass `defaultValue` to preserve an early edit or `value` to apply the app's value.
+
+All three mounts accept a complete options object on each `update`. Call `quantity.destroy()` when removing the host. The [Artwork examples](README.md) show how each framework manages the field's lifetime.
+
+| App     | Artwork example                                                              |
+| ------- | ---------------------------------------------------------------------------- |
+| HTML    | [Remove the field when the panel closes](html/controls/main.ts)              |
+| React   | [Pass defaultValue to NumberInput](react/controls/main.tsx)                  |
+| Vue     | [Bind NumberInput props](vue/src/Artwork.vue)                                |
+| Angular | [Clean up the field with afterRenderEffect](angular/src/controls.ts)         |
+| Solid   | [Release the field with onCleanup](solid/src/controls.tsx)                   |
+| Svelte  | [Return the cleanup function from the attachment](svelte/src/Artwork.svelte) |
 
 Use the same `kit95/number-input.css` in every app. The existing `kit95/number-input/svelte` entry remains available for custom templates.
 

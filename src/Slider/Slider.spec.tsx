@@ -484,3 +484,88 @@ describe('<Slider />', () => {
     });
   });
 });
+
+describe('range keyboard and form events', () => {
+  it('lets the React key handler reject edits before changing or committing the range', () => {
+    const seen: string[] = [];
+    let veto = true;
+    const { getByRole, container } = renderWithTheme(
+      <Slider
+        defaultValue={20}
+        step={10}
+        onKeyDown={event => {
+          seen.push(
+            event.currentTarget.tagName + ' ' + String(event.defaultPrevented)
+          );
+          if (veto) event.preventDefault();
+        }}
+        onChange={value => seen.push('edit ' + value)}
+        onChangeCommitted={value => seen.push('commit ' + value)}
+      />
+    );
+    container.addEventListener('keydown', event =>
+      seen.push('parent ' + String(event.defaultPrevented))
+    );
+    const input = getByRole('slider');
+    fireEvent.keyDown(input, { key: 'ArrowRight' });
+    expect(input).toHaveValue('20');
+    expect(seen.splice(0)).toEqual(['DIV false', 'parent true']);
+    veto = false;
+    for (const composition of [{ isComposing: true }, { keyCode: 229 }]) {
+      fireEvent.keyDown(input, { key: 'ArrowRight', ...composition });
+      expect(input).toHaveValue('20');
+      expect(seen.splice(0)).toEqual(['DIV false', 'parent false']);
+    }
+    fireEvent.keyDown(input, { key: 'ArrowRight' });
+    expect(input).toHaveValue('30');
+    expect(seen).toEqual(['DIV false', 'edit 30', 'commit 30', 'parent true']);
+  });
+
+  it('uses the current external form for submission and reset without replacing the input', async () => {
+    const commit = vi.fn();
+    const example = (owner: string) => (
+      <>
+        <form id='local'>
+          <Slider
+            id='level-frame'
+            name='level'
+            form={owner}
+            defaultValue={20}
+            step={10}
+            onChangeCommitted={commit}
+          />
+        </form>
+        <form id='print' />
+        <form id='scan' />
+      </>
+    );
+    const { container, getByRole, rerender } = renderWithTheme(
+      example('print')
+    );
+    const [local, print, scan] = container.querySelectorAll('form');
+    if (!local || !print || !scan) throw new Error('Missing forms');
+    const input = getByRole('slider');
+    expect(input.parentElement).toHaveAttribute('id', 'level-frame');
+    expect(input.parentElement).not.toHaveAttribute('form');
+    input.focus();
+    fireEvent.keyDown(input, { key: 'ArrowRight' });
+    expect(new FormData(local).has('level')).toBe(false);
+    expect(new FormData(print).get('level')).toBe('30');
+    rerender(example('scan'));
+    expect(getByRole('slider')).toBe(input);
+    expect(input).toHaveFocus();
+    expect(new FormData(print).has('level')).toBe(false);
+    expect(new FormData(scan).get('level')).toBe('30');
+    print.reset();
+    await Promise.resolve();
+    expect(input).toHaveAttribute('aria-valuenow', '30');
+    scan.reset();
+    expect(new FormData(scan).get('level')).toBe('20');
+    await Promise.resolve();
+    expect(input).toHaveAttribute('aria-valuenow', '20');
+    expect(input.parentElement).toHaveStyle({
+      '--kit95-slider-position': '20%'
+    });
+    expect(commit).toHaveBeenCalledExactlyOnceWith(30);
+  });
+});

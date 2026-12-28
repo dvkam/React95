@@ -1434,8 +1434,18 @@ import {
   NumberInput as VueNumberInput,
   useNumberInput
 } from 'kit95/number-input/vue';
+import { SelectNative } from 'kit95/select/vue';
 import { Tab, TabBody, Tabs, useTabs } from 'kit95/tabs/vue';
 
+const paper = await renderToString(h(SelectNative, {
+  options: {
+    hydrate: true, name: 'paper', multiple: true, defaultValue: ['a4'],
+    options: [{ label: 'ISO', options: [{ value: 'a4', label: 'A4 & A5' }] }]
+  }
+}));
+assert.match(paper, /<select [^>]*name="paper"/);
+assert.ok(paper.includes('<optgroup label="ISO">'), paper);
+assert.ok(paper.includes('selected>A4 &amp; A5</option>'), paper);
 assert.equal(typeof useTabs, 'function');
 assert.equal(typeof useNumberInput, 'function');
 const app = createSSRApp({
@@ -1494,6 +1504,20 @@ assert.ok(!html.includes('<style'), html);
 `
   );
   execFileSync(process.execPath, ['src/vue-check.mjs'], {
+    cwd: vueOnlyDir,
+    stdio: 'inherit'
+  });
+
+  // Force Vite to resolve the Node condition while bundling the server entry.
+  writeFileSync(
+    join(vueOnlyDir, 'vite.config.mjs'),
+    "export default { ssr: { noExternal: ['kit95'] } };"
+  );
+  execNodeCli(viteBin, ['build', '--ssr', 'src/vue-check.mjs'], {
+    cwd: vueOnlyDir,
+    stdio: 'inherit'
+  });
+  execFileSync(process.execPath, ['dist/vue-check.js'], {
     cwd: vueOnlyDir,
     stdio: 'inherit'
   });

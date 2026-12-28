@@ -1,11 +1,11 @@
 import { render } from '@solidjs/web';
 import { createFilterBar } from 'kit95/filter-bar/solid';
-import { createClientNumberInputRef } from 'kit95/number-input/solid';
+import { mountNativeNumberInput } from 'kit95/number-input/dom';
 import { createPresenceGroup } from 'kit95/presence-group/solid';
 import { createTabsRef } from 'kit95/tabs/solid';
 import { createTokenField } from 'kit95/token-field/solid';
 import { createVersionCompare } from 'kit95/version-compare/solid';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, onCleanup, Show } from 'solid-js';
 
 import 'kit95/themes/original.css';
 import 'kit95/button-default.css';
@@ -30,7 +30,9 @@ function Artwork() {
   const [query, setQuery] = createSignal('');
 
   const [tab, setTab] = createSignal('general');
-  const quantity = createClientNumberInputRef(() => copies);
+  function quantity(host: HTMLDivElement) {
+    onCleanup(mountNativeNumberInput(host, copies).destroy);
+  }
   const settings = createTabsRef(() => printSettings(tab(), setTab));
   const filters = createFilterBar(() => fileFilters(owner(), setOwner));
   const preview = createVersionCompare(() => ({
