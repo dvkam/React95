@@ -101,14 +101,3 @@
   border-right-color: var(--kit95-border-lightest, #fefefe);
   border-bottom-color: var(--kit95-border-lightest, #fefefe);
 }
-
-:where(
-  .kit95-button[data-variant='thin']:disabled,
-  .kit95-button[data-variant='thin'][data-disabled],
-  .kit95-button[data-variant='menu']:disabled,
-  .kit95-button[data-variant='menu'][data-disabled]
-) {
-  -webkit-text-fill-color: var(--kit95-material-text-disabled, #848584);
-  color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
-}
