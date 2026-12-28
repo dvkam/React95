@@ -11,13 +11,17 @@ import {
 } from 'kit95';
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState
 } from 'react';
 
+import { PreviewPreferences } from '../components/Accessibility';
 import { getThemeByKey, type ThemeKey } from '../themes';
+
+import focusCss from '../focus.css?inline';
 
 const apps = [
   { id: 'html', name: 'HTML', files: ['controls/main.ts'] },
@@ -180,6 +184,8 @@ function AppPanel({
   themeKey: ThemeKey;
 }) {
   const iframe = useRef<HTMLIFrameElement>(null);
+  const { strongFocus, reduceMotion, startAtExample } =
+    useContext(PreviewPreferences);
   const [assets, setAssets] = useState<Pick<Preview, 'gzip' | 'br'>>();
   function loaded() {
     applyTheme();
@@ -192,12 +198,21 @@ function AppPanel({
   const applyTheme = useCallback(() => {
     const root = iframe.current?.contentDocument?.documentElement;
     if (!root) return;
+    root.toggleAttribute('data-kit95-reduced-motion', reduceMotion);
+    const doc = root.ownerDocument;
+    const outline = doc.getElementById('pg-focus');
+    if (strongFocus && !outline) {
+      const style = doc.createElement('style');
+      style.id = 'pg-focus';
+      style.textContent = focusCss;
+      doc.head.append(style);
+    } else if (!strongFocus) outline?.remove();
     const theme = getThemeByKey(themeKey);
     root.dataset['kit95Theme'] = theme.name;
     for (const [name, color] of Object.entries(themeToCssVariables(theme))) {
       root.style.setProperty(name, color);
     }
-  }, [themeKey]);
+  }, [themeKey, strongFocus, reduceMotion]);
   useLayoutEffect(applyTheme, [applyTheme]);
   const ext =
     app.id === 'svelte' ? 'svelte' : app.id === 'angular' ? 'ts' : 'js';
@@ -247,7 +262,9 @@ function AppPanel({
               className='kit95-anchor'
               target='_blank'
               rel='noreferrer'
-              href={url}
+              href={
+                demo && !staticFile && startAtExample ? url + '#example' : url
+              }
             >
               {themeKey === 'original' ? 'Open in new tab' : 'Open original'}
             </a>

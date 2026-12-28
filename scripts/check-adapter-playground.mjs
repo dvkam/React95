@@ -39,6 +39,114 @@ async function checkHeading(page, name) {
   assert.equal(await title.count(), 1, name);
 }
 
+async function checkPreferences(page) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  const button = page.getByRole('button', {
+    name: 'Accessibility',
+    exact: true
+  });
+  const dialog = page.getByRole('dialog', { name: 'Accessibility' });
+  const focused = node => node.matches(':focus');
+  const example = page.getByRole('combobox', { name: 'Component example' });
+  const frame = page.frameLocator('iframe');
+  const link = page.getByRole('link', { name: 'Open in new tab' });
+  await button.waitFor();
+  await page.keyboard.press('Tab');
+  assert.ok(
+    await page
+      .getByRole('button', { name: 'Skip to main content' })
+      .evaluate(focused)
+  );
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('.pg-main').evaluate(focused));
+  await page.getByRole('button', { name: 'Adapters', exact: true }).click();
+  await example.selectOption('version-compare');
+  const range = frame.getByRole('slider');
+  await range.press('ArrowRight');
+  assert.equal(await range.inputValue(), '51');
+  assert.match(
+    await link.getAttribute('href'),
+    /version-compare\.html#example$/
+  );
+  await button.press('Enter');
+  const strong = dialog.getByRole('checkbox', { name: /stronger/ });
+  await strong.waitFor();
+  assert.ok(await strong.evaluate(focused));
+  await page.keyboard.press('Space');
+  await dialog.getByRole('checkbox', { name: /Reduce motion/ }).press('Space');
+  await dialog.getByRole('checkbox', { name: /Start new tabs/ }).press('Space');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.ok(await button.evaluate(focused));
+  assert.match(await link.getAttribute('href'), /version-compare\.html$/);
+  assert.equal(await range.inputValue(), '51');
+  await range.press('ArrowLeft');
+  assert.equal(
+    await frame
+      .locator('.kit95-slider')
+      .evaluate(n => getComputedStyle(n).outlineWidth),
+    '3px'
+  );
+  await example.selectOption('progress-bar');
+  const progress = frame.getByRole('progressbar');
+  const duration = () =>
+    progress.evaluate(root => {
+      root.removeAttribute('data-variant');
+      return getComputedStyle(
+        root.querySelector('.kit95-progress-bar__value'),
+        '::after'
+      ).transitionDuration;
+    });
+  await frame
+    .locator('html[data-component="progress-bar"][data-kit95-reduced-motion]')
+    .waitFor({ state: 'attached' });
+  assert.equal(await duration(), '0s');
+  await example.selectOption('hourglass');
+  const image = frame.locator('.kit95-hourglass > span');
+  const size = () =>
+    image.evaluate(n => getComputedStyle(n).backgroundImage.length);
+  await frame
+    .locator('html[data-kit95-reduced-motion]')
+    .waitFor({ state: 'attached' });
+  const still = await size();
+  assert.ok(still > 100);
+  await button.press('Enter');
+  await dialog.getByRole('checkbox', { name: /Reduce motion/ }).press('Space');
+  await dialog.getByRole('button', { name: 'Done' }).press('Enter');
+  await frame
+    .locator('html[data-kit95-reduced-motion]')
+    .waitFor({ state: 'detached' });
+  assert.ok((await size()) > still);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await frame
+    .locator('html[data-kit95-reduced-motion]')
+    .waitFor({ state: 'attached' });
+  assert.equal(await size(), still);
+  await page.reload();
+  await page.setViewportSize({ width: 320, height: 480 });
+  await button.press('Enter');
+  assert.ok(await strong.isChecked());
+  assert.equal(
+    await dialog.getByRole('checkbox', { name: /Start new tabs/ }).isChecked(),
+    false
+  );
+  assert.ok(await dialog.evaluate(n => n.scrollWidth <= n.clientWidth));
+  await dialog.getByRole('button', { name: 'Restore defaults' }).press('Enter');
+  assert.equal(await strong.isChecked(), false);
+  assert.ok(
+    await page
+      .locator('html')
+      .evaluate(n => n.hasAttribute('data-kit95-reduced-motion'))
+  );
+  await page.keyboard.press('Escape');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page
+    .locator('html[data-kit95-reduced-motion]')
+    .waitFor({ state: 'detached' });
+}
+
 async function checkDownloads(page, origin) {
   const paths = [];
   page.on('request', request => paths.push(new URL(request.url()).pathname));
@@ -442,7 +550,7 @@ async function check(browser) {
     const subset = process.argv.includes('--catalog')
       ? catalog
       : catalog.filter(({ slug }) =>
-          ['button', 'tabs', 'token-field'].includes(slug)
+          ['button', 'tabs', 'token-field', 'version-compare'].includes(slug)
         );
     const frameworkTabs = page.getByRole('tablist', { name: 'Framework' });
     assert.ok(
@@ -471,6 +579,14 @@ async function check(browser) {
           .first();
         await mount.waitFor({ state: 'attached' });
         await checkHeading(sample, entry.name);
+        assert.equal(await sample.locator('main#example').count(), 1);
+        assert.ok(
+          (
+            await page
+              .getByRole('link', { name: 'Open original' })
+              .getAttribute('href')
+          ).endsWith('/' + entry.slug + '.html#example')
+        );
         const styles = await mount.evaluate(node =>
           Array.from(
             node.ownerDocument.styleSheets,
@@ -514,6 +630,25 @@ async function check(browser) {
           ),
           name + ' ' + entry.slug + ' overflow'
         );
+        assert.equal(
+          await sample.locator('main > output').count(),
+          code.includes('function report(') ? 1 : 0,
+          name + ' ' + entry.slug
+        );
+        if (entry.slug === 'version-compare') {
+          const range = sample.getByRole('slider');
+          await sample
+            .getByRole('button', { name: 'Shared', exact: true })
+            .press('Tab');
+          for (const [key, value] of [
+            ['ArrowRight', '51'],
+            ['ArrowLeft', '50']
+          ]) {
+            await page.keyboard.press(key);
+            assert.equal(await range.inputValue(), value);
+            assert.ok(await range.evaluate(node => node.matches(':focus')));
+          }
+        }
         if (entry.slug === 'button') {
           await sample
             .getByRole('button', { name: 'Save draft' })
@@ -566,6 +701,7 @@ async function check(browser) {
     await example.selectOption('artwork');
     await checkReference(browser, server.url);
     await frame.getByRole('tab', { name: 'General' }).waitFor();
+    await checkPreferences(page);
     assert.deepEqual(errors, []);
     console.log(
       browser.browserType().name(),

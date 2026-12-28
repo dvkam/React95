@@ -48,7 +48,7 @@ function compress(source) {
   };
 }
 
-function html({ slug, name }, script, size) {
+function html({ slug, name }, script, size, reports) {
   return `<!doctype html>
 <html data-component="${slug}" lang="en" data-kit95-theme="original" data-gzip="${size.gzip}" data-br="${size.br}">
   <head>
@@ -59,10 +59,10 @@ function html({ slug, name }, script, size) {
     <link rel="stylesheet" href="../styles/${slug}.css">
   </head>
   <body>
-    <main>
+    <main id="example">
       <h1>${name} example</h1>
       <app-root></app-root>
-      <output></output>
+      ${reports ? '<output></output>' : ''}
     </main>
     <script type="module" src="./${script}"></script>
   </body>
@@ -133,8 +133,11 @@ export async function buildCatalog(examples, app, assets) {
   const angular = app === 'angular';
   const svelte = app === 'svelte';
   const input = {};
+  // Firefox exposes even an empty output as a status bar to Orca.
+  const reporting = new Set();
   for (const control of catalog) {
-    const { file, code } = await example(app, control);
+    const { file, code, reports } = await example(app, control);
+    if (reports) reporting.add(control.slug);
     source(file, code);
     let entry = file;
     if (svelte) {
@@ -219,7 +222,10 @@ mount(Example, { target: document.querySelector('app-root') });
       size.br += chunk.br;
       for (const name of chunk.imports) files.add(name);
     }
-    assets.set(prefix + control.slug + '.html', html(control, script, size));
+    assets.set(
+      prefix + control.slug + '.html',
+      html(control, script, size, reporting.has(control.slug))
+    );
   }
 }
 

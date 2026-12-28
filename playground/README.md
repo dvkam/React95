@@ -2,6 +2,18 @@
 
 Run `pnpm run playground` from the repository root after installing the dependencies. Use `pnpm run build:playground` for the production files in `playground-dist/`.
 
+## Accessibility
+
+Press Tab once to reach **Skip to main content**. Press Tab again to reach **Accessibility** in the title bar. Changes take effect as you make them. **Done** and Escape return focus to the button. The playground saves these choices in this browser when local storage is available. **Reset playground state** keeps them. Use **Restore defaults** in the dialog to clear them.
+
+- **Stronger keyboard focus** adds a black and white outline in the playground and its embedded previews. Forced colors use the system highlight.
+- **Reduce motion** stops overlay animations, progress transitions and the animated hourglass. The system preference still applies when the box is clear. In your own app, put `data-kit95-reduced-motion` on an ancestor of Hourglass or ProgressBar. Remove the attribute to follow the system again.
+- **Start new tabs at the live example** opens each live component at `#example`. Orca can start at the heading and follow the first Tab press. Clear the box to open the full page without a fragment. This setting leaves the current preview and any edits in place.
+- **Mute routine status bar announcements** keeps messages visible. Upload retries, results and component announcements still reach the screen reader.
+- **Show new tray alerts for 30 seconds** extends the usual five seconds. The tray shows the three most recent alerts.
+
+New tabs use the original theme and the device's motion preference. The stronger outline and the playground motion override apply inside the playground.
+
 ## Resize the inbox
 
 Open **Examples** and select a message in **Resizable inbox**. Drag the divider or use **Shrink list** and **Grow list**. Focus the divider to use the arrow keys. Home and End take the list to 20% and 80% of the available space. **Reset panes** returns it to 44% and keeps the selected message.
