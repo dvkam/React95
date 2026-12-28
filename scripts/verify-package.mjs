@@ -1646,7 +1646,40 @@ import {
 } from 'kit95/number-input/svelte';
 import { createTabsController, createTabsState, type TabsStateOptions } from 'kit95/tabs/core';
 
+import { renderControl } from 'kit95/server';
+import { hydrateControl } from 'kit95/hydrate';
+import { connectHydratedControl } from 'kit95/hydrate/angular';
+import { createHydratedControl } from 'kit95/hydrate/solid';
+import { attachHydratedControl } from 'kit95/hydrate/svelte';
+import { useHydratedControl } from 'kit95/hydrate/vue';
+
 ${standaloneTypeChecks.statements}
+export function serverHosts(
+  host: HTMLElement,
+  angular: Parameters<typeof connectHydratedControl>[0],
+  vue: import('vue').ShallowRef<HTMLElement | undefined>
+) {
+  const tree = extra_tree_view_dom_mountTreeView;
+  const select = extra_select_dom_mountSelect;
+  const folders = () => ({ tree: [{ id: 1, label: 'Files' }] });
+  const sizes = () => ({ options: [{ value: 2, label: 'Large' }] });
+  renderControl(document, tree, folders());
+  renderControl(document, select, sizes());
+  hydrateControl(host, tree, folders()).update({ ...folders(), selected: 1 });
+  hydrateControl(host, select, sizes()).update({ value: 2 });
+  connectHydratedControl(angular, tree, folders);
+  connectHydratedControl(angular, select, sizes);
+  createHydratedControl(tree, folders);
+  attachHydratedControl(select, sizes);
+  useHydratedControl(vue, tree, folders);
+  renderControl(document, select<number>, {
+    ...sizes(), formatDisplay: option => option.value.toFixed()
+  });
+  // @ts-expect-error TreeView requires its items.
+  renderControl(document, tree, {});
+  // @ts-expect-error Select values must be strings or numbers.
+  hydrateControl(host, select, { value: false });
+}
 export function forwardAngularNumberInput(options: AngularNumberInputOptions) {
   const adapter = createAngularNumberInput(options);
   void [

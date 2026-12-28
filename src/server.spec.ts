@@ -210,7 +210,7 @@ it('can try again after a failing mount and preserves framework boundary comment
   expect(() =>
     hydrateControl(
       host,
-      element => {
+      (element: HTMLElement, _: object) => {
         element.append(document.createElement('span'));
         throw new Error('Stopped');
       },

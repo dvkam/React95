@@ -1,14 +1,18 @@
 import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue';
 
-import type { MountControl, MountedControl } from '../common/adapters/control';
+import type {
+  AdapterOptions,
+  MountControl,
+  MountedControl
+} from '../common/adapters/control';
 import { hydrateControl } from '../hydrate';
 
-export function useHydratedControl<Options>(
+export function useHydratedControl<Mount extends MountControl<never>>(
   host: Readonly<Ref<HTMLElement | null | undefined>>,
-  mount: MountControl<Options>,
-  options: () => NoInfer<Options>
+  mount: Mount,
+  options: () => AdapterOptions<Mount>
 ) {
-  let control: MountedControl<Options> | undefined;
+  let control: MountedControl<AdapterOptions<Mount>> | undefined;
   onMounted(() => {
     watch(
       [host, options],

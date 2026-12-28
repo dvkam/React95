@@ -1,14 +1,14 @@
 import { fromAction } from 'svelte/attachments';
 
-import type { MountControl } from '../common/adapters/control';
+import type { AdapterOptions, MountControl } from '../common/adapters/control';
 import { hydrateControl } from '../hydrate';
 
-export function attachHydratedControl<Options>(
-  mount: MountControl<Options>,
-  options: () => NoInfer<Options>
+export function attachHydratedControl<Mount extends MountControl<never>>(
+  mount: Mount,
+  options: () => AdapterOptions<Mount>
 ) {
   return fromAction(
-    (element: HTMLElement, initial: Options) =>
+    (element: HTMLElement, initial: AdapterOptions<Mount>) =>
       hydrateControl(element, mount, initial),
     options
   );

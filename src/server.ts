@@ -1,4 +1,4 @@
-import type { MountControl } from './common/adapters/control';
+import type { AdapterOptions, MountControl } from './common/adapters/control';
 
 // Accept ordinary HTML content. Element names such as script and style
 // change how the parser treats text, even when it came from textContent.
@@ -74,10 +74,15 @@ function prepareFields(host: HTMLElement) {
 }
 
 /** Render a DOM adapter in an isolated HTML document supplied by the server. */
+export function renderControl<Mount extends MountControl<never>>(
+  document: Document,
+  mount: Mount,
+  options: AdapterOptions<Mount>
+): string;
 export function renderControl<Options>(
   document: Document,
   mount: MountControl<Options>,
-  options: NoInfer<Options>
+  options: Options
 ): string {
   const host = document.createElement('div');
   const control = mount(host, options);

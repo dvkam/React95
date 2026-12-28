@@ -1,4 +1,8 @@
-import type { MountControl, MountedControl } from './common/adapters/control';
+import type {
+  AdapterOptions,
+  MountControl,
+  MountedControl
+} from './common/adapters/control';
 import { activeControls } from './common/elementProps';
 
 // A non-field adapter rebuilds the widget. Transfer focus only when the
@@ -36,10 +40,15 @@ function captureFocus(root: Element) {
 }
 
 /** Attach one DOM adapter to its dedicated host. Keep matching native fields. */
+export function hydrateControl<Mount extends MountControl<never>>(
+  host: HTMLElement,
+  mount: Mount,
+  options: AdapterOptions<Mount>
+): MountedControl<AdapterOptions<Mount>>;
 export function hydrateControl<Options>(
   host: HTMLElement,
   mount: MountControl<Options>,
-  options: NoInfer<Options>
+  options: Options
 ): MountedControl<Options> {
   const original = host.firstElementChild;
   if (

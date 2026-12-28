@@ -1,12 +1,12 @@
-import type { MountControl } from '../common/adapters/control';
+import type { AdapterOptions, MountControl } from '../common/adapters/control';
 import { solidControl } from '../common/adapters/solid';
 import { hydrateControl } from '../hydrate';
 
-export function createHydratedControl<Options>(
-  mount: MountControl<Options>,
-  options: () => NoInfer<Options>
+export function createHydratedControl<Mount extends MountControl<never>>(
+  mount: Mount,
+  options: () => AdapterOptions<Mount>
 ) {
-  return solidControl<Options>((element, initial) =>
+  return solidControl<AdapterOptions<Mount>>((element, initial) =>
     hydrateControl(element, mount, initial)
   )(options);
 }

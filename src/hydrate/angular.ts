@@ -1,13 +1,13 @@
 import { angularControl, type ControlHost } from '../common/adapters/angular';
-import type { MountControl } from '../common/adapters/control';
+import type { AdapterOptions, MountControl } from '../common/adapters/control';
 import { hydrateControl } from '../hydrate';
 
-export function connectHydratedControl<Options>(
+export function connectHydratedControl<Mount extends MountControl<never>>(
   host: ControlHost,
-  mount: MountControl<Options>,
-  options: () => NoInfer<Options>
+  mount: Mount,
+  options: () => AdapterOptions<Mount>
 ) {
-  angularControl<Options>((element, initial) =>
+  angularControl<AdapterOptions<Mount>>((element, initial) =>
     hydrateControl(element, mount, initial)
   )(host, options);
 }
