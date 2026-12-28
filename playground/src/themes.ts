@@ -283,9 +283,19 @@ export function getThemeContrastAudit(theme: Theme): ContrastAuditRow[] {
       bgToken: 'headerBackground'
     },
     {
-      pair: 'Inverted text on hover selection',
+      pair: 'Menu and tree selection',
       fgToken: 'materialTextInvert',
       bgToken: 'hoverBackground'
+    },
+    {
+      pair: 'Selected option, date or table row',
+      fgToken: 'canvasTextInvert',
+      bgToken: 'hoverBackground'
+    },
+    {
+      pair: 'Text on the progress fill',
+      fgToken: 'materialTextInvert',
+      bgToken: 'progress'
     },
     {
       pair: 'Disabled text on material',

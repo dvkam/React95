@@ -42,7 +42,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-canvas-text, #0a0a0a);
   background: var(--kit95-canvas, #fff);
 }
 

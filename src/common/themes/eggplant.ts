@@ -24,14 +24,14 @@ const theme: Theme = {
   headerNotActiveBackground: '#89b0a8',
   headerNotActiveText: '#4b8178',
   headerText: '#ffffff',
-  hoverBackground: '#4b8178',
+  hoverBackground: '#365e57',
   material: '#89b0a8',
   materialDark: '#9a9e9c',
   materialText: '#050608',
   materialTextDisabled: '#526d67',
   materialTextDisabledShadow: '#cee8e3',
   materialTextInvert: '#ffffff',
-  progress: '#4b8178',
+  progress: '#365e57',
   tooltip: '#fefbcc'
 };
 
