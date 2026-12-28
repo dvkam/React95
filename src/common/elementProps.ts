@@ -81,14 +81,14 @@ export function sharedElements(key: string) {
   }
 
   return {
-    add(root: Root) {
+    add(root: HTMLElement) {
       Reflect.defineProperty(root, owner, { value: local, configurable: true });
       bindings(root).add(root);
     },
-    has(root: Root) {
+    has(root: HTMLElement) {
       return bindings(root).has(root);
     },
-    delete(root: Root) {
+    delete(root: HTMLElement) {
       bindings(root).delete(root);
       Reflect.deleteProperty(root, owner);
     }
