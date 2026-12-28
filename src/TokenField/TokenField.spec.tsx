@@ -221,6 +221,39 @@ it('renders labels and names before hydration without inserting HTML', () => {
   expect(html).toContain('Remove &lt;img&gt;');
 });
 
+it('leaves other suggestions untouched on arrow keys and updates rows after a reorder', () => {
+  const people = suggestions.map(person => ({ ...person }));
+  const { input, press, view, update } = setup('DOM', { suggestions: people });
+  const [first, next, last] = view.getAllByRole('option');
+  const person = people[2];
+  if (!first || !next || !last || !person)
+    throw new Error('Missing suggestions');
+  press('ArrowDown');
+  expect(input).toHaveAttribute('aria-activedescendant', first.id);
+  const observer = new MutationObserver(() => {});
+  observer.observe(last, {
+    attributes: true,
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
+  press('ArrowDown');
+  expect(observer.takeRecords()).toHaveLength(0);
+  observer.disconnect();
+  expect(input).toHaveAttribute('aria-activedescendant', next.id);
+  expect(next).toHaveAttribute('aria-selected', 'true');
+  person.name = 'Colleague';
+  people.reverse();
+  update({ suggestions: people, existingIds: new Set([person.id]) });
+  expect(view.getAllByRole('option')[0]).toBe(last);
+  expect(last).toHaveAttribute('data-index', '0');
+  expect(last).toHaveAttribute('aria-disabled', 'true');
+  expect(last).toHaveTextContent(person.name);
+  expect(within(last).getByText('Already added')).toBeVisible();
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute('aria-activedescendant', next.id);
+});
+
 it('preserves the current directory query on a host form reset', () => {
   const host = document.createElement('form');
   const options = {
