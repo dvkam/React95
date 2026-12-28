@@ -92,7 +92,9 @@ If a panel starts with a focusable control, pressing Tab moves focus there. Othe
 | Tab item     | `ref`, `className`, `style`, `title`, `ariaLabel`, `ariaDescribedBy`                |
 | Item's panel | `panelRef`, `panelClassName`, `panelStyle`, `panelAriaDescribedBy`, `panelTabIndex` |
 
-Use `href` for a link tab. Disabled links lose their destination. Call `event.preventDefault()` in the item's `onClick(value, event)` to cancel selection and navigation, or in the list's `onKeyDown(event)` to handle a shortcut yourself.
+Use `href` for a link tab. In React and Vue, also set `as="a"`. Disabled links lose their destination. Space activates the link. The browser handles Enter on links and both keys on buttons. For a custom element such as a div, Kit95 handles both keys. Put the key handler on the list if you need to cancel a shortcut before activation.
+
+A canceled click has different effects in the two APIs. In `mountTabs` and its Angular, Solid and Svelte bindings, calling `event.preventDefault()` in the item's `onClick(value, event)` cancels selection and navigation. In React and Vue, it cancels navigation and the list still reports the requested selection. To decline that request, keep the current controlled value.
 
 For controlled selection, pass `value` and return the new value from `onChange` through `tabs.update(options)`. Call `tabs.destroy()` when removing the host. Left and Right Arrow skip disabled tabs. Home and End select the first and last available tabs.
 
