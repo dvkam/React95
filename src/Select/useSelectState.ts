@@ -94,6 +94,14 @@ export const useSelectState = <T>({
   });
 
   const open = !readOnly && openValue;
+  // Keep the fallback active if the old option returns on a later update.
+  const active = options[computedActiveIndex];
+  if (
+    open &&
+    rawActiveOption &&
+    !Object.is(rawActiveOption.value, active?.value)
+  )
+    setActiveOption(active);
 
   useEffect(() => {
     if (readOnly && openValue && openProp === undefined) setOpen(false);

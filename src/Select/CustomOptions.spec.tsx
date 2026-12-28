@@ -20,14 +20,18 @@ type Props = {
   block?: boolean;
 };
 
-function setup(renderer: 'React' | 'DOM', props: Props = {}) {
+function setup(
+  renderer: 'React' | 'DOM',
+  props: Props = {},
+  role = 'combobox'
+) {
   const form = document.body.appendChild(document.createElement('form'));
   onTestFinished(() => form.remove());
   const ui = within(form);
   const changes = vi.fn<(option: Rate) => void>();
   const onChange = (option: Rate) => changes(option);
   const common = {
-    role: 'combobox',
+    role,
     'aria-label': 'Speed',
     name: 'speed',
     options: rates,
@@ -80,7 +84,7 @@ function setup(renderer: 'React' | 'DOM', props: Props = {}) {
     update = next => control.update(options(next));
     onTestFinished(() => control.destroy());
   }
-  const field = ui.getByRole('combobox');
+  const field = ui.getByRole(role);
   field.focus();
   return {
     form,
@@ -181,6 +185,37 @@ describe.each(['React', 'DOM'] as const)('%s custom options', renderer => {
     update({ value: 1 });
     expect(read()).toBe('1');
   });
+
+  it.each(['button', 'combobox'])(
+    'keeps focus on the fallback when a disabled %s option returns',
+    role => {
+      const { field, ui, key, update, read, changes } = setup(
+        renderer,
+        {},
+        role
+      );
+      const slow = () => ui.getByRole('option', { name: 'Slow' });
+      const press = (key: string) =>
+        fireEvent.keyDown(document.activeElement ?? document.body, { key });
+      key(' ');
+      press('ArrowDown');
+      expect(ui.getByRole('option', { name: 'Full' })).toHaveAttribute(
+        'data-active'
+      );
+      update({
+        options: rates.map(option =>
+          option.value === 3 ? { ...option, disabled: true } : option
+        )
+      });
+      expect(slow()).toHaveAttribute('data-active');
+      update({ options: [...rates] });
+      expect(slow()).toHaveAttribute('data-active');
+      expect(role === 'button' ? slow() : field).toHaveFocus();
+      press('Enter');
+      expect(read()).toBe('1');
+      expect(changes).not.toHaveBeenCalled();
+    }
+  );
 
   it('does not activate or submit an option in an entirely disabled list', () => {
     const { field, key, read, changes } = setup(renderer, {
