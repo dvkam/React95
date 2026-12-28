@@ -120,6 +120,37 @@ Use Select for a Windows 95 menu. Pass `open` to decide when the menu appears. T
 
 Both controls call `onChange(option, event)`. A SelectNative ref points to the `<select>`. A Select ref exposes the submitted input as `node`, its current string `value` and a `focus()` method for the trigger. Pass `inputProps` to set attributes on the submitted input. The `as` option changes the trigger element. The frame keeps `className`, `style` and `width`.
 
+## Menu items and tooltips
+
+Use a stable ID for each item. A label can contain a string, a number, a DOM node or a list of these. For example, this menu opens a link and calls a print command.
+
+```ts
+import { mountMenuList } from 'kit95/menu-list/dom';
+
+mountMenuList(document.getElementById('commands')!, {
+  ariaLabel: 'File',
+  inline: true,
+  items: [
+    { id: 'help', as: 'a', label: 'Help', href: '#help' },
+    { id: 'print', as: 'button', label: 'Print', onClick: () => window.print() }
+  ]
+});
+```
+
+By default, MenuList has the `menu` role. Use `inline: true` for horizontal navigation or set `role` and `aria-orientation` explicitly. Call `event.preventDefault()` in an item's `onClick` to skip `onSelect`. To manage focus yourself, set `manageFocus: false` and assign each item's `tabIndex`.
+
+To supply your own menu contents, pass DOM nodes as `children` and omit `items`. Each menu adapter also exports a standalone item. Pass its content as `children`.
+
+| Adapter | Export                | Import path               |
+| ------- | --------------------- | ------------------------- |
+| DOM     | `mountMenuListItem`   | `kit95/menu-list/dom`     |
+| Vue     | `MenuListItem`        | `kit95/menu-list/vue`     |
+| Solid   | `createMenuListItem`  | `kit95/menu-list/solid`   |
+| Svelte  | `attachMenuListItem`  | `kit95/menu-list/svelte`  |
+| Angular | `connectMenuListItem` | `kit95/menu-list/angular` |
+
+Tooltip calls `onMouseEnter`, `onMouseLeave`, `onFocus` and `onBlur` when you enter or leave the trigger. Moving focus between children of the trigger keeps the tooltip open. Use `as`, `className`, `style` and `ref` on the tooltip label.
+
 ## Keyboard and focus
 
 - Select accepts string and number values. Space opens the list. Type to find a label, press Enter to select it or Escape to cancel.

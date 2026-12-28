@@ -20,7 +20,15 @@ const samples = {
   Radio: { name: 'format', label: 'Brief', checked: true },
   Checkbox: { label: 'Publish', indeterminate: true },
   Select: { ariaLabel: 'Paper', options: [{ label: 'A4', value: 'a4' }] },
-  MenuList: { ariaLabel: 'File', items: [{ id: 'open', label: 'Open' }] },
+  MenuList: {
+    ariaLabel: 'File',
+    inline: true,
+    items: [
+      { id: 'open', label: 'Open' },
+      { id: 'edit', label: 'Edit', as: 'a', href: '#edit', disabled: true },
+      { id: 'print', label: 'Print', as: 'button' }
+    ]
+  },
   Tooltip: { trigger: 'Help', text: 'Press F1' },
   Slider: { ariaLabel: 'Volume', defaultValue: 40 },
   ColorInput: { ariaLabel: 'Ink' },
@@ -75,8 +83,9 @@ const names = Object.keys(samples).filter(
   name => manifest.exports['./' + paths.get(name) + '/dom']
 );
 assert.equal(names.length, 28);
-const components = [...names, 'SelectNative'];
+const components = [...names, 'SelectNative', 'MenuListItem'];
 paths.set('SelectNative', 'select');
+paths.set('MenuListItem', 'menu-list');
 const fixtures = [...components, 'FullRadio', 'Copies'];
 
 function client(app, root) {
@@ -103,6 +112,9 @@ function client(app, root) {
     const sizes = [{value:'s'}, {value:'m'}, {value:'m', label:'Medium'}];
     samples.SelectNative = { ariaLabel: 'Size', form: 'print', name: 'size', defaultValue: 'm', ref: size };
     window.selects = { paper, size, requests: 0 };
+    const tip = { current: null };
+    window.menus = { tip, focused: 0 };
+    samples.MenuListItem = { as: 'button', children: 'Export', onClick() { window.menus.action = 'export'; } };
     const useFullRadio = useRadio;
     const useCopies = useTextInput;
     samples.FullRadio = { name: 'format', label: 'Full', checked: false };
@@ -118,6 +130,14 @@ function client(app, root) {
     const picker = { current: null };
     window.picker = picker;
     function options(name, state) {
+      if (name === 'MenuList') return {
+        ...samples.MenuList, className: state,
+        onSelect(id) { window.menus.action = id; }
+      };
+      if (name === 'Tooltip') return {
+        ...samples.Tooltip, className: state, ref: tip, enterDelay: 0,
+        onFocus() { window.menus.focused++; }
+      };
       if (name === 'Select') return {
         ...samples.Select, className: state, ref: paper, open: state === 'after',
         onOpen() { window.selects.requests++; }
@@ -243,6 +263,27 @@ async function checkFields(page) {
   assert.equal(await page.locator('a.kit95-button').getAttribute('href'), null);
 }
 
+async function checkMenus(page) {
+  const file = page.getByRole('menu', { name: 'File' });
+  const item = name => file.getByRole('menuitem', { name });
+  assert.equal(await item('Edit').getAttribute('href'), null);
+  assert.equal(await file.getAttribute('aria-orientation'), 'horizontal');
+  await item('Open').press('ArrowRight');
+  assert.ok(await item('Print').evaluate(node => node.matches(':focus')));
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => window.menus.action), 'print');
+  await page.getByRole('menuitem', { name: 'Export' }).press('Enter');
+  assert.equal(await page.evaluate(() => window.menus.action), 'export');
+
+  await page.locator('.kit95-tooltip-trigger').focus();
+  const tip = page.getByRole('tooltip', { name: 'Press F1' });
+  await tip.waitFor();
+  assert.ok(await tip.evaluate(node => node === window.menus.tip.current));
+  assert.equal(await page.evaluate(() => window.menus.focused), 1);
+  await page.keyboard.press('Escape');
+  await tip.waitFor({ state: 'hidden' });
+}
+
 async function checkSelects(page) {
   const size = page.getByRole('combobox', { name: 'Size' });
   await size.selectOption({ index: 2 });
@@ -338,6 +379,7 @@ async function check(browser, app) {
       count => document.querySelectorAll('.before').length === count,
       fixtures.length
     );
+    await checkMenus(page);
     await checkSelects(page);
     await checkData(page);
     await checkFields(page);
@@ -404,6 +446,7 @@ async function check(browser, app) {
         return !paper.current && !size.current;
       })
     );
+    assert.equal(await page.evaluate(() => window.menus.tip.current), null);
     assert.equal(await page.evaluate(() => window.picker.current), null);
     assert.equal(await page.evaluate(() => window.refs.title.current), null);
     assert.equal(await page.evaluate(() => window.refs.panel.current), null);

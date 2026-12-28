@@ -147,6 +147,7 @@ export function bindTooltip<E>(
   }
   return {
     update,
+    position,
     destroy() {
       hide();
       stopDescribing();

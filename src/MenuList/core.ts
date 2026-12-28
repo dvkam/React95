@@ -183,6 +183,11 @@ export function createMenuController(
 
   return {
     handleKeyDown,
+    sync() {
+      if (destroyed) return;
+      observer.takeRecords();
+      sync();
+    },
     focusFirst() {
       if (destroyed) return;
       if (observer.takeRecords().length) sync();
