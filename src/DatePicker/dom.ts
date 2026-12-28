@@ -146,9 +146,13 @@ export function mountDatePicker(
     if (focus) selected?.focus();
   }
 
+  function enabledDay(event: Event) {
+    return (event.target as Element).closest<HTMLButtonElement>(
+      'button[data-day]:not(:disabled)'
+    );
+  }
   grid.onclick = event => {
-    const day = (event.target as Element).closest<HTMLElement>('[data-day]')
-      ?.dataset['day'];
+    const day = enabledDay(event)?.dataset['day'];
     if (day) choose({ ...date, day: Number(day) }, true);
   };
   grid.onkeydown = event => {
@@ -157,7 +161,8 @@ export function mountDatePicker(
       event.ctrlKey ||
       event.metaKey ||
       event.isComposing ||
-      event.defaultPrevented
+      event.defaultPrevented ||
+      !enabledDay(event)
     )
       return;
     let key = event.key;
@@ -172,8 +177,13 @@ export function mountDatePicker(
     event.preventDefault();
     choose(next, true);
   };
-  accept.onclick = () => current.onAccept?.(formatDatePickerDate(date));
-  cancel.onclick = event => current.onCancel?.(event);
+  accept.onclick = () => {
+    if (!accept.matches(':disabled'))
+      current.onAccept?.(formatDatePickerDate(date));
+  };
+  cancel.onclick = event => {
+    if (!cancel.matches(':disabled')) current.onCancel?.(event);
+  };
 
   function update(next: DatePickerOptions) {
     if (destroyed) return;
