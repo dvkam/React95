@@ -35,68 +35,26 @@ export function Notes({ restore }) {
 
 ## Capture the draft in the browser
 
-The listener keeps the snapshot current while hydration is pending. A successful form reset updates the snapshot too. The layout effect removes both listeners and restores the draft only if the same field still shows its original default. It leaves focus where the user put it.
+Call `captureTextInputDraft` once for each uncontrolled textarea. It tracks edits while React loads and stops listening when the layout effect runs. The helper restores a draft only if the original field still shows its server default. It leaves focus in place and restores the active field’s selection.
 
 ```jsx
 import 'kit95/text-input.css';
+import { captureTextInputDraft } from 'kit95/text-input/react';
 import { hydrateRoot } from 'react-dom/client';
 
 import { Notes } from './Notes.jsx';
 
-function captureDraft(root) {
-  const field = root.querySelector('textarea[name="notes"]');
-  const { defaultValue } = field;
-  const events = new AbortController();
-  const { signal } = events;
-  let draft;
-  function save() {
-    const { value, selectionStart, selectionEnd, selectionDirection } = field;
-    draft = { value, selectionStart, selectionEnd, selectionDirection };
-  }
-  save();
-  field.addEventListener('input', save, { signal });
-  field.form.addEventListener(
-    'reset',
-    event => {
-      const afterReset = () => {
-        if (!event.defaultPrevented && !signal.aborted) save();
-      };
-      queueMicrotask(() => {
-        if (event.eventPhase) setTimeout(afterReset, 0);
-        else afterReset();
-      });
-    },
-    { signal }
-  );
-
-  return () => {
-    if (signal.aborted) return;
-    events.abort();
-    if (
-      !field.isConnected ||
-      field.defaultValue !== defaultValue ||
-      field.value !== defaultValue ||
-      draft.value === defaultValue
-    )
-      return;
-    field.value = draft.value;
-    if (field === document.activeElement)
-      field.setSelectionRange(
-        draft.selectionStart,
-        draft.selectionEnd,
-        draft.selectionDirection
-      );
-  };
-}
-
 const root = document.getElementById('root');
-const restore = captureDraft(root);
+const field = root.querySelector('textarea[name="notes"]');
+const restore = captureTextInputDraft(field);
 hydrateRoot(root, <Notes restore={restore} />);
 ```
 
-This example assumes one uncontrolled textarea named `notes` inside a form, present in the initial HTML and hydrated in the same commit as its parent. For a controlled field, initialize your app's state from the live value. For a streamed form, capture and restore within its own hydration boundary.
+A successful form reset discards the pending draft. Canceling a reset keeps it. If the form might never hydrate, pass an `AbortSignal` as the second argument and abort it when you discard the form.
 
-The [packed hydration check](../scripts/check-hydration.mjs) edits the textarea before React loads, checks focus, selection and the value submitted through `FormData`, then resets it. It also checks that a new edit after hydration resets to the same original default.
+For a controlled field, initialize your app's state from the live value. For a streamed form, capture and restore within its own hydration boundary.
+
+The [packed hydration check](../scripts/check-hydration.mjs) edits one textarea and clears another before React loads. It checks focus, backward selection, submitted text and independent form resets before and after a new edit.
 
 ```sh
 node scripts/check-hydration.mjs ../kit95-apps --all-browsers

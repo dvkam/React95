@@ -21,54 +21,6 @@ const families = STANDALONE_CONTROLS.map(({ slug, smokeCheck, cssMarkers }) => {
   return { slug, selector: cssMarkers[0], ...smokeCheck };
 });
 
-// The host sees the live value before React initializes the textarea.
-// Keep the original default for form.reset(). See examples/hydration.md.
-function captureDraft(root) {
-  const field = root.querySelector('textarea[name="notes"]');
-  const { defaultValue } = field;
-  const events = new AbortController();
-  const { signal } = events;
-  let draft;
-  function save() {
-    const { value, selectionStart, selectionEnd, selectionDirection } = field;
-    draft = { value, selectionStart, selectionEnd, selectionDirection };
-  }
-  save();
-  field.addEventListener('input', save, { signal });
-  field.form.addEventListener(
-    'reset',
-    event => {
-      const afterReset = () => {
-        if (!event.defaultPrevented && !signal.aborted) save();
-      };
-      queueMicrotask(() => {
-        if (event.eventPhase) setTimeout(afterReset, 0);
-        else afterReset();
-      });
-    },
-    { signal }
-  );
-
-  return () => {
-    if (signal.aborted) return;
-    events.abort();
-    if (
-      !field.isConnected ||
-      field.defaultValue !== defaultValue ||
-      field.value !== defaultValue ||
-      draft.value === defaultValue
-    )
-      return;
-    field.value = draft.value;
-    if (field === document.activeElement)
-      field.setSelectionRange(
-        draft.selectionStart,
-        draft.selectionEnd,
-        draft.selectionDirection
-      );
-  };
-}
-
 // Use the same component tree on the server and in the browser. Exercise
 // composition and generated IDs with two copies of every family on one page.
 function fixtureSource() {
@@ -122,7 +74,7 @@ function fixtureSource() {
         case 'TextInput':
           return h('form', null,
             h(TextInput, { defaultValue: 'Title' }),
-            h(TextInput, { ...props, name: 'notes' }));
+            h(TextInput, { ...props, name: 'notes', defaultValue: 'Notes\\r\\nRevision' }));
         case 'TokenField':
           return h(TokenField, { ...props, onQueryChange: noop, onChange: noop });
         case 'TransferQueue':
@@ -161,12 +113,14 @@ async function buildFixture() {
       `
       import { createElement } from 'react';
       import { hydrateRoot } from 'react-dom/client';
+      import { captureTextInputDraft } from 'kit95/text-input/react';
       import { App } from './app.mjs';
       const report = error => { window.issues.push(error.message); };
       window.issues = [];
-      ${captureDraft.toString()}
       const root = document.getElementById('root');
-      const restore = captureDraft(root);
+      const drafts = Array.from(root.querySelectorAll('textarea[name="notes"]'),
+        field => captureTextInputDraft(field));
+      const restore = () => drafts.forEach(apply => apply());
       window.root = hydrateRoot(root,
         createElement(App, { restore, ready() { window.committed = true; } }),
         { onRecoverableError: report, onCaughtError: report, onUncaughtError: report });
@@ -243,11 +197,15 @@ async function checkPage(page, { html, script }) {
   const draft = first.locator('[data-family="text-input"] input');
   await draft.fill('Unsaved draft');
   const notes = first.locator('textarea[name="notes"]');
-  const original = 'Notes';
+  const original = 'Notes\nRevision';
   const edited = 'First line\nSecond line';
   assert.equal(await notes.inputValue(), original);
+  const cleared = page.locator(
+    'section[data-kit95-theme="highContrast"] textarea[name="notes"]'
+  );
+  await cleared.fill('');
   await notes.fill(edited);
-  await notes.evaluate(field => field.setSelectionRange(2, 7));
+  await notes.evaluate(field => field.setSelectionRange(2, 7, 'backward'));
   const before = await page.evaluateHandle(fixtures => {
     const root = document.getElementById('root');
     for (const { slug, selector } of fixtures) {
@@ -300,11 +258,16 @@ async function checkPage(page, { html, script }) {
       field.value,
       field.selectionStart,
       field.selectionEnd,
-      field.defaultValue,
+      field.selectionDirection,
+      field.defaultValue.replace(/\r\n?/g, '\n'),
       new FormData(field.form).get(field.name)
     ]),
-    [edited, 2, 7, original, edited]
+    [edited, 2, 7, 'backward', original, edited]
   );
+  assert.equal(await cleared.inputValue(), '');
+  await cleared.evaluate(field => field.form.reset());
+  assert.equal(await cleared.inputValue(), original);
+  assert.equal(await notes.inputValue(), edited);
   const attempt = async () => {
     await ink.evaluate(input => {
       // Use the browser setter so React can observe the native edit.
