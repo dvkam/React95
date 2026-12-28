@@ -191,3 +191,31 @@ export function Multiple() {
     </form>
   );
 }
+
+export function PrintQuality() {
+  const [dpi, setDpi] = React.useState(300);
+  return (
+    <GroupBox label='Print quality'>
+      <Select
+        {...choice}
+        aria-label='Print quality'
+        name='dpi'
+        width={240}
+        options={[
+          { value: 150, label: 'Draft (150 dpi)' },
+          { value: 300, label: 'Normal (300 dpi)' },
+          { value: 600, label: 'Fine (600 dpi) unavailable', disabled: true }
+        ]}
+        value={dpi}
+        formatDisplay={({ label }) => <strong>{label}</strong>}
+        formatOption={({ label }) => (
+          <span>
+            <span aria-hidden='true'>▧ </span>
+            {label}
+          </span>
+        )}
+        onChange={({ value }) => setDpi(value)}
+      />
+    </GroupBox>
+  );
+}

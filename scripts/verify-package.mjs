@@ -1672,11 +1672,28 @@ export const datePickerExample = <Standalone_date_picker_DatePicker
 const chosenDay: number | undefined = extra_date_picker_core_parseDatePickerDate('1995-08-24')?.day;
 void chosenDay;
 
-const selectOptions = [{value: 1, label:'January'}];
+const selectOptions = [{value: 1, label:'January'}, {value: 2, label: 'February', disabled: true}] as const;
+export function typedMenus(host: HTMLElement, element: Parameters<typeof extra_select_angular_connectSelect>[0]) {
+  const menu = extra_select_dom_mountSelect(host, {
+    options: selectOptions,
+    formatOption(option) { return document.createTextNode(option.value.toFixed()); }
+  });
+  menu.update({ options: [{value: 'one'}], formatDisplay: option => option.value.toUpperCase() });
+  extra_select_solid_createSelect(() => ({ options: selectOptions, formatOption: option => option.value.toFixed() }));
+  extra_select_svelte_attachSelect(() => ({ options: selectOptions, formatOption: option => option.value.toFixed() }));
+  extra_select_angular_connectSelect(element, () => ({ options: selectOptions, formatOption: option => option.value.toFixed() }));
+  const options: import('kit95/select/vue').SelectOptions<number> = {
+    options: selectOptions, formatOption: option => option.value.toFixed()
+  };
+  const vue: InstanceType<typeof extra_select_vue_Select>['$props']['options'] = options;
+  void vue;
+}
 export const selectExamples = <>
   <Standalone_select_Select
     options={selectOptions}
     defaultValue={1}
+    formatOption={option => <strong>{option.value.toFixed()}</strong>}
+    formatDisplay={option => <span>{option.label}</span>}
     ref={React.createRef<Standalone_select_SelectRef>()}
     onChange={option => { const month: number = option.value; void month; }}
   />

@@ -46,6 +46,15 @@
   width: 100%;
 }
 
+.kit95-select__trigger:where(button) {
+  font: inherit;
+  color: inherit;
+  cursor: inherit;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
 .kit95-select__trigger:focus {
   outline: none;
 }
@@ -245,7 +254,7 @@
 .kit95-select__option {
   box-sizing: border-box;
   width: 100%;
-  padding-left: 8px;
+  padding-inline-start: 8px;
   height: 32px;
   line-height: 32px;
   font-size: 1rem;
@@ -254,6 +263,11 @@
   text-overflow: ellipsis;
   color: var(--kit95-canvas-text, #0a0a0a);
   user-select: none;
+}
+
+.kit95-select__option:where([aria-disabled='true']) {
+  color: var(--kit95-canvas-text-disabled, #848584);
+  cursor: default;
 }
 
 .kit95-select__option:focus {

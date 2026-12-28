@@ -1,4 +1,5 @@
 export type SelectOption<T> = {
+  disabled?: boolean;
   label?: string;
   value: T;
 };
@@ -18,13 +19,15 @@ export function getSelectState<T>(
   const selectedIndex = options.findIndex(option => option.value === value);
   const match = active
     ? options.findIndex(
-        option => option === active || option.value === active.value
+        option =>
+          !option.disabled &&
+          (option === active || option.value === active.value)
       )
     : -1;
-  // A missing value leaves the selection empty. The first option is still
-  // reachable by keyboard when the list opens.
-  const firstIndex = options.length ? 0 : -1;
-  const activeIndex = match >= 0 ? match : Math.max(firstIndex, selectedIndex);
+  const activeIndex =
+    match >= 0
+      ? match
+      : moveSelectIndex('selected', options, -1, selectedIndex);
   return {
     selectedIndex,
     selectedOption: options[selectedIndex],
@@ -43,18 +46,23 @@ export type SelectMove =
 
 export function moveSelectIndex(
   move: SelectMove,
-  length: number,
+  choices: number | readonly SelectOption<unknown>[],
   activeIndex: number,
   selectedIndex: number
 ): number {
+  const options = typeof choices === 'number' ? undefined : choices;
+  const length = typeof choices === 'number' ? choices : choices.length;
   if (length === 0) return -1;
-
+  const enabled = (index: number) =>
+    index >= 0 && index < length && !options?.[index]?.disabled;
   let index: number;
   switch (move) {
     case 'first':
-      return 0;
+      index = 0;
+      break;
     case 'last':
-      return length - 1;
+      index = length - 1;
+      break;
     case 'next':
       index = activeIndex + 1;
       break;
@@ -62,12 +70,20 @@ export function moveSelectIndex(
       index = activeIndex - 1;
       break;
     case 'selected':
-      index = selectedIndex;
+      index = options?.[selectedIndex]?.disabled ? 0 : selectedIndex;
       break;
     default:
       index = move;
   }
-  return Math.min(length - 1, Math.max(0, index));
+  index = Math.min(length - 1, Math.max(0, index));
+  if (enabled(index)) return index;
+  if (typeof move !== 'number') {
+    const direction = move === 'previous' || move === 'last' ? -1 : 1;
+    for (index += direction; index >= 0 && index < length; index += direction) {
+      if (enabled(index)) return index;
+    }
+  }
+  return enabled(activeIndex) ? activeIndex : -1;
 }
 
 export type SelectKeyAction =
@@ -132,8 +148,12 @@ export function getSelectKeyAction(
     case 'Escape':
       return open ? { type: 'dismiss' } : undefined;
     default: {
-      const letter = /^Key[A-Z]$/.test(key) ? key.slice(3) : key;
-      return /^\p{L}$/u.test(letter) ? { type: 'search', letter } : undefined;
+      const letter = /^(?:Key[A-Z]|Digit[0-9])$/.test(key)
+        ? key.slice(-1)
+        : key;
+      return /^[\p{L}\p{N}]$/u.test(letter)
+        ? { type: 'search', letter }
+        : undefined;
     }
   }
 }
@@ -148,7 +168,11 @@ export function searchSelectOptions<T>(
   const find = (text: string, after = -1) =>
     options.findIndex(
       (option, index) =>
-        index > after && option.label?.toLocaleUpperCase().startsWith(text)
+        index > after &&
+        !option.disabled &&
+        (option.label ?? String(option.value))
+          .toLocaleUpperCase()
+          .startsWith(text)
     );
 
   // Repeat a single letter to cycle through matching options. If a longer

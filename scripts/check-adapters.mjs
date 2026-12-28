@@ -158,6 +158,15 @@ function client(app, root) {
       };
       if (name === 'Select') return {
         ...samples.Select, className: state, ref: paper, open: state === 'after',
+        name: 'paper', form: 'print',
+        options: [{value:4}, {value:5,disabled:true}, {value:6}].map(option =>
+          ({...option,label:'A'+option.value})),
+        formatOption(option) {
+          const label = document.createElement('strong');
+          label.textContent = option.label;
+          return label;
+        },
+        onChange(option, event) { window.selects.changed = [option.value, event.type]; },
         onOpen() { window.selects.requests++; }
       };
       if (name === 'SelectNative') return {
@@ -370,6 +379,20 @@ async function checkSelects(page) {
       .getByRole('option', { selected: true })
       .evaluate(option => option === document.activeElement)
   );
+  const unavailable = list.getByRole('option', { name: 'A5' });
+  assert.equal(await unavailable.getAttribute('aria-disabled'), 'true');
+  await page.keyboard.press('ArrowDown');
+  const next = list.getByRole('option', { name: 'A6' });
+  assert.ok(await next.evaluate(option => option === document.activeElement));
+  await next.locator('strong').click();
+  assert.deepEqual(await page.evaluate(() => window.selects.changed), [
+    6,
+    'click'
+  ]);
+  assert.equal(
+    await page.evaluate(() => window.selects.paper.current.value),
+    '6'
+  );
   assert.deepEqual(
     await size.evaluate(field => {
       const index = field.selectedIndex;
@@ -388,6 +411,10 @@ async function checkSelects(page) {
     fixtures.length
   );
   assert.equal(await paper.getAttribute('aria-expanded'), 'false');
+  assert.equal(
+    await page.evaluate(() => window.selects.paper.current.value),
+    '4'
+  );
 }
 
 async function checkData(page) {
