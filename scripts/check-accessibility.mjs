@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 const directory = process.argv[2];
 assert.ok(
   directory,
-  'Usage: node scripts/check-accessibility.mjs <packed examples directory>'
+  'Usage: node scripts/check-accessibility.mjs <packed examples directory> [--touch]'
 );
 const root = existsSync(join(directory, 'examples/html/package.json'))
   ? resolve(directory, 'examples')
@@ -144,7 +144,62 @@ async function checkArtwork(page, rtl) {
   await checkWidth(page);
 }
 
-async function checkApp(browser, app, rtl) {
+async function checkTouch(page) {
+  const role = (role, name) => page.getByRole(role, { name, exact: true });
+  const button = name => role('button', name);
+  async function target(node) {
+    await node.scrollIntoViewIfNeeded();
+    const box = await node.boundingBox();
+    assert.ok(
+      box && box.width >= 44 && box.height >= 44,
+      (await node.evaluate(element => element.outerHTML.slice(0, 120))) +
+        ' is smaller than 44px'
+    );
+    return node;
+  }
+  async function tap(node) {
+    await (await target(node)).tap();
+  }
+  await role('heading', 'Artwork').waitFor();
+  assert.ok(await page.evaluate(() => matchMedia('(pointer:coarse)').matches));
+  const owner = button('Owner, Me, remove filter');
+  await tap(owner);
+  await owner.waitFor({ state: 'detached' });
+  await tap(button('My copy'));
+  const range = await target(
+    role('slider', 'Reveal my copy versus shared copy')
+  );
+  await range.and(page.locator('[aria-valuetext^="100%"]')).waitFor();
+  assert.equal(await range.inputValue(), '100');
+  await tap(button('Decrease my copy reveal by 5%'));
+  await range.and(page.locator('[aria-valuetext^="95%"]')).waitFor();
+  assert.equal(await range.inputValue(), '95');
+  await tap(button(/more|people here/));
+  await button('Show fewer').waitFor();
+  await checkWidth(page);
+
+  const search = await target(role('combobox', 'Find a person'));
+  await search.fill('Sam');
+  await tap(role('option', /Design/));
+  const remove = button('Remove Sam Lee');
+  await tap(remove);
+  await remove.waitFor({ state: 'detached' });
+  await tap(role('tab', 'Paper'));
+  await role('tabpanel', 'Paper').waitFor();
+  await tap(role('tab', 'General'));
+  await target(role('spinbutton', 'Copies'));
+  await tap(button('Increment'));
+  await page.waitForFunction(
+    () => document.querySelector('input[name=copies]').value === '4'
+  );
+  await tap(button('Decrement'));
+  await page.waitForFunction(
+    () => document.querySelector('input[name=copies]').value === '2'
+  );
+  await checkWidth(page);
+}
+
+async function checkApp(browser, app, rtl, touch = false) {
   const dist = join(
     root,
     app,
@@ -152,7 +207,8 @@ async function checkApp(browser, app, rtl) {
     app === 'angular' ? 'browser' : ''
   );
   const page = await browser.newPage({
-    viewport: { width: rtl ? 320 : 360, height: 800 }
+    viewport: { width: rtl ? 320 : 360, height: 800 },
+    hasTouch: touch
   });
   const errors = [];
   page.setDefaultTimeout(4000);
@@ -182,7 +238,8 @@ async function checkApp(browser, app, rtl) {
       () => matchMedia('(forced-colors: active)').matches
     );
     assert.equal(forced, rtl, 'Unexpected forced-colors mode');
-    await checkArtwork(page, rtl);
+    if (touch) await checkTouch(page);
+    else await checkArtwork(page, rtl);
     assert.deepEqual(errors, []);
   } catch (error) {
     const focus = await page
@@ -199,6 +256,7 @@ async function checkApp(browser, app, rtl) {
   }
 }
 
+const touch = process.argv.includes('--touch');
 const failures = [];
 for (const engine of [chromium, firefox, webkit]) {
   const browser = await engine.launch(
@@ -210,7 +268,8 @@ for (const engine of [chromium, firefox, webkit]) {
     for (const app of apps) {
       const results = await Promise.allSettled([
         checkApp(browser, app, false),
-        checkApp(browser, app, true)
+        checkApp(browser, app, true),
+        ...(touch ? [checkApp(browser, app, true, true)] : [])
       ]);
       const failed = results.filter(result => result.status === 'rejected');
       if (failed.length) {
@@ -221,7 +280,7 @@ for (const engine of [chromium, firefox, webkit]) {
         continue;
       }
       console.log(
-        `${engine.name()} ${app} passed at 360px LTR and 320px RTL with forced colors`
+        `${engine.name()} ${app} passed at 360px LTR and 320px RTL with forced colors${touch ? ' and touch' : ''}`
       );
     }
   } finally {
@@ -229,4 +288,4 @@ for (const engine of [chromium, firefox, webkit]) {
   }
 }
 if (failures.length)
-  throw new AggregateError(failures, 'Artwork keyboard checks failed');
+  throw new AggregateError(failures, 'Artwork accessibility checks failed');
