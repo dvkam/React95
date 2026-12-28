@@ -48,35 +48,53 @@ function useColorPreview(
 ) {
   const [preview, setPreview] = useState(defaultValue);
   const accepted = useRef(defaultValue);
-  const pending = useRef<ReturnType<typeof observeColorReset> | null>(null);
   useLayoutEffect(() => {
     const input = inputRef.current;
     if (!input) return;
     if (value !== undefined) {
       if (input.value !== value) input.value = value;
+      accepted.current = input.value;
       return;
     }
     // A user can edit the server-rendered input before hydration.
     accepted.current = input.value;
     setPreview(input.value);
-    const reset = observeColorReset(input, color => {
+    let editing = false;
+    const reset = observeColorReset(input, current => {
+      // Reset bypasses React's value setter. Record the browser's normalized
+      // default before React compares it with the next native edit.
+      if (editing) input.value = input.defaultValue;
+      const color = input.value;
+      input.value = color;
+      if (editing && color !== current)
+        Reflect.set(HTMLInputElement.prototype, 'value', current, input);
       accepted.current = color;
       setPreview(color);
     });
-    pending.current = reset;
+    const flush = () => {
+      editing = true;
+      reset.flush();
+      editing = false;
+    };
+    input.addEventListener('input', flush, true);
+    input.addEventListener('change', flush, true);
     return () => {
-      pending.current = null;
+      input.removeEventListener('input', flush, true);
+      input.removeEventListener('change', flush, true);
       reset.destroy();
     };
   }, [inputRef, value, as]);
 
-  function accept(input: HTMLInputElement) {
-    pending.current?.flush();
+  function accept(input: HTMLInputElement, change = false) {
     if (input.readOnly || input.matches(':disabled')) {
       const field = input;
       field.value = value ?? accepted.current;
       return false;
     }
+    // The browser lowercases hex colors. React may see a second change
+    // when it restores a controlled value with uppercase digits.
+    if (change && value !== undefined && input.value === accepted.current)
+      return false;
     if (value === undefined) {
       accepted.current = input.value;
       setPreview(input.value);
@@ -116,7 +134,7 @@ export function createColorInput(Trigger: React.ComponentType<TriggerProps>) {
       const handleChange: React.ChangeEventHandler<
         HTMLInputElement
       > = event => {
-        if (accept(event.currentTarget)) onChange?.(event);
+        if (accept(event.currentTarget, true)) onChange?.(event);
       };
       const handleInput: ColorInputProps['onInput'] = event => {
         if (accept(event.currentTarget)) onInput?.(event);

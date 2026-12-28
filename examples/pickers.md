@@ -227,7 +227,13 @@ ink.current?.focus();
 
 ColorInput now puts `className` and `style` on the input, like React. To style the outer button, target `.kit95-color-input` inside your host. Set `readOnly` to keep the value in form submissions while blocking edits.
 
-Slider keeps `id`, `tabIndex`, the accessible name and `aria-valuetext` on its range input. The wrapper receives `as`, `className` and `style`. Changing the wrapper tag preserves focus and the edited value. To handle a keyboard shortcut yourself, call `event.preventDefault()` in `onKeyDown`.
+The native Slider adapters put `id`, `tabIndex`, the accessible name and `aria-valuetext` on the range input. The wrapper receives `as`, `className` and `style`. Changing the wrapper tag preserves focus and the edited value.
+
+In React, `id` and the ref identify the Slider wrapper. Give the range an accessible name with `aria-label` or `aria-labelledby`. Use `form` on Slider to associate the range with an external form. A reset on that form restores the range value and thumb without firing a callback.
+
+In every adapter, calling `event.preventDefault()` in `onKeyDown` cancels a slider step before `onChange` or `onChangeCommitted` runs. Both callbacks report the proposed value. When a controlled parent declines an edit, the range keeps the previous value for submission.
+
+React ColorInput uses React's `onChange(event)` convention. Read `event.currentTarget.value` in the handler. With the native adapters, use `onInput(value, event)` for a preview and `onChange(value, event)` for the committed color.
 
 ## Menu items and tooltips
 
