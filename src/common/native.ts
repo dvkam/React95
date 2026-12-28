@@ -129,6 +129,9 @@ export function setChildren(
   children: ContainerOptions['children']
 ) {
   const items = asChildren(children);
+  // A caller can take a rendered text node and supply it as a child.
+  for (const item of items)
+    if (typeof item === 'object') ownedText.delete(item);
   items.forEach((item, index) => {
     const current = node.childNodes[index];
     if (current === item) return;
