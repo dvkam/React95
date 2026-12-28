@@ -1,4 +1,10 @@
-export type ViewId = 'workbench' | 'examples' | 'catalog' | 'themes' | 'docs';
+export type ViewId =
+  | 'workbench'
+  | 'adapters'
+  | 'examples'
+  | 'catalog'
+  | 'themes'
+  | 'docs';
 
 export type PlaygroundStatus =
   | string

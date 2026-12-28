@@ -4,6 +4,7 @@ import { extname } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 const types = {
+  '.html': 'text/html',
   '': 'text/html',
   '.css': 'text/css',
   '.js': 'text/javascript',
