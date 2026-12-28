@@ -58,6 +58,14 @@ In Firefox 162 with Orca 48.1 on Linux, the range produced two accessible value 
 
 Kit95 keeps the native range and both percentages. React now replaces the text node in the visible percentage readout when the value changes. The step buttons use a separate live region. Check those buttons separately so a repeated slider value does not count as a second button announcement.
 
+### Check step buttons separately
+
+Open each live VersionCompare example at `#example`. From 50%, press Right, Left, Right and Left on the range. Tab to Decrease and press Space twice. Tab to Increase and press Space twice. Pause at least 1.3 seconds between actions. Expect 45%, 40%, 45% and 50% local on the buttons. The range should give both percentages and leave the button status empty.
+
+On Linux, Orca's speech log contained one expected value for each of 48 button presses and 48 range changes. This run used desktop keystrokes with Firefox and Chromium across all six integrations. The log records speech requests. Listen separately for cutoffs and check faster sequences on the device.
+
+The packed playground test checks focus, both percentages and the sequence of live region updates. It cannot tell whether a screen reader spoke them.
+
 ## Check focus while Firefox loads a preview
 
 With Orca's automatic page reading enabled, choose **Adapters**, select **VersionCompare** and use **Open in new tab**. The address should end in `version-compare.html#example`. Press Tab as soon as the page opens. In the example, move through Local, Equal split and Shared to the slider. Press Right and Left. Listen for both percentages and check that focus stays on the slider.
