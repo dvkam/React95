@@ -759,6 +759,7 @@
     },
     "./select/vue": {
       "types": "./dist/Select/vue.d.ts",
+      "node": "./dist/Select/vueServer.js",
       "import": "./dist/Select/vue.js"
     },
     "./select/core": {
