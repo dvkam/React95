@@ -14,7 +14,12 @@ import {
   type TransferAction,
   type TransferItem
 } from './core';
-import { rowSnapshot, sameTransfer } from './rows';
+import {
+  collectOutcomes,
+  meterSegments,
+  rowSnapshot,
+  sameTransfer
+} from './rows';
 
 export type {
   TransferAction,
@@ -79,17 +84,8 @@ function batchStatus(status: HTMLElement) {
 
   return {
     update(items: readonly TransferItem[]) {
-      const prior = previous;
+      collectOutcomes(previous, items, pending);
       previous = items;
-      if (!prior) return;
-      let old: Map<string, TransferItem> | undefined;
-      for (const item of items) {
-        if (item.phase !== 'complete' && item.phase !== 'failed') continue;
-        old ??= new Map(prior.map(file => [file.id, file]));
-        const last = old.get(item.id);
-        if (last?.phase !== item.phase || last.attemptId !== item.attemptId)
-          pending.set(item.id, item);
-      }
       if (pending.size && timer === undefined) timer = setTimeout(announce, 80);
     },
     clear() {
@@ -133,7 +129,9 @@ export function mountTransferQueue(
     const row = el('li');
     const select = el('button');
     select.type = 'button';
-    select.onclick = () => current.onSelectItem?.(id);
+    select.onclick = () => {
+      if (!select.matches(':disabled')) current.onSelectItem?.(id);
+    };
     select.dataset['name'] = '';
     const check = el('span');
     check.setAttribute('aria-hidden', 'true');
@@ -147,8 +145,6 @@ export function mountTransferQueue(
     progress.max = 100;
     const meter = el('div', 'kit95-transfer-queue__meter');
     meter.setAttribute('aria-hidden', 'true');
-    const segments = Array.from({ length: 8 }, () => el('span'));
-    meter.append(...segments);
     const amount = el('span');
     amount.setAttribute('aria-hidden', 'true');
     track.append(progress, meter, amount);
@@ -191,11 +187,12 @@ export function mountTransferQueue(
       if (percent === null) progress.removeAttribute('value');
       else progress.value = percent;
       setText(amount, percent === null ? '…' : percent + '%');
-      segments.forEach((segment, index) => {
-        const filled =
-          percent === null
-            ? index >= 2 && index <= 4
-            : index < Math.round((percent * segments.length) / 100);
+      const blocks = meterSegments(percent);
+      while (meter.childElementCount > blocks.length)
+        meter.lastElementChild?.remove();
+      blocks.forEach((filled, index) => {
+        const segment = meter.children[index] ?? meter.appendChild(el('span'));
+        if (segment.hasAttribute('data-filled') === filled) return;
         if (filled) segment.setAttribute('data-filled', 'true');
         else segment.removeAttribute('data-filled');
       });
@@ -215,7 +212,10 @@ export function mountTransferQueue(
           button = el('button', '', labels[action]);
           button.type = 'button';
           button.dataset['action'] = action;
-          button.onclick = () => current.onAction(id, action);
+          button.onclick = () => {
+            if (button && !button.matches(':disabled'))
+              current.onAction(id, action);
+          };
           buttons.set(action, button);
         }
         button.setAttribute('aria-label', labels[action] + ' ' + item.name);

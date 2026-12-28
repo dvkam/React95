@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type FocusEvent,
+  type HTMLAttributes,
   type RefObject
 } from 'react';
 
@@ -19,7 +19,12 @@ import {
   type TransferAction,
   type TransferItem
 } from './core';
-import { rowSnapshot, sameTransfer } from './rows';
+import {
+  collectOutcomes,
+  meterSegments,
+  rowSnapshot,
+  sameTransfer
+} from './rows';
 
 export type {
   TransferAction,
@@ -59,16 +64,8 @@ function BatchStatus({ items }: { items: readonly TransferItem[] }) {
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
-    const old = new Map(previous.current.map(item => [item.id, item]));
+    collectOutcomes(previous.current, items, pending.current);
     previous.current = items;
-    for (const item of items) {
-      const prior = old.get(item.id);
-      if (
-        (item.phase === 'complete' || item.phase === 'failed') &&
-        (prior?.phase !== item.phase || prior.attemptId !== item.attemptId)
-      )
-        pending.current.set(item.id, item);
-    }
     if (!pending.current.size || timer.current !== null) return;
     timer.current = window.setTimeout(() => {
       timer.current = null;
@@ -111,72 +108,37 @@ function BatchStatus({ items }: { items: readonly TransferItem[] }) {
   );
 }
 
-const segments = [0, 1, 2, 3, 4, 5, 6, 7];
-
 type FocusedRow = { element: HTMLElement; id: string; index: number };
 type RowProps = {
-  onAction: TransferQueueProps['onAction'];
-  onSelectItem: TransferQueueProps['onSelectItem'];
+  selectable: boolean;
   supportsPause: boolean;
   item: TransferItem;
   selected: boolean;
-  index: number;
-  focused: RefObject<FocusedRow | null>;
 };
 
 const TransferRow = memo(
   function TransferRow({
     item,
     selected,
-    index,
-    focused,
-    onAction,
-    onSelectItem,
+    selectable,
     supportsPause
   }: RowProps) {
-    const focusRef = focused;
     const percent = getPercent(item);
     const actions = getAvailableActions(item, { supportsPause });
-    const trackFocus = {
-      onFocus(event: FocusEvent<HTMLElement>) {
-        focusRef.current = {
-          element: event.currentTarget,
-          id: item.id,
-          index
-        };
-      },
-      onBlur(event: FocusEvent<HTMLElement>) {
-        const prior = focusRef.current;
-        if (event.relatedTarget) focusRef.current = null;
-        // A browser may blur a button while React is removing it.
-        // Keep its position until the layout effect restores focus.
-        else
-          queueMicrotask(() => {
-            if (focusRef.current === prior && prior?.element.isConnected)
-              focusRef.current = null;
-          });
-      }
-    };
     const name = (
       <>
-        {onSelectItem && <span aria-hidden='true'>{selected ? '✓' : ''}</span>}
+        {selectable && <span aria-hidden='true'>{selected ? '✓' : ''}</span>}
         <bdi>{item.name}</bdi>
       </>
     );
     return (
       <li data-selected={selected ? 'true' : undefined} data-phase={item.phase}>
-        {onSelectItem ? (
-          <button
-            {...trackFocus}
-            data-name=''
-            type='button'
-            aria-pressed={selected}
-            onClick={() => onSelectItem(item.id)}
-          >
+        {selectable ? (
+          <button data-name='' type='button' aria-pressed={selected}>
             {name}
           </button>
         ) : (
-          <span data-name='' tabIndex={-1} {...trackFocus}>
+          <span data-name='' tabIndex={-1}>
             {name}
           </span>
         )}
@@ -187,15 +149,9 @@ const TransferRow = memo(
             value={percent ?? undefined}
           />
           <div className='kit95-transfer-queue__meter' aria-hidden='true'>
-            {segments.map(segment => {
-              const filled =
-                percent === null
-                  ? segment >= 2 && segment <= 4
-                  : segment < Math.round((percent * segments.length) / 100);
-              return (
-                <span key={segment} data-filled={filled ? 'true' : undefined} />
-              );
-            })}
+            {meterSegments(percent).map((filled, index) => (
+              <span key={index} data-filled={filled ? 'true' : undefined} />
+            ))}
           </div>
           <span aria-hidden='true'>
             {percent === null ? '…' : `${percent}%`}
@@ -207,10 +163,8 @@ const TransferRow = memo(
             <button
               type='button'
               key={action}
-              {...trackFocus}
               data-action={action}
               aria-label={`${ACTION_LABELS[action]} ${item.name}`}
-              onClick={() => onAction(item.id, action)}
             >
               {ACTION_LABELS[action]}
             </button>
@@ -227,13 +181,14 @@ const TransferRow = memo(
   },
   (previous, next) =>
     previous.selected === next.selected &&
-    previous.index === next.index &&
-    previous.focused === next.focused &&
-    previous.onAction === next.onAction &&
-    previous.onSelectItem === next.onSelectItem &&
+    previous.selectable === next.selectable &&
     previous.supportsPause === next.supportsPause &&
     sameTransfer(previous.item, next.item)
 );
+
+function rowIndex(list: HTMLUListElement, target: Element) {
+  return Array.prototype.indexOf.call(list.children, target.closest('li'));
+}
 
 export const TransferQueue = forwardRef<HTMLDivElement, TransferQueueProps>(
   function TransferQueue(
@@ -253,6 +208,42 @@ export const TransferQueue = forwardRef<HTMLDivElement, TransferQueueProps>(
   ) {
     const list = useRef<HTMLUListElement>(null);
     const focused = useRef<FocusedRow | null>(null);
+    const snapshots = items.map(rowSnapshot);
+
+    // Native buttons handle keyboard activation. React updates the list
+    // handlers before refs run, even when it skips every row.
+    const listEvents: HTMLAttributes<HTMLUListElement> = {
+      onClick(event) {
+        const button = (event.target as Element).closest('button');
+        if (!button || button.matches(':disabled')) return;
+        const item = snapshots[rowIndex(event.currentTarget, button)];
+        if (!item) return;
+        if (button.hasAttribute('data-name')) onSelectItem?.(item.id);
+        else {
+          const action = getAvailableActions(item, { supportsPause }).find(
+            value => value === button.dataset['action']
+          );
+          if (action) onAction(item.id, action);
+        }
+      },
+      onFocus(event) {
+        const element = event.target;
+        const index = rowIndex(event.currentTarget, element);
+        const item = snapshots[index];
+        if (item) focused.current = { element, id: item.id, index };
+      },
+      onBlur(event) {
+        const prior = focused.current;
+        if (event.relatedTarget) focused.current = null;
+        // A browser may blur a button while React is removing it.
+        // Keep its position until the layout effect restores focus.
+        else
+          queueMicrotask(() => {
+            if (focused.current === prior && prior?.element.isConnected)
+              focused.current = null;
+          });
+      }
+    };
 
     useLayoutEffect(() => {
       const prior = focused.current;
@@ -310,16 +301,13 @@ export const TransferQueue = forwardRef<HTMLDivElement, TransferQueueProps>(
             No files in the transfer queue yet.
           </div>
         )}
-        <ul ref={list} aria-label={ariaLabel} tabIndex={-1}>
-          {items.map((item, index) => (
+        <ul ref={list} aria-label={ariaLabel} tabIndex={-1} {...listEvents}>
+          {snapshots.map(item => (
             <TransferRow
               key={item.id}
-              item={rowSnapshot(item)}
+              item={item}
               selected={selectedId === item.id}
-              index={index}
-              focused={focused}
-              onAction={onAction}
-              onSelectItem={onSelectItem}
+              selectable={!!onSelectItem}
               supportsPause={supportsPause}
             />
           ))}
