@@ -1,6 +1,7 @@
 import { isComposing, type CompositionKey } from '../common/isComposing';
 import {
   getTabControlAttributes,
+  getTabIds,
   isTabDisabled,
   isTabEnabled,
   mapTabRows,
@@ -217,9 +218,6 @@ export function createTabsState<
       const index = tabs.length;
       const disabled = isTabDisabled(item);
       const hidden = Boolean(item.hidden);
-      const id = item.id ?? (idPrefix ? `${idPrefix}-tab-${index}` : undefined);
-      const panelId =
-        item.panelId ?? (idPrefix ? `${idPrefix}-panel-${index}` : undefined);
       const tab = {
         item,
         value: item.value,
@@ -231,8 +229,7 @@ export function createTabsState<
         disabled,
         hidden,
         enabled: !disabled && !hidden,
-        ...(id !== undefined && { id }),
-        ...(panelId !== undefined && { panelId })
+        ...getTabIds(idPrefix, index, item.id, item.panelId)
       };
       tabs.push(tab);
       return tab;

@@ -500,7 +500,7 @@ describe('polymorphic Button activation and default type parity', () => {
       type?: string;
     }
   >(({ children, disabled: _1, type: _2, ...rest }, ref) => (
-    <a ref={ref} {...rest}>
+    <a ref={ref} data-has-href={Object.hasOwn(rest, 'href')} {...rest}>
       {children}
     </a>
   ));
@@ -699,6 +699,7 @@ describe('polymorphic Button activation and default type parity', () => {
         <Button
           as={CustomAnchor}
           data-testid='custom-anchor'
+          className='custom kit95-button'
           disabled
           href='#custom-dest'
           onClick={onClick}
@@ -709,7 +710,8 @@ describe('polymorphic Button activation and default type parity', () => {
       );
 
       const customAnchor = getByTestId('custom-anchor');
-      expect(customAnchor).not.toHaveAttribute('href');
+      expect(customAnchor.className).toBe('custom kit95-button');
+      expect(customAnchor).toHaveAttribute('data-has-href', 'false');
       expectDisabledAnchor(customAnchor, onClick, ref);
 
       rerender(
@@ -722,6 +724,10 @@ describe('polymorphic Button activation and default type parity', () => {
         >
           Custom enabled link
         </Button>
+      );
+      expect(getByTestId('custom-anchor')).toHaveAttribute(
+        'data-has-href',
+        'true'
       );
       expectReEnabledAnchor(
         getByTestId('custom-anchor'),

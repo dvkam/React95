@@ -19,6 +19,7 @@ import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import useForkRef from '../common/hooks/useForkRef';
 import { useNativePreview } from '../common/hooks/useNativePreview';
+import { mergeClassName } from '../common/layout';
 import { resetRoot } from '../common/observeReset';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
@@ -403,15 +404,6 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     }, [as, defaultValue, form, isControlled, setValueState]);
 
     const Component = as as ElementType;
-    const hasRootClass =
-      typeof className === 'string' &&
-      className.split(/\s+/).includes(NUMBER_INPUT_CLASS_NAME);
-    const mergedClassName = className
-      ? hasRootClass
-        ? className
-        : `${NUMBER_INPUT_CLASS_NAME} ${className}`
-      : NUMBER_INPUT_CLASS_NAME;
-
     const buttonsDisabled = native || disabled || readOnly || step === 'any';
     const buttonVariant = variant === 'flat' ? 'flat' : 'raised';
     const inputValue =
@@ -423,7 +415,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     return (
       <Component
-        className={mergedClassName}
+        className={mergeClassName(NUMBER_INPUT_CLASS_NAME, className)}
         data-disabled={disabled ? '' : undefined}
         data-readonly={readOnly ? '' : undefined}
         data-variant={variant}
