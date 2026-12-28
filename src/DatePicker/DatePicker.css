@@ -16,6 +16,10 @@
   justify-content: space-between;
 }
 
+.kit95-date-picker .kit95-select {
+  height: 48px;
+}
+
 .kit95-date-picker__calendar {
   width: 234px;
   margin: 1rem 0;

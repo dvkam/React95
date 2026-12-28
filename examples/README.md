@@ -53,7 +53,7 @@ node scripts/check-accessibility.mjs ../kit95-apps --touch
 
 The [parity check](../scripts/check-parity.mjs) builds the same gallery in six integrations. It compares each framework to plain HTML in the same browser. Each family gets one sample drawn from the [package inventory](../scripts/standalone-controls.ts). The first page uses the original theme at 480 pixels. The second uses the high contrast theme with right-to-left text at 320 pixels. The browser requests reduced motion so the hourglass holds still.
 
-The gallery checks each sample for horizontal overflow. With `--actions`, it also activates links and buttons, edits fields, selects an option and checks the menu, slider, color preview, calendar, tree and tooltip. It opens a fresh gallery for each direction so the second set of checks starts with untouched controls.
+The gallery checks each sample for horizontal overflow. With `--actions`, it also activates links and buttons, edits fields, selects an option and checks the menu, slider, color preview, calendar, tree and tooltip. The file checks choose and drop files in memory, dismiss a rejected file, request queue removal and change the table sort direction. They check the callback data and keyboard focus. It opens a fresh gallery for each direction so the second set of checks starts with untouched controls.
 
 All three browsers compare accessible names, roles, element positions, dimensions and computed styles. Chromium and Firefox also compare full-page screenshots byte for byte. WebKit sometimes paints the one-pixel hatch on the counter differently between loads of the same HTML. The check uses the computed gradient and geometry there.
 

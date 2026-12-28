@@ -1,4 +1,13 @@
 const noop = () => {};
+function record(name, value) {
+  const { dataset } = document.querySelector('main');
+  const events = JSON.parse(dataset[name] ?? '[]');
+  events.push(value);
+  dataset[name] = JSON.stringify(events);
+}
+export function sortFiles(sort) {
+  record('sort', sort);
+}
 const image =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="100"/%3E';
 export const tabs = [
@@ -29,7 +38,15 @@ export function options({ component, props = {}, children }) {
     case 'Radio':
       return { ...props, defaultChecked: false };
     case 'FileDropField':
-      return { onPick: noop };
+      return {
+        accept: ['.txt'],
+        onPick({ accepted, rejected }) {
+          record('files', {
+            accepted: accepted.map(file => file.name),
+            rejected: rejected.map(file => file.name)
+          });
+        }
+      };
     case 'FilterBar':
       return { ...props, onRemove: noop, onClear: noop };
     case 'MenuList':
@@ -52,6 +69,8 @@ export function options({ component, props = {}, children }) {
       return {
         ...props,
         columns: [{ key: 'name', label: 'Name' }],
+        sort: { column: 'name', direction: 'asc' },
+        onSort: sortFiles,
         rows: [{ name: 'Letter.txt' }]
       };
     case 'Tabs':
@@ -62,7 +81,9 @@ export function options({ component, props = {}, children }) {
       return { ...props, trigger: children };
     case 'TransferQueue':
       return {
-        onAction: noop,
+        onAction(id, action) {
+          record('transfer', { id, action });
+        },
         items: [{ id: 'a', name: 'Letter.txt', attemptId: 1, phase: 'queued' }]
       };
     case 'VersionCompare':
