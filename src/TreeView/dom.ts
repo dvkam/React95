@@ -31,8 +31,8 @@ export type TreeViewOptions<T = NodeId> = NativeOptions & {
   defaultSelected?: NoInfer<T>;
   expanded?: readonly NoInfer<T>[];
   selected?: NoInfer<T> | null;
-  onNodeSelect?: (event: MouseEvent, id: T) => void;
-  onNodeToggle?: (event: MouseEvent, ids: T[]) => void;
+  onNodeSelect?(event: MouseEvent, id: T): void;
+  onNodeToggle?(event: MouseEvent, ids: T[]): void;
 };
 
 export function mountTreeView<T = NodeId>(
