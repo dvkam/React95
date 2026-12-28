@@ -6,10 +6,18 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
-import { bindNumberInput, createNumberInputState, formatSize } from './binding';
+import {
+  bindNumberInput,
+  resolveFiniteNumber,
+  resolveStep,
+  resolveVariant,
+  formatSize
+} from './binding';
 import type { NumberInputStateOptions } from './core';
 import {
   NUMBER_INPUT_CLASS_NAMES as classes,
+  NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
+  NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
   numberInputStepKey,
   formatNumberInputValue,
   parseNumberInputValue,
@@ -123,7 +131,6 @@ export function mountNumberInput(
       form = input.form;
     }
 
-    const state = createNumberInputState(next);
     const styled = next.styled ?? true;
     const tag = next.as ?? 'div';
     if (root.localName !== tag) {
@@ -143,7 +150,7 @@ export function mountNumberInput(
         focused.focus({ preventScroll: true });
     }
     frame(root, styled ? classes.root : '', next);
-    root.dataset['variant'] = state.variant;
+    root.dataset['variant'] = resolveVariant(next.variant);
     if (next.width !== undefined) root.style.width = formatSize(next.width);
     attribute(root, 'dir', next.dir);
     field.className = styled ? classes.field : '';
@@ -154,20 +161,26 @@ export function mountNumberInput(
     down.icon.className = styled ? classes.icon + ' ' + classes.iconDown : '';
     up.icon.textContent = styled ? '' : '▲';
     down.icon.textContent = styled ? '' : '▼';
-    up.button.setAttribute('aria-label', state.incrementLabel);
-    down.button.setAttribute('aria-label', state.decrementLabel);
-    attribute(input, 'id', state.id);
-    attribute(input, 'name', state.name);
-    attribute(input, 'aria-label', state.ariaLabel);
-    attribute(input, 'aria-labelledby', state.ariaLabelledBy);
-    attribute(input, 'aria-describedby', state.ariaDescribedBy);
+    up.button.setAttribute(
+      'aria-label',
+      next.incrementLabel ?? NUMBER_INPUT_DEFAULT_INCREMENT_LABEL
+    );
+    down.button.setAttribute(
+      'aria-label',
+      next.decrementLabel ?? NUMBER_INPUT_DEFAULT_DECREMENT_LABEL
+    );
+    attribute(input, 'id', next.id);
+    attribute(input, 'name', next.name);
+    attribute(input, 'aria-label', next.ariaLabel);
+    attribute(input, 'aria-labelledby', next.ariaLabelledBy);
+    attribute(input, 'aria-describedby', next.ariaDescribedBy);
     attribute(input, 'placeholder', next.placeholder);
-    attribute(input, 'min', state.min);
-    attribute(input, 'max', state.max);
-    attribute(input, 'step', state.step);
+    attribute(input, 'min', resolveFiniteNumber(next.min));
+    attribute(input, 'max', resolveFiniteNumber(next.max));
+    attribute(input, 'step', resolveStep(next.step));
     input.required = Boolean(next.required);
-    input.readOnly = state.readOnly;
-    input.disabled = state.disabled;
+    input.readOnly = Boolean(next.readOnly);
+    input.disabled = Boolean(next.disabled);
 
     // Native reset and immediate FormData reads use the value attribute.
     // Avoid assigning the live value on unrelated renders or a draft echo.
@@ -176,10 +189,10 @@ export function mountNumberInput(
     else setNumberInputDefault(input, resetValue);
     if (
       next.value !== undefined &&
-      (changed || state.disabled || state.readOnly) &&
+      (changed || next.disabled || next.readOnly) &&
       (input.validity.badInput || !Object.is(input.valueAsNumber, next.value))
     ) {
-      input.value = state.inputValue;
+      input.value = formatNumberInputValue(next.value);
     }
     if (controller) controller.sync();
     else {

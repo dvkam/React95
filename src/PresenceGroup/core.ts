@@ -133,8 +133,17 @@ export function observeRoster(
 
   measure();
   if (typeof ResizeObserver === 'undefined') return;
-  const observer = new ResizeObserver(measure);
+  // Changing the number of people can resize the observed region again.
+  // Keep the first measurement synchronous, then batch resize work by frame.
+  let pending = 0;
+  const observer = new ResizeObserver(() => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(measure);
+  });
   observer.observe(root);
   observer.observe(label);
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(pending);
+  };
 }

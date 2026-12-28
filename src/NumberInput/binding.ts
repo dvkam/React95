@@ -41,14 +41,17 @@ export function resolveStep(
   return 1;
 }
 
+export function resolveVariant(variant?: NumberInputVariant) {
+  return variant === 'flat' ? 'flat' : 'default';
+}
+
 export function createNumberInputState(
   options: NumberInputStateOptions = {}
 ): NumberInputState {
   const value = resolveFiniteNumber(options.value);
   const disabled = Boolean(options.disabled);
   const readOnly = Boolean(options.readOnly);
-  const variant: NumberInputVariant =
-    options.variant === 'flat' ? 'flat' : 'default';
+  const variant = resolveVariant(options.variant);
 
   return {
     value,
@@ -122,6 +125,14 @@ export function bindNumberInput(
     clearPendingResetState();
   };
 
+  function commitBlur(event: FocusEvent) {
+    pendingBlurCommit = false;
+    sync();
+    const parsed = parseNumberInputValue(input.value);
+    if (!Number.isNaN(parsed) || hasValueOrEdited)
+      options.onChange?.(parsed, event);
+  }
+
   const applyPendingReset = (): boolean => {
     const resetEvent = pendingResetEvent;
     if (resetEvent !== null && resetEvent.eventPhase !== 0) {
@@ -134,14 +145,7 @@ export function bindNumberInput(
       return false;
     }
     if (resetEvent.defaultPrevented) {
-      if (blurEvent) {
-        pendingBlurCommit = false;
-        sync();
-        const parsed = parseNumberInputValue(input.value);
-        if (!Number.isNaN(parsed) || hasValueOrEdited) {
-          options.onChange?.(parsed, blurEvent);
-        }
-      }
+      if (blurEvent) commitBlur(blurEvent);
       return false;
     }
     pendingBlurCommit = false;
@@ -157,10 +161,9 @@ export function bindNumberInput(
 
   const isSpinButtonTarget = (target: EventTarget | null): boolean =>
     target instanceof Node &&
-    (target === incrementButton ||
-      target === decrementButton ||
-      Boolean(incrementButton?.contains(target)) ||
-      Boolean(decrementButton?.contains(target)));
+    Boolean(
+      incrementButton?.contains(target) || decrementButton?.contains(target)
+    );
 
   const performStep = (
     direction: NumberInputStepDirection,
@@ -218,12 +221,7 @@ export function bindNumberInput(
       pendingBlurCommit = false;
       return;
     }
-    pendingBlurCommit = false;
-    sync();
-    const parsed = parseNumberInputValue(input.value);
-    if (!Number.isNaN(parsed) || hasValueOrEdited) {
-      options.onChange?.(parsed, event);
-    }
+    commitBlur(event);
   };
 
   const onButtonBlur = (event: FocusEvent) => {
@@ -246,12 +244,7 @@ export function bindNumberInput(
     if (!pendingBlurCommit) {
       return;
     }
-    pendingBlurCommit = false;
-    sync();
-    const parsed = parseNumberInputValue(input.value);
-    if (!Number.isNaN(parsed) || hasValueOrEdited) {
-      options.onChange?.(parsed, event);
-    }
+    commitBlur(event);
   };
 
   const onInputEvent = () => {
