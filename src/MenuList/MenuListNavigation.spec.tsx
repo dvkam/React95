@@ -1,5 +1,6 @@
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
+import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
 import * as root from '../index';
@@ -9,6 +10,65 @@ describe.each([
   ['root', root],
   ['standalone', standalone]
 ] as const)('%s menu', (_, { MenuList, MenuListItem }) => {
+  it.each([
+    { disabled: true },
+    { 'aria-disabled': true },
+    { 'aria-disabled': 'true' as const }
+  ])(
+    'omits a blocked native link before activation and restores its destination when enabled (%j)',
+    async blocked => {
+      const host = document.body.appendChild(document.createElement('main'));
+      const click = vi.fn((event: React.MouseEvent) => event.preventDefault());
+      const link = (enabled: boolean, href: string) => (
+        <MenuListItem
+          as='a'
+          href={href}
+          tabIndex={0}
+          {...(enabled ? { 'aria-disabled': false } : blocked)}
+          onClick={click}
+        >
+          Details
+        </MenuListItem>
+      );
+      host.innerHTML = renderToString(link(false, '#first'));
+      const anchor = host.querySelector('a');
+      if (!anchor) throw new Error('Missing native menu anchor');
+      expect(anchor).not.toHaveAttribute('href');
+      expect(anchor).toHaveAttribute('aria-disabled', 'true');
+      expect(anchor.tabIndex).toBe(-1);
+      anchor.click();
+      expect(click).not.toHaveBeenCalled();
+      const app = await act(() => hydrateRoot(host, link(false, '#first')));
+      onTestFinished(() => {
+        act(() => app.unmount());
+        host.remove();
+      });
+      expect(fireEvent.click(anchor)).toBe(false);
+      expect(click).not.toHaveBeenCalled();
+      act(() => app.render(link(true, '#current')));
+      expect(host.querySelector('a')).toBe(anchor);
+      expect(anchor).toHaveAttribute('href', '#current');
+      expect(anchor.tabIndex).toBe(0);
+      fireEvent.click(anchor);
+      expect(click).toHaveBeenCalledOnce();
+      act(() => app.render(link(false, '#next')));
+      expect(anchor).not.toHaveAttribute('href');
+    }
+  );
+
+  it('lets custom components interpret href even while disabled', () => {
+    function Route({ href }: { href: string }) {
+      return <span data-route={href} />;
+    }
+    const { container } = render(
+      <MenuListItem as={Route} href='/details' disabled />
+    );
+    expect(container.firstElementChild).toHaveAttribute(
+      'data-route',
+      '/details'
+    );
+  });
+
   it('forwards refs, moves focus and activates buttons without submitting', () => {
     const open = vi.fn();
     const form = vi.fn();
