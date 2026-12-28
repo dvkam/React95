@@ -257,6 +257,26 @@
       "types": "./dist/FileDropField/FileDropField.d.ts",
       "import": "./dist/FileDropField/FileDropField.js"
     },
+    "./file-drop-field/dom": {
+      "types": "./dist/FileDropField/dom.d.ts",
+      "import": "./dist/FileDropField/dom.js"
+    },
+    "./file-drop-field/angular": {
+      "types": "./dist/FileDropField/angular.d.ts",
+      "import": "./dist/FileDropField/angular.js"
+    },
+    "./file-drop-field/solid": {
+      "types": "./dist/FileDropField/solid.d.ts",
+      "import": "./dist/FileDropField/solid.js"
+    },
+    "./file-drop-field/svelte": {
+      "types": "./dist/FileDropField/svelte.d.ts",
+      "import": "./dist/FileDropField/svelte.js"
+    },
+    "./file-drop-field/vue": {
+      "types": "./dist/FileDropField/vue.d.ts",
+      "import": "./dist/FileDropField/vue.js"
+    },
     "./file-drop-field/core": {
       "types": "./dist/FileDropField/core.d.ts",
       "import": "./dist/FileDropField/core.js"
@@ -597,6 +617,26 @@
       "types": "./dist/Table/Table.d.ts",
       "import": "./dist/Table/Table.js"
     },
+    "./table/dom": {
+      "types": "./dist/Table/dom.d.ts",
+      "import": "./dist/Table/dom.js"
+    },
+    "./table/angular": {
+      "types": "./dist/Table/angular.d.ts",
+      "import": "./dist/Table/angular.js"
+    },
+    "./table/solid": {
+      "types": "./dist/Table/solid.d.ts",
+      "import": "./dist/Table/solid.js"
+    },
+    "./table/svelte": {
+      "types": "./dist/Table/svelte.d.ts",
+      "import": "./dist/Table/svelte.js"
+    },
+    "./table/vue": {
+      "types": "./dist/Table/vue.d.ts",
+      "import": "./dist/Table/vue.js"
+    },
     "./table/core": {
       "types": "./dist/Table/core.d.ts",
       "import": "./dist/Table/core.js"
@@ -761,6 +801,26 @@
       "types": "./dist/TransferQueue/TransferQueue.d.ts",
       "import": "./dist/TransferQueue/TransferQueue.js"
     },
+    "./transfer-queue/dom": {
+      "types": "./dist/TransferQueue/dom.d.ts",
+      "import": "./dist/TransferQueue/dom.js"
+    },
+    "./transfer-queue/angular": {
+      "types": "./dist/TransferQueue/angular.d.ts",
+      "import": "./dist/TransferQueue/angular.js"
+    },
+    "./transfer-queue/solid": {
+      "types": "./dist/TransferQueue/solid.d.ts",
+      "import": "./dist/TransferQueue/solid.js"
+    },
+    "./transfer-queue/svelte": {
+      "types": "./dist/TransferQueue/svelte.d.ts",
+      "import": "./dist/TransferQueue/svelte.js"
+    },
+    "./transfer-queue/vue": {
+      "types": "./dist/TransferQueue/vue.d.ts",
+      "import": "./dist/TransferQueue/vue.js"
+    },
     "./transfer-queue/core": {
       "types": "./dist/TransferQueue/core.d.ts",
       "import": "./dist/TransferQueue/core.js"
@@ -775,6 +835,26 @@
     "./tree-view/react": {
       "types": "./dist/TreeView/TreeView.d.ts",
       "import": "./dist/TreeView/TreeView.js"
+    },
+    "./tree-view/dom": {
+      "types": "./dist/TreeView/dom.d.ts",
+      "import": "./dist/TreeView/dom.js"
+    },
+    "./tree-view/angular": {
+      "types": "./dist/TreeView/angular.d.ts",
+      "import": "./dist/TreeView/angular.js"
+    },
+    "./tree-view/solid": {
+      "types": "./dist/TreeView/solid.d.ts",
+      "import": "./dist/TreeView/solid.js"
+    },
+    "./tree-view/svelte": {
+      "types": "./dist/TreeView/svelte.d.ts",
+      "import": "./dist/TreeView/svelte.js"
+    },
+    "./tree-view/vue": {
+      "types": "./dist/TreeView/vue.d.ts",
+      "import": "./dist/TreeView/vue.js"
     },
     "./tree-view/core": {
       "types": "./dist/TreeView/core.d.ts",
