@@ -128,11 +128,16 @@ export function mountFileDropField(
   }
 
   function reset(event: Event) {
-    queueMicrotask(() => {
+    const restore = () => {
       if (destroyed || event.defaultPrevented) return;
       errors = [];
       status.replaceChildren();
       renderErrors();
+    };
+    // A native click can flush microtasks before later listeners cancel reset.
+    queueMicrotask(() => {
+      if (event.eventPhase) setTimeout(restore, 0);
+      else restore();
     });
   }
 
