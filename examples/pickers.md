@@ -182,3 +182,28 @@ Tooltip calls `onMouseEnter`, `onMouseLeave`, `onFocus` and `onBlur` when you en
 - DatePicker uses arrow keys for days, Page Up and Page Down for months, and Shift with either page key for years. Changing `date` replaces the draft. OK returns a date in `YYYY-MM-DD` format. Supply `onCancel` to enable Cancel.
 - MenuList needs unique item IDs. Arrow keys skip disabled items. Use `inline: true` for a horizontal menu.
 - Tooltip opens on hover or focus and closes on Escape. Pass a string or an existing element as `trigger`. The control restores the original element when destroyed.
+
+## Keep edits made before JavaScript loads
+
+Render each picker inside its own host. The DOM, Vue, Solid, Angular and Svelte adapters accept `hydrate: true` on first mount. For Vue, use a static default slot as shown in [Fields](fields.md). The adapter reuses a matching native field, keeps its focus and reads its current value without calling change handlers.
+
+```js
+import { mountSelectNative } from 'kit95/select/dom';
+
+const paper = mountSelectNative(document.getElementById('paper-host'), {
+  hydrate: true,
+  onChange(option) {
+    console.log(option.value);
+  }
+});
+```
+
+These are the supported structures from the React components.
+
+- **SelectNative** needs a `div.kit95-select[data-native]`. Inside `.kit95-select__trigger`, put a single `select.kit95-select__native` with a flat list of options followed by `.kit95-select__button`. If values repeat, the original selected option remains the reset target until you supply a value or default.
+- **ColorInput** needs a `div.kit95-color-input` containing an `input.kit95-color-input__input` of type `color`, a `.kit95-color-input__preview` and a `.kit95-color-input__chevron`. The adapter updates the preview from the live input.
+- **Slider** needs a `div.kit95-slider` with a range input with class `kit95-slider-input`, optional ticks, a `.kit95-slider-groove` and a `.kit95-slider-thumb`. For a custom tag, pass the matching `as` option. Set `data-step` on the frame and `data-value` on each tick. A step of `"null"` restricts edits to the marks. Supply `step` and `marks` explicitly when enhancing older markup without those attributes.
+
+Any supplied `name`, `id` and `form` must match the server field. Slider also accepts its React frame ID. Without a match, the adapter leaves existing content in place and appends a new control. A controlled `value` takes precedence over pre-load edits. Destroying a reused picker restores the original markup and leaves its native field in the form.
+
+Browsers do not enforce read-only behavior on select or color fields. These fields can receive focus and submit values before JavaScript loads. The adapter starts enforcing `readOnly` when it attaches. Use `disabled` to prevent edits from the start and omit the field from submission.

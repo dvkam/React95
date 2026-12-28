@@ -1,28 +1,36 @@
 import { createControlElements } from '../common/controlElements';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
 import {
+  nativeDefaults,
+  frameDefaults,
+  type HydrateOptions
+} from '../common/hydration';
+import {
+  activeControls,
   attribute,
   clearHandlers,
   frame,
   nativeAttributes
 } from '../common/native';
 import {
+  claimPicker,
   observeReset,
   updateField,
   type PickerFieldOptions
 } from '../common/pickerFields';
 
-export type ColorInputOptions = PickerFieldOptions & {
-  value?: string;
-  defaultValue?: string;
-  readOnly?: boolean;
-  list?: string;
-  autoComplete?: string;
-  required?: boolean;
-  ref?: ElementRef<HTMLInputElement>;
-  onInput?: (value: string, event: Event) => void;
-  onChange?: (value: string, event: Event) => void;
-};
+export type ColorInputOptions = HydrateOptions &
+  PickerFieldOptions & {
+    value?: string;
+    defaultValue?: string;
+    readOnly?: boolean;
+    list?: string;
+    autoComplete?: string;
+    required?: boolean;
+    ref?: ElementRef<HTMLInputElement>;
+    onInput?: (value: string, event: Event) => void;
+    onChange?: (value: string, event: Event) => void;
+  };
 
 export function mountColorInput(
   host: HTMLElement,
@@ -30,23 +38,62 @@ export function mountColorInput(
 ) {
   const { el } = createControlElements(host.ownerDocument);
   const bind = createRefBinding<HTMLInputElement>();
-  const root = el('div', 'kit95-button kit95-color-input');
-  root.dataset['size'] = 'md';
-  const input = el('input');
-  input.type = 'color';
-  const preview = el('div', 'kit95-color-input__preview');
-  preview.role = 'presentation';
-  const separator = el('div', 'kit95-separator');
+  const claimed = claimPicker(
+    host,
+    options,
+    'div',
+    'kit95-color-input',
+    node => {
+      if (
+        !node.querySelector(':scope > .kit95-color-input__preview') ||
+        !node.querySelector(':scope > .kit95-color-input__chevron')
+      )
+        return null;
+      return node.querySelector<HTMLInputElement>(
+        ':scope > input.kit95-color-input__input[type="color"]'
+      );
+    }
+  );
+  const root = claimed?.root ?? el('div', 'kit95-button kit95-color-input');
+  activeControls.add(root);
+  const input = claimed?.field ?? el('input');
+  const preview =
+    claimed?.root.querySelector<HTMLElement>(
+      ':scope > .kit95-color-input__preview'
+    ) ?? el('div', 'kit95-color-input__preview');
+  const separator =
+    claimed?.root.querySelector<HTMLElement>(':scope > .kit95-separator') ??
+    el('div', 'kit95-separator');
+  const chevron =
+    claimed?.root.querySelector<HTMLElement>(
+      ':scope > .kit95-color-input__chevron'
+    ) ?? el('span', 'kit95-color-input__chevron');
+  const defaults = claimed && {
+    ...nativeDefaults(input),
+    ...frameDefaults(input, 'kit95-color-input__input'),
+    variant:
+      root.dataset['variant'] === 'flat'
+        ? ('flat' as const)
+        : ('default' as const),
+    defaultValue: input.defaultValue || '#008080'
+  };
+  if (claimed) {
+    claimed.track(preview);
+    claimed.track(separator);
+  } else {
+    root.dataset['size'] = 'md';
+    input.type = 'color';
+    preview.role = 'presentation';
+    root.append(input, preview, chevron);
+    host.append(root);
+  }
   separator.setAttribute('aria-hidden', 'true');
   separator.dataset['orientation'] = 'vertical';
   separator.style.setProperty('--kit95-separator-size', '21px');
-  const chevron = el('span', 'kit95-color-input__chevron');
-  root.append(input, preview, chevron);
-  host.append(root);
   let current = options;
   let destroyed = false;
   const initial = () => current.value ?? current.defaultValue ?? '#008080';
-  input.value = initial();
+  if (!claimed) input.value = initial();
   let accepted = input.value;
 
   function paint() {
@@ -59,8 +106,9 @@ export function mountColorInput(
     preview.style.backgroundColor = accepted;
   });
 
-  function update(next: ColorInputOptions) {
+  function update(snapshot: ColorInputOptions) {
     if (destroyed) return;
+    const next = defaults ? { ...defaults, ...snapshot } : snapshot;
     reset.flush();
     current = next;
     nativeAttributes(input, next);
@@ -107,7 +155,12 @@ export function mountColorInput(
       clearHandlers(input);
       input.oninput = input.onchange = null;
       bind();
-      root.remove();
+      activeControls.delete(root);
+      if (claimed) {
+        const color = input.value;
+        claimed.release(root);
+        if (input.value !== color) input.value = color;
+      } else root.remove();
     }
   };
 }

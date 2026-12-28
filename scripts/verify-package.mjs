@@ -1185,9 +1185,8 @@ assert.ok(bytes <= 6300, 'NumberInput DOM exceeds 6,300 gzip bytes');
     stdio: 'inherit'
   });
 
-  const frameworkNeutralImports = [
-    "import * as fields from 'kit95/fields/server';"
-  ];
+  const serverImport = "import * as fields from 'kit95/fields/server';";
+  const frameworkNeutralImports = [serverImport];
   const frameworkNeutralAssertions = [
     "assert.match(fields.renderButton({ children: 'A & B' }), /A &amp; B/);",
     "assert.match(fields.renderAnchor({ href: '#help' }), /kit95-anchor/);",
@@ -1238,6 +1237,21 @@ assert.ok(bytes <= 6300, 'NumberInput DOM exceeds 6,300 gzip bytes');
     })
   );
   execNodeCli(tscBin, ['-p', '.'], { cwd: cssOnlyDir, stdio: 'inherit' });
+
+  // A server can compile the form template without installing DOM types.
+  writeFileSync(join(cssOnlyDir, 'src/server.ts'), serverImport);
+  writeFileSync(
+    join(cssOnlyDir, 'tsconfig.server.json'),
+    JSON.stringify({
+      extends: './tsconfig.json',
+      compilerOptions: { lib: ['ES2026'] },
+      files: ['src/server.ts']
+    })
+  );
+  execNodeCli(tscBin, ['-p', 'tsconfig.server.json'], {
+    cwd: cssOnlyDir,
+    stdio: 'inherit'
+  });
 
   writeFileSync(
     join(cssOnlyDir, 'src/css-only-check.mjs'),

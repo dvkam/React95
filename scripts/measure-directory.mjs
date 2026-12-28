@@ -24,6 +24,7 @@ assert.ok(
 );
 const strategies = ['each', 'pause', 'lookup'];
 const report = {};
+const progressive = process.argv.includes('--progressive');
 
 async function run(browser, assets, encoding, delay) {
   const server = await serve(assets, encoding, endpoint);
@@ -116,6 +117,27 @@ const browser = await chromium.launch(
   process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
 );
 try {
+  // All six apps can serve this same HTML document on a separate route.
+  // Run the shared page once per workload, without any framework runtime.
+  const reference = {};
+  if (progressive) {
+    const form = await buildDirectory(examples, 'html', 'progressive');
+    for (const encoding of ['gzip', 'br']) {
+      for (const delay of [45, 155]) {
+        const sample = await run(browser, form, encoding, delay);
+        assert.equal(sample.initial.requests, 1);
+        reference[encoding + '-' + delay] = sample;
+        console.log(
+          'shared form',
+          encoding,
+          delay,
+          sample.initial.total,
+          sample.api.total,
+          sample.total.total
+        );
+      }
+    }
+  }
   for (const app of apps) {
     const assets = {};
     for (const mode of strategies)
@@ -150,7 +172,32 @@ try {
           percent(pause, 'api'),
           percent(each, 'total')
         );
+        if (progressive) {
+          const form = reference[key];
+          const saving = base =>
+            Math.round((1 - form.total.total / base.total.total) * 1000) / 10;
+          const comparison = {
+            form,
+            vsEach: saving(each),
+            vsPause: saving(pause),
+            vsLookup: saving(lookup)
+          };
+          report[app][key].progressive = comparison;
+          console.log(
+            app,
+            key,
+            'shared form savings',
+            comparison.vsEach,
+            comparison.vsPause,
+            comparison.vsLookup
+          );
+        }
         if (process.argv.includes('--check')) {
+          if (progressive)
+            assert.ok(
+              reference[key].total.total * 2 <= each.total.total,
+              app + ' shared form exceeded half the every-input visit'
+            );
           assert.equal(
             each.api.requests,
             19,
