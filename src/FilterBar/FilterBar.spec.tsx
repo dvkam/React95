@@ -117,6 +117,19 @@ describe.each(['react', 'dom'])('FilterBar %s', mode => {
     expect(add).toHaveFocus();
     fireEvent.click(add);
     expect(screen.getByLabelText('Value')).toHaveValue('Jo');
+    const operator = screen.getByLabelText('Operator');
+    const canceled = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true
+    });
+    canceled.preventDefault();
+    fireEvent(operator, canceled);
+    expect(add).toHaveAttribute('aria-expanded', 'true');
+    expect(fireEvent.keyDown(operator, { key: 'Escape', keyCode: 229 })).toBe(
+      true
+    );
+    expect(add).toHaveAttribute('aria-expanded', 'true');
     fireEvent.keyDown(screen.getByLabelText('Operator'), { key: 'Escape' });
     expect(add).toHaveFocus();
     expect(add).toHaveAttribute('aria-expanded', 'false');

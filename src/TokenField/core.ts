@@ -1,3 +1,5 @@
+import { isComposing, type CompositionKey } from '../common/isComposing';
+
 export const TOKEN_FIELD_CLASS_NAME = 'kit95-token-field';
 
 export type PersonRef = {
@@ -28,6 +30,18 @@ export type FieldState = {
   active?: { index: number; query: string; suggestions: readonly PersonRef[] };
   announcement?: string;
 };
+
+type FieldKey = CompositionKey &
+  Pick<KeyboardEvent, 'key' | 'defaultPrevented'>;
+
+export function isSuggestionKey(event: FieldKey, composing: boolean) {
+  return (
+    (event.key === 'Enter' || event.key === ' ') &&
+    !event.defaultPrevented &&
+    !composing &&
+    !isComposing(event)
+  );
+}
 
 function countLabel(count: number) {
   return count === 1 ? '1 person to add' : `${count} people to add`;
@@ -144,22 +158,20 @@ export function getField(
     options.onRetry?.();
   }
   function keyDown(
-    event: Pick<
-      KeyboardEvent,
-      'key' | 'keyCode' | 'repeat' | 'stopPropagation' | 'preventDefault'
-    > & { isComposing?: boolean; nativeEvent?: KeyboardEvent },
+    event: FieldKey &
+      Pick<KeyboardEvent, 'repeat' | 'stopPropagation' | 'preventDefault'>,
     composing: boolean,
     root: ReadRoot
   ) {
     const { key } = event;
-    const nativeComposition =
-      event.nativeEvent?.isComposing ?? event.isComposing;
-    if (composing || nativeComposition || event.keyCode === 229) {
+    if (event.defaultPrevented) return;
+    const nativeComposition = isComposing(event);
+    if (composing || nativeComposition) {
       if (key === 'Escape' || key === 'Enter') {
         event.stopPropagation();
         // Keep real IME candidate selection native. Suppress implicit form
         // submission when a browser sends an ordinary Enter during composition.
-        if (event.keyCode !== 229 && !nativeComposition) event.preventDefault();
+        if (!nativeComposition) event.preventDefault();
       }
       return;
     }

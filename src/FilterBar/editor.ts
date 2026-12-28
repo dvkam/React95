@@ -1,4 +1,5 @@
 import { createControlElements } from '../common/controlElements';
+import { isComposing } from '../common/isComposing';
 import type { FilterBarAddConfig } from './model';
 
 // Opened only by the disclosure. Native labels and non-submit buttons let the
@@ -89,7 +90,8 @@ export function openEditor(panel: HTMLElement, close: () => void) {
   }
   cancel.onclick = close;
   fields.onkeydown = actions.onkeydown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.isComposing) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event))
+      return;
     event.preventDefault();
     event.stopPropagation();
     close();

@@ -88,6 +88,19 @@ describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
       const { view, input, onChange } = setup(renderer);
       const option = view.getByRole('option', { name: /Ada Perez/ });
       expect(option).toHaveAttribute('tabindex', '-1');
+      expect(fireEvent.keyDown(option, { key, keyCode: 229 })).toBe(true);
+      expect(fireEvent.keyDown(option, { key, isComposing: true })).toBe(true);
+      fireEvent.compositionStart(input);
+      fireEvent.keyDown(option, { key });
+      fireEvent.compositionEnd(input);
+      const event = new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true
+      });
+      event.preventDefault();
+      fireEvent(option, event);
+      expect(onChange).not.toHaveBeenCalled();
       expect(fireEvent.keyDown(option, { key })).toBe(false);
       expect(onChange).toHaveBeenCalledExactlyOnceWith([ada]);
       expect(input).toHaveFocus();
@@ -148,6 +161,14 @@ describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
       'aria-controls',
       view.getByRole('listbox').id
     );
+    const canceled = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true
+    });
+    canceled.preventDefault();
+    fireEvent(input, canceled);
+    expect(onChange).not.toHaveBeenCalled();
     fireEvent.compositionStart(input);
     press('Enter');
     expect(onChange).not.toHaveBeenCalled();
