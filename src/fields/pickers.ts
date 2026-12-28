@@ -81,13 +81,8 @@ export function renderNumberInput(props: ServerNumberInputOptions = {}) {
   });
   function button(direction: 'up' | 'down') {
     const attributes = attrs({
-      ...getNumberInputButtonAttributes(state, direction, {
-        ...styled,
-        className: 'kit95-button'
-      }),
-      'data-disabled': state.buttonsDisabled,
-      'data-size': 'md',
-      'data-variant': state.variant === 'flat' ? 'flat' : 'raised'
+      ...getNumberInputButtonAttributes(state, direction, styled),
+      'data-testid': direction === 'up' ? 'increment' : 'decrement'
     });
     const icon =
       number.icon +
