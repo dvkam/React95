@@ -150,7 +150,7 @@ async function compile(app, root) {
   writeFileSync(
     join(root, 'index.html'),
     `<!doctype html><html lang="en"><meta charset="utf-8"><title>Kit95 gallery</title><link rel="icon" href="data:,">
-  <style>body{margin:0}section[data-family]{display:flow-root;position:relative;padding:8px}</style>
+  <style>body{margin:0}main{background:var(--kit95-material);color:var(--kit95-material-text)}section[data-family]{display:flow-root;position:relative;padding:8px}</style>
   <header><h1>Kit95 gallery</h1></header><main data-kit95-theme="original"></main><script type="module" src="./client.js"></script>`
   );
   writeFileSync(join(root, 'client.js'), client(app, root));
