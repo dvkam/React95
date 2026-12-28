@@ -142,7 +142,14 @@ async function check(browser) {
         const sample = page.frameLocator(
           'iframe[title="' + name + ' ' + entry.name + '"]'
         );
-        const mount = sample.locator('app-root [class*="kit95-"]').first();
+        const mount = sample
+          .locator(
+            'html[data-component="' +
+              entry.slug +
+              '"] app-root .kit95-' +
+              entry.slug
+          )
+          .first();
         await mount.waitFor({ state: 'attached' });
         const styles = await mount.evaluate(node =>
           Array.from(
@@ -151,6 +158,15 @@ async function check(browser) {
           ).filter(Boolean)
         );
         assert.deepEqual(styles, ['/catalog/styles/' + entry.slug + '.css']);
+        const sizes = page.locator('.pg-adapter-sizes:visible strong');
+        await sizes.first().waitFor();
+        const expected = await mount.evaluate(node => {
+          const data = node.ownerDocument.documentElement.dataset;
+          return [data['gzip'], data['br']].map(
+            count => Number(count).toLocaleString('en-US') + ' B'
+          );
+        });
+        assert.deepEqual(await sizes.allTextContents(), expected, entry.slug);
         const path = await field.inputValue();
         assert.ok(
           path.startsWith('catalog/' + app + '/source/' + entry.name + '.'),
