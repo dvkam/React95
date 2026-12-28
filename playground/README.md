@@ -86,7 +86,7 @@ node scripts/check-adapter-playground.mjs ../kit95-apps
 pnpm run preview:playground
 ```
 
-The build puts six independent production apps under `playground-dist/adapters/`. Serve `playground-dist` as the site root. Only the selected tab loads its app. Switch tabs with Left or Right Arrow, or press Home or End. Switching apps starts a new session. Use **Open in new tab** to compare two apps side by side.
+Serve the whole `playground-dist` directory as the site root. The six apps in `adapters/` can open in separate tabs. React also needs the runtime in `catalog/js/`. Only the selected tab loads its app. Switch tabs with Left or Right Arrow, or press Home or End. Switching apps starts a new session. Use **Open in new tab** to compare two apps side by side.
 
 The Example menu lists the full Artwork app and 34 individual controls. Choose a control, then switch tabs to keep the example and change frameworks. The preview loads the selected component and its CSS. The file menu shows the source used to compile that preview and the corresponding stylesheet.
 
@@ -102,13 +102,15 @@ Press Tab and then Enter to skip to the component list. **Accessibility** shares
 
 Try `/reference.html#Vue/live/date-picker` to share a live example. Back and Forward restore the adapter, preview mode and component. Reset starts the current example again. Edits stay in the preview until you leave it.
 
-The page starts with **Prefer static HTML** checked. With scripts disabled, it lists links to the standalone files. Live sizes count compressed scripts and styles before caching. Static sizes count the entire compressed file.
+The **Preview** menu starts on **Prefer static HTML**. Choose **Live** to open the selected adapter every time. Choose **Source first** to read the code before you run it. Try `/reference.html#React/source/date-picker`. The browser fetches the reference page and the example source. **Run example** loads the framework and component in the same page. **Open in new tab** loads the live page separately. Changing components or reloading a source link returns to the code.
+
+With scripts disabled, it lists links to the standalone files. Live sizes count compressed scripts and styles before caching. Static sizes count the entire compressed file.
 
 ### Open an example without JavaScript
 
-Check **Prefer static HTML** before choosing an example. For 25 controls, the preview and source viewer share one HTML file with inline CSS. The header reads **Static HTML preview**. **Reset example** restores the original values. Clear the checkbox to compare the live adapters again. The playground remembers your last framework.
+Choose **Prefer static HTML** before picking an example. For 25 controls, the preview and source viewer share one HTML file with inline CSS. The header reads **Static HTML preview**. **Reset example** restores the original values. Choose **Live** to compare adapters again. The playground remembers your last framework.
 
-Try `/reference.html#HTML/static/date-picker` to use the browser’s date field. Clear **Prefer static HTML** to open the Windows 95 calendar for your selected framework.
+Try `/reference.html#HTML/static/date-picker` to use the browser’s date field. Choose **Live** to open the Windows 95 calendar for your selected framework.
 
 Choose **Anchor** to follow a link to the instructions. Try editing **TextInput**, changing **ColorInput** or moving **Slider** to its maximum. The browser handles those changes. **Download HTML** saves the original file. You can also download it from a live preview that has a static version.
 
@@ -121,7 +123,7 @@ Try the same task in a static example and a live one.
 | Tabs        | Follow links to General and Paper. Both sections stay visible. | A tab list with arrow keys and one visible panel      |
 | TreeView    | Open and close Files with a native disclosure.                 | Tree navigation and file selection                    |
 
-The [build](../scripts/build-adapter-playground.mjs) uses the [server helpers](../examples/html/offline.mjs) for fields, links, sections and the table. It renders TreeView and 13 display controls in a temporary document. The other 10 examples still load the selected framework. Switch to a live example to test its bindings. For server rendering and client startup, see [the adapter checks](../examples/server-controls.md).
+The [build](../scripts/build-adapter-playground.mjs) uses the [server helpers](../examples/html/offline.mjs) for fields, links, sections and the table. It renders TreeView and 13 display controls in a temporary document. The other nine examples need the selected framework to run. Switch to a live example to test its bindings. For server rendering and client startup, see [the adapter checks](../examples/server-controls.md).
 
 The default preview check opens each static file with JavaScript disabled. It also exercises the full app, Button, Tabs and TokenField in each framework. Add `--all-browsers --catalog` to check every example, source file and stylesheet in Chromium, Firefox and WebKit.
 
@@ -140,8 +142,28 @@ node scripts/measure-catalog.mjs ../kit95-apps --prefer-static > static.jsonl
 node scripts/measure-catalog.mjs ../kit95-apps --prefer-static --cache > static-tour.jsonl
 ```
 
-With `--prefer-static`, the script visits the same 34 examples for each of the six integrations. It requests the shared HTML file for each eligible visit and sets `offline` to true in that record. Compare all 204 visits to measure the effect of this choice. Count the 144 static visits separately if you want to compare only the examples that can run without scripts.
+With `--prefer-static`, the script visits the same 34 examples for each of the six integrations. It requests the shared HTML file for each eligible visit and sets `offline` to true in that record. Compare all 204 visits to measure the effect of this choice. Count the 150 static visits separately if you want to compare only the examples that can run without scripts.
 
 Append `--brotli` for Brotli instead of gzip. The `total` field includes HTML and HTTP/1.1 request and response headers on the local server. It excludes the parent playground, source viewer, TLS and packet headers. The browser reuses connections.
 
 The default run disables caching. The cached tour visits every component in HTML, React, Vue, Angular, Solid and Svelte in that order. Later previews can reuse a framework or stylesheet. Compare totals for the whole tour. For example, the HTML previews fetch the stylesheets before React gets a turn.
+
+### Measure runtime reuse
+
+The packed build gives identical JavaScript files the same URL under `/catalog/js/`. The playground, React Artwork and React component previews import one copy of React and React DOM. Each document still runs its own code and owns its state. A direct visit to a React example loads the runtime even if the playground has never opened.
+
+Deploy the generated `_headers` file on hosts that support it. On other hosts, set `Cache-Control: public, max-age=31536000, immutable` on `/catalog/js/*`. These filenames contain a content hash. Allow the browser to revalidate HTML, source files and stylesheets with stable names. Keep the previous build's hashed files available while old pages can still reference them.
+
+Run the following checks after the packed build.
+
+```sh
+node scripts/measure-preview-runtime.mjs ../kit95-apps > runtime.jsonl
+node scripts/measure-preview-runtime.mjs ../kit95-apps --no-cache > uncached.jsonl
+node scripts/measure-preview-runtime.mjs ../kit95-apps --source-first > activation.jsonl
+```
+
+The first two runs open the playground and the HTML Artwork app in a fresh Chromium context for each adapter. They switch to that adapter, open DatePicker, switch to Button and return to DatePicker. The third run opens each adapter's DatePicker source link and records **Run example** separately. Add `--brotli` for Brotli. To measure an older build, set `KIT95_PLAYGROUND` to its output directory.
+
+Each row counts one step. The `total` includes the source viewer and HTTP/1.1 traffic in both directions. The `body` counts compressed response bodies. The `runtime` field counts requests for the shared React runtime. The local server allows ten minutes of caching for JavaScript and CSS unless you pass `--no-cache`.
+
+In Chromium 156 with gzip, the React route used 244,851 bytes compared with 381,614 at `91b751e`. Opening the playground and default HTML app cost 1,111 extra bytes. The browser then reused React for Artwork and both component previews. With caching disabled the same route used 541,292 bytes compared with 542,348. Direct visits to all 204 live previews with caching enabled used 1,004,140 bytes compared with 1,024,201.
