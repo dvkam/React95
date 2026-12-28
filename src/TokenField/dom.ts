@@ -12,6 +12,7 @@ import {
 } from '../common/elementProps';
 import {
   getField,
+  isSuggestionKey,
   scrollToActive,
   TOKEN_FIELD_CLASS_NAME,
   type FieldState,
@@ -243,7 +244,7 @@ export function mountTokenField(
   listbox.addEventListener(
     'keydown',
     event => {
-      if (event.key === 'Enter' || event.key === ' ') {
+      if (isSuggestionKey(event, composing)) {
         event.preventDefault();
         commit(event);
       }

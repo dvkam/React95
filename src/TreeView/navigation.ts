@@ -1,3 +1,5 @@
+import { isComposing } from '../common/isComposing';
+
 export function itemFrom(target: EventTarget | null, root: HTMLElement) {
   if (!target || !('closest' in target)) return undefined;
   const item = (target as Element).closest<HTMLElement>('[role="treeitem"]');
@@ -130,7 +132,7 @@ export function bindTreeNavigation(root: HTMLElement) {
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
-      event.isComposing
+      isComposing(event)
     )
       return;
     const item = itemFrom(event.target, root);

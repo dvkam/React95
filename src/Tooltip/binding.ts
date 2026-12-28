@@ -1,3 +1,4 @@
+import { isComposing } from '../common/isComposing';
 import { getTooltipPlacement, type TooltipOptions } from './placement';
 
 const interactive =
@@ -109,7 +110,8 @@ export function bindTooltip<E>(
     open = false;
   }
   function escape(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || event.isComposing) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event))
+      return;
     const wasOpen = open;
     hide();
     if (wasOpen) options.onClose?.(last);

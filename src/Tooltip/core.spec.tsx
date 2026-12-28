@@ -58,6 +58,16 @@ describe('tooltip interactions', () => {
     const button = getByRole('button');
     fireEvent.focus(button);
     vi.runAllTimers();
+    fireEvent.keyDown(button, { key: 'Escape', keyCode: 229 });
+    expect(close).not.toHaveBeenCalled();
+    const canceled = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true
+    });
+    canceled.preventDefault();
+    fireEvent(button, canceled);
+    expect(close).not.toHaveBeenCalled();
     fireEvent.keyDown(button, { key: 'Escape' });
     fireEvent.blur(button);
     vi.runAllTimers();

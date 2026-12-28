@@ -10,6 +10,7 @@ import {
 import { Button } from '../Button/Button';
 import {
   getField,
+  isSuggestionKey,
   scrollToActive,
   TOKEN_FIELD_CLASS_NAME,
   type FieldState,
@@ -168,7 +169,7 @@ export function TokenField({
               onMouseDown={event => event.preventDefault()}
               tabIndex={-1}
               onKeyDown={event => {
-                if (event.key === 'Enter' || event.key === ' ') {
+                if (isSuggestionKey(event, composing.current)) {
                   event.preventDefault();
                   field.commit(index, readRoot);
                 }

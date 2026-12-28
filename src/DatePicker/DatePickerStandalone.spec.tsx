@@ -93,6 +93,10 @@ describe('DatePicker', () => {
       first.append(host);
       fireEvent.click(day);
       expect(selected()).toHaveTextContent('25');
+      expect(fireEvent.keyDown(day, { key: 'ArrowRight', keyCode: 229 })).toBe(
+        true
+      );
+      expect(selected()).toHaveTextContent('25');
       fireEvent.keyDown(day, { key: 'ArrowRight' });
       expect(selected()).toHaveTextContent('26');
       fireEvent.click(ok);

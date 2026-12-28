@@ -74,6 +74,10 @@ it('navigates with one tab stop and keeps selection separate from arrow movement
     fireEvent.keyDown(document.activeElement ?? host, { key });
   expect(files.tabIndex).toBe(0);
   files.focus();
+  expect(fireEvent.keyDown(files, { key: 'ArrowRight', keyCode: 229 })).toBe(
+    true
+  );
+  expect(onNodeToggle).not.toHaveBeenCalled();
   key('ArrowRight');
   expect(onNodeToggle).toHaveBeenCalledWith(expect.anything(), [2, 1]);
   expect(onNodeSelect).not.toHaveBeenCalled();

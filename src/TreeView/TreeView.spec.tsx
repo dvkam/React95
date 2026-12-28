@@ -198,6 +198,10 @@ describe('<TreeView />', () => {
     root.focus();
     const key = (value: string) =>
       fireEvent.keyDown(document.activeElement ?? tree, { key: value });
+    expect(fireEvent.keyDown(root, { key: 'ArrowRight', keyCode: 229 })).toBe(
+      true
+    );
+    expect(toggle).not.toHaveBeenCalled();
     key('ArrowRight');
     expect(root).toHaveAttribute('aria-expanded', 'true');
     expect(toggle).toHaveBeenCalledTimes(1);
