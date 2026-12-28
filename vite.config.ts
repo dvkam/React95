@@ -19,8 +19,11 @@ const standaloneEntries = getStandaloneViteEntries(rootDir);
 // Bundle the shared track into slider.css so it still loads in one request.
 // VersionCompare imports the track without vertical sliders, marks or ticks.
 const sliderCss = resolve(rootDir, 'src/Slider/Slider.css');
+// Embedded buttons only use the default variant. Keep the public stylesheet
+// self-contained for pages that also use raised, flat, thin or menu buttons.
+const buttonCss = resolve(rootDir, 'src/Button/Button.css');
 const standaloneCssCopies = getStandaloneCssCopies(rootDir).filter(
-  ({ src }) => src !== sliderCss
+  ({ src }) => src !== sliderCss && src !== buttonCss
 );
 const themeEntries = Object.fromEntries(
   readdirSync(themesDir)
@@ -77,6 +80,8 @@ export default defineConfig({
         react: resolve(rootDir, 'src/react.ts'),
         'fields/server': resolve(rootDir, 'src/fields/server.ts'),
         controls: resolve(rootDir, 'src/controls.css'),
+        'Button/Button.css': buttonCss,
+        'Button/Default.css': resolve(rootDir, 'src/Button/Default.css'),
         'Slider/Slider.css': sliderCss,
         'Slider/Track.css': resolve(rootDir, 'src/Slider/Track.css'),
         ...standaloneEntries,

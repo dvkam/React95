@@ -18,7 +18,7 @@ import colorInputCss from '../ColorInput/ColorInput.css?raw';
 import numberInputCss from '../NumberInput/NumberInput.css?raw';
 import selectCss from '../Select/Select.css?raw';
 import windowCss from '../Window/Window.css?raw';
-import buttonCss from './Button.css?raw';
+import buttonCss from './Button.css?inline';
 
 const defaultProps = {
   children: 'click me'

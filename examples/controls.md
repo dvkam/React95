@@ -46,6 +46,8 @@ The Vue, Angular, Solid and Svelte adapters mount the DOM control in the browser
 
 [Build a form](fields.md) with Button, Anchor, TextInput, Checkbox and Radio. Their paths are `button`, `anchor`, `text-input`, `checkbox` and `radio`. Each supports the six imports above. For example, Vue exports `TextInput` from `kit95/text-input/vue` and Angular exports `connectCheckbox` from `kit95/checkbox/angular`.
 
+For buttons that use the default variant, import `kit95/button-default.css`. It includes all sizes, primary and pressed states, keyboard focus and disabled styles. The six Artwork examples use this smaller file. Import `kit95/button.css` instead when the page also uses raised, flat, thin or menu buttons.
+
 ## Other families
 
 Use the same suffixes for these controls. The examples list the stylesheet and module paths.
