@@ -22,6 +22,17 @@
   font-size: 1rem;
 }
 
+.kit95-table-caption {
+  display: table-caption;
+  background: var(--kit95-material, #c6c6c6);
+  color: var(--kit95-material-text, #0a0a0a);
+}
+
+.kit95-table-foot {
+  display: table-footer-group;
+  background: var(--kit95-canvas, #fff);
+}
+
 .kit95-table-body {
   display: table-row-group;
   background: var(--kit95-canvas, #fff);

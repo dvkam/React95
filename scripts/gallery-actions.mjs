@@ -147,7 +147,18 @@ export async function checkActions(page, rtl) {
   assert.deepEqual(await events('transfer'), [{ id: 'a', action: 'remove' }]);
   await focus(remove);
 
-  const heading = role('table', 'columnheader');
+  const table = family('table').getByRole('table', { name: 'Documents' });
+  assert.equal(await table.locator('thead tr').count(), 2);
+  assert.equal(await table.locator('tbody').count(), 2);
+  const pages = table.getByRole('columnheader', { name: 'Pages' });
+  assert.equal(await pages.getAttribute('scope'), 'colgroup');
+  assert.equal(await pages.getAttribute('colspan'), '2');
+  await table
+    .locator('tfoot')
+    .getByRole('rowheader', { name: 'All' })
+    .waitFor();
+  const heading = table.getByRole('columnheader', { name: 'Name' });
+  assert.equal(await heading.getAttribute('rowspan'), '2');
   assert.equal(await heading.getAttribute('aria-sort'), 'ascending');
   const sort = heading.getByRole('button', { name: 'Name' });
   await sort.press('Enter');

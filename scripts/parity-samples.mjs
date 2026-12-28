@@ -68,11 +68,37 @@ export function options({ component, props = {}, children }) {
       };
     case 'Table':
       return {
-        ...props,
-        columns: [{ key: 'name', label: 'Name' }],
+        caption: 'Documents',
+        columnGroups: [{ span: 1 }, { span: 2 }],
+        head: {
+          rows: [
+            {
+              cells: [
+                { key: 'name', label: 'Name', rowSpan: 2 },
+                {
+                  key: 'pages',
+                  label: 'Pages',
+                  scope: 'colgroup',
+                  colSpan: 2,
+                  sortable: false
+                }
+              ]
+            },
+            {
+              cells: [
+                { key: 'sent', label: 'Sent', sortable: false },
+                { key: 'total', label: 'Total', sortable: false }
+              ]
+            }
+          ]
+        },
+        bodies: [
+          { rows: [{ cells: ['Letter.txt', 1, 2] }] },
+          { rows: [{ cells: ['Notes.txt', 1, 1] }] }
+        ],
+        foot: { rows: [{ cells: [{ scope: 'row', children: 'All' }, 2, 3] }] },
         sort: { column: 'name', direction: 'asc' },
-        onSort: sortFiles,
-        rows: [{ name: 'Letter.txt' }]
+        onSort: sortFiles
       };
     case 'Tabs':
       return { ariaLabel: 'Settings', value: 'general', items: tabs };

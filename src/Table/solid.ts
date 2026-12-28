@@ -3,6 +3,8 @@ import { mountTable } from './dom';
 
 export type {
   TableOptions,
+  TableSectionsOptions,
+  TableSection,
   TableColumn,
   TableCellOptions,
   TableRowData,
