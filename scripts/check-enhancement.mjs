@@ -21,7 +21,8 @@ const fields = [
   ],
   ['Radio', { name: 'format', label: 'Full', value: 'full' }],
   ['Button', { type: 'button', children: 'Save' }],
-  ['Anchor', { href: '#help', children: 'Help' }]
+  ['Anchor', { href: '#help', children: 'Help' }],
+  ['TextInput', { name: 'subject', defaultValue: 'Initial' }]
 ];
 
 function controls(app) {
@@ -84,12 +85,14 @@ const reactHTML = await server(
 const vueApp =
   controls('vue') +
   `
-  import {createSSRApp,h} from 'vue';
+  import {createSSRApp,h,ref,nextTick} from 'vue';
+  const subject = ref('Initial');
   function fallback([name,p]) {
     if(name==='Button')return h('button',{class:'kit95-button',type:p.type},p.children);
     if(name==='Anchor')return h('a',{class:'kit95-anchor',href:p.href},p.children);
     if(name==='TextInput')return h('div',{class:'kit95-text-input kit95-scrollview'},[
-      h(p.multiline?'textarea':'input',{name:p.name,class:'kit95-text-input__field',type:p.type},p.defaultValue)
+      p.multiline ? h('textarea',{name:p.name,class:'kit95-text-input__field'},p.defaultValue)
+        : h('input',{name:p.name,class:'kit95-text-input__field',type:p.type??'text',value:p.name==='subject'?subject.value:p.defaultValue})
     ]);
     const type=name.toLowerCase();
     const prefix=type==='radio'?'kit95-switch':'kit95-checkbox';
@@ -124,7 +127,7 @@ function client(app, root) {
       return {hydrate:true,
         ref(node){window.refs[i]=node;},
         onInput(){window.edits++;},
-        onClick(event){if (i>=5) {event.preventDefault(); window.actions++;}}
+        onClick(event){if (i===5||i===6) {event.preventDefault(); window.actions++;}}
       };
     }
   `;
@@ -133,6 +136,8 @@ function client(app, root) {
       common +
       `
     app.mount('main');
+    subject.value='Updated slot';
+    await nextTick();
     window.dispose=()=>app.unmount();
   `
     );
@@ -233,6 +238,9 @@ async function check(browser, { app, html, script }) {
     });
     await page.getByRole('checkbox').uncheck();
     await page.getByRole('radio', { name: 'Full' }).check();
+    const subject = page.locator('[name=subject]');
+    await subject.fill('Earlier edit');
+    await subject.evaluate(node => node.setSelectionRange(1, 5, 'backward'));
     await notes.fill('Draft in progress');
     await notes.evaluate(field => {
       field.setSelectionRange(2, 7, 'backward');
@@ -260,6 +268,9 @@ async function check(browser, { app, html, script }) {
           data.get('file').name,
           data.has('publish'),
           data.getAll('format'),
+          data.getAll('subject'),
+          input.form.elements.namedItem('subject').selectionStart,
+          input.form.elements.namedItem('subject').selectionEnd,
           window.edits
         ];
       }),
@@ -273,6 +284,9 @@ async function check(browser, { app, html, script }) {
         'proof.txt',
         false,
         ['full'],
+        ['Earlier edit'],
+        1,
+        5,
         0
       ]
     );
@@ -283,6 +297,7 @@ async function check(browser, { app, html, script }) {
     assert.equal(await page.evaluate(() => window.actions), 2);
     await notes.evaluate(field => field.form.reset());
     assert.equal(await notes.inputValue(), 'Saved');
+    assert.equal(await subject.inputValue(), 'Initial');
     assert.ok(await page.getByRole('checkbox').isChecked());
     assert.ok(await page.getByRole('radio', { name: 'Brief' }).isChecked());
     await page.evaluate(() => window.dispose());
