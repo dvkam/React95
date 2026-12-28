@@ -1,5 +1,7 @@
-import { forwardRef } from 'react';
+import { forwardRef, useLayoutEffect, useRef } from 'react';
 
+import useForkRef from '../common/hooks/useForkRef';
+import { useNativePreview } from '../common/hooks/useNativePreview';
 import { mergeClassName } from '../common/layout';
 import { noOp } from '../common/utils';
 import type { CommonStyledProps } from '../types';
@@ -44,6 +46,18 @@ const TextInput = forwardRef<
   ) => {
     const Field = (as ??
       (multiline ? 'textarea' : 'input')) as React.ElementType;
+    const native = useNativePreview();
+    const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+    const mergedRef = useForkRef(inputRef, ref);
+    const controlled =
+      (Field === 'input' || Field === 'textarea') && props.value !== undefined;
+    useLayoutEffect(() => {
+      const input = inputRef.current;
+      if (!native || !input || input.type === 'file') return;
+      const expected = String(props.value);
+      if (input.value !== expected || input.validity.badInput)
+        input.value = expected;
+    }, [native, props.value]);
     const frameClass =
       variant === 'flat'
         ? className
@@ -66,7 +80,7 @@ const TextInput = forwardRef<
           disabled={disabled}
           onChange={disabled ? undefined : onChange}
           readOnly={readOnly ?? disabled}
-          ref={ref}
+          ref={controlled ? mergedRef : ref}
           type={multiline ? undefined : type}
         />
       </div>

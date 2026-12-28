@@ -91,3 +91,15 @@ shows the native swatch and range thumb while the page loads. React
 switches to the styled previews on hydration. The native range value
 provides the accessible value until the slider controller can update
 `aria-valuenow`.
+
+## Keep text and number edits
+
+Pass `defaultValue` to let users edit a field before React attaches.
+NumberInput keeps an early draft, including a cleared field or an
+incomplete exponent. The custom step buttons stay disabled until React
+attaches. They then step from the edited value. Reset returns the field
+to its original default.
+
+For a controlled TextInput or NumberInput, React restores `value` on
+attachment without calling `onChange`. To prevent edits while the page
+loads, use `readOnly`. The field still submits its value.

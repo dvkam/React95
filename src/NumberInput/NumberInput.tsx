@@ -16,6 +16,8 @@ import type {
 
 import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
+import useForkRef from '../common/hooks/useForkRef';
+import { useNativePreview } from '../common/hooks/useNativePreview';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 import { observeNumberInputResetReads } from './resetRead';
@@ -116,33 +118,25 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     const deferBlurIfResetDispatchingRef = useRef<
       (commit: () => void) => boolean
     >(() => false);
-    const mergedRef = useCallback(
-      (node: HTMLInputElement | null) => {
-        inputRef.current = node;
-        if (typeof ref === 'function') {
-          const callbackRef: (instance: HTMLInputElement | null) => unknown =
-            ref;
-          const cleanup = callbackRef(node);
-          if (typeof cleanup === 'function') {
-            return () => {
-              inputRef.current = null;
-              (cleanup as () => void)();
-            };
-          }
-          return undefined;
-        }
-        if (ref) {
-          const targetRef = ref;
-          targetRef.current = node;
-          return () => {
-            inputRef.current = null;
-            targetRef.current = null;
-          };
-        }
-        return undefined;
-      },
-      [ref]
-    );
+    const mergedRef = useForkRef(inputRef, ref);
+    const native = useNativePreview();
+
+    // React keeps the native value while hydrating. Seed uncontrolled state
+    // before the next render or blur can replace an early edit.
+    useLayoutEffect(() => {
+      const input = inputRef.current;
+      if (!native || !input) return;
+      if (value !== undefined) {
+        const expected = formatNumberInputValue(value);
+        if (input.value !== expected || input.validity.badInput)
+          input.value = expected;
+      } else if (
+        input.value !== input.defaultValue ||
+        input.validity.badInput
+      ) {
+        setValueState(parseNumberInputValue(input.value));
+      }
+    }, [native, value, setValueState]);
 
     const handleInputChange = useCallback(
       (e: SyntheticEvent<HTMLInputElement>) => {
@@ -395,7 +389,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         : `${NUMBER_INPUT_CLASS_NAME} ${className}`
       : NUMBER_INPUT_CLASS_NAME;
 
-    const buttonsDisabled = disabled || readOnly || step === 'any';
+    const buttonsDisabled = native || disabled || readOnly || step === 'any';
     const buttonVariant = variant === 'flat' ? 'flat' : 'raised';
     const inputValue =
       draftFor !== undefined ||

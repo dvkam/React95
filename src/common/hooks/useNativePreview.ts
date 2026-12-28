@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-// Native swatches and thumbs remain live while scripts load. Keep the
-// server snapshot through hydration, then hand the preview to the adapter.
+// Keep the server snapshot during hydration. Native controls are already
+// editable before React takes over their previews, values and step buttons.
 const subscribe = () => () => {};
 const client = () => false;
 const server = () => true;
