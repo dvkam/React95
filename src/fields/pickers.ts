@@ -115,7 +115,7 @@ export function renderSlider(props: ServerSliderOptions = {}) {
     'data-variant': props.variant ?? 'default',
     'data-disabled': props.disabled,
     'data-orientation': orientation,
-    'data-step': props.step === null ? 'null' : props.step,
+    'data-step': props.step === null ? 'null' : (props.step ?? 1),
     'data-marks': marks.length > 0,
     style
   });
