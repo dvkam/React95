@@ -108,6 +108,7 @@ export function createSliderController(
     drag = active;
     const config = { signal: active.signal };
     input.focus({ preventScroll: true });
+    if (drag !== active || signal.aborted) return;
     const reverse = rtl();
     const read = (p: MouseEvent | Touch) =>
       scale.pointerValue(p, root.getBoundingClientRect(), reverse);

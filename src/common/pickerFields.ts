@@ -1,26 +1,16 @@
-export type PickerFieldOptions = {
-  id?: string;
+import { attribute, type NativeOptions } from './native';
+
+export type PickerFieldOptions = NativeOptions & {
   name?: string;
   form?: string;
   disabled?: boolean;
-  dir?: 'ltr' | 'rtl' | 'auto';
   variant?: 'default' | 'flat';
-  className?: string;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaDescribedBy?: string;
 };
-
-export function attribute(node: HTMLElement, name: string, value?: string) {
-  if (value === undefined) node.removeAttribute(name);
-  else if (node.getAttribute(name) !== value) node.setAttribute(name, value);
-}
 
 export function updateField(
   root: HTMLElement,
   input: HTMLInputElement,
-  options: PickerFieldOptions,
-  control: HTMLElement = input
+  options: PickerFieldOptions
 ) {
   attribute(root, 'dir', options.dir);
   root.setAttribute('data-variant', options.variant ?? 'default');
@@ -28,8 +18,36 @@ export function updateField(
   input.toggleAttribute('disabled', Boolean(options.disabled));
   attribute(input, 'form', options.form);
   attribute(input, 'name', options.name);
-  attribute(control, 'id', options.id);
-  attribute(control, 'aria-label', options.ariaLabel);
-  attribute(control, 'aria-labelledby', options.ariaLabelledBy);
-  attribute(control, 'aria-describedby', options.ariaDescribedBy);
+}
+
+// A second reset or a user edit can arrive before the first timer runs.
+export function observeReset(
+  input: HTMLInputElement | HTMLSelectElement,
+  restore: () => void
+) {
+  let pending: Event | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function flush() {
+    if (pending?.eventPhase !== Event.NONE) return;
+    const event = pending;
+    pending = undefined;
+    if (!event.defaultPrevented) restore();
+  }
+  function reset(event: Event) {
+    if (input.form !== event.target) return;
+    flush();
+    pending = event;
+    clearTimeout(timer);
+    timer = setTimeout(flush, 0);
+  }
+  const tree = input.getRootNode();
+  tree.addEventListener('reset', reset, true);
+  return {
+    flush,
+    destroy() {
+      tree.removeEventListener('reset', reset, true);
+      clearTimeout(timer);
+      pending = undefined;
+    }
+  };
 }
