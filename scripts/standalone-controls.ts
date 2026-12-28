@@ -63,7 +63,10 @@ function controlAdapters(slug: string, name: string): StandaloneExtraEntry[] {
     exportPath: `./${slug}/${framework}`,
     source: `${name}/${framework}.ts`,
     frameworkNeutral: framework === 'dom',
-    namedExports: [binding]
+    namedExports:
+      name === 'Window'
+        ? [binding, binding + 'Header', binding + 'Content']
+        : [binding]
   }));
 }
 
