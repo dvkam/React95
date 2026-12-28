@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'rainyDay',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#0b2472',
+  anchorVisited: '#40037a',
   borderDark: '#3d5367',
   borderDarkest: '#16233b',
   borderLight: '#91abc2',

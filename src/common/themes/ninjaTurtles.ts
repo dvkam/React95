@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'ninjaTurtles',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#0a2068',
+  anchorVisited: '#3a036e',
   borderDark: '#017401',
   borderDarkest: '#000000',
   borderLight: '#1dbc1b',

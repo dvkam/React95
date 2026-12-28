@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'matrix',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: 'currentColor',
+  anchorVisited: 'currentColor',
   borderDark: '#282828',
   borderDarkest: '#000000',
   borderLight: '#656565',

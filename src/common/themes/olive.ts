@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'olive',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#03091e',
+  anchorVisited: '#140126',
   borderDark: '#4f4c02',
   borderDarkest: '#000000',
   borderLight: '#9d9d11',

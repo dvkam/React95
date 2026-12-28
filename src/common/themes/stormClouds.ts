@@ -6,8 +6,8 @@ import type { Theme } from './types';
 
 const theme: Theme = {
   name: 'stormClouds',
-  anchor: 'rgb(64, 64, 255)',
-  anchorVisited: 'rgb(64, 64, 255)',
+  anchor: '#bcbcff',
+  anchorVisited: '#bcbcff',
   borderDark: 'rgb(47, 52, 53)',
   borderDarkest: 'rgb(0, 0, 0)',
   borderLight: 'rgb(70, 80, 81)',

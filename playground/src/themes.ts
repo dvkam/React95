@@ -144,7 +144,7 @@ export function parseColorToRgb(
 function relativeLuminance([r, g, b]: [number, number, number]): number {
   const toLinear = (channel: number) => {
     const c = channel / 255;
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   };
   return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 }
@@ -265,6 +265,18 @@ export function getThemeContrastAudit(theme: Theme): ContrastAuditRow[] {
       fgToken: 'canvasText',
       bgToken: 'canvas'
     },
+    { pair: 'Link on material', fgToken: 'anchor', bgToken: 'material' },
+    {
+      pair: 'Visited link on material',
+      fgToken: 'anchorVisited',
+      bgToken: 'material'
+    },
+    { pair: 'Link on canvas', fgToken: 'anchor', bgToken: 'canvas' },
+    {
+      pair: 'Visited link on canvas',
+      fgToken: 'anchorVisited',
+      bgToken: 'canvas'
+    },
     {
       pair: 'Header text on active titlebar',
       fgToken: 'headerText',
@@ -283,7 +295,13 @@ export function getThemeContrastAudit(theme: Theme): ContrastAuditRow[] {
   ];
 
   return pairs.map(({ pair, fgToken, bgToken }) => {
-    const fgValue = theme[fgToken];
+    // Underlined links in split light and dark palettes inherit the parent text.
+    const fgValue =
+      theme[fgToken] === 'currentColor'
+        ? bgToken === 'canvas'
+          ? theme.canvasText
+          : theme.materialText
+        : theme[fgToken];
     const bgValue = theme[bgToken];
     const ratio = getContrastRatio(fgValue, bgValue);
     let grade: ContrastAuditRow['grade'] = 'Fail';

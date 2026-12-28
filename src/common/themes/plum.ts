@@ -3,7 +3,7 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'plum',
 
-  anchor: '#1034a6',
+  anchor: '#0c287f',
   anchorVisited: '#440381',
   borderDark: '#7b5f5b',
   borderDarkest: '#050608',

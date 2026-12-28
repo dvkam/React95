@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'azureOrange',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#061441',
+  anchorVisited: '#260249',
   borderDark: '#05427f',
   borderDarkest: '#000000',
   borderLight: '#2b8fff',

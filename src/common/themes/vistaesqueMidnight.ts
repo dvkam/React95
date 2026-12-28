@@ -6,8 +6,8 @@ import type { Theme } from './types';
 
 const theme: Theme = {
   name: 'vistaesqueMidnight',
-  anchor: 'rgb(64, 64, 192)',
-  anchorVisited: 'rgb(64, 64, 192)',
+  anchor: '#8181d5',
+  anchorVisited: '#8181d5',
   borderDark: 'rgb(21, 21, 21)',
   borderDarkest: 'rgb(0, 0, 0)',
   borderLight: 'rgb(32, 32, 32)',

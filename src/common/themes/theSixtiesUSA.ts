@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'theSixtiesUSA',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#0a2068',
+  anchorVisited: '#3a036e',
   borderDark: '#6c1f71',
   borderDarkest: '#010001',
   borderLight: '#d982de',
