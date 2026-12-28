@@ -13,6 +13,27 @@ const engines = createRequire(join(examples, 'html/package.json'))(
 const files = await buildDirectory(examples, 'html', 'progressive');
 const server = await serve(files, 'gzip', endpoint);
 
+async function review(page) {
+  await page.getByRole('button', { name: 'Review selection' }).click();
+  await page.getByRole('heading', { name: 'Review selection' }).waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  );
+  const params = new URL(page.url()).searchParams;
+  assert.deepEqual(params.getAll('id'), ['5', '1']);
+  assert.equal(params.has('q'), false);
+  assert.deepEqual(await page.getByRole('listitem').allTextContents(), [
+    'Ada Perez, Design, ada.perez@example.org',
+    'Sam Lee, Design, sam.lee@example.org'
+  ]);
+  assert.equal(await page.locator('script').count(), 0);
+  await page.getByRole('button', { name: 'Edit selection' }).click();
+  await page.getByRole('button', { name: /Remove Sam Lee, Design/ }).waitFor();
+  await page.getByRole('button', { name: /Remove Ada Perez/ }).waitFor();
+}
+
 async function checkForm(browser) {
   const page = await browser.newPage({
     javaScriptEnabled: false,
@@ -54,19 +75,31 @@ async function checkForm(browser) {
     await button(/Remove Ada Perez/).waitFor();
     assert.equal(await button(/Remove Sam Lee, Legal/).count(), 0);
     await checkLayout();
+    await input.fill('draft search');
+    await review(page);
+    await checkLayout();
     const text = '<notes> & "héllo"';
     await input.fill(text);
     await input.press('Enter');
     await page.getByText('No other matches.').waitFor();
     assert.equal(await input.inputValue(), text);
     assert.equal(await page.locator('notes,script').count(), 0);
+
+    await page.goto(server.url + '?review=1&id=5&id=5&id=unknown&add=1');
+    assert.deepEqual(await page.getByRole('listitem').allTextContents(), [
+      'Ada Perez, Design, ada.perez@example.org'
+    ]);
+    await page.goto(server.url + '?review=1');
+    await page.getByText('No reviewers selected.').waitFor();
+    await button('Edit selection').click();
+    await input.waitFor();
   } finally {
     await page.close();
   }
 }
 
 async function checkUpgrade(browser) {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.setDefaultTimeout(5000);
@@ -78,7 +111,12 @@ async function checkUpgrade(browser) {
     await input.press('ArrowDown');
     await input.press('Enter');
     await page.getByRole('button', { name: 'Remove Ada Perez' }).waitFor();
-    assert.equal(await page.locator('form').count(), 0);
+    await input.fill('Sam Lee');
+    await page.getByRole('option', { name: /Design/ }).click();
+    await input.fill('draft search');
+    await input.press('Escape');
+    await review(page);
+    await page.goto(server.url);
 
     // Model someone who began typing before the module could run.
     await page.addInitScript(() =>
@@ -114,7 +152,7 @@ try {
       await checkUpgrade(browser);
       console.log(
         name,
-        'passed native search, keyboard selection and early edits'
+        'passed native and enhanced review, keyboard selection and early edits'
       );
     } finally {
       await browser.close();

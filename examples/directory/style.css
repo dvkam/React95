@@ -1,11 +1,30 @@
 @import 'kit95/themes/original.css';
 @import 'kit95/token-field.css';
 
+body {
+  background: var(--kit95-desktop-background);
+  color: var(--kit95-material-text);
+  font:
+    1rem/1.4 Arial,
+    sans-serif;
+}
+
 main {
   max-width: 32rem;
-  margin: 2rem auto;
-  padding: 0 12px;
+  margin: 1rem auto;
+  padding: 12px;
+  background: var(--kit95-material);
+  border: 2px outset var(--kit95-border-light);
 }
+
+h1 {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 1.125rem;
+  background: var(--kit95-header-background);
+  color: var(--kit95-header-text);
+}
+
 app-root {
   display: block;
 }
