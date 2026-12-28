@@ -818,6 +818,7 @@ createRoot(document.getElementById('root')).render(
     .join('\n');
   assert.ok(
     treeshakeCss.includes('.kit95-tab-row') &&
+      !treeshakeCss.includes('.kit95-button[data-square]') &&
       !treeshakeCss.includes('.kit95-anchor')
   );
   const treeshakeJs = readdirSync(treeshakeAssetsDir)
@@ -833,6 +834,8 @@ createRoot(document.getElementById('root')).render(
 
   const storeControls = new Set([
     'tabs',
+    // NumberInput renders Button and Window styles header buttons.
+    'button',
     'number-input',
     'window',
     'groupbox',

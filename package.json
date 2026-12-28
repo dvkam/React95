@@ -65,6 +65,26 @@
       "types": "./dist/Anchor/Anchor.d.ts",
       "import": "./dist/Anchor/Anchor.js"
     },
+    "./anchor/dom": {
+      "types": "./dist/Anchor/dom.d.ts",
+      "import": "./dist/Anchor/dom.js"
+    },
+    "./anchor/angular": {
+      "types": "./dist/Anchor/angular.d.ts",
+      "import": "./dist/Anchor/angular.js"
+    },
+    "./anchor/solid": {
+      "types": "./dist/Anchor/solid.d.ts",
+      "import": "./dist/Anchor/solid.js"
+    },
+    "./anchor/svelte": {
+      "types": "./dist/Anchor/svelte.d.ts",
+      "import": "./dist/Anchor/svelte.js"
+    },
+    "./anchor/vue": {
+      "types": "./dist/Anchor/vue.d.ts",
+      "import": "./dist/Anchor/vue.js"
+    },
     "./anchor.css": "./dist/Anchor/Anchor.css",
     "./Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
     "./dist/Anchor/Anchor.css": "./dist/Anchor/Anchor.css",
@@ -98,6 +118,26 @@
       "types": "./dist/Button/Button.d.ts",
       "import": "./dist/Button/Button.js"
     },
+    "./button/dom": {
+      "types": "./dist/Button/dom.d.ts",
+      "import": "./dist/Button/dom.js"
+    },
+    "./button/angular": {
+      "types": "./dist/Button/angular.d.ts",
+      "import": "./dist/Button/angular.js"
+    },
+    "./button/solid": {
+      "types": "./dist/Button/solid.d.ts",
+      "import": "./dist/Button/solid.js"
+    },
+    "./button/svelte": {
+      "types": "./dist/Button/svelte.d.ts",
+      "import": "./dist/Button/svelte.js"
+    },
+    "./button/vue": {
+      "types": "./dist/Button/vue.d.ts",
+      "import": "./dist/Button/vue.js"
+    },
     "./button.css": "./dist/Button/Button.css",
     "./Button/Button.css": "./dist/Button/Button.css",
     "./dist/Button/Button.css": "./dist/Button/Button.css",
@@ -108,6 +148,26 @@
     "./checkbox/react": {
       "types": "./dist/Checkbox/Checkbox.d.ts",
       "import": "./dist/Checkbox/Checkbox.js"
+    },
+    "./checkbox/dom": {
+      "types": "./dist/Checkbox/dom.d.ts",
+      "import": "./dist/Checkbox/dom.js"
+    },
+    "./checkbox/angular": {
+      "types": "./dist/Checkbox/angular.d.ts",
+      "import": "./dist/Checkbox/angular.js"
+    },
+    "./checkbox/solid": {
+      "types": "./dist/Checkbox/solid.d.ts",
+      "import": "./dist/Checkbox/solid.js"
+    },
+    "./checkbox/svelte": {
+      "types": "./dist/Checkbox/svelte.d.ts",
+      "import": "./dist/Checkbox/svelte.js"
+    },
+    "./checkbox/vue": {
+      "types": "./dist/Checkbox/vue.d.ts",
+      "import": "./dist/Checkbox/vue.js"
     },
     "./checkbox.css": "./dist/Checkbox/Checkbox.css",
     "./Checkbox/Checkbox.css": "./dist/Checkbox/Checkbox.css",
@@ -354,6 +414,26 @@
       "types": "./dist/Radio/Radio.d.ts",
       "import": "./dist/Radio/Radio.js"
     },
+    "./radio/dom": {
+      "types": "./dist/Radio/dom.d.ts",
+      "import": "./dist/Radio/dom.js"
+    },
+    "./radio/angular": {
+      "types": "./dist/Radio/angular.d.ts",
+      "import": "./dist/Radio/angular.js"
+    },
+    "./radio/solid": {
+      "types": "./dist/Radio/solid.d.ts",
+      "import": "./dist/Radio/solid.js"
+    },
+    "./radio/svelte": {
+      "types": "./dist/Radio/svelte.d.ts",
+      "import": "./dist/Radio/svelte.js"
+    },
+    "./radio/vue": {
+      "types": "./dist/Radio/vue.d.ts",
+      "import": "./dist/Radio/vue.js"
+    },
     "./radio.css": "./dist/Radio/Radio.css",
     "./Radio/Radio.css": "./dist/Radio/Radio.css",
     "./dist/Radio/Radio.css": "./dist/Radio/Radio.css",
@@ -472,6 +552,26 @@
     "./text-input/react": {
       "types": "./dist/TextInput/TextInput.d.ts",
       "import": "./dist/TextInput/TextInput.js"
+    },
+    "./text-input/dom": {
+      "types": "./dist/TextInput/dom.d.ts",
+      "import": "./dist/TextInput/dom.js"
+    },
+    "./text-input/angular": {
+      "types": "./dist/TextInput/angular.d.ts",
+      "import": "./dist/TextInput/angular.js"
+    },
+    "./text-input/solid": {
+      "types": "./dist/TextInput/solid.d.ts",
+      "import": "./dist/TextInput/solid.js"
+    },
+    "./text-input/svelte": {
+      "types": "./dist/TextInput/svelte.d.ts",
+      "import": "./dist/TextInput/svelte.js"
+    },
+    "./text-input/vue": {
+      "types": "./dist/TextInput/vue.d.ts",
+      "import": "./dist/TextInput/vue.js"
     },
     "./text-input.css": "./dist/TextInput/TextInput.css",
     "./TextInput/TextInput.css": "./dist/TextInput/TextInput.css",

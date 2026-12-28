@@ -1,0 +1,148 @@
+import type { MountedControl } from './adapters/control';
+
+type CustomAttribute = `aria-${string}` | `data-${string}`;
+type Attribute = string | number | boolean | undefined;
+export type NativeStyle = Readonly<Record<string, string | number>>;
+export type Content = string | number | ChildNode;
+export type NativeOptions = {
+  id?: string;
+  className?: string;
+  style?: NativeStyle;
+  role?: string;
+  title?: string;
+  tabIndex?: number;
+  dir?: 'rtl' | 'ltr' | 'auto';
+  hidden?: boolean;
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
+  ariaDescribedBy?: string;
+  [key: CustomAttribute]: Attribute;
+  onClick?: (event: MouseEvent) => void;
+  onFocus?: (event: FocusEvent) => void;
+  onBlur?: (event: FocusEvent) => void;
+  onKeyDown?: (event: KeyboardEvent) => void;
+};
+
+export type ContainerOptions = NativeOptions & {
+  as?: keyof HTMLElementTagNameMap;
+  children?: Content | readonly Content[];
+};
+
+export function attribute(node: Element, name: string, value: Attribute) {
+  if (value === undefined) node.removeAttribute(name);
+  else if (node.getAttribute(name) !== String(value)) {
+    node.setAttribute(name, String(value));
+  }
+}
+
+export function setStyle(node: HTMLElement, style?: NativeStyle) {
+  node.removeAttribute('style');
+  if (!style) return;
+  for (const [name, value] of Object.entries(style)) {
+    const key = name.startsWith('--')
+      ? name
+      : name.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+    node.style.setProperty(key, String(value));
+  }
+}
+
+export function frame(node: HTMLElement, base: string, options: NativeOptions) {
+  const root = node;
+  root.className = [
+    ...new Set((base + ' ' + (options.className ?? '')).trim().split(/\s+/))
+  ].join(' ');
+  setStyle(root, options.style);
+}
+
+export function nativeAttributes(node: HTMLElement, options: NativeOptions) {
+  const target = node;
+  attribute(node, 'id', options.id);
+  attribute(node, 'role', options.role);
+  attribute(node, 'title', options.title);
+  attribute(node, 'tabindex', options.tabIndex);
+  attribute(node, 'dir', options.dir);
+  node.toggleAttribute('hidden', Boolean(options.hidden));
+  for (const name of node.getAttributeNames()) {
+    if (name.startsWith('aria-') || name.startsWith('data-'))
+      node.removeAttribute(name);
+  }
+  attribute(node, 'aria-label', options.ariaLabel);
+  attribute(node, 'aria-labelledby', options.ariaLabelledBy);
+  attribute(node, 'aria-describedby', options.ariaDescribedBy);
+  for (const name of Object.keys(options)) {
+    if (name.startsWith('aria-') || name.startsWith('data-')) {
+      attribute(node, name, options[name as CustomAttribute]);
+    }
+  }
+  target.onclick = options.onClick ?? null;
+  target.onfocus = options.onFocus ?? null;
+  target.onblur = options.onBlur ?? null;
+  target.onkeydown = options.onKeyDown ?? null;
+}
+
+export function clearHandlers(node: HTMLElement) {
+  const target = node;
+  target.onclick = target.onfocus = target.onblur = target.onkeydown = null;
+}
+
+// Leave retained children in place so a focused input keeps its selection.
+export function setChildren(
+  node: HTMLElement,
+  children: ContainerOptions['children']
+) {
+  const items =
+    children === undefined
+      ? []
+      : typeof children === 'object' && !('nodeType' in children)
+        ? children
+        : [children];
+  items.forEach((item, index) => {
+    const current = node.childNodes[index];
+    if (current === item) return;
+    if (typeof item !== 'object' && current?.nodeType === 3) {
+      if (current.nodeValue !== String(item)) current.nodeValue = String(item);
+    } else {
+      node.insertBefore(
+        typeof item === 'object'
+          ? item
+          : node.ownerDocument.createTextNode(String(item)),
+        current ?? null
+      );
+    }
+  });
+  while (node.childNodes.length > items.length) node.lastChild?.remove();
+}
+
+export function mountContainer<Options extends ContainerOptions>(
+  host: HTMLElement,
+  options: Options,
+  tag: keyof HTMLElementTagNameMap,
+  base: string,
+  render: (node: HTMLElement, next: Options) => void
+): MountedControl<Options> {
+  let root = host.ownerDocument.createElement(options.as ?? tag);
+  let destroyed = false;
+  function update(next: Options) {
+    if (destroyed) return;
+    const nextTag = next.as ?? tag;
+    if (root.localName !== nextTag) {
+      const replacement = host.ownerDocument.createElement(nextTag);
+      clearHandlers(root);
+      root.replaceWith(replacement);
+      root = replacement;
+    }
+    nativeAttributes(root, next);
+    frame(root, base, next);
+    render(root, next);
+  }
+  update(options);
+  host.append(root);
+  return {
+    update,
+    destroy() {
+      destroyed = true;
+      clearHandlers(root);
+      root.remove();
+    }
+  };
+}
