@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { join, resolve, sep } from 'node:path';
 
 import { serve } from '../examples/html/benchmark/http.mjs';
-import { checkReport, timeKey } from './control-budgets.mjs';
+import { checkReport, modernControls, sampleKey } from './control-budgets.mjs';
 import { checkControls } from './verify-examples.mjs';
 
 const directory = process.argv[2];
@@ -21,6 +21,8 @@ const check = process.argv.includes('--check');
 const controls = ['tabs', 'numbers'].filter(
   control => check || process.argv.includes('--' + control)
 );
+const modern = process.argv.includes('--modern');
+if (modern) controls.push(...modernControls);
 const samplesPerRun = 20;
 
 function assets(name) {
@@ -42,23 +44,68 @@ function assets(name) {
   return files;
 }
 
+async function prepare(page, control) {
+  const role = (role, name) => page.getByRole(role, { name });
+  switch (control) {
+    case 'tabs':
+      await page.getByRole('tab', { name: 'General', selected: true }).focus();
+      return [
+        ['ArrowRight', 'Paper'],
+        ['ArrowLeft', 'General']
+      ];
+    case 'numbers': {
+      const field = page.locator('input[name="copies"]');
+      assert.equal(await field.inputValue(), '2');
+      await field.focus();
+      return [
+        ['ArrowUp', '4'],
+        ['ArrowDown', '2']
+      ];
+    }
+    case 'filterBar':
+      await role('button', /Add filter/).focus();
+      return [
+        ['Enter', 'open'],
+        ['Escape', 'closed']
+      ];
+    case 'versionCompare':
+      await role('slider', 'Reveal my copy versus shared copy').focus();
+      return [
+        ['ArrowRight', '51'],
+        ['ArrowLeft', '50']
+      ];
+    case 'tokenField':
+      await role('combobox', 'Find a person').fill('Sam');
+      await role('option', /Legal/).waitFor();
+      return [
+        ['ArrowDown', 'Design'],
+        ['ArrowDown', 'Legal']
+      ];
+    case 'presenceGroup':
+      await role('button', /more|people here/).focus();
+      return [
+        ['Enter', 'true'],
+        ['Enter', 'false']
+      ];
+    default:
+      throw new Error('Unknown control ' + control);
+  }
+}
+
 async function measureLatency(page, control) {
-  const tabs = control === 'tabs';
-  const target = tabs
-    ? page.getByRole('tab', { name: 'General', selected: true })
-    : page.locator('input[name="copies"]');
-  if (!tabs) assert.equal(await target.inputValue(), '2');
-  await target.focus();
+  const keys = await prepare(page, control);
   const samples = [];
-  // Warm up both directions and always restore the starting state.
+  // Warm up both transitions before counting samples.
   for (let pair = 0; pair <= samplesPerRun / 2; pair++) {
-    const forward = tabs
-      ? await timeKey(page, 'ArrowRight', 'Paper')
-      : await timeKey(page, 'ArrowUp', '4');
-    const back = tabs
-      ? await timeKey(page, 'ArrowLeft', 'General')
-      : await timeKey(page, 'ArrowDown', '2');
-    if (pair > 0) samples.push(forward, back);
+    for (const [key, expected] of keys) {
+      const sample = await sampleKey(page, key, expected, control);
+      if (pair) samples.push(sample);
+    }
+  }
+  if (control === 'tokenField') {
+    await page.keyboard.press('Escape');
+    await page.getByRole('combobox', { name: 'Find a person' }).fill('');
+    await page.keyboard.press('Escape');
   }
   return samples;
 }
@@ -74,6 +121,10 @@ function summarize(runs) {
       const percentile = p => times[Math.ceil(times.length * p) - 1];
       summary[name][control] = {
         count: times.length,
+        lateFrames: runs[name].reduce(
+          (count, run) => count + run.frames[control].filter(n => n > 1).length,
+          0
+        ),
         p50: percentile(0.5),
         p95: percentile(0.95)
       };
@@ -97,8 +148,11 @@ async function measure(browser, name) {
     await page.waitForLoadState('networkidle');
     const initial = server.snapshot();
     const latencyMs = {};
+    const frames = {};
     for (const control of controls) {
-      latencyMs[control] = await measureLatency(page, control);
+      const observations = await measureLatency(page, control);
+      latencyMs[control] = observations.map(sample => sample.ms);
+      frames[control] = observations.map(sample => sample.frames);
     }
     await checkControls(page);
     await page.waitForLoadState('networkidle');
@@ -109,7 +163,9 @@ async function measure(browser, name) {
         request => request.method === 'GET' && request[encoding] > 0
       )
     );
-    return controls.length ? { initial, total, latencyMs } : { initial, total };
+    return controls.length
+      ? { initial, total, latencyMs, frames }
+      : { initial, total };
   } finally {
     await page.close();
     server.close();
@@ -142,7 +198,7 @@ try {
     };
   }
   console.log(JSON.stringify(report, null, 2));
-  if (check) checkReport(report);
+  if (check) checkReport(report, modern);
 } finally {
   await browser.close();
 }
