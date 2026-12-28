@@ -90,7 +90,7 @@ export function nativeDefaults(node: HTMLElement) {
 }
 
 // The frame owns visual options, while the native field owns form attributes.
-function frameDefaults(root: HTMLElement, base: string) {
+export function frameDefaults(root: HTMLElement, base: string) {
   const values: Record<string, string | boolean> = {};
   for (const prop of [
     'active',

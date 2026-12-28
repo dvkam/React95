@@ -1,12 +1,18 @@
 import { createControlElements } from '../common/controlElements';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
+import type { HydrateOptions } from '../common/hydration';
 import {
+  activeControls,
   attribute,
   clearHandlers,
   frame,
   nativeAttributes
 } from '../common/native';
-import { updateField, type PickerFieldOptions } from '../common/pickerFields';
+import {
+  claimPicker,
+  updateField,
+  type PickerFieldOptions
+} from '../common/pickerFields';
 import { getSize } from '../common/utils';
 import {
   createSliderController,
@@ -19,7 +25,8 @@ import {
 
 export type { SliderMark, SliderOnChangeHandler } from './core';
 
-export type SliderOptions = PickerFieldOptions &
+export type SliderOptions = HydrateOptions &
+  PickerFieldOptions &
   SliderScaleOptions &
   Omit<SliderControllerOptions, 'scale'> & {
     as?: keyof HTMLElementTagNameMap;
@@ -29,15 +36,81 @@ export type SliderOptions = PickerFieldOptions &
     ariaValueText?: string;
   };
 
+function sliderDefaults(
+  root: HTMLElement,
+  input: HTMLInputElement,
+  frame: SliderOptions
+): SliderOptions {
+  const step = root.dataset['step'] ?? input.step;
+  const settings: SliderOptions = {
+    ...frame,
+    min: Number(input.min || 0),
+    max: Number(input.max || 100),
+    step: step === 'null' ? null : Number(step) || 1,
+    orientation:
+      root.dataset['orientation'] === 'vertical' ? 'vertical' : 'horizontal',
+    defaultValue: Number(input.defaultValue || input.min || 0),
+    disabled: input.disabled
+  };
+  if (input.id) settings.id = input.id;
+  if (input.name) settings.name = input.name;
+  if (input.hasAttribute('tabindex')) settings.tabIndex = input.tabIndex;
+  const form = input.getAttribute('form');
+  if (form !== null) settings.form = form;
+  if (root.dir === 'rtl' || root.dir === 'ltr' || root.dir === 'auto')
+    settings.dir = root.dir;
+  for (const [name, prop] of [
+    ['aria-label', 'ariaLabel'],
+    ['aria-labelledby', 'ariaLabelledBy'],
+    ['aria-describedby', 'ariaDescribedBy'],
+    ['aria-valuetext', 'ariaValueText']
+  ] as const) {
+    const value = input.getAttribute(name);
+    if (value !== null) settings[prop] = value;
+  }
+  const ticks = root.querySelectorAll<HTMLElement>(
+    ':scope > .kit95-slider-tick[data-value]'
+  );
+  if (ticks.length)
+    settings.marks = Array.from(ticks, tick => ({
+      value: Number(tick.dataset['value']),
+      label: tick.textContent
+    }));
+  return settings;
+}
+
 export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
   const { el } = createControlElements(host.ownerDocument);
   const bind = createRefBinding<HTMLElement>();
-  let root = el(options.as ?? 'div');
-  const input = el('input', 'kit95-slider-input');
-  input.type = 'range';
-  const groove = el('span', 'kit95-slider-groove');
-  root.append(input, groove, el('span', 'kit95-slider-thumb'));
-  host.append(root);
+  const claimed = claimPicker(
+    host,
+    options,
+    options.as ?? 'div',
+    SLIDER_CLASS_NAME,
+    node => {
+      if (
+        !node.querySelector(':scope > .kit95-slider-groove') ||
+        !node.querySelector(':scope > .kit95-slider-thumb')
+      )
+        return null;
+      return node.querySelector<HTMLInputElement>(
+        ':scope > input[type="range"].kit95-slider-input'
+      );
+    }
+  );
+  let root = claimed?.root ?? el(options.as ?? 'div');
+  activeControls.add(root);
+  const input = claimed?.field ?? el('input', 'kit95-slider-input');
+  const groove =
+    claimed?.root.querySelector<HTMLElement>(':scope > .kit95-slider-groove') ??
+    el('span', 'kit95-slider-groove');
+  let defaults: SliderOptions | undefined;
+  if (claimed) defaults = sliderDefaults(root, input, claimed.appearance);
+  else {
+    input.type = 'range';
+    root.append(input, groove, el('span', 'kit95-slider-thumb'));
+    host.append(root);
+  }
 
   let controller: SliderController | undefined;
   let form: HTMLFormElement | null = null;
@@ -48,8 +121,9 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
   let current = options;
   input.onkeydown = event => current.onKeyDown?.(event);
 
-  function update(next: SliderOptions) {
+  function update(snapshot: SliderOptions) {
     if (destroyed) return;
+    const next = defaults ? { ...defaults, ...snapshot } : snapshot;
     const tag = next.as ?? 'div';
     const replace = root.localName !== tag;
     const focused = replace && input.matches(':focus');
@@ -59,7 +133,9 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
       controller = undefined;
       const previousRoot = root;
       clearHandlers(previousRoot);
+      activeControls.delete(previousRoot);
       root = el(tag);
+      activeControls.add(root);
       root.append(...previousRoot.childNodes);
       previousRoot.replaceWith(root);
     }
@@ -78,7 +154,10 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
       onKeyDown: _onKeyDown,
       ...attributes
     } = next;
-    nativeAttributes(root, attributes);
+    nativeAttributes(
+      root,
+      claimed ? { ...claimed.defaults, ...attributes } : attributes
+    );
     frame(root, SLIDER_CLASS_NAME, next);
     updateField(root, input, next);
     attribute(input, 'id', id);
@@ -95,6 +174,7 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
       root.style.setProperty('--kit95-slider-size', getSize(next.size));
 
     const { min, max, step, marks, orientation } = next;
+    root.dataset['step'] = String(step === undefined ? 1 : step);
     if (
       !previous ||
       previous.min !== min ||
@@ -117,6 +197,7 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
         const tick = el('span', 'kit95-slider-tick');
         tick.setAttribute('aria-hidden', 'true');
         tick.dataset['testid'] = 'tick';
+        tick.dataset['value'] = String(mark.value);
         tick.style[side] = String(scale.percent(mark.value)) + '%';
         if (mark.label) {
           const label = el('span', 'kit95-slider-mark', mark.label);
@@ -130,7 +211,7 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
     input.defaultValue = String(
       scale.bound(next.value ?? next.defaultValue ?? scale.min)
     );
-    if (initial) input.value = input.defaultValue;
+    if (initial && !claimed) input.value = input.defaultValue;
     const settings = {
       scale,
       value: next.value,
@@ -157,7 +238,15 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
       clearHandlers(root);
       input.onkeydown = null;
       bind();
-      root.remove();
+      activeControls.delete(root);
+      if (claimed) {
+        const value = input.value;
+        const focused = input.matches(':focus');
+        claimed.release(root);
+        if (input.value !== value) input.value = value;
+        if (focused && !input.matches(':focus'))
+          input.focus({ preventScroll: true });
+      } else root.remove();
     }
   };
 }

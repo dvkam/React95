@@ -11,5 +11,6 @@ export const Select = /* @__PURE__ */ vueControl('Select', mountSelect);
 
 export const SelectNative = /* @__PURE__ */ vueControl(
   'SelectNative',
-  mountSelectNative
+  mountSelectNative,
+  true
 );

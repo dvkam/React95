@@ -97,6 +97,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
         {...props}
         className={mergeClassName(SLIDER_CLASS_NAME, className)}
         data-orientation={orientation}
+        data-step={String(step)}
         data-variant={variant}
         data-marks={scale.marks.length ? '' : undefined}
         data-disabled={disabled ? '' : undefined}
@@ -130,6 +131,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
           <span
             className='kit95-slider-tick'
             data-testid='tick'
+            data-value={mark.value}
             aria-hidden
             key={index}
             style={{

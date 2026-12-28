@@ -16,14 +16,21 @@ export type SelectFieldOptions<T> = FrameOptions & {
   onChange?: (option: SelectOption<T>, event: Event) => void;
 };
 
-export function createSelectFrame(host: HTMLElement, native: boolean) {
+export function createSelectFrame(
+  host: HTMLElement,
+  native: boolean,
+  existing?: HTMLDivElement
+) {
   const { el } = createControlElements(host.ownerDocument);
-  const root = el('div');
+  const root = existing ?? el('div');
   root.toggleAttribute('data-native', native);
-  const arrow = el('div', 'kit95-button kit95-select__button');
+  const arrow =
+    existing?.querySelector<HTMLDivElement>(
+      ':scope > .kit95-select__trigger > .kit95-select__button'
+    ) ?? el('div', 'kit95-button kit95-select__button');
   arrow.setAttribute('aria-hidden', 'true');
   arrow.dataset['size'] = 'md';
-  arrow.append(el('span', 'kit95-select__icon'));
+  if (!existing) arrow.append(el('span', 'kit95-select__icon'));
 
   function render(options: FrameOptions) {
     frame(root, 'kit95-select', options);
