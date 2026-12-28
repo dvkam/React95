@@ -18,7 +18,7 @@ describe.each(THEME_ENTRIES)('$label palette', ({ key, theme }) => {
         const text =
           background === 'canvas' ? theme.canvasText : theme.materialText;
         expect(row.fgValue).toBe(color === 'currentColor' ? text : color);
-        expect(row.ratio, row.pair).toBeGreaterThanOrEqual(
+        expect(row.ratio).toBeGreaterThanOrEqual(
           key === 'highContrast' ? 7 : 4.5
         );
       }
