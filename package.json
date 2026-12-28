@@ -180,6 +180,26 @@
       "types": "./dist/ColorInput/ColorInput.d.ts",
       "import": "./dist/ColorInput/ColorInput.js"
     },
+    "./color-input/dom": {
+      "types": "./dist/ColorInput/dom.d.ts",
+      "import": "./dist/ColorInput/dom.js"
+    },
+    "./color-input/angular": {
+      "types": "./dist/ColorInput/angular.d.ts",
+      "import": "./dist/ColorInput/angular.js"
+    },
+    "./color-input/solid": {
+      "types": "./dist/ColorInput/solid.d.ts",
+      "import": "./dist/ColorInput/solid.js"
+    },
+    "./color-input/svelte": {
+      "types": "./dist/ColorInput/svelte.d.ts",
+      "import": "./dist/ColorInput/svelte.js"
+    },
+    "./color-input/vue": {
+      "types": "./dist/ColorInput/vue.d.ts",
+      "import": "./dist/ColorInput/vue.js"
+    },
     "./color-input.css": "./dist/ColorInput/ColorInput.css",
     "./ColorInput/ColorInput.css": "./dist/ColorInput/ColorInput.css",
     "./dist/ColorInput/ColorInput.css": "./dist/ColorInput/ColorInput.css",
@@ -201,6 +221,26 @@
     "./date-picker/react": {
       "types": "./dist/DatePicker/DatePickerStandalone.d.ts",
       "import": "./dist/DatePicker/DatePickerStandalone.js"
+    },
+    "./date-picker/dom": {
+      "types": "./dist/DatePicker/dom.d.ts",
+      "import": "./dist/DatePicker/dom.js"
+    },
+    "./date-picker/angular": {
+      "types": "./dist/DatePicker/angular.d.ts",
+      "import": "./dist/DatePicker/angular.js"
+    },
+    "./date-picker/solid": {
+      "types": "./dist/DatePicker/solid.d.ts",
+      "import": "./dist/DatePicker/solid.js"
+    },
+    "./date-picker/svelte": {
+      "types": "./dist/DatePicker/svelte.d.ts",
+      "import": "./dist/DatePicker/svelte.js"
+    },
+    "./date-picker/vue": {
+      "types": "./dist/DatePicker/vue.d.ts",
+      "import": "./dist/DatePicker/vue.js"
     },
     "./date-picker/core": {
       "types": "./dist/DatePicker/core.d.ts",
@@ -306,6 +346,26 @@
     "./menu-list/react": {
       "types": "./dist/MenuList/MenuList.d.ts",
       "import": "./dist/MenuList/MenuList.js"
+    },
+    "./menu-list/dom": {
+      "types": "./dist/MenuList/dom.d.ts",
+      "import": "./dist/MenuList/dom.js"
+    },
+    "./menu-list/angular": {
+      "types": "./dist/MenuList/angular.d.ts",
+      "import": "./dist/MenuList/angular.js"
+    },
+    "./menu-list/solid": {
+      "types": "./dist/MenuList/solid.d.ts",
+      "import": "./dist/MenuList/solid.js"
+    },
+    "./menu-list/svelte": {
+      "types": "./dist/MenuList/svelte.d.ts",
+      "import": "./dist/MenuList/svelte.js"
+    },
+    "./menu-list/vue": {
+      "types": "./dist/MenuList/vue.d.ts",
+      "import": "./dist/MenuList/vue.js"
     },
     "./menu-list/core": {
       "types": "./dist/MenuList/core.d.ts",
@@ -456,6 +516,26 @@
       "types": "./dist/Select/SelectStandalone.d.ts",
       "import": "./dist/Select/SelectStandalone.js"
     },
+    "./select/dom": {
+      "types": "./dist/Select/dom.d.ts",
+      "import": "./dist/Select/dom.js"
+    },
+    "./select/angular": {
+      "types": "./dist/Select/angular.d.ts",
+      "import": "./dist/Select/angular.js"
+    },
+    "./select/solid": {
+      "types": "./dist/Select/solid.d.ts",
+      "import": "./dist/Select/solid.js"
+    },
+    "./select/svelte": {
+      "types": "./dist/Select/svelte.d.ts",
+      "import": "./dist/Select/svelte.js"
+    },
+    "./select/vue": {
+      "types": "./dist/Select/vue.d.ts",
+      "import": "./dist/Select/vue.js"
+    },
     "./select/core": {
       "types": "./dist/Select/core.d.ts",
       "import": "./dist/Select/core.js"
@@ -481,6 +561,26 @@
     "./slider/react": {
       "types": "./dist/Slider/Slider.d.ts",
       "import": "./dist/Slider/Slider.js"
+    },
+    "./slider/dom": {
+      "types": "./dist/Slider/dom.d.ts",
+      "import": "./dist/Slider/dom.js"
+    },
+    "./slider/angular": {
+      "types": "./dist/Slider/angular.d.ts",
+      "import": "./dist/Slider/angular.js"
+    },
+    "./slider/solid": {
+      "types": "./dist/Slider/solid.d.ts",
+      "import": "./dist/Slider/solid.js"
+    },
+    "./slider/svelte": {
+      "types": "./dist/Slider/svelte.d.ts",
+      "import": "./dist/Slider/svelte.js"
+    },
+    "./slider/vue": {
+      "types": "./dist/Slider/vue.d.ts",
+      "import": "./dist/Slider/vue.js"
     },
     "./slider/core": {
       "types": "./dist/Slider/core.d.ts",
@@ -625,6 +725,26 @@
     "./tooltip/react": {
       "types": "./dist/Tooltip/Tooltip.d.ts",
       "import": "./dist/Tooltip/Tooltip.js"
+    },
+    "./tooltip/dom": {
+      "types": "./dist/Tooltip/dom.d.ts",
+      "import": "./dist/Tooltip/dom.js"
+    },
+    "./tooltip/angular": {
+      "types": "./dist/Tooltip/angular.d.ts",
+      "import": "./dist/Tooltip/angular.js"
+    },
+    "./tooltip/solid": {
+      "types": "./dist/Tooltip/solid.d.ts",
+      "import": "./dist/Tooltip/solid.js"
+    },
+    "./tooltip/svelte": {
+      "types": "./dist/Tooltip/svelte.d.ts",
+      "import": "./dist/Tooltip/svelte.js"
+    },
+    "./tooltip/vue": {
+      "types": "./dist/Tooltip/vue.d.ts",
+      "import": "./dist/Tooltip/vue.js"
     },
     "./tooltip/core": {
       "types": "./dist/Tooltip/core.d.ts",
