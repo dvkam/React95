@@ -1,3 +1,4 @@
+import { resetListener, resetRoot } from '../common/observeReset';
 import { createSliderScale, type SliderScale } from './scale';
 
 export type SliderOnChangeHandler = (value: number) => void;
@@ -37,7 +38,7 @@ export function connectSlider(
   let drag: AbortController | undefined;
   let current = options;
   let proposed: number | undefined;
-  let resetRoot: Node | undefined;
+  let resetTarget: Node | undefined;
   let scale =
     options.scale ??
     createSliderScale({
@@ -67,11 +68,11 @@ export function connectSlider(
   }
 
   function sync(next: SliderControllerOptions) {
-    const tree = input.getRootNode();
-    if (tree !== resetRoot) {
-      resetRoot?.removeEventListener('reset', reset, true);
+    const tree = resetRoot(input);
+    if (tree !== resetTarget) {
+      resetTarget?.removeEventListener('reset', reset, true);
       tree.addEventListener('reset', reset, { capture: true, signal });
-      resetRoot = tree;
+      resetTarget = tree;
     }
     current = next;
     if (next.scale) scale = next.scale;
@@ -256,25 +257,11 @@ export function connectSlider(
     }
   );
 
-  function reset(event: Event) {
-    if (event.target !== input.form) return;
-    function restore() {
-      if (
-        !event.defaultPrevented &&
-        !signal.aborted &&
-        event.target === input.form
-      ) {
-        cancel();
-        paint(current.value ?? input.valueAsNumber);
-      }
-    }
-    // A trusted reset click can flush microtasks between listeners.
-    // Wait for the browser to restore the value or a later listener to cancel.
-    queueMicrotask(() => {
-      if (event.eventPhase) setTimeout(restore, 0);
-      else restore();
-    });
-  }
+  const reset = resetListener(input, () => {
+    if (signal.aborted) return;
+    cancel();
+    paint(current.value ?? input.valueAsNumber);
+  });
 
   sync(options);
 

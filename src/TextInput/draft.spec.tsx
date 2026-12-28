@@ -64,7 +64,9 @@ it('treats a cleared field as an edit and leaves another field focused', () => {
 
 it('respects accepted and cancelled resets, even with an external form', () => {
   const { field, form } = setup();
+  field.remove();
   const reset = captureTextInputDraft(field);
+  form.after(field);
   form.reset();
   reset();
   expect(field.value).toBe('Notes');

@@ -194,7 +194,6 @@ it('follows a detached range when its host joins the document', async () => {
     form.remove();
   });
   form.append(root);
-  control.sync({});
   fireEvent.keyDown(input, { key: 'End' });
   form.reset();
   await Promise.resolve();
