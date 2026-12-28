@@ -127,11 +127,14 @@
 .kit95-tree-text {
   display: inline-block;
   line-height: 1;
-  padding: 2px;
+  padding: 4px;
+  margin-block: -2px;
   overflow-wrap: anywhere;
   color: var(--kit95-tree-color);
   background: var(--kit95-tree-selection);
   outline: var(--kit95-tree-outline);
+  /* Keep the dots on the selected row's fill, independent of the host. */
+  outline-offset: -2px;
 }
 
 .kit95-tree-title:where([data-disabled]),
@@ -160,7 +163,7 @@
   .kit95-tree-item:where([aria-selected='true']:not([aria-disabled='true'])) {
     --kit95-tree-selection: Highlight;
     --kit95-tree-color: HighlightText;
-    --kit95-tree-focus: CanvasText;
+    --kit95-tree-focus: HighlightText;
     --kit95-tree-adjust: none;
   }
 

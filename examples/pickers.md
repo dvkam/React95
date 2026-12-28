@@ -201,6 +201,8 @@ mountSelect(document.getElementById('print')!, quality);
 
 Put the entire visible name of each option in `label`, including units or availability. A formatted option uses this text for its accessible name and keyboard search. Without a label it uses the value. The formatter can style this text and add decorative icons with `aria-hidden="true"`.
 
+Let formatted labels inherit the text color. Use `currentColor` for the icons. When a user turns on forced colors, the active row uses the system highlight and text colors.
+
 Without a value or default, Select starts on the first enabled option. Pointer, arrow keys and typeahead skip disabled options. An explicit `value` or `defaultValue` still displays and submits that value. Use SelectNative when disabled options must be absent from the submitted form.
 
 Call `preventDefault()` in the trigger's `onMouseDown` or `onKeyDown` handler to cancel the menu action.
