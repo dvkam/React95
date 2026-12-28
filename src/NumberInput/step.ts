@@ -41,7 +41,7 @@ export function numberInputStepKey(
 }
 
 export function normalizeZero(value: number): number {
-  return Object.is(value, -0) ? 0 : value;
+  return value === 0 ? 0 : value;
 }
 
 export function resolveFiniteNumber(
@@ -59,7 +59,7 @@ export function resolveStep(
     return 'any';
   }
   if (step !== undefined && Number.isFinite(step) && step > 0) {
-    return normalizeZero(step);
+    return step;
   }
   return 1;
 }
@@ -69,19 +69,13 @@ export function resolveVariant(variant?: NumberInputVariant) {
 }
 
 export function parseNumberInputValue(raw: string): number {
-  const trimmed = raw.trim();
-  if (trimmed === '') {
-    return Number.NaN;
-  }
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? normalizeZero(parsed) : Number.NaN;
+  return raw.trim()
+    ? (resolveFiniteNumber(Number(raw)) ?? Number.NaN)
+    : Number.NaN;
 }
 
 export function formatNumberInputValue(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value)) {
-    return '';
-  }
-  return String(normalizeZero(value));
+  return Number.isFinite(value) ? String(value) : '';
 }
 
 // Native validation can run immediately after reset(), before submit or formdata.
@@ -110,28 +104,17 @@ export function stepNumberInputElement(
 
   const targetInput = input;
   const previousValue = targetInput.value;
-  let nextValue = Number.NaN;
-  let succeeded = false;
-
+  let nextValue: number | undefined;
   try {
-    if (direction === 'up') {
-      targetInput.stepUp(count);
-    } else {
-      targetInput.stepDown(count);
-    }
-    nextValue = targetInput.valueAsNumber;
-    succeeded = Number.isFinite(nextValue);
+    if (direction === 'up') targetInput.stepUp(count);
+    else targetInput.stepDown(count);
+    nextValue = resolveFiniteNumber(targetInput.valueAsNumber);
+    return nextValue;
   } catch {
     return undefined;
   } finally {
-    if (!options?.commit || !succeeded) {
+    if (!options?.commit || nextValue === undefined) {
       targetInput.value = previousValue;
     }
   }
-
-  if (!succeeded) {
-    return undefined;
-  }
-
-  return normalizeZero(nextValue);
 }
