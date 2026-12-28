@@ -73,12 +73,26 @@ function client(app, root) {
         const view = views[i];
         switch(component) {
           case 'MenuList': return h(view,props,h(MenuListItem,null,'Open'),h(MenuListItem,null,'Save'));
-          case 'Table': return h(view,props,
-            h(TableHead,null,h(TableRow,null,h(TableHeadCell,{
-              sort:'asc',
-              onSort:()=>sortFiles(nextTableSort('name',{column:'name',direction:'asc'}))
-            },'Name'))),
-            h(TableBody,null,h(TableRow,null,h(TableDataCell,null,'Letter.txt'))));
+          case 'Table': return h(view,null,
+            h('caption',{className:'kit95-table-caption'},'Documents'),
+            h('colgroup',{className:'kit95-table-column-group',span:1}),
+            h('colgroup',{className:'kit95-table-column-group',span:2}),
+            h(TableHead,null,
+              h(TableRow,null,
+                h(TableHeadCell,{
+                  scope:'col',rowSpan:2,sort:'asc',
+                  onSort:()=>sortFiles(nextTableSort('name',{column:'name',direction:'asc'}))
+                },'Name'),
+                h(TableHeadCell,{scope:'colgroup',colSpan:2},'Pages')),
+              h(TableRow,null,
+                h(TableHeadCell,{scope:'col'},'Sent'),
+                h(TableHeadCell,{scope:'col'},'Total'))),
+            h(TableBody,null,h(TableRow,null,
+              h(TableDataCell,null,'Letter.txt'),h(TableDataCell,null,1),h(TableDataCell,null,2))),
+            h(TableBody,null,h(TableRow,null,
+              h(TableDataCell,null,'Notes.txt'),h(TableDataCell,null,1),h(TableDataCell,null,1))),
+            h('tfoot',{className:'kit95-table-foot'},h(TableRow,null,
+              h(TableHeadCell,{scope:'row'},'All'),h(TableDataCell,null,2),h(TableDataCell,null,3))));
           case 'Tabs': return [
             h(view,{key:'tabs',value:'general','aria-label':'Settings'},tabs.map(t=>h(Tab,{key:t.value,value:t.value,id:t.value,'aria-controls':t.value+'-panel'},t.label))),
             ...tabs.map(t=>h(TabBody,{key:t.value,id:t.value+'-panel','aria-labelledby':t.value,role:'tabpanel',tabIndex:0,hidden:t.value!=='general'},t.panel))

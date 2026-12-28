@@ -7,6 +7,7 @@ These examples use plain JavaScript. Put the hosts inside a themed container and
   <div id="picker"></div>
   <div id="queue"></div>
   <div id="files"></div>
+  <div id="report"></div>
   <div id="folders"></div>
 </section>
 ```
@@ -73,6 +74,57 @@ Pass a new `items` array for each update. Replace changed transfer records so th
 
 Your app starts uploads and reports progress through the [transfer queue](transfers). The queue groups completion and failure announcements. Set `announceInternally: false` on either control if your app already announces those events.
 
+## Group columns in HTML
+
+A static report needs a theme and `kit95/table.css`. The table can also live in a framework template, where the framework owns the cells and their events. Keep the table in a frame so wide columns scroll inside the report.
+
+```html
+<div class="kit95-table-frame" data-kit95-theme="original">
+  <table class="kit95-table">
+    <caption class="kit95-table-caption">
+      Documents
+    </caption>
+    <colgroup span="1"></colgroup>
+    <colgroup span="2"></colgroup>
+    <thead class="kit95-table-head">
+      <tr class="kit95-table-row">
+        <th class="kit95-table-heading" scope="col" rowspan="2">Name</th>
+        <th class="kit95-table-heading" scope="colgroup" colspan="2">Pages</th>
+      </tr>
+      <tr class="kit95-table-row">
+        <th class="kit95-table-heading" scope="col">Sent</th>
+        <th class="kit95-table-heading" scope="col">Total</th>
+      </tr>
+    </thead>
+    <tbody class="kit95-table-body">
+      <tr class="kit95-table-row">
+        <th class="kit95-table-heading" scope="row">Letter.txt</th>
+        <td class="kit95-table-cell">1</td>
+        <td class="kit95-table-cell">2</td>
+      </tr>
+    </tbody>
+    <tbody class="kit95-table-body">
+      <tr class="kit95-table-row">
+        <th class="kit95-table-heading" scope="row">Notes.txt</th>
+        <td class="kit95-table-cell">1</td>
+        <td class="kit95-table-cell">1</td>
+      </tr>
+    </tbody>
+    <tfoot class="kit95-table-foot">
+      <tr class="kit95-table-row">
+        <th class="kit95-table-heading" scope="row">All</th>
+        <td class="kit95-table-cell">2</td>
+        <td class="kit95-table-cell">3</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+```
+
+The caption names the table. The second `colgroup` covers the two columns under Pages. For more complex relationships, give each header an `id` and list the relevant IDs in each cell's `headers` attribute.
+
+React uses the [same table classes](../README.md#sortable-tables). Place native `caption`, `colgroup` and `tfoot` elements inside `Table`. Use `TableHeadCell` for row and column headers.
+
 ## Sort files
 
 Supply a unique key for each column. The table reports the next sort direction. The app supplies rows in that order, so you can also sort on a server.
@@ -136,6 +188,53 @@ table.update({
 
 The table, its columns and its cells accept `className`, `style`, `ref` and native events such as `onClick`. Use `headProps`, `headerRowProps`, `bodyProps` and `rowProps` to set the same options on each table section and row.
 
+## Build a table by section
+
+Use `TableSectionsOptions` when you need multiple header rows, several bodies or a footer. The [browser adapters](controls.md#choose-an-adapter) accept it anywhere they accept `TableOptions`. This example renders the [documents report](#group-columns-in-html) in an empty host.
+
+```js
+import 'kit95/table.css';
+import { mountTable } from 'kit95/table/dom';
+
+const report = {
+  caption: 'Documents',
+  columnGroups: [{ span: 1 }, { span: 2 }],
+  head: {
+    rows: [
+      {
+        cells: [
+          { key: 'name', label: 'Name', rowSpan: 2 },
+          {
+            key: 'pages',
+            label: 'Pages',
+            scope: 'colgroup',
+            colSpan: 2,
+            sortable: false
+          }
+        ]
+      },
+      {
+        cells: [
+          { key: 'sent', label: 'Sent' },
+          { key: 'total', label: 'Total' }
+        ]
+      }
+    ]
+  },
+  bodies: [
+    { rows: [{ cells: [{ scope: 'row', children: 'Letter.txt' }, 1, 2] }] },
+    { rows: [{ cells: [{ scope: 'row', children: 'Notes.txt' }, 1, 1] }] }
+  ],
+  foot: { rows: [{ cells: [{ scope: 'row', children: 'All' }, 2, 3] }] }
+};
+
+const reportTable = mountTable(document.getElementById('report'), report);
+```
+
+List cells in document order. Omit the places that an earlier cell spans. Each header needs a unique key across all header rows so the sort button can keep focus when it moves. Set `sortable: false` on group labels when the table supplies `onSort`.
+
+In a body or footer, `scope` makes a cell a `th`. Use `scope: 'rowgroup'` with `rowSpan: 0` for a heading that covers all remaining rows in one body. Pass events and refs on a section, row or cell. Use `captionProps` for the caption.
+
 ## Browse folders
 
 Give each folder a unique ID. Arrow keys move focus and open or close branches. Enter and Space select the focused item. Type a few letters to find a visible item.
@@ -164,7 +263,7 @@ When auditing an expanded tree, check each item's name against its own visible l
 
 TypeScript accepts string and numeric IDs by default. For object IDs, use `TreeViewOptions<Folder>` with your own `Folder` type. Keep each object reference stable between updates. The tree uses the same reference for selection and expansion. An `icon` can contain text or a DOM node such as an SVG.
 
-To control selection or expansion, pass `selected` or `expanded`. Apply changes from `onNodeSelect(event, id)` and `onNodeToggle(event, ids)` with `folders.update(options)`. When the page closes, call `folders.destroy()`, `table.destroy()` and `dispose()` for the examples you mounted.
+To control selection or expansion, pass `selected` or `expanded`. Apply changes from `onNodeSelect(event, id)` and `onNodeToggle(event, ids)` with `folders.update(options)`. When the page closes, call `folders.destroy()`, `table.destroy()`, `reportTable.destroy()` and `dispose()` for the examples you mounted.
 
 ## Measure large tables and trees
 
