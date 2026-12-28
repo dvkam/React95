@@ -199,6 +199,21 @@ describe('native layout updates', () => {
     expect(form).toBeEmptyDOMElement();
   });
 
+  it('uses the last resize handle when the window ref updates the window', () => {
+    const panel = mountWindow(form);
+    const resizeRef = { current: null as HTMLSpanElement | null };
+    panel.update({
+      resizable: true,
+      resizeRef,
+      ref(node) {
+        if (node) panel.update({ resizable: false });
+      }
+    });
+    expect(form.querySelector('span')).toBeNull();
+    expect(resizeRef.current).toBeNull();
+    panel.destroy();
+  });
+
   it('keeps focus and selection when a window gains or drops its header', () => {
     document.body.append(form);
     const input = document.createElement('input');
