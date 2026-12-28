@@ -4,6 +4,17 @@ export async function checkActions(page, rtl) {
   page.setDefaultTimeout(4000);
   const family = name => page.locator('[data-family="' + name + '"]');
   const role = (name, role) => family(name).getByRole(role);
+  function hasMark(locator) {
+    return locator.evaluate(element => {
+      const mark = getComputedStyle(element, '::before');
+      return (
+        mark.content !== 'none' &&
+        mark.borderInlineStartStyle === 'solid' &&
+        mark.borderInlineStartWidth === '2px' &&
+        mark.borderInlineStartColor === getComputedStyle(element).color
+      );
+    });
+  }
   const focus = locator => locator.and(page.locator(':focus')).waitFor();
 
   await role('anchor', 'link').press('Enter');
@@ -45,6 +56,8 @@ export async function checkActions(page, rtl) {
   await select.press('Enter');
   await page.keyboard.press('End');
   await checkActiveMonth();
+  assert.ok(await hasMark(list.getByRole('option', { name: 'March' })));
+  assert.ok(!(await hasMark(april)));
   await page.keyboard.press('Escape');
   await focus(select);
   assert.equal(await select.textContent(), 'March');
@@ -194,6 +207,10 @@ export async function checkActions(page, rtl) {
   await focus(treeFile);
   await page.keyboard.press('Enter');
   assert.equal(await treeFile.getAttribute('aria-selected'), 'true');
+  await page.keyboard.press(collapse);
+  await focus(files);
+  assert.ok(await hasMark(treeFile.locator('.kit95-tree-text')));
+  assert.ok(!(await hasMark(files.locator('.kit95-tree-text').first())));
 
   const settings = family('tabs');
   const tray = settings.getByRole('tab', { name: 'Tray 1' });
