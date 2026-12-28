@@ -519,14 +519,18 @@ export function App() {
                 value={themeKey}
                 onChange={e => handleSelectTheme(e.target.value as ThemeKey)}
               >
-                {featuredThemes.map(entry => (
+                {(activeView === 'adapters'
+                  ? THEME_ENTRIES
+                  : featuredThemes
+                ).map(entry => (
                   <option key={entry.key} value={entry.key}>
                     {entry.label}
                   </option>
                 ))}
-                {!FEATURED_THEME_KEYS.includes(themeKey) && (
-                  <option value={themeKey}>{activeThemeLabel}</option>
-                )}
+                {activeView !== 'adapters' &&
+                  !FEATURED_THEME_KEYS.includes(themeKey) && (
+                    <option value={themeKey}>{activeThemeLabel}</option>
+                  )}
               </select>
               <Button
                 size='sm'
@@ -589,12 +593,12 @@ export function App() {
                       <h1>Framework adapters</h1>
                       <p>
                         Switch frameworks to compare working examples and their
-                        source. Each preview uses the original theme.
+                        source. Change the theme to restyle a live preview.
                       </p>
                     </div>
                   </div>
                   <Suspense fallback={<p role='status'>Loading adapters...</p>}>
-                    <AdaptersView />
+                    <AdaptersView themeKey={themeKey} />
                   </Suspense>
                 </>
               )}
