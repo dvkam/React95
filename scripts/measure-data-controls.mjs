@@ -3,9 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve, sep } from 'node:path';
 
-if (!process.argv[2])
+const tokens = process.argv.includes('--tokens');
+const directories = process.argv.slice(2).filter(arg => arg !== '--tokens');
+if (!directories.length)
   throw new Error('Pass the directory created by verify:package --examples.');
-const examples = resolve(process.argv[2]);
+const examples = resolve(directories[0]);
 const { chromium } = createRequire(
   join(examples, 'examples/html/package.json')
 )('playwright-core');
@@ -94,14 +96,86 @@ async function sample({ table, tree, size }) {
   return samples;
 }
 
+async function tokenSample({ token, size }) {
+  const { mountTokenField } = await import(token);
+  const host = document.querySelector('main');
+  const suggestions = Array.from({ length: size }, (_, i) => ({
+    id: String(i),
+    name: 'Reviewer ' + i,
+    email: i + '@example.org',
+    team: 'Design'
+  }));
+  const options = {
+    query: 'Rev',
+    suggestions,
+    value: [],
+    onChange() {},
+    onQueryChange() {}
+  };
+  const control = mountTokenField(host, options);
+  const input = host.querySelector('input');
+  input.focus();
+  const first = host.querySelector('[role=option]');
+  const checkActive = index => {
+    const row = index === 0 ? first : first.nextElementSibling;
+    if (
+      document.activeElement !== input ||
+      input.getAttribute('aria-activedescendant') !== row.id ||
+      row.getAttribute('aria-selected') !== 'true'
+    )
+      throw new Error('Suggestion focus or selection changed');
+  };
+  function arrow(key) {
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    );
+    if (!host.offsetHeight) throw new Error('Missing layout');
+  }
+  arrow('ArrowDown');
+  const tokenArrow = [];
+  const tokenUpdate = [];
+  for (let i = 0; i < 10; i++) {
+    for (const key of ['ArrowDown', 'ArrowUp']) {
+      const start = performance.now();
+      arrow(key);
+      tokenArrow.push(performance.now() - start);
+      checkActive(key === 'ArrowDown' ? 1 : 0);
+    }
+    const label = 'Review ' + i;
+    suggestions[0].name = label;
+    const start = performance.now();
+    control.update(options);
+    if (!host.offsetHeight) throw new Error('Missing layout');
+    tokenUpdate.push(performance.now() - start);
+    if (!first.textContent.includes(label))
+      throw new Error('Updated suggestion missing');
+    checkActive(0);
+  }
+  // Count DOM writes separately so observation never affects the timed edits.
+  const observer = new MutationObserver(() => {});
+  observer.observe(host, {
+    attributes: true,
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+  arrow('ArrowDown');
+  const mutations = [observer.takeRecords().length];
+  observer.disconnect();
+  checkActive(1);
+  control.destroy();
+  return { tokenArrow, tokenUpdate, mutations };
+}
+
 async function fixture(browser, directory) {
   const { exports: entries } = JSON.parse(
     readFileSync(join(directory, 'package.json'), 'utf8')
   );
   const styles = [
     entries['./themes/*.css'].replace('*', 'original'),
-    entries['./table.css'],
-    entries['./tree-view.css']
+    ...(tokens
+      ? [entries['./token-field.css']]
+      : [entries['./table.css'], entries['./tree-view.css']])
   ];
   const assets = new Map();
   for (const path of readdirSync(join(directory, 'dist'), {
@@ -138,6 +212,11 @@ async function fixture(browser, directory) {
   );
   return async size => {
     await page.bringToFront();
+    if (tokens)
+      return page.evaluate(tokenSample, {
+        token: entries['./token-field/dom'].import,
+        size
+      });
     return page.evaluate(sample, {
       table: entries['./table/dom'].import,
       tree: entries['./tree-view/dom'].import,
@@ -151,7 +230,7 @@ const browser = await chromium.launch(
 );
 try {
   const runs = [];
-  for (const directory of process.argv.slice(2)) {
+  for (const directory of directories) {
     const run = await fixture(browser, resolve(directory));
     await run(100);
     runs.push({ directory, run });
@@ -159,9 +238,11 @@ try {
   console.log(
     'Chromium',
     browser.version(),
-    'median milliseconds including layout (Call ends before the layout read)'
+    tokens
+      ? 'median milliseconds including layout, mutations per arrow measured separately'
+      : 'median milliseconds including layout (Call ends before the layout read)'
   );
-  for (const size of [1000, 5000]) {
+  for (const size of tokens ? [100, 1000] : [1000, 5000]) {
     const records = runs.map(run => ({ ...run, results: {} }));
     // Alternate which build runs first to distribute warmup and machine load.
     for (let pass = 0; pass < 8; pass++) {

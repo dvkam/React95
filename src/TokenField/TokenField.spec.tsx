@@ -33,7 +33,7 @@ function setup(
     onQueryChange,
     ...props
   };
-  const { container, rerender } = render(
+  const { container, rerender, unmount } = render(
     renderer === 'React' ? <TokenField {...options} /> : null
   );
   const control =
@@ -48,7 +48,17 @@ function setup(
   const press = (key: string, repeat = false) =>
     fireEvent.keyDown(input, { key, repeat });
   act(() => input.focus());
-  return { input, view, press, update, onChange, onQueryChange, container };
+  const destroy = () => (control ? control.destroy() : unmount());
+  return {
+    input,
+    view,
+    press,
+    update,
+    onChange,
+    onQueryChange,
+    container,
+    destroy
+  };
 }
 
 describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
@@ -94,6 +104,36 @@ describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
     act(() => button('Retry').focus());
     update({ error: null });
     expect(input).toHaveFocus();
+  });
+
+  it.each(['Retry', 'Remove Ada Perez'])(
+    'stops %s when returning focus unmounts the field',
+    action => {
+      const onRetry = vi.fn();
+      const { input, view, destroy, onChange } = setup(renderer, {
+        value: [ada],
+        error: 'Unavailable',
+        onRetry
+      });
+      const trigger = view.getByRole('button', { name: action });
+      act(() => trigger.focus());
+      input.addEventListener('focus', destroy, { once: true });
+      fireEvent.click(trigger);
+      expect(input).not.toBeInTheDocument();
+      expect(onRetry).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  );
+
+  it('does not clear the query if accepting a person unmounts the field', () => {
+    const { input, press, destroy, onChange, onQueryChange } = setup(renderer, {
+      query: 'Ad'
+    });
+    onChange.mockImplementation(destroy);
+    press('ArrowDown');
+    press('Enter');
+    expect(input).not.toBeInTheDocument();
+    expect(onQueryChange).not.toHaveBeenCalled();
   });
 
   it('only commits an active result, once, and leaves focus on the input', () => {
@@ -219,6 +259,60 @@ it('renders labels and names before hydration without inserting HTML', () => {
   );
   expect(html).toContain('Find a person');
   expect(html).toContain('Remove &lt;img&gt;');
+});
+
+it('leaves other suggestions untouched on arrow keys and updates rows after a reorder', () => {
+  const people = suggestions.map(person => ({ ...person }));
+  const { input, press, view, update } = setup('DOM', { suggestions: people });
+  const [first, next, last] = view.getAllByRole('option');
+  const person = people[2];
+  if (!first || !next || !last || !person)
+    throw new Error('Missing suggestions');
+  press('ArrowDown');
+  expect(input).toHaveAttribute('aria-activedescendant', first.id);
+  const observer = new MutationObserver(() => {});
+  observer.observe(last, {
+    attributes: true,
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
+  press('ArrowDown');
+  expect(observer.takeRecords()).toHaveLength(0);
+  observer.disconnect();
+  expect(input).toHaveAttribute('aria-activedescendant', next.id);
+  expect(next).toHaveAttribute('aria-selected', 'true');
+  person.name = 'Colleague';
+  people.reverse();
+  update({ suggestions: people, existingIds: new Set([person.id]) });
+  expect(view.getAllByRole('option')[0]).toBe(last);
+  expect(last).toHaveAttribute('data-index', '0');
+  expect(last).toHaveAttribute('aria-disabled', 'true');
+  expect(last).toHaveTextContent(person.name);
+  expect(within(last).getByText('Already added')).toBeVisible();
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute('aria-activedescendant', next.id);
+});
+
+it('does not clear the query when a selection closes an enclosing React form', () => {
+  const onQueryChange = vi.fn();
+  const view = render(
+    <form>
+      <TokenField
+        query='Ad'
+        value={[]}
+        suggestions={suggestions}
+        onChange={() => view.unmount()}
+        onQueryChange={onQueryChange}
+      />
+    </form>
+  );
+  const input = view.getByRole('combobox');
+  act(() => input.focus());
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(input).not.toBeInTheDocument();
+  expect(onQueryChange).not.toHaveBeenCalled();
 });
 
 it('preserves the current directory query on a host form reset', () => {
