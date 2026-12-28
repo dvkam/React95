@@ -230,6 +230,8 @@ Use `className`, `style` and `ref` on the comparison root. The root stays in pla
 
 Load `kit95/token-field.css`. The control keeps the search input separate from the list of selected people. Pass `value`, `query` and `suggestions`. Store the arrays from `onChange` and the draft from `onQueryChange`. Use a stable ID for each person and include their email address so people who share a name are distinguishable.
 
+Set `name: 'reviewer'` to submit each selected ID with the enclosing form. Read them in display order with `new FormData(form).getAll('reviewer')`. The search text stays out of the submission. A disabled fieldset omits its IDs. The app owns the selection, so handle the form's reset event if it should restore an earlier list.
+
 Arrow keys highlight a suggestion. Enter adds it. Escape closes the list and keeps the query. Backspace in an empty input focuses the last removal button. For a remote directory, supply `busy`, `error` and `onRetry`. Apply only responses for the latest search.
 
 Use `className` and `style` on the field. Pass `inputRef` to focus the search input from another control. For example, give an invite button this handler and pass the same object to the field.
