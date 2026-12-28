@@ -5,6 +5,7 @@ import { mountDatePicker } from './DatePicker/dom';
 import { mountFrame } from './Frame/dom';
 import { hydrateControl } from './hydrate';
 import { mountNumberInput } from './NumberInput/dom';
+import { mountRadio } from './Radio/dom';
 import { mountSelectNative } from './Select/dom';
 import { renderControl } from './server';
 import { mountSlider } from './Slider/dom';
@@ -308,6 +309,23 @@ it.each(['', '0', '2000.5', '10000'])(
     expect(host.querySelector('[role=grid]')).toHaveAccessibleName(
       'February 2024'
     );
+    control.destroy();
+  }
+);
+
+it.each([false, true])(
+  're-enables a server radio with explicit readOnly set to %s',
+  readOnly => {
+    const host = setup();
+    const options = { disabled: true, ...(readOnly && { readOnly }) };
+    host.innerHTML = renderControl(document, mountRadio, options);
+    const control = hydrateControl(host, mountRadio, options);
+    const onChange = vi.fn();
+    control.update({ disabled: false, onChange });
+    const input = host.querySelector('input');
+    expect(input?.readOnly).toBe(readOnly);
+    input?.click();
+    expect(onChange).toHaveBeenCalledTimes(readOnly ? 0 : 1);
     control.destroy();
   }
 );

@@ -51,7 +51,20 @@ function checkMarkup(host: HTMLElement) {
   }
 }
 
-function prepareFields(host: HTMLElement) {
+function prepareFields(host: HTMLElement, options: unknown) {
+  // Disabled mounts also set readOnly. Do not turn that temporary state
+  // into a default that survives an update enabling the field.
+  const root = host.firstElementChild;
+  if (
+    root?.matches(
+      '.kit95-text-input, .kit95-radio, .kit95-checkbox, .kit95-color-input'
+    ) &&
+    !(options as { readOnly?: boolean }).readOnly
+  )
+    root
+      .querySelector('input[disabled],textarea[disabled]')
+      ?.removeAttribute('readonly');
+
   // The parser consumes the first newline in these elements.
   for (const field of host.querySelectorAll('textarea, pre'))
     if (field.firstChild?.nodeValue?.startsWith('\n')) field.prepend('\n');
@@ -137,7 +150,7 @@ export function renderControl<Options>(
   );
   try {
     checkMarkup(host);
-    prepareFields(host);
+    prepareFields(host, options);
     if (tree) prepareTree(host, tree);
     return host.innerHTML;
   } finally {
