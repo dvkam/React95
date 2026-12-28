@@ -94,24 +94,30 @@ export function mountSelectNative(
     attribute(select, 'name', next.name);
     attribute(select, 'form', next.form);
     attribute(select, 'autocomplete', next.autoComplete);
-    select.disabled = Boolean(next.disabled);
-    select.required = Boolean(next.required);
+    select.toggleAttribute('disabled', Boolean(next.disabled));
+    select.toggleAttribute('required', Boolean(next.required));
     root.toggleAttribute('data-readonly', Boolean(next.readOnly));
     attribute(select, 'aria-readonly', next.readOnly || undefined);
 
     const previous = select.options.item(select.selectedIndex);
     choices = selectOptions(next.options);
     const retained = new Map<string, HTMLOptionElement>();
-    keyedOptions(choices).forEach(({ key, option }, index) => {
+    // Reading the live options collection after every insert makes the
+    // browser rebuild it for each new row. Walk siblings instead.
+    let before = select.firstElementChild;
+    keyedOptions(choices).forEach(({ key, option }) => {
       const node = nodes.get(key) ?? el('option');
       retained.set(key, node);
       attribute(node, 'value', option.value);
       setText(node, option.label ?? option.value);
-      const before = select.options.item(index);
-      if (before !== node) select.insertBefore(node, before);
+      if (before === node) before = node.nextElementSibling;
+      else select.insertBefore(node, before);
     });
-    while (select.options.length > choices.length)
-      select.remove(choices.length);
+    while (before) {
+      const extra = before;
+      before = before.nextElementSibling;
+      extra.remove();
+    }
     nodes = retained;
 
     const initial = next.value ?? next.defaultValue;
@@ -130,8 +136,10 @@ export function mountSelectNative(
         : resetIndex;
 
     // Updating defaultSelected can also change the live selection.
-    for (const option of select.options) {
-      const initialSelection = option.index === resetIndex;
+    // option.index scans earlier siblings. The map already has DOM order.
+    let index = 0;
+    for (const option of nodes.values()) {
+      const initialSelection = index++ === resetIndex;
       if (option.defaultSelected !== initialSelection)
         option.defaultSelected = initialSelection;
     }

@@ -363,7 +363,13 @@ async function checkSelects(page) {
   assert.equal(await page.evaluate(() => window.selects.requests), 1);
   assert.equal(await paper.getAttribute('aria-expanded'), 'false');
   await page.evaluate(() => window.update('after'));
-  await page.getByRole('listbox', { name: 'Paper' }).waitFor();
+  const list = page.getByRole('listbox', { name: 'Paper' });
+  await list.waitFor();
+  assert.ok(
+    await list
+      .getByRole('option', { selected: true })
+      .evaluate(option => option === document.activeElement)
+  );
   assert.deepEqual(
     await size.evaluate(field => {
       const index = field.selectedIndex;
