@@ -155,3 +155,49 @@ describe('slider DOM controller', () => {
     controller.destroy();
   });
 });
+
+it('commits the same proposed step for native edits and keys on a controlled range', () => {
+  const root = document.createElement('div');
+  const input = root.appendChild(document.createElement('input'));
+  input.type = 'range';
+  const edits: number[] = [];
+  const commits: number[] = [];
+  const control = createSliderController(root, {
+    scale: createSliderScale({ step: 10 }),
+    value: 20,
+    onChange: value => edits.push(value),
+    onChangeCommitted: value => commits.push(value)
+  });
+  for (const composition of [{ isComposing: true }, { keyCode: 229 }]) {
+    expect(fireEvent.keyDown(input, { key: 'End', ...composition })).toBe(true);
+    expect(input.value).toBe('20');
+  }
+  fireEvent.input(input, { target: { value: '34' } });
+  expect(input.value).toBe('20');
+  fireEvent.change(input);
+  fireEvent.keyDown(input, { key: 'ArrowRight' });
+  expect(input.value).toBe('20');
+  expect(edits).toEqual([30, 30]);
+  expect(commits).toEqual(edits);
+  control.destroy();
+});
+
+it('follows a detached range when its host joins the document', async () => {
+  const root = document.createElement('div');
+  const input = root.appendChild(document.createElement('input'));
+  input.type = 'range';
+  input.defaultValue = '15';
+  const control = createSliderController(root);
+  const form = document.body.appendChild(document.createElement('form'));
+  onTestFinished(() => {
+    control.destroy();
+    form.remove();
+  });
+  form.append(root);
+  control.sync({});
+  fireEvent.keyDown(input, { key: 'End' });
+  form.reset();
+  await Promise.resolve();
+  expect(input.value).toBe('15');
+  expect(input).toHaveAttribute('aria-valuenow', '15');
+});

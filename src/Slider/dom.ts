@@ -119,7 +119,6 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
   }
 
   let controller: SliderController | undefined;
-  let form: HTMLFormElement | null = null;
   let previous: SliderScaleOptions | undefined;
   let scale: ReturnType<typeof createSliderScale>;
   let destroyed = false;
@@ -224,12 +223,8 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
       onChange: next.onChange,
       onChangeCommitted: next.onChangeCommitted
     };
-    if (controller && input.form === form) controller.sync(settings);
-    else {
-      controller?.destroy();
-      form = input.form;
-      controller = createSliderController(root, settings);
-    }
+    if (controller) controller.sync(settings);
+    else controller = createSliderController(root, settings);
     if (focused && !input.disabled) input.focus({ preventScroll: true });
     if (mounted()) bind(current.ref, root);
   }
