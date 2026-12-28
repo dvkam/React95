@@ -85,17 +85,21 @@ export function clearHandlers(node: HTMLElement) {
   target.onclick = target.onfocus = target.onblur = target.onkeydown = null;
 }
 
+export function asChildren(
+  content: ContainerOptions['children']
+): readonly Content[] {
+  if (content === undefined) return [];
+  return typeof content === 'object' && !('nodeType' in content)
+    ? content
+    : [content];
+}
+
 // Leave retained children in place so a focused input keeps its selection.
 export function setChildren(
   node: HTMLElement,
   children: ContainerOptions['children']
 ) {
-  const items =
-    children === undefined
-      ? []
-      : typeof children === 'object' && !('nodeType' in children)
-        ? children
-        : [children];
+  const items = asChildren(children);
   items.forEach((item, index) => {
     const current = node.childNodes[index];
     if (current === item) return;
