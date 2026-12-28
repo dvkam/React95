@@ -237,6 +237,26 @@ describe.each(['React', 'DOM'] as const)('%s custom options', renderer => {
     expect(read()).toBeNull();
   });
 
+  it('reads label and disabled edits from an option reused in a new list', () => {
+    const draft = { value: 2, label: 'Ready', disabled: false };
+    const next = () => ({ format: false, options: [rates[1], draft] });
+    const { ui, key, update, changes } = setup(renderer, next());
+    key('Enter');
+    const row = ui.getByRole('option', { name: 'Ready' });
+    draft.label = 'Blocked';
+    draft.disabled = true;
+    update(next());
+    expect(ui.getByRole('option', { name: 'Blocked' })).toBe(row);
+    expect(row).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(row);
+    expect(changes).not.toHaveBeenCalled();
+    draft.disabled = false;
+    update(next());
+    expect(row).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(row);
+    expect(changes).toHaveBeenLastCalledWith(draft);
+  });
+
   it('keeps units and availability in a formatted option name', () => {
     const options = [
       { value: 150, label: 'Draft (150 dpi)' },

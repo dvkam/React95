@@ -48,20 +48,26 @@ function SelectInnerOption<T>({
   activateOptionIndex,
   active,
   comboId,
+  disabled,
   formatOption,
   index,
+  label,
   option,
   selected,
-  setRef
+  setRef,
+  value
 }: {
   activateOptionIndex: (optionIndex: number, option: SelectOption<T>) => void;
   active: boolean;
   comboId: string | undefined;
+  disabled: boolean | undefined;
   formatOption: SelectProps<T>['formatOption'];
   index: number;
+  label: string;
   option: SelectOption<T>;
   selected: boolean;
   setRef: (ref: HTMLDivElement | null, optionIndex: number) => void;
+  value: T;
 }) {
   const handleOnMouseEnter = useCallback(() => {
     activateOptionIndex(index, option);
@@ -75,21 +81,18 @@ function SelectInnerOption<T>({
   );
 
   const id = useId();
-  const label = option.label ?? String(option.value);
 
   return (
     <div
       className='kit95-select__option'
       data-active={active ? '' : undefined}
       aria-label={formatOption ? label : undefined}
-      aria-disabled={option.disabled || undefined}
+      aria-disabled={disabled || undefined}
       aria-selected={selected ? 'true' : undefined}
-      data-value={option.value}
+      data-value={value}
       id={comboId ?? id}
-      onMouseDown={
-        option.disabled ? event => event.preventDefault() : undefined
-      }
-      onMouseEnter={option.disabled ? undefined : handleOnMouseEnter}
+      onMouseDown={disabled ? event => event.preventDefault() : undefined}
+      onMouseEnter={disabled ? undefined : handleOnMouseEnter}
       ref={handleSetRef}
       role='option'
       tabIndex={active && !comboId ? 0 : -1}
@@ -213,11 +216,8 @@ export function createSelect(Frame: typeof SelectFrame) {
     const label = selectedOption
       ? (selectedOption.label ?? String(selectedOption.value))
       : '';
-    const displayLabel = useMemo(
-      () =>
-        selectedOption && formatDisplay ? formatDisplay(selectedOption) : label,
-      [formatDisplay, label, selectedOption]
-    );
+    const displayLabel =
+      selectedOption && formatDisplay ? formatDisplay(selectedOption) : label;
     const menuLabel =
       typeof displayLabel === 'string' || typeof displayLabel === 'number'
         ? String(displayLabel)
@@ -238,6 +238,8 @@ export function createSelect(Frame: typeof SelectFrame) {
       () =>
         open
           ? options.map((option, index) => {
+              // A new list can contain edited option objects. Pass the
+              // rendered fields separately so memo sees those edits.
               const key = `${String(option.value)}-${index}`;
               const active = index === activeIndex;
               const selected = option === selectedOption;
@@ -246,12 +248,15 @@ export function createSelect(Frame: typeof SelectFrame) {
                   activateOptionIndex={handleActivateOptionIndex}
                   active={active}
                   comboId={combobox ? dropdownMenuId + '-' + index : undefined}
+                  disabled={option.disabled}
                   formatOption={formatOption}
                   index={index}
                   key={key}
+                  label={option.label ?? String(option.value)}
                   option={option}
                   selected={selected}
                   setRef={handleSetOptionRef}
+                  value={option.value}
                 />
               );
             })
