@@ -10,10 +10,12 @@ export function sortFiles(sort) {
 }
 const image =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="100"/%3E';
-export const tabs = [
-  { value: 'general', label: 'General', panel: 'Settings' },
-  { value: 'paper', label: 'Paper', panel: 'Print' }
-];
+export function tabs(copies) {
+  return [
+    { value: 'tray', label: ['Tray ', 1], panel: [copies, ' copies'] },
+    { value: 'paper', label: 'Paper', panel: 'A4', panelTabIndex: 0 }
+  ];
+}
 export function options({ component, props = {}, children }) {
   switch (component) {
     case 'Button':
@@ -100,8 +102,12 @@ export function options({ component, props = {}, children }) {
         sort: { column: 'name', direction: 'asc' },
         onSort: sortFiles
       };
-    case 'Tabs':
-      return { ariaLabel: 'Settings', value: 'general', items: tabs };
+    case 'Tabs': {
+      const field = document.createElement('input');
+      field.size = 4;
+      field.setAttribute('aria-label', 'Copies per sheet');
+      return { ariaLabel: 'Settings', items: tabs(field) };
+    }
     case 'TokenField':
       return { ...props, onQueryChange: noop, onChange: noop };
     case 'Tooltip':

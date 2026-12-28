@@ -62,12 +62,24 @@ function client(app, root) {
   switch (app) {
     case 'react':
       mount = `
-      import {createElement as h} from 'react';
+      import {createElement as h, useState} from 'react';
       import {createRoot} from 'react-dom/client';
       import {MenuListItem} from 'kit95/menu-list/react';
       import {nextTableSort} from 'kit95/table/core';
       import {TableHead,TableBody,TableRow,TableHeadCell,TableDataCell} from 'kit95/table/react';
       import {Tab,TabBody} from 'kit95/tabs/react';
+      function Settings() {
+        const [value,onChange] = useState('tray');
+        const items = tabs(h('input',{key:'copies',size:4,'aria-label':'Copies per sheet'}));
+        return [
+          h(useTabs,{key:'tabs',value,onChange,'aria-label':'Settings'},items.map(t=>
+            h(Tab,{key:t.value,value:t.value,id:t.value,'aria-controls':t.value+'-panel'},t.label))),
+          ...items.map(t=>h(TabBody,{
+            key:t.value,id:t.value+'-panel','aria-labelledby':t.value,
+            role:'tabpanel',tabIndex:t.panelTabIndex,hidden:t.value!==value
+          },t.panel))
+        ];
+      }
       function render(family,i) {
         const {component,props,children} = family;
         const view = views[i];
@@ -93,10 +105,7 @@ function client(app, root) {
               h(TableDataCell,null,'Notes.txt'),h(TableDataCell,null,1),h(TableDataCell,null,1))),
             h('tfoot',{className:'kit95-table-foot'},h(TableRow,null,
               h(TableHeadCell,{scope:'row'},'All'),h(TableDataCell,null,2),h(TableDataCell,null,3))));
-          case 'Tabs': return [
-            h(view,{key:'tabs',value:'general','aria-label':'Settings'},tabs.map(t=>h(Tab,{key:t.value,value:t.value,id:t.value,'aria-controls':t.value+'-panel'},t.label))),
-            ...tabs.map(t=>h(TabBody,{key:t.value,id:t.value+'-panel','aria-labelledby':t.value,role:'tabpanel',tabIndex:0,hidden:t.value!=='general'},t.panel))
-          ];
+          case 'Tabs': return h(Settings);
           case 'Tooltip': return h(view,props,children);
           default: return h(view,options(family));
         }
@@ -106,15 +115,25 @@ function client(app, root) {
       break;
     case 'vue':
       mount = `
-      import {createApp,h} from 'vue';
+      import {createApp,h,ref} from 'vue';
       import {Tab,TabBody} from 'kit95/tabs/vue';
+      const Settings = {setup() {
+        const selected = ref('tray');
+        return () => {
+          const items = tabs(h('input',{size:4,'aria-label':'Copies per sheet'}));
+          return [
+            h(useTabs,{modelValue:selected.value,'onUpdate:modelValue':v=>selected.value=v,'aria-label':'Settings'},()=>
+              items.map(t=>h(Tab,{value:t.value,id:t.value,panelId:t.value+'-panel'},()=>t.label))),
+            ...items.map(t=>h(TabBody,{
+              tabId:t.value,id:t.value+'-panel',tabindex:t.panelTabIndex,selected:t.value===selected.value
+            },()=>t.panel))
+          ];
+        };
+      }};
       function render(family,i) {
         const view=views[i];
         if(family.component==='NumberInput')return h(view,family.props);
-        if(family.component==='Tabs')return [
-          h(view,{modelValue:'general','aria-label':'Settings'},()=>tabs.map(t=>h(Tab,{value:t.value,id:t.value,panelId:t.value+'-panel'},()=>t.label))),
-          ...tabs.map(t=>h(TabBody,{tabId:t.value,id:t.value+'-panel',tabindex:0,selected:t.value==='general'},()=>t.panel))
-        ];
+        if(family.component==='Tabs')return h(Settings);
         return h(view,{options:sample(families[i])});
       }
       createApp({render:()=>families.map((f,i)=>h('section',{'data-family':f.slug},render(f,i)))}).mount(host);

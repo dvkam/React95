@@ -2,9 +2,11 @@ import {
   attribute,
   createRefBinding,
   frame,
+  setStyle,
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
+import { setChildren, type Content } from '../common/native';
 import {
   TABS_CLASS_NAMES as classes,
   TABS_KEYBOARD_KEYS,
@@ -15,14 +17,22 @@ import {
 import { isTabEnabled, isTabDisabled, mapTabRows, nextInRows } from './layout';
 
 export type TabsItem = TabDescriptor<string> & {
-  readonly label: string | HTMLElement;
+  readonly label: Content | readonly Content[];
+  readonly ref?: ElementRef<HTMLButtonElement | HTMLAnchorElement>;
+  readonly ariaLabel?: string;
+  readonly ariaDescribedBy?: string;
   readonly href?: string;
   readonly title?: string;
   readonly className?: string;
+  readonly style?: NativeStyle;
   readonly panelClassName?: string;
+  readonly panelStyle?: NativeStyle;
+  readonly panelRef?: ElementRef<HTMLDivElement>;
+  readonly panelAriaDescribedBy?: string;
+  readonly panelTabIndex?: 0 | -1;
   readonly onClick?: (value: string, event: MouseEvent) => void;
-  /** Supply a distinct element per tab to keep interactive content mounted. */
-  readonly panel: string | HTMLElement;
+  /** Use each node once. Retain the same controls across updates to keep drafts. */
+  readonly panel: Content | readonly Content[];
 };
 
 export type TabsOptions = TabsStateOptions<string, TabsItem> & {
@@ -44,13 +54,6 @@ function place(parent: HTMLElement, node: HTMLElement, index: number) {
   if (before !== node) parent.insertBefore(node, before);
 }
 
-function content(node: HTMLElement, child: string | HTMLElement) {
-  if (typeof child === 'string') {
-    if (node.firstElementChild || node.textContent !== child)
-      node.replaceChildren(child);
-  } else if (node.firstChild !== child) node.replaceChildren(child);
-}
-
 export function mountTabs(host: HTMLElement, options: TabsOptions) {
   const el = host.ownerDocument.createElement.bind(host.ownerDocument);
   const prefix = 'kit95-tabs-' + ++nextId;
@@ -59,9 +62,19 @@ export function mountTabs(host: HTMLElement, options: TabsOptions) {
   list.role = 'tablist';
   list.tabIndex = -1;
   root.append(list);
-  const bind = createRefBinding<HTMLDivElement>();
+  const bindings = new Map<
+    HTMLElement,
+    { ref: unknown; release: () => void }
+  >();
+  let revision = 0;
   const rows: HTMLElement[] = [];
-  const nodes = new Map<string, { button: HTMLElement; panel: HTMLElement }>();
+  const nodes = new Map<
+    string,
+    {
+      button: HTMLButtonElement | HTMLAnchorElement;
+      panel: HTMLDivElement;
+    }
+  >();
   let current = options;
   let value = options.defaultValue;
   let enabled: TabsItem[][] = [];
@@ -108,18 +121,21 @@ export function mountTabs(host: HTMLElement, options: TabsOptions) {
         if (!pair || pair.button.localName !== tag) {
           pair?.button.remove();
           pair = { button: el(tag), panel: pair?.panel ?? el('div') };
+          pair.button.role = 'tab';
+          pair.button.dataset['tabValue'] = item.value;
+          pair.panel.role = 'tabpanel';
           nodes.set(item.value, pair);
         }
         const { button, panel } = pair;
         const disabled = isTabDisabled(item);
-        button.role = 'tab';
-        button.id = item.id ?? id + '-tab-' + index;
-        panel.id = item.panelId ?? id + '-panel-' + index;
-        button.dataset['tabValue'] = item.value;
+        attribute(button, 'id', item.id ?? id + '-tab-' + index);
+        attribute(panel, 'id', item.panelId ?? id + '-panel-' + index);
         frame(button, classes.tab, item);
         attribute(button, 'title', item.title);
-        button.tabIndex = tabIndex;
-        button.hidden = Boolean(item.hidden);
+        attribute(button, 'aria-label', item.ariaLabel);
+        attribute(button, 'aria-describedby', item.ariaDescribedBy);
+        attribute(button, 'tabindex', tabIndex);
+        button.toggleAttribute('hidden', Boolean(item.hidden));
         button.toggleAttribute('data-disabled', Boolean(item.disabled));
         attribute(
           button,
@@ -130,29 +146,33 @@ export function mountTabs(host: HTMLElement, options: TabsOptions) {
         attribute(button, 'aria-controls', panel.id);
         if (link) attribute(button, 'href', disabled ? undefined : item.href);
         else {
-          button.setAttribute('type', 'button');
+          attribute(button, 'type', 'button');
           button.toggleAttribute('disabled', Boolean(item.disabled));
         }
-        content(button, item.label);
+        setChildren(button, item.label);
         place(rowNode, button, column);
-        const child = item.panel;
-        panel.role = 'tabpanel';
-        panel.hidden = !selected;
-        panel.className =
-          classes.panel +
-          (item.panelClassName ? ' ' + item.panelClassName : '');
+        panel.toggleAttribute('hidden', !selected);
+        attribute(
+          panel,
+          'class',
+          classes.panel + (item.panelClassName ? ' ' + item.panelClassName : '')
+        );
+        setStyle(panel, item.panelStyle);
         attribute(panel, 'aria-labelledby', button.id);
-        // A static panel needs a tab stop. A control can receive Tab directly.
+        attribute(panel, 'aria-describedby', item.panelAriaDescribedBy);
+        setChildren(panel, item.panel);
+        // When a panel starts with a control, Tab can reach it directly.
+        const first = panel.firstElementChild;
+        const focusable =
+          first &&
+          first === panel.firstChild &&
+          (first as HTMLElement | SVGElement).tabIndex >= 0 &&
+          !first.matches(':disabled, [hidden], [inert], input[type=hidden]');
         attribute(
           panel,
           'tabindex',
-          typeof child === 'string' ||
-            child.tabIndex < 0 ||
-            child.matches(':disabled, [hidden], [inert]')
-            ? 0
-            : undefined
+          item.panelTabIndex ?? (focusable ? undefined : 0)
         );
-        content(panel, child);
         place(root, panel, ++index);
         return item;
       }
@@ -168,8 +188,8 @@ export function mountTabs(host: HTMLElement, options: TabsOptions) {
     for (const row of rows.splice(logicalRows.length)) row.remove();
     orderedRows.forEach((row, i) => {
       const node = (rows[row.index] ??= el('div'));
-      node.className = classes.row;
-      node.dataset['rowIndex'] = String(row.index);
+      attribute(node, 'class', classes.row);
+      attribute(node, 'data-row-index', row.index);
       place(list, node, i);
     });
 
@@ -194,7 +214,7 @@ export function mountTabs(host: HTMLElement, options: TabsOptions) {
   function eventTab(event: Event) {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const button = target.closest<HTMLElement>('[role=tab]');
+    const button = target.closest<HTMLElement>('[role=tab]:not(:disabled)');
     return current.items.find(item => nodes.get(item.value)?.button === button);
   }
 
@@ -260,21 +280,57 @@ export function mountTabs(host: HTMLElement, options: TabsOptions) {
     if (next !== tab) nodes.get(next.value)?.button.click();
   };
 
+  function syncRefs(next: TabsOptions) {
+    const version = ++revision;
+    const stale = new Map(bindings);
+    const pending: (() => void)[] = [];
+    function part<T extends HTMLElement>(node: T, ref?: ElementRef<T>) {
+      if (!ref) return;
+      if (bindings.get(node)?.ref === ref) stale.delete(node);
+      else
+        pending.push(() => {
+          const release = createRefBinding<T>();
+          bindings.set(node, { ref, release });
+          release(ref, node);
+        });
+    }
+    part(list, next.ref);
+    for (const item of next.items) {
+      const pair = nodes.get(item.value);
+      if (pair) {
+        part(pair.button, item.ref);
+        part(pair.panel, item.panelRef);
+      }
+    }
+    // A ref can move between retained tabs. Release old bindings first.
+    for (const [node, { release }] of stale) {
+      bindings.delete(node);
+      release();
+      if (version !== revision) return;
+    }
+    for (const bind of pending) {
+      bind();
+      if (version !== revision) return;
+    }
+  }
   render(options);
   host.append(root);
-  bind(options.ref, list);
+  syncRefs(options);
   function update(next: TabsOptions) {
     if (destroyed) return;
     render(next);
-    if (isCurrent(next)) bind(next.ref, list);
+    if (isCurrent(next)) syncRefs(next);
   }
   return {
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
+      revision++;
       list.onkeydown = list.onclick = list.onmousedown = null;
       nodes.clear();
-      bind();
+      for (const { release } of bindings.values()) release();
+      bindings.clear();
       root.remove();
     }
   };
