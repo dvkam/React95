@@ -2,6 +2,7 @@ import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '../Button/Button';
 import useForkRef from '../common/hooks/useForkRef';
+import { useNativePreview } from '../common/hooks/useNativePreview';
 import { mergeClassName } from '../common/layout';
 import { observeReset } from '../common/observeReset';
 import { Separator } from '../Separator/Separator';
@@ -102,6 +103,7 @@ export function createColorInput(Trigger: React.ComponentType<TriggerProps>) {
       },
       ref
     ) => {
+      const native = useNativePreview();
       const inputRef = useRef<HTMLInputElement>(null);
       const mergedRef = useForkRef(inputRef, ref);
       const [color, accept] = useColorPreview(
@@ -125,6 +127,7 @@ export function createColorInput(Trigger: React.ComponentType<TriggerProps>) {
           <Field
             {...props}
             className={mergeClassName('kit95-color-input__input', className)}
+            data-kit95-native-preview={native ? '' : undefined}
             defaultValue={value === undefined ? defaultValue : undefined}
             disabled={disabled}
             onInput={handleInput}

@@ -118,3 +118,12 @@ in form submissions and blocks later edits. Reset returns to the
 original default unless a listener cancels it. Set `disabled` if users
 must not interact with the field before JavaScript loads. A disabled
 field is omitted from form submissions.
+
+## Show live previews before hydration
+
+The server markup for ColorInput and Slider carries
+`data-kit95-native-preview`. With their stylesheets loaded, the browser
+shows the native swatch and range thumb while the page loads. React
+switches to the styled previews on hydration. The native range value
+provides the accessible value until the slider controller can update
+`aria-valuenow`.

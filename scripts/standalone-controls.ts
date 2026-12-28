@@ -202,6 +202,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'kit95-color-input',
         'type="color"',
         'value="#135790"',
+        'data-kit95-native-preview',
         'kit95-separator'
       ]
     }
@@ -684,7 +685,8 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         'class="kit95-slider"',
         '--kit95-slider-size:120px',
         'type="range"',
-        'aria-valuenow="25"',
+        'data-kit95-native-preview',
+        'value="25"',
         'name="volume"'
       ]
     }

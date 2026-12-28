@@ -215,6 +215,26 @@ async function checkPage(page, { html, script }) {
   const first = page.locator('section[data-kit95-theme="original"]');
   const ink = first.locator('input[name=accent]');
   const size = first.locator('select[name=size]');
+  const level = first.locator('input[name=volume]');
+  const previews = () =>
+    first.evaluate(section =>
+      ['input[name=accent]', 'input[name=volume]'].map(selector => {
+        const input = section.querySelector(selector);
+        const styled = input.parentElement.querySelector(
+          '.kit95-color-input__preview,.kit95-slider-thumb'
+        );
+        return [
+          getComputedStyle(input).opacity,
+          getComputedStyle(styled).visibility
+        ];
+      })
+    );
+  assert.deepEqual(await previews(), [
+    ['1', 'hidden'],
+    ['1', 'hidden']
+  ]);
+  assert.equal(await level.getAttribute('aria-valuenow'), null);
+  await level.fill('35');
   await ink.evaluate(node => {
     const field = node;
     field.value = '#445566';
@@ -269,6 +289,12 @@ async function checkPage(page, { html, script }) {
       throw new Error('Hydration moved focus');
   }, before);
   assert.equal(await draft.inputValue(), 'Unsaved draft');
+  assert.deepEqual(await previews(), [
+    ['0', 'visible'],
+    ['0', 'visible']
+  ]);
+  assert.equal(await level.inputValue(), '35');
+  assert.equal(await level.getAttribute('aria-valuenow'), '35');
   assert.deepEqual(
     await notes.evaluate(field => [
       field.value,
