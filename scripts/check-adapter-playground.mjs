@@ -21,6 +21,68 @@ for (const name of readdirSync(root, { recursive: true })) {
     files.set('/' + name.split(sep).join('/'), readFileSync(join(root, name)));
 }
 
+async function checkInstructions(frame) {
+  const hint = frame.locator('#instructions');
+  assert.equal(await hint.isVisible(), false);
+  await frame.getByRole('link', { name: 'Show instructions' }).click();
+  await hint.waitFor({ state: 'visible', timeout: 2500 });
+  assert.equal(await hint.evaluate(node => node.matches(':focus')), true);
+  assert.equal(await hint.innerText(), 'Choose a folder, then press Save.');
+}
+
+async function checkDownloads(page, origin) {
+  const paths = [];
+  page.on('request', request => paths.push(new URL(request.url()).pathname));
+  for (const { slug } of catalog.filter(sample => sample.offline)) {
+    const path = '/catalog/offline/' + slug + '.html';
+    await page.goto(origin + path);
+    assert.deepEqual(paths.splice(0), [path]);
+    assert.equal(await page.locator('script').count(), 0);
+    assert.ok(
+      await page.locator('style').evaluate(node => node.sheet.cssRules.length)
+    );
+    const control = page.locator('app-root .kit95-' + slug).first();
+    assert.ok(await control.isVisible(), slug);
+    assert.ok(
+      await page
+        .locator('html')
+        .evaluate(node => node.scrollWidth <= node.clientWidth),
+      slug
+    );
+    const input = page.locator('input');
+    if (slug === 'anchor') {
+      await checkInstructions(page);
+    } else if (slug === 'text-input') {
+      await input.fill('Offline.txt');
+      assert.equal(await input.inputValue(), 'Offline.txt');
+    } else if (slug === 'radio' || slug === 'checkbox') {
+      await page.locator('label').first().click();
+      assert.equal(await input.isChecked(), slug === 'radio');
+    } else if (slug === 'slider') {
+      await input.press('ArrowRight');
+      assert.equal(await input.inputValue(), '45');
+      await input.press('End');
+      assert.equal(await input.inputValue(), '100');
+    } else if (slug === 'color-input') {
+      await input.fill('#336699');
+      assert.equal(await input.inputValue(), '#336699');
+    } else if (slug === 'scrollview') {
+      const area = page.getByRole('region', { name: 'Project notes' });
+      await area.press('PageDown');
+      const deadline = Date.now() + 2500;
+      while (
+        Date.now() < deadline &&
+        !(await area.evaluate(node => node.scrollTop))
+      ) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      assert.ok(await area.evaluate(node => node.scrollTop > 0));
+    } else if (slug === 'table') {
+      await page.getByRole('cell', { name: 'Letter.txt' }).waitFor();
+    }
+  }
+}
+
 async function check(browser) {
   const server = await serve(files, 'gzip');
   const page = await browser.newPage({
@@ -201,9 +263,68 @@ async function check(browser) {
           .locator('html')
           .evaluate(node => node.scrollWidth <= node.clientWidth)
       );
+      await checkDownloads(offline, server.url);
     } finally {
       await offline.close();
     }
+    const useStatic = page.getByRole('checkbox', {
+      name: 'Prefer static HTML'
+    });
+    await page.getByText('Prefer static HTML', { exact: true }).click();
+    assert.equal(await useStatic.isChecked(), true);
+    const start = server.requests.length;
+    await example.selectOption('checkbox');
+    const sampleFrame = page.frameLocator(
+      'iframe[title="Static HTML Checkbox"]'
+    );
+    const check = sampleFrame.getByRole('checkbox', { name: 'Print in color' });
+    await check.waitFor({ state: 'attached' });
+    assert.deepEqual(
+      server.requests.slice(start).map(request => request.url),
+      ['/catalog/offline/checkbox.html']
+    );
+    await sampleFrame.getByText('Print in color').click();
+    assert.equal(await check.isChecked(), false);
+    await theme.selectOption('original');
+    assert.equal(await check.isChecked(), false);
+    await page.getByRole('button', { name: 'Reset example' }).click();
+    await sampleFrame.locator('input:checked').waitFor({ state: 'attached' });
+    assert.equal(
+      await page.getByRole('tablist', { name: 'Framework' }).count(),
+      0
+    );
+    const samplePath = 'catalog/offline/checkbox.html';
+    const downloadFile = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download HTML' }).click();
+    const sampleFile = await downloadFile;
+    assert.equal(sampleFile.suggestedFilename(), 'checkbox.html');
+    assert.deepEqual(
+      readFileSync(await sampleFile.path()),
+      files.get('/' + samplePath)
+    );
+    await field.selectOption(samplePath);
+    const sourceFile = page.getByRole('textbox', {
+      name: 'Source for ' + samplePath
+    });
+    await page
+      .getByRole('button', { name: 'Copy file' })
+      .and(page.locator(':enabled'))
+      .waitFor();
+    assert.equal(
+      await sourceFile.inputValue(),
+      files
+        .get('/' + samplePath)
+        .toString()
+        .replaceAll('\r\n', '\n')
+    );
+    await example.selectOption('anchor');
+    await checkInstructions(
+      page.frameLocator('iframe[title="Static HTML Anchor"]')
+    );
+    await example.selectOption('tabs');
+    await frame.getByRole('tab', { name: 'General' }).waitFor();
+    await page.getByText('Prefer static HTML', { exact: true }).click();
+    assert.equal(await useStatic.isChecked(), false);
     await example.selectOption('artwork');
     await frame.getByRole('tab', { name: 'General' }).waitFor();
     if (process.argv.includes('--catalog'))

@@ -82,20 +82,32 @@ To reuse a component, put `<app-root></app-root><output></output>` in a page wit
 
 Choose **Print ticket** to try eleven Kit95 controls without client JavaScript. **Download HTML** saves the original form with its styles. Open that file to fill it in and print it offline. Preview edits and theme changes stay in the playground. See [the build steps](../examples/html/README.md#print-a-ticket-without-javascript) to change the template.
 
-The default preview check exercises the full app, Button, Tabs and TokenField in each framework. Add `--all-browsers --catalog` to check every example, source file and stylesheet in Chromium, Firefox and WebKit.
+### Open an example without JavaScript
+
+Check **Prefer static HTML** before choosing an example. For 20 controls, the preview and source viewer share one HTML file with inline CSS. The header reads **Static HTML preview**. **Reset example** restores the original values. Clear the checkbox to compare the live adapters again. The playground remembers your last framework.
+
+Choose **Anchor** to follow a link to the instructions. Try editing **TextInput**, changing **ColorInput** or moving **Slider** to its maximum. The browser handles those changes. **Download HTML** saves the original file. You can also download it from a live preview that has a static version.
+
+The [build](../scripts/build-adapter-playground.mjs) renders [native fields, a link and a table](../examples/html/offline.mjs) with the server helpers. It mounts 13 display controls in a temporary document and saves their markup. The other 14 examples still load the selected framework. A static example does not test a framework's bindings or hydration.
+
+The default preview check opens each static file with JavaScript disabled. It also exercises the full app, Button, Tabs and TokenField in each framework. Add `--all-browsers --catalog` to check every example, source file and stylesheet in Chromium, Firefox and WebKit.
 
 The numbers below each Artwork preview count its HTML, CSS and JavaScript response bodies at gzip and Brotli level 6. They include the framework runtime. The host playground, code viewer and HTTP headers are separate. A regular `pnpm run build:playground` replaces this build with the source viewer.
 
 ### Measure a component preview
 
-Each component preview reports the compressed size of its JavaScript and CSS, including the framework. The build counts each shared file once per preview. The numbers exclude the HTML that displays them. Switch frameworks to compare the same example.
+Each live component preview reports the compressed size of its JavaScript and CSS, including the framework. Static previews report the size of the complete HTML file. The build counts each shared file once per preview. The live preview numbers exclude the HTML that displays them. Switch frameworks to compare the same example.
 
 Run these commands after building the live previews. The measurement script visits all 204 examples in Chromium. It prints one JSON record per visit. An uncached visit must match the preview's size for JavaScript and CSS.
 
 ```sh
 node scripts/measure-catalog.mjs ../kit95-apps > previews.jsonl
 node scripts/measure-catalog.mjs ../kit95-apps --cache > tour.jsonl
+node scripts/measure-catalog.mjs ../kit95-apps --prefer-static > static.jsonl
+node scripts/measure-catalog.mjs ../kit95-apps --prefer-static --cache > static-tour.jsonl
 ```
+
+With `--prefer-static`, the script visits the same 34 examples for each of the six integrations. It requests the shared HTML file for each eligible visit and sets `offline` to true in that record. Compare all 204 visits to measure the effect of this choice. Count the 120 static visits separately if you want to compare only the examples that can run without scripts.
 
 Append `--brotli` for Brotli instead of gzip. The `total` field includes HTML and HTTP/1.1 request and response headers on the local server. It excludes the parent playground, source viewer, TLS and packet headers. The browser reuses connections.
 

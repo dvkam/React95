@@ -1810,7 +1810,7 @@ body {
   min-width: 0;
   width: calc(100% - 12px);
 }
-@container (min-width: 760px) {
+@container (min-width: 920px) {
   .pg-adapters > .kit95-tabs {
     grid-area: 1 / 1;
     align-self: end;
@@ -1917,15 +1917,30 @@ body {
 }
 
 .pg-adapter-picker {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 14rem);
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
   font-weight: bold;
 }
 
+.pg-adapter-picker > .kit95-checkbox {
+  margin-inline-end: 12px;
+  font-weight: normal;
+}
+
+@container (max-width: 530px) {
+  .pg-adapter-picker {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .pg-adapter-picker > .kit95-checkbox {
+    grid-column: 1 / -1;
+  }
+}
+
 .pg-adapter-picker .kit95-select {
-  width: 14rem;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   font-weight: normal;
