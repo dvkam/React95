@@ -39,6 +39,70 @@ async function checkHeading(page, name) {
   assert.equal(await title.count(), 1, name);
 }
 
+async function checkComparison(page, sample) {
+  const range = sample.getByRole('slider');
+  const status = sample.locator('.kit95-version-compare [aria-live="polite"]');
+  // Count what the page sends to the live region. A reader can combine or repeat it.
+  const messages = await status.evaluateHandle(node => {
+    const values = [];
+    const observer = new MutationObserver(records => {
+      for (const record of records)
+        for (const child of record.addedNodes) values.push(child.textContent);
+    });
+    observer.observe(node, { childList: true });
+    return { values, observer };
+  });
+  const focused = node => node.matches(':focus');
+  const press = key => page.keyboard.press(key);
+  async function checkValue(value) {
+    await sample
+      .locator(`[aria-valuetext="${value}% local, ${100 - value}% shared"]`)
+      .waitFor({ state: 'attached' });
+    assert.equal(await range.inputValue(), String(value));
+  }
+  await sample
+    .getByRole('button', { name: 'Shared', exact: true })
+    .press('Tab');
+  for (const [key, value] of [
+    ['ArrowRight', 51],
+    ['ArrowLeft', 50]
+  ]) {
+    await press(key);
+    await checkValue(value);
+    assert.ok(await range.evaluate(focused));
+    assert.equal(await status.textContent(), '');
+  }
+  const expected = [];
+  for (const { name, values } of [
+    { name: 'Decrease', values: [45, 40] },
+    { name: 'Increase', values: [45, 50] }
+  ]) {
+    const button = sample.getByRole('button', {
+      name: name + ' local reveal by 5%'
+    });
+    await press('Tab');
+    for (const value of values) {
+      await press('Space');
+      await checkValue(value);
+      assert.ok(await button.evaluate(focused));
+      const message = value + '% local';
+      assert.equal(await status.textContent(), message);
+      expected.push(message);
+    }
+  }
+  await range.press('ArrowRight');
+  await checkValue(51);
+  assert.equal(await status.textContent(), '');
+  assert.deepEqual(
+    await messages.evaluate(({ observer, values }) => {
+      observer.disconnect();
+      return values;
+    }),
+    expected
+  );
+  await messages.dispose();
+}
+
 async function checkNestedKeys(page, url) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(url);
@@ -768,20 +832,8 @@ async function check(browser) {
           code.includes('function report(') ? 1 : 0,
           name + ' ' + entry.slug
         );
-        if (entry.slug === 'version-compare') {
-          const range = sample.getByRole('slider');
-          await sample
-            .getByRole('button', { name: 'Shared', exact: true })
-            .press('Tab');
-          for (const [key, value] of [
-            ['ArrowRight', '51'],
-            ['ArrowLeft', '50']
-          ]) {
-            await page.keyboard.press(key);
-            assert.equal(await range.inputValue(), value);
-            assert.ok(await range.evaluate(node => node.matches(':focus')));
-          }
-        }
+        if (entry.slug === 'version-compare')
+          await checkComparison(page, sample);
         if (entry.slug === 'button') {
           await sample
             .getByRole('button', { name: 'Save draft' })
