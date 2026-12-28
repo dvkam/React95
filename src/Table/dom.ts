@@ -11,30 +11,20 @@ import {
   type NativeOptions
 } from '../common/native';
 import { getTableSortAttributes, nextTableSort, type TableSort } from './core';
+import type { TableCellLayout, TableHeadingLayout } from './layout';
 
 export type { TableSort, TableSortDirection } from './core';
 
 type Part<T extends HTMLElement> = NativeOptions & { ref?: ElementRef<T> };
 type SortHandler = (sort: TableSort<string>) => void;
 
-type Cell = Part<HTMLTableCellElement> & {
-  colSpan?: number;
-  rowSpan?: number;
-  headers?: string;
-  scope?: 'col' | 'colgroup' | 'row' | 'rowgroup';
-};
+export type TableColumn = Part<HTMLTableCellElement> &
+  TableHeadingLayout<Content | readonly Content[]> & { onSort?: SortHandler };
 
-export type TableColumn = Cell & {
-  key: string;
-  label: Content | readonly Content[];
-  sortable?: boolean;
-  disabled?: boolean;
-  onSort?: SortHandler;
-};
-
-export type TableCellOptions = Cell & {
-  children?: Content | readonly Content[];
-};
+export type TableCellOptions = Part<HTMLTableCellElement> &
+  TableCellLayout & {
+    children?: Content | readonly Content[];
+  };
 
 type Value = Content | TableCellOptions | null;
 export type TableRowData = Readonly<Record<string, Value>>;
@@ -75,7 +65,7 @@ type Row = {
 };
 type Section = { node: HTMLTableSectionElement; rows: Row[] };
 
-function cellAttributes(cell: HTMLTableCellElement, props?: Cell) {
+function cellAttributes(cell: HTMLTableCellElement, props?: TableCellLayout) {
   attribute(cell, 'colspan', props?.colSpan);
   attribute(cell, 'rowspan', props?.rowSpan);
   attribute(cell, 'headers', props?.headers);

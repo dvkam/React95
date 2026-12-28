@@ -235,6 +235,36 @@ List cells in document order. Omit the places that an earlier cell spans. Each h
 
 In a body or footer, `scope` makes a cell a `th`. Use `scope: 'rowgroup'` with `rowSpan: 0` for a heading that covers all remaining rows in one body. Pass events and refs on a section, row or cell. Use `captionProps` for the caption.
 
+## Sort on the server
+
+Run `pnpm run build` and `node examples/table-server.mjs` at the repository root. Open the local address that the [example server](table-server.mjs) prints. Activate Size in bytes to sort the files by size. Activate it again to reverse the order. The browser sends a GET request for each sort. It needs no JavaScript.
+
+Use `renderTable` inside a form with either the [column layout](#sort-files) or [explicit sections](#build-a-table-by-section). The function accepts text and numbers. It escapes cell contents, labels and attributes.
+
+```js
+import { renderTable } from 'kit95/table/server';
+
+const table = renderTable({
+  caption: 'Documents',
+  columns: [
+    { key: 'name', label: 'Name' },
+    { key: 'size', label: 'Size in bytes' }
+  ],
+  rows: [
+    { name: 'Proof.pdf', size: 8192 },
+    { name: 'Cover.pdf', size: 16384 }
+  ],
+  sort: { column: 'size', direction: 'asc' },
+  sortButton: next => ({ name: next.column, value: next.direction })
+});
+
+const form = `<form method="get">${table}</form>`;
+```
+
+The `sort` option describes the current order. Your server checks the submitted column and direction, sorts the rows and sends the next page. In this example the Size in bytes button submits `size=desc`.
+
+Return a nonempty `name` and a `value` from `sortButton`. Include `form` with a form ID to submit a form outside the table. Return `undefined` or set `sortable: false` for a plain heading. Omit `sortButton` for a static report. A disabled column or enclosing disabled fieldset prevents the button from submitting.
+
 ## Browse folders
 
 Give each folder a unique ID. Arrow keys move focus and open or close branches. Enter and Space select the focused item. Type a few letters to find a visible item.
