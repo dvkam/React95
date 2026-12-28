@@ -42,3 +42,7 @@ Run `pnpm run build` and `pnpm run verify:package --examples`. The verifier rend
 Run the [gallery comparison](./examples/README.md#release-checks) on a packed build to catch differences across the six integrations. Compare an interaction separately when it changes the control's state. A matching screenshot can still hide a difference in a menu's role, a lost draft or an old event listener.
 
 [Measure transfers](./examples/controls.md#measure-the-six-example-apps) against the previous build of the same app. Keep the content and interaction fixed. Report initial and cumulative bytes separately. Measure a real API independently when the example uses one.
+
+## Proposals
+
+The [multi-kit plan](./docs/kit-workspace.md) describes how to share behavior across Windows designs. It includes a package size experiment and a proposed KitXP pilot. The [modern controls notes](./docs/modern-controls.md) explain which interactions to try in the playground before adding public exports.
