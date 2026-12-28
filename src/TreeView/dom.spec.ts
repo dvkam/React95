@@ -139,3 +139,21 @@ it('accepts mixed ID types and updates root attributes without replacing the foc
   view.destroy();
   host.remove();
 });
+
+it('stops activation when a focus handler closes the tree', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const onNodeSelect = vi.fn();
+  const onNodeToggle = vi.fn();
+  const view = mountTreeView(host, {
+    tree: [{ id: 1, label: 'Files', items: [{ id: 2, label: 'Draft' }] }],
+    onFocus: () => view.destroy(),
+    onNodeSelect,
+    onNodeToggle
+  });
+  within(host).getByText('Files').click();
+  expect(onNodeSelect).not.toHaveBeenCalled();
+  expect(onNodeToggle).not.toHaveBeenCalled();
+  expect(host).toBeEmptyDOMElement();
+  host.remove();
+});

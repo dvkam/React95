@@ -223,3 +223,19 @@ it('releases displaced refs before reporting the new row order', () => {
   expect(ref.current).toBeNull();
   expect(old).toHaveBeenLastCalledWith(null);
 });
+
+it('moves a supplied text node without overwriting it as a different row renders', () => {
+  const host = document.createElement('div');
+  const title = document.createTextNode('Original');
+  const options = {
+    columns: [{ key: 'name', label: 'Name' }],
+    rows: [{ name: title }, { name: 'Second' }]
+  };
+  const table = mountTable(host, options);
+  table.update({ ...options, rows: options.rows.toReversed() });
+  const cells = host.querySelectorAll('td');
+  expect(cells[0]).toHaveTextContent('Second');
+  expect(cells[1]?.firstChild).toBe(title);
+  expect(title.data).toBe('Original');
+  table.destroy();
+});

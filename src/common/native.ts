@@ -143,6 +143,10 @@ export function asChildren(
     : [content];
 }
 
+// A supplied Text node can move to another parent later in the same update.
+// Only rewrite text created here for primitive values.
+const ownedText = new WeakSet<ChildNode>();
+
 // Leave retained children in place so a focused input keeps its selection.
 export function setChildren(
   node: HTMLElement,
@@ -152,19 +156,14 @@ export function setChildren(
   items.forEach((item, index) => {
     const current = node.childNodes[index];
     if (current === item) return;
-    if (
-      typeof item !== 'object' &&
-      current?.nodeType === 3 &&
-      !items.includes(current)
-    ) {
+    if (typeof item === 'object') {
+      node.insertBefore(item, current ?? null);
+    } else if (current && ownedText.has(current)) {
       if (current.nodeValue !== String(item)) current.nodeValue = String(item);
     } else {
-      node.insertBefore(
-        typeof item === 'object'
-          ? item
-          : node.ownerDocument.createTextNode(String(item)),
-        current ?? null
-      );
+      const text = node.ownerDocument.createTextNode(String(item));
+      ownedText.add(text);
+      node.insertBefore(text, current ?? null);
     }
   });
   while (node.childNodes.length > items.length) node.lastChild?.remove();

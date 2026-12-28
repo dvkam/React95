@@ -78,10 +78,14 @@ export function mountTreeView<T = NodeId>(
       row.append(title);
     }
 
+    const enabled = () =>
+      !destroyed && root.contains(row) && !row.hasAttribute('aria-disabled');
     trigger.onclick = event => {
       event.preventDefault();
-      if (row.hasAttribute('aria-disabled')) return;
+      if (!enabled()) return;
       row.focus({ preventScroll: true });
+      // A host focus handler can close the tree or disable this branch.
+      if (!enabled()) return;
       const choose = !navigation.isToggleOnly();
       const next = branch
         ? toggleTreeNode(current.expanded ?? expanded, id)
