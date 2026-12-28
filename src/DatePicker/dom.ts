@@ -1,11 +1,12 @@
 import { createControlElements } from '../common/controlElements';
 import {
+  attribute,
   createRefBinding,
   frame,
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
-import { mountNumberInput } from '../NumberInput/dom';
+import { mountClientNumberInput } from '../NumberInput/dom';
 import { mountSelect } from '../Select/dom';
 import { initialDate, months, monthSelect, weekdays } from './calendar';
 import {
@@ -66,7 +67,6 @@ export function mountDatePicker(
     headings.append(heading);
   }
   grid.append(headings);
-  view.append(grid);
   calendar.append(view);
   content.append(fields, calendar, actions);
   root.append(header, content);
@@ -90,36 +90,64 @@ export function mountDatePicker(
       choose(changeDatePickerMonth(date, value, date.month))
   };
   const month = mountSelect(fields, { ...monthOptions, value: date.month });
-  const year = mountNumberInput(fields, { ...yearOptions, value: date.year });
+  const year = mountClientNumberInput(fields, {
+    ...yearOptions,
+    value: date.year
+  });
   let selected: HTMLButtonElement | undefined;
+
+  const weeks: HTMLDivElement[][] = [];
+
+  function createWeek() {
+    const row = el('div', 'kit95-date-picker__week');
+    row.role = 'row';
+    grid.append(row);
+    return weekdays.map(() => {
+      const cell = el('div', 'kit95-date-picker__cell');
+      cell.role = 'gridcell';
+      row.append(cell);
+      return cell;
+    });
+  }
+
+  function createDay(cell: HTMLDivElement) {
+    const node = el('button', 'kit95-date-picker__day');
+    node.type = 'button';
+    node.append(el('span'));
+    cell.append(node);
+    return node;
+  }
 
   function renderMonth() {
     const label = months[date.month - 1]?.label;
     grid.setAttribute('aria-label', label + ' ' + date.year);
-    grid.replaceChildren(headings);
-    for (const week of getDatePickerWeeks(date)) {
-      const row = el('div', 'kit95-date-picker__week');
-      row.role = 'row';
+    getDatePickerWeeks(date).forEach((week, index) => {
+      const cells = (weeks[index] ??= createWeek());
       week.forEach((day, column) => {
-        const cell = el('div', 'kit95-date-picker__cell');
-        cell.role = 'gridcell';
-        cell.setAttribute('aria-selected', String(day === date.day));
-        row.append(cell);
-        if (day === null) return;
-        const dayButton = el('button', 'kit95-date-picker__day');
-        dayButton.type = 'button';
-        dayButton.tabIndex = day === date.day ? 0 : -1;
-        dayButton.dataset['day'] = String(day);
-        dayButton.setAttribute(
+        const cell = cells[column];
+        if (!cell) return;
+        attribute(cell, 'aria-selected', day === date.day);
+        if (day === null) {
+          cell.firstChild?.remove();
+          return;
+        }
+        const button =
+          (cell.firstElementChild as HTMLButtonElement | null) ??
+          createDay(cell);
+        const value = String(day);
+        if (button.getAttribute('data-day') !== value) {
+          button.setAttribute('data-day', value);
+          const text = button.firstChild;
+          if (text) text.textContent = value;
+        }
+        attribute(button, 'tabindex', day === date.day ? 0 : -1);
+        button.setAttribute(
           'aria-label',
           weekdays[column] + ', ' + label + ' ' + day + ', ' + date.year
         );
-        dayButton.append(el('span', '', String(day)));
-        cell.append(dayButton);
-        if (day === date.day) selected = dayButton;
+        if (day === date.day) selected = button;
       });
-      grid.append(row);
-    }
+    });
   }
 
   function choose(next: DatePickerDate, focus = false) {
@@ -200,6 +228,7 @@ export function mountDatePicker(
     if (version === revision) bind(next.ref, root);
   }
   renderMonth();
+  view.append(grid);
   update(options);
   return {
     update,
