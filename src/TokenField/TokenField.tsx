@@ -109,6 +109,9 @@ export function TokenField({
                   </button>
                 </span>
                 {reason && <span role='note'>{reason}</span>}
+                {options.name && (
+                  <input type='hidden' name={options.name} value={id} />
+                )}
               </li>
             ))}
           </ul>
