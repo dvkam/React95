@@ -1,0 +1,218 @@
+import {
+  applyDisplay,
+  defaults,
+  readPreferences,
+  savePreferences,
+  watchPreferences
+} from './src/preferences';
+
+const $ = id => document.getElementById(id);
+const picker = $('adapter-demo'),
+  app = $('app'),
+  prefer = $('prefer'),
+  sizes = document.querySelector('.pg-adapter-sizes');
+const media = matchMedia('(max-width:670px)');
+function resize() {
+  picker.size = media.matches ? 1 : 15;
+}
+resize();
+media.addEventListener('change', resize);
+
+let settings = readPreferences();
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+function apply() {
+  const { strongFocus, reduceMotion, startAtExample } = settings;
+  const frame = $('screen').querySelector('iframe');
+  const root = frame?.contentDocument?.documentElement;
+  applyDisplay(
+    document.documentElement,
+    strongFocus,
+    reduceMotion || motion.matches
+  );
+  if (root) applyDisplay(root, strongFocus, reduceMotion || motion.matches);
+  if (frame?.hasAttribute('src'))
+    $('open').href = frame.src + (startAtExample ? '#example' : '');
+  $('system').hidden = !motion.matches;
+  for (const key of Object.keys(defaults)) $(key).checked = settings[key];
+}
+function change(next) {
+  settings = next;
+  savePreferences(next);
+  apply();
+}
+for (const key of Object.keys(defaults)) {
+  $(key).onchange = () => change({ ...settings, [key]: $(key).checked });
+}
+watchPreferences(next => {
+  settings = next;
+  apply();
+});
+motion.addEventListener('change', apply);
+$('access').onclick = () => {
+  $('access').focus();
+  $('settings').showModal();
+};
+$('done').onclick = () => $('settings').close();
+$('reset').onclick = () => change(defaults);
+$('skip').onclick = () => picker.focus();
+apply();
+function note(text, important = false) {
+  const message = $('message');
+  message.setAttribute(
+    'aria-live',
+    settings.quietStatus && !important ? 'off' : 'polite'
+  );
+  message.textContent = text;
+}
+const format = n => Number(n).toLocaleString('en-US');
+function showSizes(data) {
+  const nums = sizes.querySelectorAll('strong');
+  nums[0].textContent = format(data.gzip);
+  nums[1].textContent = format(data.br);
+  sizes.hidden = false;
+}
+let revision = 0,
+  stylePath = '',
+  codePath = '',
+  current = '';
+async function show() {
+  const stamp = ++revision;
+  const slug = picker.value,
+    title = picker.selectedOptions[0].textContent,
+    adapter = app.value,
+    base = adapter.toLowerCase(),
+    data = picker.selectedOptions[0].dataset;
+  const live = 'catalog/' + base + '/',
+    eligible = !!data.gzip,
+    offline = prefer.checked && eligible;
+  const mode = offline ? 'Static HTML' : adapter;
+  const file = 'catalog/offline/' + slug + '.html';
+  $('stage').hidden = !slug;
+  $('home').hidden = !!slug;
+  $('screen').replaceChildren();
+  sizes.hidden = true;
+  $('file').selectedIndex = 0;
+  $('file').hidden = offline;
+  $('copy').disabled = true;
+  $('source').value = '';
+  if (!slug) {
+    note('Ready');
+    return;
+  }
+  if (location.protocol === 'file:') {
+    note(
+      'Open this folder through a local HTTP server. See the playground guide.'
+    );
+    return;
+  }
+  $('mode').textContent = mode + ' preview';
+  $('open').href = offline ? file : live + slug + '.html';
+  $('download').hidden = !eligible;
+  $('download').href = file;
+  $('download').download = slug + '.html';
+  $('foot').textContent = offline
+    ? 'The size includes the complete HTML file and its styles.'
+    : 'The size includes JavaScript and CSS before caching. The HTML and source viewer are separate.';
+  const ext = base === 'angular' ? 'ts' : base === 'svelte' ? 'svelte' : 'js';
+  codePath = offline ? file : live + 'source/' + title + '.' + ext;
+  stylePath = 'catalog/styles/' + slug + '.css';
+  current = title + ' | ' + mode;
+  const iframe = document.createElement('iframe');
+  iframe.title = mode + ' ' + title;
+  note('Opening ' + title);
+  iframe.addEventListener('load', () => {
+    if (stamp === revision) apply();
+  });
+  if (!offline) {
+    iframe.onload = () => {
+      if (
+        stamp === revision &&
+        iframe.contentDocument?.documentElement.dataset.gzip
+      )
+        showSizes(iframe.contentDocument.documentElement.dataset);
+    };
+    iframe.src = $('open').href;
+    $('screen').append(iframe);
+    apply();
+  }
+  const html = await load(codePath, offline, stamp);
+  if (offline && stamp === revision && html) {
+    iframe.sandbox = 'allow-same-origin';
+    iframe.srcdoc = html.replace('<head>', '<head><base href="about:srcdoc">');
+    $('screen').append(iframe);
+    showSizes(data);
+  }
+}
+async function load(path, html, stamp) {
+  const source = $('source');
+  source.setAttribute('aria-label', 'Source for ' + path);
+  source.value = '';
+  $('copy').disabled = true;
+  try {
+    const res = await fetch(path + (html ? '' : '.txt'));
+    if (!res.ok) throw Error('Source unavailable');
+    const code = await res.text();
+    if (
+      stamp !== revision ||
+      path !== ($('file').selectedIndex ? stylePath : codePath)
+    )
+      return;
+    source.value = code;
+    $('copy').disabled = false;
+    note(current);
+    return code;
+  } catch {
+    if (
+      stamp === revision &&
+      path === ($('file').selectedIndex ? stylePath : codePath)
+    )
+      note('Could not read the file. Try Reset example.', true);
+  }
+}
+function navigate() {
+  const path =
+    '#' +
+    app.value +
+    '/' +
+    (prefer.checked ? 'static' : 'live') +
+    '/' +
+    picker.value;
+  if (location.hash !== path) location.hash = path;
+  else void show();
+}
+function restore() {
+  const [name, mode, slug] = location.hash.slice(1).split('/');
+  app.value = name || 'HTML';
+  if (app.selectedIndex < 0) app.selectedIndex = 0;
+  prefer.checked = mode !== 'live';
+  picker.value = slug || '';
+  if (picker.selectedIndex < 0) picker.selectedIndex = 0;
+  void show();
+}
+for (const el of [app, picker, prefer]) el.onchange = navigate;
+$('file').onchange = () =>
+  load($('file').selectedIndex ? stylePath : codePath, false, revision);
+$('restart').onclick = show;
+$('copy').onclick = async () => {
+  const code = $('source'),
+    stamp = revision,
+    value = code.value;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (stamp === revision && code.value === value)
+      note('Copied ' + current, true);
+  } catch {
+    if (stamp !== revision || code.value !== value) return;
+    code.select();
+    note('Press Control+C or Command+C to copy.', true);
+  }
+};
+for (const button of document.querySelectorAll('[data-start]'))
+  button.onclick = () => {
+    picker.value = button.dataset.start;
+    picker.focus();
+    navigate();
+  };
+addEventListener('hashchange', restore);
+$('shell').hidden = false;
+restore();

@@ -1,33 +1,13 @@
 import { Button, Checkbox, Window, WindowContent, WindowHeader } from 'kit95';
 import { createContext, useEffect, useRef, useState } from 'react';
 
-const storageKey = 'kit95.playground.accessibility';
-const defaults = {
-  startAtExample: true,
-  reduceMotion: false,
-  strongFocus: false,
-  quietStatus: false,
-  longAlerts: false
-};
-
-type Preferences = typeof defaults;
-
-function readPreferences(): Preferences {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem(storageKey) ?? 'null'
-    ) as Partial<Preferences> | null;
-    return {
-      startAtExample: saved?.startAtExample !== false,
-      reduceMotion: saved?.reduceMotion === true,
-      strongFocus: saved?.strongFocus === true,
-      quietStatus: saved?.quietStatus === true,
-      longAlerts: saved?.longAlerts === true
-    };
-  } catch {
-    return defaults;
-  }
-}
+import {
+  defaults,
+  readPreferences,
+  savePreferences,
+  watchPreferences,
+  type Preferences
+} from '../preferences';
 
 export const PreviewPreferences = createContext({
   startAtExample: true,
@@ -38,6 +18,7 @@ export const PreviewPreferences = createContext({
 export function useAccessibility() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [settings, setSettings] = useState(readPreferences);
+  useEffect(() => watchPreferences(setSettings), []);
   const [media] = useState(() =>
     typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -62,11 +43,7 @@ export function useAccessibility() {
   function update(patch: Partial<Preferences>) {
     const next = { ...settings, ...patch };
     setSettings(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // The settings still work when the browser blocks storage.
-    }
+    savePreferences(next);
   }
 
   return { settings, systemMotion, reduceMotion, update, dialog };

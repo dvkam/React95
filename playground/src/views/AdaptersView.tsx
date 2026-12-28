@@ -19,9 +19,8 @@ import {
 } from 'react';
 
 import { PreviewPreferences } from '../components/Accessibility';
+import { applyDisplay } from '../preferences';
 import { getThemeByKey, type ThemeKey } from '../themes';
-
-import focusCss from '../focus.css?inline';
 
 const apps = [
   { id: 'html', name: 'HTML', files: ['controls/main.ts'] },
@@ -198,15 +197,7 @@ function AppPanel({
   const applyTheme = useCallback(() => {
     const root = iframe.current?.contentDocument?.documentElement;
     if (!root) return;
-    root.toggleAttribute('data-kit95-reduced-motion', reduceMotion);
-    const doc = root.ownerDocument;
-    const outline = doc.getElementById('pg-focus');
-    if (strongFocus && !outline) {
-      const style = doc.createElement('style');
-      style.id = 'pg-focus';
-      style.textContent = focusCss;
-      doc.head.append(style);
-    } else if (!strongFocus) outline?.remove();
+    applyDisplay(root, strongFocus, reduceMotion);
     const theme = getThemeByKey(themeKey);
     root.dataset['kit95Theme'] = theme.name;
     for (const [name, color] of Object.entries(themeToCssVariables(theme))) {
@@ -268,6 +259,11 @@ function AppPanel({
             >
               {themeKey === 'original' ? 'Open in new tab' : 'Open original'}
             </a>
+            {catalog.length > 0 && (
+              <a className='kit95-anchor' href='./reference.html'>
+                Quick reference
+              </a>
+            )}
             {app.id === 'ticket' ? (
               <a className='kit95-anchor' href={url} download='ticket.html'>
                 Download HTML
