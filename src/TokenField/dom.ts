@@ -69,8 +69,9 @@ export function mountTokenField(
   let state: FieldState = { open: false };
   let field: Field;
   let composing = false;
-  let destroyed = false;
-  const mounted = () => !destroyed;
+  // The controller supplies the signal option to every listener.
+  const events = new AbortController();
+  const mounted = () => !events.signal.aborted;
 
   const tokens = keyedRows<Field['tokens'][number]>(
     list,
@@ -93,8 +94,8 @@ export function mountTokenField(
         update(token, index) {
           setText(name, token.label);
           attribute(remove, 'aria-label', `Remove ${token.label}`);
-          remove.dataset['index'] = String(index);
-          note.hidden = !token.reason;
+          attribute(remove, 'data-index', index);
+          note.toggleAttribute('hidden', !token.reason);
           setText(note, token.reason ?? '');
         }
       };
@@ -117,15 +118,15 @@ export function mountTokenField(
       return {
         row,
         update(result, index) {
-          row.id = result.id;
-          row.dataset['index'] = String(index);
+          attribute(row, 'id', result.id);
+          attribute(row, 'data-index', index);
           attribute(row, 'aria-selected', result.selected);
           attribute(row, 'aria-disabled', result.disabled || undefined);
           setText(marker, result.selected ? '▸' : '');
           setText(name, result.person.name);
           setText(email, result.person.email);
           setText(team, result.person.team);
-          badge.hidden = !result.disabled;
+          badge.toggleAttribute('hidden', !result.disabled);
         }
       };
     }
@@ -139,14 +140,16 @@ export function mountTokenField(
   function render() {
     if (!mounted()) return;
     const previous = input.getAttribute('aria-activedescendant');
-    field = getField(current, state, setState, id);
+    field = getField(current, state, setState, id, mounted);
     if (state.active && !field.activeId) state = { open: state.open };
-    label.htmlFor = input.id = field.inputId;
+    attribute(input, 'id', field.inputId);
+    attribute(label, 'for', field.inputId);
+    attribute(listbox, 'id', field.listId);
     setText(label, field.searchLabel);
     setText(count, field.count);
     attribute(list, 'aria-label', field.committedLabel);
     const focused = list.querySelector<HTMLButtonElement>(':focus');
-    list.hidden = !field.tokens.length;
+    list.toggleAttribute('hidden', !field.tokens.length);
     tokens(field.tokens);
     if (focused && !focused.matches(':focus')) {
       const remaining = list.querySelectorAll('button');
@@ -157,20 +160,19 @@ export function mountTokenField(
           ] ?? input);
       target.focus();
     }
-    input.placeholder = field.placeholder;
+    attribute(input, 'placeholder', field.placeholder);
     attribute(input, 'aria-expanded', field.visible);
     attribute(input, 'aria-busy', current.busy || undefined);
-    listbox.id = field.listId;
-    listbox.hidden = !field.visible;
+    listbox.toggleAttribute('hidden', !field.visible);
     results(field.results);
     attribute(input, 'aria-controls', field.visible ? field.listId : undefined);
     attribute(input, 'aria-activedescendant', field.activeId);
     if (field.activeId && previous !== field.activeId) scrollToActive(root);
     if (retry.matches(':focus') && (!current.error || !current.onRetry))
       input.focus();
-    feedback.hidden = !field.feedback;
+    feedback.toggleAttribute('hidden', !field.feedback);
     feedback.toggleAttribute('data-error', Boolean(current.error));
-    retry.hidden = !current.error || !current.onRetry;
+    retry.toggleAttribute('hidden', !current.error || !current.onRetry);
     setText(message, field.feedback);
     setText(status, field.status);
   }
@@ -188,59 +190,79 @@ export function mountTokenField(
     if (mounted()) bind(current.inputRef, input);
   }
 
-  input.onfocus = () => field.open();
-  input.onblur = () => field.close();
-  input.oninput = () => field.change(input.value);
-  input.onkeydown = event => field.keyDown(event, composing, root);
-  const start = () => {
-    composing = true;
-  };
-  const end = () => {
-    composing = false;
-  };
-  input.addEventListener('compositionstart', start);
-  input.addEventListener('compositionend', end);
-  retry.onclick = () => field.retry(root);
-  well.onmousedown = event => {
-    if (event.target === well) {
-      event.preventDefault();
-      input.focus();
-    }
-  };
-  listbox.onmousedown = event => event.preventDefault();
+  input.addEventListener('focus', () => field.open(), events);
+  input.addEventListener('blur', () => field.close(), events);
+  input.addEventListener(
+    'input',
+    () => field.change(input.value, root),
+    events
+  );
+  input.addEventListener(
+    'keydown',
+    event => field.keyDown(event, composing, root),
+    events
+  );
+  input.addEventListener(
+    'compositionstart',
+    () => {
+      composing = true;
+    },
+    events
+  );
+  input.addEventListener(
+    'compositionend',
+    () => {
+      composing = false;
+    },
+    events
+  );
+  retry.addEventListener('click', () => field.retry(root), events);
+  well.addEventListener(
+    'mousedown',
+    event => {
+      if (event.target === well) {
+        event.preventDefault();
+        input.focus();
+      }
+    },
+    events
+  );
+  listbox.addEventListener(
+    'mousedown',
+    event => event.preventDefault(),
+    events
+  );
   function commit(event: Event) {
     const option = (event.target as Element).closest<HTMLElement>(
       '[role="option"]'
     );
     if (option) field.commit(Number(option.dataset['index']), root);
   }
-  listbox.onclick = commit;
-  listbox.onkeydown = event => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      commit(event);
-    }
-  };
-  list.onclick = event => {
-    const remove = (event.target as Element).closest('button');
-    if (remove) field.remove(Number(remove.dataset['index']), root);
-  };
+  listbox.addEventListener('click', commit, events);
+  listbox.addEventListener(
+    'keydown',
+    event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        commit(event);
+      }
+    },
+    events
+  );
+  list.addEventListener(
+    'click',
+    event => {
+      const remove = (event.target as Element).closest('button');
+      if (remove) field.remove(Number(remove.dataset['index']), root);
+    },
+    events
+  );
   update(options);
 
   return {
     update,
     destroy() {
-      destroyed = true;
-      input.removeEventListener('compositionstart', start);
-      input.removeEventListener('compositionend', end);
-      input.onfocus = input.onblur = input.oninput = input.onkeydown = null;
-      retry.onclick =
-        well.onmousedown =
-        listbox.onmousedown =
-        listbox.onclick =
-        listbox.onkeydown =
-        list.onclick =
-          null;
+      events.abort();
       bind();
       root.remove();
     }

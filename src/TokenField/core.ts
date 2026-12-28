@@ -55,7 +55,9 @@ export function getField(
   options: TokenFieldOptions,
   state: FieldState,
   setState: (next: FieldState) => void,
-  id: string
+  id: string,
+  // A focus handler or a selection callback can unmount the field.
+  mounted = (root: HTMLElement | null) => Boolean(root?.parentNode)
 ) {
   const {
     query,
@@ -67,6 +69,7 @@ export function getField(
     committedLabel = 'People to add',
     placeholder = 'Search by name or address'
   } = options;
+  const term = query.trim();
   const listId = id + '-listbox';
   const available = !error && !busy && suggestions.length > 0;
   const visible = state.open && available;
@@ -88,25 +91,27 @@ export function getField(
       : busy
         ? 'Searching directory…'
         : !suggestions.length
-          ? `No matches${query.trim() ? ' for ' + query.trim() : ''}.`
+          ? `No matches${term ? ' for ' + term : ''}.`
           : '';
 
-  const focusInput = (root: HTMLElement | null) =>
-    root?.querySelector('input')?.focus();
+  function focusInput(root: HTMLElement | null, target?: HTMLElement) {
+    (target ?? root?.querySelector('input'))?.focus();
+    return mounted(root);
+  }
   const removals = (root: HTMLElement | null) =>
     root?.querySelectorAll<HTMLButtonElement>('li button');
   const close = () => setState({ open: false });
   const open = () => {
-    if (query.trim() || suggestions.length) setState({ open: true });
+    if (term || suggestions.length) setState({ open: true });
   };
-  function change(text: string) {
+  function change(text: string, root: HTMLElement | null) {
     setState({ open: true });
-    options.onQueryChange(text);
+    if (mounted(root)) options.onQueryChange(text);
   }
   function commit(index: number, root: HTMLElement | null) {
     const person = suggestions[index];
     if (!visible || !person) return;
-    focusInput(root);
+    if (!focusInput(root)) return;
     if (alreadyAdded(person)) {
       setState({ ...state, announcement: `Already added: ${person.name}.` });
       return;
@@ -117,15 +122,14 @@ export function getField(
       announcement: `Added ${person.name}. ${countLabel(next.length)}.`
     });
     options.onChange(next);
-    options.onQueryChange('');
+    if (mounted(root)) options.onQueryChange('');
   }
   function remove(index: number, root: HTMLElement | null) {
     const person = value[index];
     if (!person) return;
     const buttons = removals(root);
     const target = buttons?.[index + 1] ?? buttons?.[index - 1];
-    if (target) target.focus();
-    else focusInput(root);
+    if (!focusInput(root, target)) return;
     const next = value.filter(item => item.id !== person.id);
     setState({
       open: false,
@@ -134,7 +138,7 @@ export function getField(
     options.onChange(next);
   }
   function retry(root: HTMLElement | null) {
-    focusInput(root);
+    if (!focusInput(root)) return;
     setState({ open: true });
     options.onRetry?.();
   }

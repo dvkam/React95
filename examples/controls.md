@@ -158,6 +158,18 @@ The browser adapters accept a ref object or a callback. Replacing a ref or remov
 
 [Search a remote directory](directory/README.md) with the six adapters. The example handles late responses and measures the requests and responses for each search.
 
+### Measure suggestion updates
+
+Save the [packed examples](#measure-the-six-example-apps) before changing TokenField. Run `pnpm run build` again after the change, then compare the two builds.
+
+```sh
+node scripts/measure-data-controls.mjs ../kit95-apps . --tokens
+```
+
+The script alternates between the first two suggestions and edits one name in place. It checks keyboard focus and the selected option after each change. The medians include layout time across 160 arrow presses and 80 name changes per list size. A separate observer counts DOM mutations for one arrow press.
+
+In Chromium 156, an arrow press used to cause 312 mutations for 100 suggestions and 3,012 for 1,000. Both lists now need five. Only the input’s `aria-activedescendant` and the two rows’ selection states and markers change.
+
 ## PresenceGroup
 
 Load `kit95/presence-group.css`. Pass `people`, `connection`, `lastUpdated` and `maxVisible`. The roster shows initials if an avatar fails. The disclosure reveals additional people. Supply `onRefresh` to let users request a new snapshot and update the roster in your app. Keep access permissions separate from presence.
