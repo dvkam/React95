@@ -234,7 +234,7 @@ export function mountTransferQueue(
   }
   const rows = new Map<string, ReturnType<typeof createRow>>();
 
-  function update(next: TransferQueueOptions) {
+  function renderOptions(next: TransferQueueOptions) {
     if (destroyed) return;
     const items = next.items ?? [];
     const retained = new Set(items.map(item => item.id));
@@ -268,8 +268,6 @@ export function mountTransferQueue(
       if (!status.parentNode) root.append(status);
       batch.update(items);
     }
-    if (!root.parentNode) host.append(root);
-    bindRef(next.ref, root);
     if (!active || active.matches(':focus')) return;
     if (list.contains(active)) active.focus();
     else if (focusedRow && list.contains(focusedRow)) {
@@ -293,10 +291,18 @@ export function mountTransferQueue(
     }
   }
 
-  update(options);
+  function update(next: TransferQueueOptions) {
+    renderOptions(next);
+    if (!destroyed && current === next) bindRef(next.ref, root);
+  }
+
+  renderOptions(options);
+  host.append(root);
+  bindRef(options.ref, root);
   return {
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       bindRef();
       batch.clear();

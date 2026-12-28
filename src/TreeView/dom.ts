@@ -97,7 +97,7 @@ export function mountTreeView<T = NodeId>(
 
   let rows = new Map<T, ReturnType<typeof createItem>>();
 
-  function update(next: TreeViewOptions<T>) {
+  function renderOptions(next: TreeViewOptions<T>) {
     if (destroyed) return;
     current = next;
     frame(root, TREE_VIEW_CLASS_NAME, next);
@@ -156,14 +156,20 @@ export function mountTreeView<T = NodeId>(
     }
     rows = retained;
     navigation.sync();
-    if (!root.parentNode) host.append(root);
-    bindRef(next.ref, root);
   }
 
-  update(options);
+  function update(next: TreeViewOptions<T>) {
+    renderOptions(next);
+    if (!destroyed && current === next) bindRef(next.ref, root);
+  }
+
+  renderOptions(options);
+  host.append(root);
+  bindRef(options.ref, root);
   return {
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       navigation.destroy();
       bindRef();

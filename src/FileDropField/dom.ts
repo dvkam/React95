@@ -146,7 +146,7 @@ export function mountFileDropField(
     });
   }
 
-  function update(next: FileDropFieldOptions) {
+  function renderOptions(next: FileDropFieldOptions) {
     if (destroyed) return;
     current = next;
     frame(root, 'kit95-file-drop-field', next);
@@ -177,7 +177,11 @@ export function mountFileDropField(
       status.remove();
       status.replaceChildren();
     } else if (!status.parentNode) root.append(status);
-    bindRef(next.ref, input);
+  }
+
+  function update(next: FileDropFieldOptions) {
+    renderOptions(next);
+    if (!destroyed && current === next) bindRef(next.ref, input);
   }
 
   host.append(root);
@@ -186,6 +190,7 @@ export function mountFileDropField(
     input,
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       bindRef();
       detach?.();
