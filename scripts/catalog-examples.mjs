@@ -224,8 +224,8 @@ function tabView(app) {
     h(TabBody,{id:'paper-panel',tabId:'paper',selected:value==='paper'},()=>'A4, portrait.')]);`;
 }
 
-function source(app, { name, slug }) {
-  const { initial, props, imports = '', type } = sample(name, app);
+function source(app, { name, slug }, data, reports) {
+  const { initial, props, imports = '', type } = data;
   const special = name === 'Tabs' || name === 'NumberInput';
   const prefix = {
     html: 'mount',
@@ -244,7 +244,7 @@ function source(app, { name, slug }) {
     (app === 'svelte' && special ? '/attachment' : '');
   const tabs = name === 'Tabs' && (app === 'react' || app === 'vue');
   const entry = `import {${component}${imports}${tabs ? ',Tab,TabBody' : ''}} from '${path}';`;
-  const report = props.includes('report(')
+  const report = reports
     ? `function report(message${app === 'angular' ? ':string' : ''}){document.querySelector('output')${app === 'angular' ? '!' : ''}.textContent=message;}`
     : '';
   const host = "document.querySelector('app-root')";
@@ -335,12 +335,18 @@ export async function example(app, control) {
   const extension =
     app === 'svelte' ? 'svelte' : app === 'angular' ? 'ts' : 'js';
   const file = control.name + '.' + extension;
-  const { code, errors } = await format(file, source(app, control), {
-    singleQuote: true,
-    semi: true,
-    trailingComma: 'none',
-    printWidth: 64
-  });
+  const data = sample(control.name, app);
+  const reports = data.props.includes('report(');
+  const { code, errors } = await format(
+    file,
+    source(app, control, data, reports),
+    {
+      singleQuote: true,
+      semi: true,
+      trailingComma: 'none',
+      printWidth: 64
+    }
+  );
   if (errors.length) throw new Error(file + ' ' + JSON.stringify(errors));
-  return { file, code };
+  return { file, code, reports };
 }

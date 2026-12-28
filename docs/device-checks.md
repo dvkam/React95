@@ -53,3 +53,11 @@ Open the React VersionCompare preview with the original theme. Focus the range w
 In Firefox 162 with Orca 48.1 on Linux, the range produced two accessible value notifications per key. A minimal React range with a changing `aria-valuetext` did the same. Orca sometimes discarded the older notification and sometimes spoke both. Removing the value text lost the comparison between the two images.
 
 Kit95 keeps the native range and both percentages. React now replaces the text node in the visible percentage readout when the value changes. The step buttons use a separate live region. Check those buttons separately so a repeated slider value does not count as a second button announcement.
+
+## Check focus while Firefox loads a preview
+
+With Orca's automatic page reading enabled, choose **Adapters**, select **VersionCompare** and use **Open in new tab**. The address should end in `version-compare.html#example`. Press Tab as soon as the page opens. In the example, move through Local, Equal split and Shared to the slider. Press Right and Left. Listen for both percentages and check that focus stays on the slider.
+
+Open **Accessibility**, clear **Start new tabs at the live example** and choose **Done**. Repeat the test. Open a fresh tab for each run. Record whether Orca continues reading past the focused control. Restore the setting when you finish. For automated tests, send keys through the desktop as well as the browser. Firefox can receive a browser test key without Orca receiving the keyboard event that interrupts reading.
+
+In Firefox 162 with Orca 48.1, the unfragmented page could finish reading on the last button or an empty status bar. Firefox exposed the example's empty `output` element as that status bar. Removing it alone left the race in place. The live example link now targets the main landmark. Orca starts at the heading and skips automatic full-page reading for that navigation. Kit95 leaves focus changes to the browser and the reader.
