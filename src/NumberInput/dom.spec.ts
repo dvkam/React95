@@ -327,6 +327,40 @@ describe('mountNumberInput', () => {
     expect(input).toHaveValue(2);
   });
 
+  it.each(['detached', 'external', 'shadow'])(
+    'does not commit a reset on blur after a %s field gains its form',
+    location => {
+      const parent = document.body.appendChild(document.createElement('div'));
+      const tree =
+        location === 'shadow' ? parent.attachShadow({ mode: 'open' }) : parent;
+      const host = document.createElement('div');
+      const form = document.createElement('form');
+      form.id = 'copies-form';
+      const onChange = vi.fn();
+      if (location !== 'detached') tree.append(host);
+      const control = mountNumberInput(host, {
+        ...copies,
+        ...(location === 'detached' ? {} : { form: form.id }),
+        onChange
+      });
+      onTestFinished(() => {
+        control.destroy();
+        parent.remove();
+      });
+      tree.append(form);
+      if (location === 'detached') form.append(host);
+      const input = within(host).getByRole<HTMLInputElement>('spinbutton');
+      expect(input.form).toBe(form);
+      input.focus();
+      input.value = '4';
+      input.dispatchEvent(new Event('input'));
+      form.reset();
+      input.blur();
+      expect(input).toHaveValue(2);
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  );
+
   it('cleans up pending reset work, detached listeners and only its own nodes on destroy', async () => {
     const onChange = vi.fn();
     const onInput = vi.fn();

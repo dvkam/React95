@@ -417,6 +417,49 @@ describe('NumberInput Svelte adapter', () => {
       }
     );
 
+    it.each(['props', 'action', 'attachment'])(
+      'keeps the controlled %s value when a detached host joins a form',
+      async api => {
+        const { root, input } = mountMarkup();
+        const form = requireForm(document, '#demo-form');
+        const other = document.body.appendChild(document.createElement('form'));
+        root.remove();
+        const options = { value: 2, onChange: vi.fn() };
+        const props = createSvelteNumberInput(options).inputProps;
+        input.value = props.value ?? '';
+        if (api === 'props') input.onblur = props.onblur;
+        const detach =
+          api === 'props'
+            ? mountInputAttachment(props, input)
+            : api === 'action'
+              ? svelteNumberInput(root, options).destroy
+              : attachSvelteNumberInput(options)(root);
+        await afterBlur();
+        form.append(root);
+        input.focus();
+        input.value = '6';
+        other.reset();
+        await afterBlur();
+        expect(input).toHaveValue(6);
+        form.addEventListener('reset', e => e.preventDefault(), { once: true });
+        form.reset();
+        await afterBlur();
+        expect(input).toHaveValue(6);
+        form.reset();
+        const formData = new FormData(form);
+        form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
+        expect(formData.get('count')).toBe('2');
+        input.blur();
+        await afterBlur();
+        expect(input).toHaveValue(2);
+        expect(options.onChange).not.toHaveBeenCalled();
+        detach();
+        form.reset();
+        await afterBlur();
+        expect(input).toHaveValue(4);
+      }
+    );
+
     it('keeps Kit95 styles off the parents of external controls', () => {
       const root = document.createElement('div');
       const form = document.createElement('form');
