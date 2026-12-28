@@ -40,7 +40,7 @@ Build a fresh tarball and keep the installed examples. Run these commands from t
 pnpm run build
 pnpm run verify:package --examples ../kit95-apps
 pnpm --dir ../kit95-apps/examples/html exec playwright-core install firefox webkit
-node scripts/check-parity.mjs ../kit95-apps --all-browsers
+node scripts/check-parity.mjs ../kit95-apps --all-browsers --actions
 node scripts/check-adapters.mjs ../kit95-apps --all-browsers
 node scripts/check-hydration.mjs ../kit95-apps --all-browsers
 node scripts/check-interactions.mjs ../kit95-apps --all-browsers
@@ -48,6 +48,8 @@ node scripts/check-accessibility.mjs ../kit95-apps
 ```
 
 The [parity check](../scripts/check-parity.mjs) builds the same gallery in six integrations. It compares each framework to plain HTML in the same browser. Each family gets one sample drawn from the [package inventory](../scripts/standalone-controls.ts). The first page uses the original theme at 480 pixels. The second uses the high contrast theme with right-to-left text at 320 pixels. The browser requests reduced motion so the hourglass holds still.
+
+The gallery checks each sample for horizontal overflow. With `--actions`, it also activates links and buttons, edits fields, selects an option and checks the menu, slider, color preview, calendar, tree and tooltip. It opens a fresh gallery for each direction so the second set of checks starts with untouched controls.
 
 All three browsers compare accessible names, roles, element positions, dimensions and computed styles. Chromium and Firefox also compare full-page screenshots byte for byte. WebKit sometimes paints the one-pixel hatch on the counter differently between loads of the same HTML. The check uses the computed gradient and geometry there.
 

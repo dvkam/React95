@@ -7,6 +7,27 @@ export const tabs = [
 ];
 export function options({ component, props = {}, children }) {
   switch (component) {
+    case 'Button':
+      return {
+        ...props,
+        children,
+        onClick: () => {
+          document.querySelector('main').dataset.pressed = 'true';
+        }
+      };
+    case 'Anchor':
+      return {
+        ...props,
+        children,
+        href: '#instructions',
+        onClick: event => {
+          event.preventDefault();
+          document.querySelector('main').dataset.destination =
+            event.currentTarget.hash;
+        }
+      };
+    case 'Radio':
+      return { ...props, defaultChecked: false };
     case 'FileDropField':
       return { onPick: noop };
     case 'FilterBar':
@@ -20,7 +41,13 @@ export function options({ component, props = {}, children }) {
         ]
       };
     case 'Select':
-      return { ...props, options: [{ label: 'March', value: '3' }] };
+      return {
+        ...props,
+        options: [
+          { label: 'March', value: '3' },
+          { label: 'April', value: '4' }
+        ]
+      };
     case 'Table':
       return {
         ...props,
