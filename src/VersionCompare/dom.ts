@@ -9,8 +9,8 @@ import {
 import { generatedId } from '../common/generatedId';
 import {
   bindPreviewDrag,
-  bindStepReadout,
   comparison,
+  createSteps,
   percent,
   sides,
   type Side,
@@ -52,7 +52,10 @@ export function mountVersionCompare(
     const action = button('');
     const label = el('bdi');
     action.append(label);
-    action.onclick = () => current.onRevealChange(value);
+    action.onclick = () => {
+      steps.cancel();
+      current.onRevealChange(value);
+    };
     endpoints.append(action);
     return { action, label };
   });
@@ -74,7 +77,7 @@ export function mountVersionCompare(
   input.max = '100';
   input.step = '1';
   input.oninput = () => {
-    readout.removeAttribute('aria-live');
+    steps.cancel();
     const next = input.valueAsNumber;
     input.value = String(percent(current.reveal));
     current.onRevealChange(next);
@@ -90,7 +93,9 @@ export function mountVersionCompare(
   const decrease = button('−');
   const increase = button('+');
   const readout = text();
-  const unbindReadout = bindStepReadout(readout, decrease, increase);
+  const status = text();
+  status.role = 'status';
+  const steps = createSteps();
   const describe = button('Describe changes');
   const description = frame('status');
   description.id = generatedId('description');
@@ -104,15 +109,9 @@ export function mountVersionCompare(
     setText(changes, description.hidden ? '' : current.description);
     attribute(describe, 'aria-expanded', !description.hidden);
   };
-  decrease.onclick = () => {
-    const value = percent(current.reveal);
-    if (value > 0) current.onRevealChange(percent(value - 5));
-  };
-  increase.onclick = () => {
-    const value = percent(current.reveal);
-    if (value < 100) current.onRevealChange(percent(value + 5));
-  };
-  controls.append(decrease, readout, increase, describe);
+  decrease.onclick = () => steps.step(current, decrease, -5);
+  increase.onclick = () => steps.step(current, increase, 5);
+  controls.append(decrease, readout, increase, status, describe);
   root.append(endpoints, mismatch, failed, preview, controls, description);
 
   function revision(side: Side) {
@@ -237,7 +236,7 @@ export function mountVersionCompare(
       endDrag = undefined;
     }
     if (draggable && !endDrag)
-      endDrag = bindPreviewDrag(stage, readout, () => current);
+      endDrag = bindPreviewDrag(stage, steps.cancel, () => current);
     input.defaultValue = String(reveal);
     input.value = String(reveal);
     attribute(input, 'aria-label', view.rangeLabel);
@@ -247,6 +246,8 @@ export function mountVersionCompare(
     attribute(decrease, 'aria-disabled', reveal === 0);
     attribute(increase, 'aria-label', view.increase);
     attribute(increase, 'aria-disabled', reveal === 100);
+    if (fitted || readout.textContent !== view.readout)
+      status.textContent = steps.report(fitted ? '' : view.readout);
     setText(readout, view.readout);
     if (changed) {
       description.hidden = true;
@@ -262,7 +263,6 @@ export function mountVersionCompare(
     update,
     destroy() {
       destroyed = true;
-      unbindReadout();
       endDrag?.();
       for (const entry of revisions) entry.destroy();
       for (const { action } of buttons) action.onclick = null;
