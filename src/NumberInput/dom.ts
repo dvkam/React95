@@ -6,13 +6,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
-import {
-  bindNumberInput,
-  resolveFiniteNumber,
-  resolveStep,
-  resolveVariant,
-  formatSize
-} from './binding';
+import { bindNumberInput, formatSize } from './binding';
 import type { NumberInputStateOptions } from './core';
 import {
   NUMBER_INPUT_CLASS_NAMES as classes,
@@ -21,6 +15,9 @@ import {
   numberInputStepKey,
   formatNumberInputValue,
   parseNumberInputValue,
+  resolveFiniteNumber,
+  resolveStep,
+  resolveVariant,
   setNumberInputDefault
 } from './step';
 
