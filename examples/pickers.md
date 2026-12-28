@@ -162,7 +162,7 @@ A disabled fieldset blocks the custom menu except in its first legend. If your a
 
 Give a labeled Select the `combobox` role to expose its name and current value separately. The example above has the name “Paper” and the value “A4”. In React, use `<Select role="combobox" aria-label="Paper" options={sizes} />`. DatePicker gives its month the name “Month” in the same way. An existing visible label can also supply the name through `aria-labelledby`.
 
-With `role="combobox"`, focus stays on the trigger. Press Enter or Space to open the list. Arrow keys, Home, End and typing move the highlight. Enter and Space accept a choice. Tab accepts the choice and moves to the next control. Escape cancels. Omitting `role` keeps the default button behavior, which moves focus into the menu.
+Press Enter or Space to open the list. By default, focus moves into the menu. Arrow keys, Home, End and typing move the highlight. Enter and Space accept a choice. Escape cancels. With `role="combobox"`, focus stays on the trigger and Tab accepts the choice before moving to the next control.
 
 The custom menu calls `onChange(option, event)` in the browser adapters. A SelectNative ref points to the `<select>`. A Select ref exposes the submitted input as `node`, its current string `value` and a `focus()` method for the trigger. Pass `inputProps` to set attributes on the submitted input. The `as` option changes the trigger element. The frame keeps `className`, `style` and `width`.
 

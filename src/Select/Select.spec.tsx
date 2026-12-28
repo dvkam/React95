@@ -355,7 +355,7 @@ describe('<Select />', () => {
   });
 
   describe('keyboard', () => {
-    it.each(['Space', 'ArrowUp', 'ArrowDown', 'Home', 'End'])(
+    it.each(['Enter', 'Space', 'ArrowUp', 'ArrowDown', 'Home', 'End'])(
       `should open menu when pressed %s key on select`,
       code => {
         renderWithTheme(
@@ -434,7 +434,7 @@ describe('<Select />', () => {
       }
     );
 
-    it('passes through Enter, Escape, Tab and Shift + Tab when closed', () => {
+    it('passes through Escape, Tab and Shift + Tab when closed', () => {
       const onKeyDown = vi.fn();
       renderWithTheme(
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
@@ -446,7 +446,6 @@ describe('<Select />', () => {
       const button = screen.getByRole('button');
 
       const eventOptions = [
-        { code: 'Enter' },
         { code: 'Escape' },
         { code: 'Tab' },
         { code: 'Tab', shiftKey: true }
