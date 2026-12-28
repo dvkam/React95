@@ -197,6 +197,7 @@ async function mount(paths) {
       { id: 'pictures', label: 'Pictures' }
     ]
   });
+  /** @type {{ current: HTMLInputElement | null }} */
   const ref = { current: null };
   const quantity = {
     ariaLabel: 'Pages',
