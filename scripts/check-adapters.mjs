@@ -93,8 +93,12 @@ function client(app, root) {
     const resizeRef = { current: null };
     const title = { current: null };
     window.refs = { panel, resizeRef, title };
+    window.touches = 0;
     function options(name, state) {
-      if (name === 'Button') return { ...samples.Button, className: state, disabled: state === 'before' };
+      if (name === 'Button') return {
+        ...samples.Button, className: state, disabled: state === 'before',
+        onTouchStart() { window.touches++; }
+      };
       if (name === 'TextInput') return { ...samples.TextInput, className: state, ref: title, multiline: state === 'after' };
       if (name === 'Window') return {
         className: state, ref: panel, resizable: state === 'before', resizeRef,
@@ -251,10 +255,10 @@ async function check(browser, app) {
       ]),
       [true, true, 'textarea', 1, 4, 'backward']
     );
-    assert.equal(
-      await page.locator('a.kit95-button').getAttribute('href'),
-      '#save'
-    );
+    const save = page.locator('a.kit95-button');
+    assert.equal(await save.getAttribute('href'), '#save');
+    await save.evaluate(link => link.dispatchEvent(new Event('touchstart')));
+    assert.equal(await page.evaluate(() => window.touches), 1);
     assert.equal(
       await page.evaluate(() => window.refs.resizeRef.current),
       null

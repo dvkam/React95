@@ -74,6 +74,22 @@ function childFocus(this: HTMLElement, event: FocusEvent) {
   else this.onblur?.(event);
 }
 
+// Desktop browsers can dispatch touch events without exposing ontouchstart.
+const touchStarts = new WeakMap<HTMLElement, (event: TouchEvent) => void>();
+
+function setTouchStart(
+  node: HTMLElement,
+  callback?: NativeOptions['onTouchStart']
+) {
+  const previous = touchStarts.get(node);
+  if (previous === callback) return;
+  if (previous) node.removeEventListener('touchstart', previous);
+  if (callback) {
+    node.addEventListener('touchstart', callback);
+    touchStarts.set(node, callback);
+  } else touchStarts.delete(node);
+}
+
 export function nativeAttributes(node: HTMLElement, options: NativeOptions) {
   const target = node;
   attribute(node, 'id', options.id);
@@ -106,7 +122,7 @@ export function nativeAttributes(node: HTMLElement, options: NativeOptions) {
   else target.removeEventListener('focusout', childFocus);
   target.onkeyup = options.onKeyUp ?? null;
   target.oninvalid = options.onInvalid ?? null;
-  target.ontouchstart = options.onTouchStart ?? null;
+  setTouchStart(target, options.onTouchStart);
 }
 
 export function clearHandlers(node: HTMLElement) {
@@ -114,7 +130,8 @@ export function clearHandlers(node: HTMLElement) {
   target.onclick = target.onfocus = target.onblur = target.onkeydown = null;
   target.removeEventListener('focusin', childFocus);
   target.removeEventListener('focusout', childFocus);
-  target.onkeyup = target.oninvalid = target.ontouchstart = null;
+  target.onkeyup = target.oninvalid = null;
+  setTouchStart(target);
 }
 
 export function asChildren(
