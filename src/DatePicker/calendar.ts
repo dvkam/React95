@@ -1,0 +1,36 @@
+import { parseDatePickerDate, type DatePickerDate } from './core';
+
+export const months = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+].map((label, index) => ({ label, value: index + 1 }));
+export const weekdays = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday'
+];
+
+export function initialDate(value?: string): DatePickerDate {
+  const supplied = value && parseDatePickerDate(value);
+  if (supplied) return supplied;
+  const today = new Date();
+  return {
+    year: today.getUTCFullYear(),
+    month: today.getUTCMonth() + 1,
+    day: today.getUTCDate()
+  };
+}

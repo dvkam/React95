@@ -120,6 +120,30 @@ Use Select for a Windows 95 menu. Pass `open` to decide when the menu appears. T
 
 Both controls call `onChange(option, event)`. A SelectNative ref points to the `<select>`. A Select ref exposes the submitted input as `node`, its current string `value` and a `focus()` method for the trigger. Pass `inputProps` to set attributes on the submitted input. The `as` option changes the trigger element. The frame keeps `className`, `style` and `width`.
 
+## Reach a field by ref
+
+Pass a callback or an object with a `current` property. A ColorInput ref points to the native color input. A Slider ref points to its wrapper. A DatePicker ref points to the calendar window. Each control clears the previous ref on replacement or removal.
+
+```ts
+import { mountColorInput } from 'kit95/color-input/dom';
+
+const ink = { current: null as HTMLInputElement | null };
+mountColorInput(document.getElementById('palette')!, {
+  name: 'ink',
+  ariaLabel: 'Ink',
+  defaultValue: '#008080',
+  ref: ink,
+  onInput: color => {
+    document.body.style.color = color;
+  }
+});
+ink.current?.focus();
+```
+
+ColorInput now puts `className` and `style` on the input, like React. To style the outer button, target `.kit95-color-input` inside your host. Set `readOnly` to keep the value in form submissions while blocking edits.
+
+Slider keeps `id`, `tabIndex`, the accessible name and `aria-valuetext` on its range input. The wrapper receives `as`, `className` and `style`. Changing the wrapper tag preserves focus and the edited value. To handle a keyboard shortcut yourself, call `event.preventDefault()` in `onKeyDown`.
+
 ## Menu items and tooltips
 
 Use a stable ID for each item. A label can contain a string, a number, a DOM node or a list of these. For example, this menu opens a link and calls a print command.

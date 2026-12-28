@@ -7,6 +7,7 @@ import {
   nativeAttributes,
   type NativeOptions
 } from '../common/native';
+import { observeReset } from '../common/pickerFields';
 import { getSize } from '../common/utils';
 import {
   getSelectKeyAction,
@@ -15,11 +16,7 @@ import {
   searchSelectOptions,
   type SelectOption
 } from './core';
-import {
-  createSelectFrame,
-  observeReset,
-  type SelectFieldOptions
-} from './domShared';
+import { createSelectFrame, type SelectFieldOptions } from './domShared';
 import { selectOptions } from './options';
 
 export { mountSelectNative, type SelectNativeOptions } from './domNative';

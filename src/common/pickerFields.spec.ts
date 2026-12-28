@@ -126,6 +126,74 @@ describe('mountSelect', () => {
 });
 
 describe('mountSlider', () => {
+  it('keeps focus, edits and marks when the wrapper and its ref change', () => {
+    const ref = { current: null as HTMLElement | null };
+    const nextRef = { current: null as HTMLElement | null };
+    const options = {
+      ref,
+      'aria-label': 'Volume',
+      'aria-valuetext': 'Low',
+      defaultValue: 20,
+      name: 'volume',
+      className: 'panel',
+      marks: [{ value: 20, label: 'Low' }, { value: 75 }],
+      size: 140,
+      step: null,
+      tabIndex: 2,
+      style: { '--kit95-slider-size': '80%', marginLeft: 12 }
+    };
+    const { ui, update, form, destroy } = setup(mountSlider, options);
+    const input = ui.getByRole<HTMLInputElement>('slider', { name: 'Volume' });
+    expect(ref.current).toHaveClass('kit95-slider', 'panel');
+    expect(ref.current?.style.getPropertyValue('--kit95-slider-size')).toBe(
+      '80%'
+    );
+    expect(ref.current?.style.marginLeft).toBe('12px');
+    expect(ref.current).not.toHaveAttribute('aria-label');
+    expect(input).toHaveAttribute('aria-valuetext', 'Low');
+    expect(input.tabIndex).toBe(2);
+    input.focus();
+    fireEvent.keyDown(input, { key: 'ArrowRight' });
+    expect(input.value).toBe('75');
+    update({ ...options, as: 'section', ref: nextRef, style: {} });
+    expect(ref.current).toBeNull();
+    expect(nextRef.current?.localName).toBe('section');
+    expect(nextRef.current).toContainElement(input);
+    expect(nextRef.current).toHaveAttribute('data-marks');
+    expect(nextRef.current?.style.getPropertyValue('--kit95-slider-size')).toBe(
+      '140px'
+    );
+    expect(ui.getAllByTestId('tick')).toHaveLength(2);
+    expect(ui.getByTestId('mark')).toHaveTextContent('Low');
+    expect(input).toHaveFocus();
+    expect(new FormData(form).get('volume')).toBe('75');
+    update({ ...options, disabled: true });
+    expect(input).toBeDisabled();
+    expect(input).toHaveAttribute('aria-disabled', 'true');
+    destroy();
+    expect(ref.current).toBeNull();
+    expect(nextRef.current).toBeNull();
+  });
+
+  it('honors canceled keyboard edits and stops a drag during synchronous focus teardown', () => {
+    const onChange = vi.fn();
+    const onKeyDown = vi.fn((event: KeyboardEvent) => event.preventDefault());
+    const { ui, update, host, destroy } = setup(mountSlider, { onChange });
+    const slider = ui.getByRole('slider');
+    update({ onChange, onKeyDown, onFocus: destroy });
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    expect(onKeyDown).toHaveBeenCalledOnce();
+    const root = host.firstElementChild;
+    if (!root) throw new Error('Missing slider');
+    vi.spyOn(root, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 100, 10)
+    );
+    fireEvent.mouseDown(root, { clientX: 50 });
+    expect(root.isConnected).toBe(false);
+    fireEvent.mouseUp(document, { clientX: 90 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('moves between explicit marks, preserves focus, and resets without committing', async () => {
     const commit = vi.fn();
     const options = {
@@ -189,6 +257,65 @@ describe('mountSlider', () => {
 });
 
 describe('mountColorInput', () => {
+  it('applies native attributes and refs to the input and preserves host classes', () => {
+    const ref = { current: null as HTMLInputElement | null };
+    const onFocus = vi.fn();
+    const options = {
+      ref,
+      onFocus,
+      className: 'ink',
+      style: { marginLeft: 2 },
+      list: 'inks',
+      'aria-label': 'Pen',
+      'data-command': 'color'
+    };
+    const { ui, host, update, destroy } = setup(mountColorInput, options);
+    host.className = 'palette';
+    const input = ui.getByLabelText('Pen');
+    const trigger = input.parentElement;
+    expect(trigger).toHaveClass('kit95-button', 'kit95-color-input');
+    expect(ref.current).toBe(input);
+    expect(input).toHaveClass('kit95-color-input__input', 'ink');
+    expect(input).toHaveStyle({ marginLeft: '2px' });
+    expect(input).toHaveAttribute('list', 'inks');
+    expect(input).toHaveAttribute('data-command', 'color');
+    ref.current?.focus();
+    expect(onFocus).toHaveBeenCalledOnce();
+    update({ disabled: true });
+    expect(input).not.toHaveAttribute('data-command');
+    expect(input).not.toHaveAttribute('list');
+    expect(input).toBeDisabled();
+    expect(input).toHaveAttribute('readonly');
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    expect(ref.current).toBeNull();
+    destroy();
+    expect(host).toHaveClass('palette');
+    fireEvent.focus(input);
+    expect(onFocus).toHaveBeenCalledOnce();
+  });
+
+  it('prevents read-only changes before and after canceled and accepted resets', () => {
+    vi.useFakeTimers();
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const options = { name: 'ink', defaultValue: '#110000', onInput, onChange };
+    const { host, form, update } = setup(mountColorInput, options);
+    const input = host.querySelector('input');
+    if (!input) throw new Error('Missing ink input');
+    fireEvent.change(input, { target: { value: '#220000' } });
+    update({ ...options, readOnly: true });
+    form.addEventListener('reset', e => e.preventDefault(), { once: true });
+    form.reset();
+    fireEvent.input(input, { target: { value: '#330000' } });
+    expect(input).toHaveValue('#220000');
+    form.reset();
+    fireEvent.change(input, { target: { value: '#440000' } });
+    expect(input).toHaveValue('#110000');
+    expect(new FormData(form).get('ink')).toBe('#110000');
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onInput).not.toHaveBeenCalled();
+  });
+
   it('paints live edits and the native reset, preserving focus during updates', () => {
     vi.useFakeTimers();
     const change = vi.fn();
@@ -298,6 +425,39 @@ describe('mountTooltip', () => {
 });
 
 describe('mountDatePicker', () => {
+  it('keeps the window ref and focused day across an external date change', () => {
+    const ref = { current: null as HTMLDivElement | null };
+    const onAccept = vi.fn();
+    const options = {
+      date: '2024-02-29',
+      ref,
+      onAccept,
+      className: 'calendar'
+    };
+    const { host, ui, update, destroy } = setup(mountDatePicker, options);
+    const root = host.firstElementChild;
+    expect(ref.current).toBe(root);
+    expect(root).toHaveClass('kit95-date-picker', 'kit95-window', 'calendar');
+    expect(root).toHaveStyle({ margin: '20px' });
+    ui.getByRole('button', { name: 'Thursday, February 29, 2024' }).focus();
+    update({
+      ...options,
+      date: '2025-03-01',
+      style: { margin: 0 },
+      shadow: false
+    });
+    expect(ref.current).toBe(root);
+    expect(root).toHaveAttribute('data-shadow', 'false');
+    expect(root).toHaveStyle({ margin: '0px' });
+    expect(
+      ui.getByRole('button', { name: 'Saturday, March 1, 2025' })
+    ).toHaveFocus();
+    ui.getByRole('button', { name: 'OK' }).click();
+    expect(onAccept).toHaveBeenCalledWith('2025-03-01');
+    destroy();
+    expect(ref.current).toBeNull();
+  });
+
   it('navigates by keyboard, retains the draft across updates and returns the visible date', () => {
     const options = { date: '2024-01-31' };
     const { ui, update, host } = setup(mountDatePicker, options);
