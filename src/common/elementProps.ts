@@ -63,11 +63,9 @@ export function frame(
   base: string,
   options: { className?: string; style?: NativeStyle }
 ) {
-  const root = node;
-  root.className = [
-    ...new Set((base + ' ' + (options.className ?? '')).trim().split(/\s+/))
-  ].join(' ');
-  setStyle(root, options.style);
+  const names = (base + ' ' + (options.className ?? '')).match(/\S+/g);
+  attribute(node, 'class', [...new Set(names)].join(' '));
+  setStyle(node, options.style);
 }
 
 // Hydration never takes over a control already owned by a live mount.

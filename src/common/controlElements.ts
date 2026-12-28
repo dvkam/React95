@@ -5,8 +5,8 @@ export function setText(node: Element, value: string) {
 export function createControlElements(doc: Document) {
   function el<K extends keyof HTMLElementTagNameMap>(
     tag: K,
-    className = '',
-    text = ''
+    className?: string,
+    text?: string
   ) {
     const node = doc.createElement(tag);
     if (className) node.className = className;
@@ -14,12 +14,8 @@ export function createControlElements(doc: Document) {
     return node;
   }
 
-  function button(label: string, className = '') {
-    const node = el(
-      'button',
-      className ? 'kit95-button ' + className : 'kit95-button',
-      label
-    );
+  function button(label: string) {
+    const node = el('button', 'kit95-button', label);
     node.type = 'button';
     node.dataset['size'] = 'sm';
     return node;

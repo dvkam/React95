@@ -32,6 +32,7 @@ export function TokenField({
   ...options
 }: TokenFieldProps) {
   const root = useRef<HTMLDivElement>(null);
+  const readRoot = () => root.current;
   const focused = useRef<{ button: HTMLElement; index: number } | null>(null);
   const composing = useRef(false);
   const [state, setState] = useState<FieldState>({ open: false });
@@ -58,7 +59,7 @@ export function TokenField({
     const buttons = node.querySelectorAll<HTMLButtonElement>('li button');
     const target = buttons[Math.min(saved.index, buttons.length - 1)];
     if (target) target.focus();
-    else field.focusInput(node);
+    else field.focusInput(readRoot);
   });
 
   return (
@@ -88,7 +89,7 @@ export function TokenField({
         onMouseDown={event => {
           if (event.target === event.currentTarget) {
             event.preventDefault();
-            field.focusInput(root.current);
+            field.focusInput(readRoot);
           }
         }}
       >
@@ -101,7 +102,7 @@ export function TokenField({
                   <button
                     type='button'
                     aria-label={`Remove ${label}`}
-                    onClick={() => field.remove(index, root.current)}
+                    onClick={() => field.remove(index, readRoot)}
                   >
                     <span aria-hidden='true'>×</span>
                   </button>
@@ -133,10 +134,8 @@ export function TokenField({
           onCompositionEnd={() => {
             composing.current = false;
           }}
-          onChange={event => field.change(event.target.value)}
-          onKeyDown={event =>
-            field.keyDown(event, composing.current, root.current)
-          }
+          onChange={event => field.change(event.target.value, readRoot)}
+          onKeyDown={event => field.keyDown(event, composing.current, readRoot)}
         />
       </div>
       {field.feedback && (
@@ -146,7 +145,7 @@ export function TokenField({
         >
           <span>{field.feedback}</span>
           {options.error && options.onRetry && (
-            <Button size='sm' onClick={() => field.retry(root.current)}>
+            <Button size='sm' onClick={() => field.retry(readRoot)}>
               Retry
             </Button>
           )}
@@ -171,10 +170,10 @@ export function TokenField({
               onKeyDown={event => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault();
-                  field.commit(index, root.current);
+                  field.commit(index, readRoot);
                 }
               }}
-              onClick={() => field.commit(index, root.current)}
+              onClick={() => field.commit(index, readRoot)}
             >
               <span aria-hidden='true'>{selected ? '▸' : ''}</span>
               <bdi>{person.name}</bdi>

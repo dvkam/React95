@@ -42,6 +42,22 @@ function setup(options: NumberInputOptions = copies) {
 }
 
 describe('mountNumberInput', () => {
+  it('keeps the input and steppers untouched on an unrelated render', () => {
+    const { host, control, input, type } = setup();
+    type('3');
+    const observer = new MutationObserver(() => {});
+    observer.observe(host, {
+      subtree: true,
+      attributes: true,
+      childList: true
+    });
+    control.update({ ...copies, onChange: vi.fn() });
+    const mutations = observer.takeRecords();
+    observer.disconnect();
+    expect(input.value).toBe('3');
+    expect(mutations.map(m => m.attributeName ?? m.type)).toEqual([]);
+  });
+
   it('keeps the input, draft, form and ref when the wrapper changes', () => {
     const ref = vi.fn();
     const onChange = vi.fn();

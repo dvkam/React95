@@ -57,7 +57,7 @@ export function mountPresenceGroup(
   let expanded = false;
   let visible = 0;
   let disconnect: (() => void) | undefined;
-  let destroyed = false;
+  let revision: object | null = {};
 
   function entry() {
     const row = el('li');
@@ -103,7 +103,7 @@ export function mountPresenceGroup(
   const rows = keyedRows<PresencePerson>(list, person => person.id, entry);
 
   function render() {
-    if (destroyed) return;
+    if (!revision) return;
     const view = getRoster(current, expanded, capacity);
     expanded = view.expanded;
     attribute(root, 'aria-label', view.label);
@@ -126,29 +126,33 @@ export function mountPresenceGroup(
     );
     visible = view.visible;
     rows(view.entries);
-    if (
+    const transferFocus =
       (!view.overflow && disclosure.matches(':focus')) ||
-      (!current.onRefresh && refresh.matches(':focus'))
-    )
-      root.focus();
+      (!current.onRefresh && refresh.matches(':focus'));
     disclosure.hidden = !view.overflow;
     setText(disclosure, view.disclosure);
     attribute(disclosure, 'aria-expanded', expanded);
     refresh.hidden = !current.onRefresh;
+    if (transferFocus) root.focus();
   }
 
   function update(next: PresenceGroupOptions) {
-    if (destroyed) return;
+    if (!revision) return;
+    const version = {};
+    revision = version;
     disconnect?.();
     current = next;
     frame(root, PRESENCE_GROUP_CLASS_NAME, next);
     render();
-    if (!expanded) {
-      disconnect = observeRoster(root, nextCapacity => {
+    if (!expanded && version === revision) {
+      const stop = observeRoster(root, nextCapacity => {
         if (nextCapacity === capacity) return;
         capacity = nextCapacity;
         render();
       });
+      // Measuring can return focus to the region and trigger a new update.
+      if (version === revision) disconnect = stop;
+      else stop?.();
     }
   }
 
@@ -162,7 +166,7 @@ export function mountPresenceGroup(
   return {
     update,
     destroy() {
-      destroyed = true;
+      revision = null;
       disconnect?.();
       disclosure.onclick = null;
       refresh.onclick = null;

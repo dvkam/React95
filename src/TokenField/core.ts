@@ -51,6 +51,9 @@ export function scrollToActive(root: HTMLElement | null) {
     active.scrollIntoView({ block: 'nearest' });
 }
 
+// Focus and selection handlers can unmount the entire enclosing form.
+type ReadRoot = () => HTMLElement | null;
+
 export function getField(
   options: TokenFieldOptions,
   state: FieldState,
@@ -67,6 +70,7 @@ export function getField(
     committedLabel = 'People to add',
     placeholder = 'Search by name or address'
   } = options;
+  const term = query.trim();
   const listId = id + '-listbox';
   const available = !error && !busy && suggestions.length > 0;
   const visible = state.open && available;
@@ -88,25 +92,27 @@ export function getField(
       : busy
         ? 'Searching directory…'
         : !suggestions.length
-          ? `No matches${query.trim() ? ' for ' + query.trim() : ''}.`
+          ? `No matches${term ? ' for ' + term : ''}.`
           : '';
 
-  const focusInput = (root: HTMLElement | null) =>
-    root?.querySelector('input')?.focus();
-  const removals = (root: HTMLElement | null) =>
-    root?.querySelectorAll<HTMLButtonElement>('li button');
+  function focusInput(root: ReadRoot, target?: HTMLElement) {
+    (target ?? root()?.querySelector('input'))?.focus();
+    return root();
+  }
+  const removals = (root: ReadRoot) =>
+    root()?.querySelectorAll<HTMLButtonElement>('li button');
   const close = () => setState({ open: false });
   const open = () => {
-    if (query.trim() || suggestions.length) setState({ open: true });
+    if (term || suggestions.length) setState({ open: true });
   };
-  function change(text: string) {
+  function change(text: string, root: ReadRoot) {
     setState({ open: true });
-    options.onQueryChange(text);
+    if (root()) options.onQueryChange(text);
   }
-  function commit(index: number, root: HTMLElement | null) {
+  function commit(index: number, root: ReadRoot) {
     const person = suggestions[index];
     if (!visible || !person) return;
-    focusInput(root);
+    if (!focusInput(root)) return;
     if (alreadyAdded(person)) {
       setState({ ...state, announcement: `Already added: ${person.name}.` });
       return;
@@ -117,15 +123,14 @@ export function getField(
       announcement: `Added ${person.name}. ${countLabel(next.length)}.`
     });
     options.onChange(next);
-    options.onQueryChange('');
+    if (root()) options.onQueryChange('');
   }
-  function remove(index: number, root: HTMLElement | null) {
+  function remove(index: number, root: ReadRoot) {
     const person = value[index];
     if (!person) return;
     const buttons = removals(root);
     const target = buttons?.[index + 1] ?? buttons?.[index - 1];
-    if (target) target.focus();
-    else focusInput(root);
+    if (!focusInput(root, target)) return;
     const next = value.filter(item => item.id !== person.id);
     setState({
       open: false,
@@ -133,8 +138,8 @@ export function getField(
     });
     options.onChange(next);
   }
-  function retry(root: HTMLElement | null) {
-    focusInput(root);
+  function retry(root: ReadRoot) {
+    if (!focusInput(root)) return;
     setState({ open: true });
     options.onRetry?.();
   }
@@ -144,7 +149,7 @@ export function getField(
       'key' | 'keyCode' | 'repeat' | 'stopPropagation' | 'preventDefault'
     > & { isComposing?: boolean; nativeEvent?: KeyboardEvent },
     composing: boolean,
-    root: HTMLElement | null
+    root: ReadRoot
   ) {
     const { key } = event;
     const nativeComposition =
