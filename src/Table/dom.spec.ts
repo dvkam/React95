@@ -296,3 +296,22 @@ it('invalidates cached cells when spans change, columns shrink or rows come back
   expect(values()).toEqual(['Draft', '0', 'Open']);
   table.destroy();
 });
+
+it.each([0, 1])(
+  'preserves a cached text value adopted from column %i',
+  source => {
+    const host = document.createElement('div');
+    const columns = ['a', 'b'].map(key => ({ key, label: key }));
+    const rows = [{ a: 'X', b: 'Y' }];
+    const table = mountTable(host, { columns, rows });
+    const text = host.querySelectorAll('td')[source]?.firstChild;
+    if (!text) throw new Error('Missing cell text');
+    const row =
+      source === 0 ? { a: 'X', b: { children: text } } : { a: text, b: 'Y' };
+    table.update({ columns, rows: [row] });
+    const cells = host.querySelectorAll('td');
+    expect(cells[1 - source]?.firstChild).toBe(text);
+    expect(cells[source]?.textContent).toBe(source === 0 ? 'X' : 'Y');
+    table.destroy();
+  }
+);

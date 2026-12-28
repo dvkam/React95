@@ -170,7 +170,9 @@ export function mountTreeView<T = NodeId>(
       record.row.remove();
     }
     rows = retained;
-    navigation.sync(enabled);
+    // A disabled fieldset affects native buttons but leaves summaries and
+    // controls inside its first legend enabled. Ask the browser in that case.
+    navigation.sync(root.closest('fieldset:disabled') ? undefined : enabled);
   }
 
   function update(next: TreeViewOptions<T>) {
@@ -180,6 +182,7 @@ export function mountTreeView<T = NodeId>(
 
   renderOptions(options);
   host.append(root);
+  if (root.closest('fieldset:disabled')) navigation.sync();
   bindRef(options.ref, root);
   return {
     update,

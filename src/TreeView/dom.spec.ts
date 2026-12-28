@@ -207,3 +207,23 @@ it('renames one node in place without rewriting the other rows', () => {
   view.destroy();
   host.remove();
 });
+
+it('respects disabled fieldsets on mount and after focus moves to a leaf', () => {
+  const host = document.createElement('fieldset');
+  document.body.append(host);
+  const data = { tree: [{ id: 1, label: 'Draft' }] };
+  host.disabled = true;
+  const view = mountTreeView(host, data);
+  const item = within(host).getByRole('treeitem');
+  expect(item.tabIndex).toBe(-1);
+  host.disabled = false;
+  view.update(data);
+  expect(item.tabIndex).toBe(0);
+  item.focus();
+  host.disabled = true;
+  view.update(data);
+  expect(item.tabIndex).toBe(-1);
+  expect(item).not.toHaveFocus();
+  view.destroy();
+  host.remove();
+});

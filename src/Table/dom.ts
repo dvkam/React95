@@ -81,10 +81,24 @@ export function mountTable(host: HTMLElement, options: TableOptions) {
     return { cell, button, plain, arrow, destroy };
   }
   const headings = new Map<string, ReturnType<typeof createHeading>>();
-  const rows: {
-    row: HTMLTableRowElement;
-    values: (string | number | null | undefined)[];
-  }[] = [];
+  const rows: { row: HTMLTableRowElement; cells: HTMLTableCellElement[] }[] =
+    [];
+  const plainValues = new WeakMap<HTMLElement, string | number | null>();
+
+  // A caller can use a rendered Text node as content in another cell or
+  // heading. Leave its source intact even if it already passed the cache check.
+  function content(node: HTMLElement, value: TableCellOptions['children']) {
+    if (typeof value === 'object') {
+      for (const item of asChildren(value)) {
+        if (typeof item !== 'object' || item.nodeType !== 3) continue;
+        const source = item.parentElement;
+        if (source && source !== node && plainValues.has(source))
+          source.replaceChildren(String(plainValues.get(source) ?? ''));
+      }
+    }
+    setChildren(node, value);
+  }
+
   const styled = new Set<HTMLElement>();
   const bindings = new Map<
     HTMLElement,
@@ -128,7 +142,7 @@ export function mountTable(host: HTMLElement, options: TableOptions) {
     part(head, 'kit95-table-head', next.headProps);
     part(header, 'kit95-table-row', next.headerRowProps);
     part(body, 'kit95-table-body', next.bodyProps);
-    setChildren(caption, next.caption);
+    content(caption, next.caption);
     if (next.caption === undefined) caption.remove();
     else if (!caption.parentNode) table.prepend(caption);
 
@@ -166,11 +180,11 @@ export function mountTable(host: HTMLElement, options: TableOptions) {
           arrow,
           direction === 'asc' ? '▲' : direction === 'desc' ? '▼' : '↕'
         );
-        setChildren(button, [...asChildren(column.label), arrow]);
+        content(button, [...asChildren(column.label), arrow]);
         if (cell.firstChild !== button) cell.replaceChildren(button);
       } else {
         button.onclick = null;
-        setChildren(plain, column.label);
+        content(plain, column.label);
         if (cell.firstChild !== plain) cell.replaceChildren(plain);
       }
       const before = header.children.item(index);
@@ -184,9 +198,9 @@ export function mountTable(host: HTMLElement, options: TableOptions) {
     next.rows.forEach((data, index) => {
       const record = rows[index] ?? {
         row: el('tr', 'kit95-table-row'),
-        values: []
+        cells: []
       };
-      const { row, values } = record;
+      const { row, cells } = record;
       if (next.rowProps || styled.has(row))
         part(row, 'kit95-table-row', next.rowProps?.(data, index));
       let count = 0;
@@ -194,12 +208,15 @@ export function mountTable(host: HTMLElement, options: TableOptions) {
         if ((available[i] ?? 0) > index) return;
         const column = count++;
         const value = Object.hasOwn(data, key) ? data[key] : null;
-        // Compare primitive values by position. Rows can change in place and
-        // rich cells still need to refresh refs, spans and event handlers.
-        if (value !== undefined && values[column] === value) return;
-        const cell = row.cells.item(column) ?? el('td', 'kit95-table-cell');
-        if (!cell.parentNode) row.append(cell);
-        values[column] = value && typeof value === 'object' ? undefined : value;
+        let cell = cells[column];
+        if (!cell) {
+          cell = el('td', 'kit95-table-cell');
+          cells.push(cell);
+          row.append(cell);
+        }
+        // Rows can change in place. Skip only equal primitive values.
+        if (value !== undefined && plainValues.get(cell) === value) return;
+        plainValues.delete(cell);
         if (value && typeof value === 'object' && !('nodeType' in value)) {
           part(cell, 'kit95-table-cell', value);
           attribute(cell, 'colspan', value.colSpan);
@@ -210,7 +227,7 @@ export function mountTable(host: HTMLElement, options: TableOptions) {
             i,
             i + cell.colSpan
           );
-          setChildren(cell, value.children);
+          content(cell, value.children);
         } else {
           if (styled.has(cell)) {
             cell.removeAttribute('colspan');
@@ -218,13 +235,15 @@ export function mountTable(host: HTMLElement, options: TableOptions) {
             cell.removeAttribute('headers');
             part(cell, 'kit95-table-cell');
           }
-          setChildren(cell, value ?? undefined);
+          if (value && typeof value === 'object') content(cell, value);
+          else {
+            plainValues.set(cell, value ?? null);
+            // Do not mutate a Text node the caller may reuse later.
+            cell.textContent = value == null ? '' : String(value);
+          }
         }
       });
-      while (values.length > count) {
-        values.pop();
-        row.deleteCell(-1);
-      }
+      while (cells.length > count) cells.pop()?.remove();
       if (!rows[index]) {
         rows.push(record);
         body.append(row);
