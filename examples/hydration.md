@@ -104,3 +104,27 @@ For a controlled TextInput or NumberInput, React restores `value` on
 attachment without calling `onChange`. An empty `value` clears an incomplete
 number such as a lone minus sign. To prevent edits while the page
 loads, use `readOnly`. The field still submits its value.
+
+## Keep labels inside each app
+
+If two React roots render the same controls on a page, their generated IDs can repeat. Clicking a label in the second app can focus the first app's field. Give each root a distinct `identifierPrefix`. Use the same prefix on the server and in the browser.
+
+```jsx
+// Server
+const left = renderToString(<Directory />, { identifierPrefix: 'left-' });
+const right = renderToString(<Directory />, { identifierPrefix: 'right-' });
+```
+
+Place the results inside `<main id="left">` and `<aside id="right">`, then hydrate each root.
+
+```jsx
+// Browser
+hydrateRoot(document.getElementById('left'), <Directory />, {
+  identifierPrefix: 'left-'
+});
+hydrateRoot(document.getElementById('right'), <Directory />, {
+  identifierPrefix: 'right-'
+});
+```
+
+Each DOM bundle creates its own prefix when it first needs an ID. The prefix stays with a control when its host moves between documents. Each app must still supply distinct IDs for any explicit `id`, `panelId` or Tabs `idPrefix` on the same page. Treat generated IDs as internal.

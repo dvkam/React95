@@ -10,6 +10,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
+import { generatedId } from '../common/generatedId';
 import {
   getField,
   isSuggestionKey,
@@ -27,8 +28,6 @@ export type TokenFieldOptions = FieldOptions & {
   inputRef?: ElementRef<HTMLInputElement>;
 };
 
-let nextId = 0;
-
 type Field = ReturnType<typeof getField>;
 
 export function mountTokenField(
@@ -36,7 +35,7 @@ export function mountTokenField(
   options: TokenFieldOptions
 ) {
   const { el, button } = createControlElements(element.ownerDocument);
-  const id = `kit95-token-${++nextId}`;
+  const id = generatedId('token');
   const root = el('div');
   const bind = createRefBinding<HTMLInputElement>();
   const labels = el('div', 'kit95-token-field__labels');

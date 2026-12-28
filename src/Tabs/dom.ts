@@ -6,6 +6,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
+import { generatedId } from '../common/generatedId';
 import { isComposing } from '../common/isComposing';
 import { setChildren, type Content } from '../common/native';
 import {
@@ -48,8 +49,6 @@ export type TabsOptions = TabsStateOptions<string, TabsItem> & {
   readonly onChange?: (value: string, event: MouseEvent) => void;
 };
 
-let nextId = 0;
-
 function place(parent: HTMLElement, node: HTMLElement, index: number) {
   const before = parent.children.item(index);
   if (before !== node) parent.insertBefore(node, before);
@@ -57,7 +56,7 @@ function place(parent: HTMLElement, node: HTMLElement, index: number) {
 
 export function mountTabs(host: HTMLElement, options: TabsOptions) {
   const el = host.ownerDocument.createElement.bind(host.ownerDocument);
-  const prefix = 'kit95-tabs-' + ++nextId;
+  const prefix = generatedId('tabs');
   const root = el('div');
   const list = el('div');
   list.role = 'tablist';

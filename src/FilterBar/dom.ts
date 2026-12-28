@@ -10,6 +10,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
+import { generatedId } from '../common/generatedId';
 import { openEditor } from './editor';
 import {
   filterSummary,
@@ -26,8 +27,6 @@ export type FilterBarOptions = Omit<FilterOptions, 'addTriggerSlot'> & {
   style?: NativeStyle;
   ref?: ElementRef<HTMLDivElement>;
 };
-
-let panelId = 0;
 
 export function mountFilterBar(
   element: HTMLElement,
@@ -48,7 +47,7 @@ export function mountFilterBar(
   const panel = el('div', 'kit95-filter-bar__panel');
   panel.role = 'group';
   attribute(panel, 'aria-label', 'Add filter');
-  panel.id = 'kit95-filter-editor-' + ++panelId;
+  panel.id = generatedId('filter-editor');
   panel.hidden = true;
   attribute(trigger, 'aria-controls', panel.id);
   attribute(trigger, 'aria-expanded', 'false');
