@@ -249,6 +249,16 @@ describe('native layout updates', () => {
     frame.destroy();
   });
 
+  it('keeps rendered text when the caller uses its node as a child', () => {
+    const frame = mountFrame(form, { children: 'old' });
+    const text = form.firstElementChild?.firstChild;
+    if (!text) throw new Error('Missing text');
+    frame.update({ children: ['new', text] });
+    expect(form).toHaveTextContent('newold');
+    expect(form.firstElementChild.lastChild).toBe(text);
+    frame.destroy();
+  });
+
   it('accepts numeric CSS lengths and leaves unitless values alone', () => {
     const frame = mountFrame(form, {
       style: {

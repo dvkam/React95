@@ -85,3 +85,26 @@ it('moves focus after dismissal and clears local rejections on form reset', asyn
   field.destroy();
   form.remove();
 });
+
+it('binds refs to the native picker and updates the wrapper style without replacing it', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const onPick = vi.fn();
+  const ref = vi.fn();
+  const options = { onPick, ref, style: { maxWidth: '448px' } };
+  const field = mountFileDropField(host, options);
+  expect(ref).toHaveBeenCalledWith(field.input);
+  const wrapper = host.firstElementChild;
+  expect(wrapper).toHaveClass('kit95-file-drop-field');
+  expect(wrapper).toHaveStyle({ 'max-width': '448px' });
+  field.update({ ...options, multiple: false });
+  expect(ref).toHaveBeenCalledTimes(1);
+  const replacement = { current: null };
+  field.update({ onPick, ref: replacement });
+  expect(ref).toHaveBeenLastCalledWith(null);
+  expect(replacement.current).toBe(field.input);
+  expect(wrapper).not.toHaveStyle({ 'max-width': '448px' });
+  field.destroy();
+  expect(replacement.current).toBeNull();
+  host.remove();
+});

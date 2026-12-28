@@ -1,5 +1,11 @@
 import { createControlElements, setText } from '../common/controlElements';
 import {
+  createRefBinding,
+  frame,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
+import {
   coalesceBatchAnnouncement,
   getAvailableActions,
   getBatchSummary,
@@ -9,16 +15,25 @@ import {
   type TransferItem
 } from './core';
 
-export type { TransferAction, TransferItem, TransferPhase } from './core';
+export type {
+  TransferAction,
+  TransferItem,
+  TransferPhase,
+  TransferAttempt,
+  TransferAttemptEvent
+} from './core';
 
 export type TransferQueueOptions = {
   className?: string;
+  style?: NativeStyle;
+  ref?: ElementRef<HTMLDivElement>;
   items?: readonly TransferItem[];
   onAction: (id: string, action: TransferAction) => void;
   selectedId?: string | null;
   onSelectItem?: (id: string) => void;
   supportsPause?: boolean;
   browseFocus?: HTMLElement;
+  browseFocusRef?: Readonly<{ current: HTMLElement | null }>;
   ariaLabel?: string;
   announceInternally?: boolean;
 };
@@ -91,6 +106,7 @@ export function mountTransferQueue(
   options: TransferQueueOptions
 ) {
   const { el } = createControlElements(host.ownerDocument);
+  const bindRef = createRefBinding<HTMLDivElement>();
   const root = el('div');
   const header = el('div', 'kit95-transfer-queue__header');
   header.setAttribute('aria-hidden', 'true');
@@ -222,7 +238,7 @@ export function mountTransferQueue(
   }
   const rows = new Map<string, ReturnType<typeof createRow>>();
 
-  function update(next: TransferQueueOptions) {
+  function renderOptions(next: TransferQueueOptions) {
     if (destroyed) return;
     const items = next.items ?? [];
     const retained = new Set(items.map(item => item.id));
@@ -234,9 +250,7 @@ export function mountTransferQueue(
     const index = focusedRow
       ? Array.from(list.children).indexOf(focusedRow)
       : -1;
-    root.className = next.className
-      ? 'kit95-transfer-queue ' + next.className
-      : 'kit95-transfer-queue';
+    frame(root, 'kit95-transfer-queue', next);
     list.setAttribute('aria-label', next.ariaLabel ?? 'Transfer queue');
     if (!items.length && !empty.parentNode) list.before(empty);
     if (items.length) empty.remove();
@@ -275,16 +289,26 @@ export function mountTransferQueue(
           return;
         }
       }
-      (next.browseFocus ?? list).focus();
+      const picker = next.browseFocusRef?.current ?? next.browseFocus;
+      if (picker?.isConnected && !picker.matches(':disabled')) picker.focus();
+      else list.focus();
     }
   }
 
-  update(options);
+  function update(next: TransferQueueOptions) {
+    renderOptions(next);
+    if (!destroyed && current === next) bindRef(next.ref, root);
+  }
+
+  renderOptions(options);
   host.append(root);
+  bindRef(options.ref, root);
   return {
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
+      bindRef();
       batch.clear();
       for (const record of rows.values()) record.destroy();
       rows.clear();

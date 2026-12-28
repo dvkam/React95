@@ -24,7 +24,9 @@ import { mountTransferQueue } from 'kit95/transfer-queue/dom';
 
 const queue = createTransferQueue();
 const files = new Map();
+const browseFocusRef = { current: null };
 const pickerOptions = {
+  ref: browseFocusRef,
   accept: ['.pdf'],
   maxBytes: 5 * 1024 ** 2,
   onPick({ accepted }) {
@@ -37,7 +39,7 @@ const picker = mountFileDropField(
   pickerOptions
 );
 const queueOptions = {
-  browseFocus: picker.input,
+  browseFocusRef,
   onAction(id, action) {
     if (action === 'remove') {
       files.delete(id);
@@ -62,6 +64,8 @@ function dispose() {
   files.clear();
 }
 ```
+
+The picker sets `browseFocusRef.current` to its file input and clears the ref on teardown. The queue reads it when the last action disappears. If the picker is disabled or absent, the list takes focus. You can also pass `browseFocus: picker.input` when you keep the same input mounted.
 
 The picker clears its native input after each choice so the user can pick the same file again. Read the files in `onPick`. A form reset clears local rejections. To manage errors in your app, pass `rejections` and remove an entry by ID in `onDismissRejection`.
 
@@ -101,11 +105,38 @@ const options = {
 const table = mountTable(document.getElementById('files'), options);
 ```
 
-Use `sortable: false` for a plain heading. A cell accepts text, a number, `null` or a DOM element. Give each interactive cell its own element and reuse it across updates to keep edits.
+Use `sortable: false` for a plain heading. A column can supply its own `onSort` handler. A DOM node in `label` replaces the sort button by default, so a custom control stays usable. For a heading with an icon and text, pass `sortable: true` to put both inside the sort button.
+
+## Style cells and span columns
+
+A cell accepts text, a number, `null` or a DOM node. Give each interactive cell its own node and reuse it across updates to keep edits. To style a cell or span columns, pass an object with `children`. Omit values for the positions that `colSpan` or `rowSpan` covers.
+
+```js
+import 'kit95/themes/matrix.css';
+
+table.update({
+  caption: 'Documents',
+  columns: options.columns,
+  bodyProps: { 'data-kit95-theme': 'matrix' },
+  rowProps: (_, index) => ({ 'data-position': index }),
+  rows: [
+    { name: { children: 'Ready to print', colSpan: 2 } },
+    {
+      name: 'Proof.pdf',
+      size: {
+        children: 8192,
+        style: { textAlign: 'end', fontVariantNumeric: 'tabular-nums' }
+      }
+    }
+  ]
+});
+```
+
+The table, its columns and its cells accept `className`, `style`, `ref` and native events such as `onClick`. Use `headProps`, `headerRowProps`, `bodyProps` and `rowProps` to set the same options on each table section and row.
 
 ## Browse folders
 
-Use unique string or numeric IDs. Arrow keys move focus and open or close branches. Enter and Space select the focused item. Type a few letters to find a visible item.
+Give each folder a unique ID. Arrow keys move focus and open or close branches. Enter and Space select the focused item. Type a few letters to find a visible item.
 
 ```js
 import 'kit95/tree-view.css';
@@ -124,5 +155,7 @@ const folders = mountTreeView(document.getElementById('folders'), {
   ]
 });
 ```
+
+TypeScript accepts string and numeric IDs by default. For object IDs, use `TreeViewOptions<Folder>` with your own `Folder` type. Keep each object reference stable between updates. The tree uses the same reference for selection and expansion. An `icon` can contain text or a DOM node such as an SVG.
 
 To control selection or expansion, pass `selected` or `expanded`. Apply changes from `onNodeSelect(event, id)` and `onNodeToggle(event, ids)` with `folders.update(options)`. When the page closes, call `folders.destroy()`, `table.destroy()` and `dispose()` for the examples you mounted.

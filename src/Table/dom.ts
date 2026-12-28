@@ -1,100 +1,172 @@
 import { createControlElements, setText } from '../common/controlElements';
+import { createRefBinding, type ElementRef } from '../common/elementProps';
+import {
+  asChildren,
+  attribute,
+  clearHandlers,
+  frame,
+  nativeAttributes,
+  setChildren,
+  type Content,
+  type NativeOptions
+} from '../common/native';
 import { getTableSortAttributes, nextTableSort, type TableSort } from './core';
 
-export type TableColumn = {
+export type { TableSort, TableSortDirection } from './core';
+
+type Part<T extends HTMLElement> = NativeOptions & { ref?: ElementRef<T> };
+type SortHandler = (sort: TableSort<string>) => void;
+
+export type TableColumn = Part<HTMLTableCellElement> & {
   key: string;
-  label: string;
+  label: Content | readonly Content[];
   sortable?: boolean;
   disabled?: boolean;
+  scope?: 'col' | 'colgroup' | 'row' | 'rowgroup';
+  onSort?: SortHandler;
 };
 
-export type TableOptions = {
-  ariaLabel: string;
+export type TableCellOptions = Part<HTMLTableCellElement> & {
+  children?: Content | readonly Content[];
+  colSpan?: number;
+  rowSpan?: number;
+  headers?: string;
+};
+
+export type TableRowData = Readonly<
+  Record<string, Content | TableCellOptions | null>
+>;
+
+export type TableOptions = Part<HTMLTableElement> & {
   columns: readonly TableColumn[];
-  rows: readonly Readonly<
-    Record<string, string | number | HTMLElement | null>
-  >[];
-  className?: string;
-  dir?: 'ltr' | 'rtl';
+  rows: readonly TableRowData[];
+  caption?: Content | readonly Content[];
+  headProps?: Part<HTMLTableSectionElement>;
+  bodyProps?: Part<HTMLTableSectionElement>;
+  headerRowProps?: Part<HTMLTableRowElement>;
+  rowProps?: (data: TableRowData, index: number) => Part<HTMLTableRowElement>;
   emptyText?: string;
   sort?: TableSort<string> | null;
-  onSort?: (sort: TableSort<string>) => void;
+  onSort?: SortHandler;
 };
 
 export function mountTable(host: HTMLElement, options: TableOptions) {
   const { el } = createControlElements(host.ownerDocument);
-  const frame = el('div', 'kit95-table-frame');
+  const wrapper = el('div', 'kit95-table-frame');
   const table = el('table');
+  const caption = el('caption');
   const head = el('thead', 'kit95-table-head');
   const header = el('tr', 'kit95-table-row');
   const body = el('tbody', 'kit95-table-body');
   const emptyRow = el('tr', 'kit95-table-row');
   const emptyCell = el('td', 'kit95-table-cell');
   emptyRow.append(emptyCell);
-  frame.append(table);
+  wrapper.append(table);
   table.append(head, body);
   head.append(header);
-  let current = options;
   let destroyed = false;
+  let revision = 0;
 
-  function createHeading(key: string) {
+  function createHeading() {
     const cell = el('th', 'kit95-table-heading');
-    cell.scope = 'col';
     const plain = el('div');
     const button = el('button', 'kit95-table-sort');
     button.type = 'button';
-    const label = host.ownerDocument.createTextNode('');
     const arrow = el('span');
     arrow.setAttribute('aria-hidden', 'true');
-    button.append(label, arrow);
-    button.onclick = () => {
-      if (cell.contains(button) && !button.disabled)
-        current.onSort?.(nextTableSort(key, current.sort));
-    };
-    return { cell, button, plain, label, arrow };
+    function destroy() {
+      button.onclick = null;
+      cell.remove();
+    }
+    return { cell, button, plain, arrow, destroy };
   }
   const headings = new Map<string, ReturnType<typeof createHeading>>();
+  const styled = new Set<HTMLElement>();
+  const bindings = new Map<
+    HTMLElement,
+    { ref: unknown; release: () => void }
+  >();
 
   function update(next: TableOptions) {
     if (destroyed) return;
     const keys = new Set(next.columns.map(column => column.key));
     if (keys.size !== next.columns.length)
       throw new Error('Table requires unique column keys.');
-    current = next;
+    const version = ++revision;
     const active = table.querySelector<HTMLElement>(':focus');
-    table.className = next.className
-      ? 'kit95-table ' + next.className
-      : 'kit95-table';
-    table.setAttribute('aria-label', next.ariaLabel);
-    if (next.dir) table.dir = next.dir;
-    else table.removeAttribute('dir');
+    const stale = new Set(bindings.keys());
+    const pending: (() => void)[] = [];
+
+    function part<T extends HTMLElement>(
+      node: T,
+      base: string,
+      props?: Part<T>
+    ) {
+      if (!props && !styled.delete(node)) {
+        if (!node.className) node.setAttribute('class', base);
+        return;
+      }
+      frame(node, base, props ?? {});
+      nativeAttributes(node, props ?? {});
+      if (props) styled.add(node);
+      const ref = props?.ref;
+      if (!ref) return;
+      if (bindings.get(node)?.ref === ref) stale.delete(node);
+      else
+        pending.push(() => {
+          const bind = createRefBinding<T>();
+          bindings.set(node, { ref, release: bind });
+          bind(ref, node);
+        });
+    }
+
+    part(table, 'kit95-table', next);
+    part(head, 'kit95-table-head', next.headProps);
+    part(header, 'kit95-table-row', next.headerRowProps);
+    part(body, 'kit95-table-body', next.bodyProps);
+    setChildren(caption, next.caption);
+    if (next.caption === undefined) caption.remove();
+    else if (!caption.parentNode) table.prepend(caption);
 
     for (const [key, record] of headings) {
       if (keys.has(key)) continue;
-      record.button.onclick = null;
-      record.cell.remove();
+      record.destroy();
       headings.delete(key);
     }
     next.columns.forEach((column, index) => {
-      const record = headings.get(column.key) ?? createHeading(column.key);
+      const record = headings.get(column.key) ?? createHeading();
       headings.set(column.key, record);
-      const { cell, button, plain, label, arrow } = record;
+      const { cell, button, plain, arrow } = record;
+      const { onClick: _click, onTouchStart: _touch, ...passive } = column;
+      part(cell, 'kit95-table-heading', column.disabled ? passive : column);
+      cell.scope = column.scope ?? 'col';
       const direction =
         column.key === next.sort?.column ? next.sort.direction : null;
-      const sort = getTableSortAttributes(direction)['aria-sort'];
-      if (sort) cell.setAttribute('aria-sort', sort);
-      else cell.removeAttribute('aria-sort');
-      cell.setAttribute('aria-disabled', String(Boolean(column.disabled)));
-      if (next.onSort && column.sortable !== false) {
+      attribute(
+        cell,
+        'aria-sort',
+        getTableSortAttributes(direction)['aria-sort']
+      );
+      attribute(cell, 'aria-disabled', Boolean(column.disabled));
+      const onSort = column.onSort ?? next.onSort;
+      // Do not wrap a custom header control in a second button.
+      const sortable =
+        column.sortable ??
+        (column.onSort !== undefined || typeof column.label !== 'object');
+      if (onSort && sortable) {
         button.disabled = Boolean(column.disabled);
-        label.data = column.label;
+        button.onclick = () => {
+          if (!button.disabled) onSort(nextTableSort(column.key, next.sort));
+        };
         setText(
           arrow,
           direction === 'asc' ? '▲' : direction === 'desc' ? '▼' : '↕'
         );
+        setChildren(button, [...asChildren(column.label), arrow]);
         if (cell.firstChild !== button) cell.replaceChildren(button);
       } else {
-        setText(plain, column.label);
+        button.onclick = null;
+        setChildren(plain, column.label);
         if (cell.firstChild !== plain) cell.replaceChildren(plain);
       }
       const before = header.children.item(index);
@@ -103,41 +175,80 @@ export function mountTable(host: HTMLElement, options: TableOptions) {
 
     emptyRow.remove();
     while (body.rows.length > next.rows.length) body.deleteRow(-1);
+    // Each entry is the first row that can use this column after a span.
+    const available = Array.from({ length: next.columns.length }, () => 0);
     next.rows.forEach((data, index) => {
       const row = body.rows.item(index) ?? body.insertRow();
-      row.className = 'kit95-table-row';
-      while (row.cells.length > next.columns.length) row.deleteCell(-1);
+      part(row, 'kit95-table-row', next.rowProps?.(data, index));
+      let count = 0;
       next.columns.forEach(({ key }, i) => {
-        const cell = row.cells.item(i) ?? row.insertCell();
-        cell.className = 'kit95-table-cell';
+        if ((available[i] ?? 0) > index) return;
+        const cell = row.cells.item(count++) ?? row.insertCell();
         const value = Object.hasOwn(data, key) ? data[key] : null;
-        if (value && typeof value === 'object') {
-          if (cell.firstChild !== value) cell.replaceChildren(value);
+        if (value && typeof value === 'object' && !('nodeType' in value)) {
+          part(cell, 'kit95-table-cell', value);
+          attribute(cell, 'colspan', value.colSpan);
+          attribute(cell, 'rowspan', value.rowSpan);
+          attribute(cell, 'headers', value.headers);
+          available.fill(
+            index + (cell.rowSpan || next.rows.length),
+            i,
+            i + cell.colSpan
+          );
+          setChildren(cell, value.children);
         } else {
-          const text = String(value ?? '');
-          if (cell.firstElementChild || cell.textContent !== text)
-            cell.replaceChildren(text);
+          if (styled.has(cell)) {
+            cell.removeAttribute('colspan');
+            cell.removeAttribute('rowspan');
+            cell.removeAttribute('headers');
+          }
+          part(cell, 'kit95-table-cell');
+          setChildren(cell, value ?? undefined);
         }
       });
+      while (row.cells.length > count) row.deleteCell(-1);
     });
     if (!next.rows.length && next.emptyText !== undefined) {
       emptyCell.colSpan = Math.max(1, next.columns.length);
       setText(emptyCell, next.emptyText);
       body.append(emptyRow);
     }
+    for (const node of styled) {
+      if (table.contains(node)) continue;
+      clearHandlers(node);
+      styled.delete(node);
+    }
+    if (!wrapper.parentNode) host.append(wrapper);
     if (active && table.contains(active) && !active.matches(':focus'))
-      active.focus();
+      active.focus({ preventScroll: true });
+
+    // A sort can move a cell ref to another row. Release old refs first.
+    for (const node of stale) {
+      if (revision !== version) return;
+      const previous = bindings.get(node);
+      bindings.delete(node);
+      previous?.release();
+    }
+    for (const attach of pending) {
+      if (revision !== version) return;
+      attach();
+    }
   }
 
   update(options);
-  host.append(frame);
   return {
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
-      for (const { button } of headings.values()) button.onclick = null;
+      revision++;
+      for (const { release } of bindings.values()) release();
+      bindings.clear();
+      for (const node of styled) clearHandlers(node);
+      styled.clear();
+      for (const record of headings.values()) record.destroy();
       headings.clear();
-      frame.remove();
+      wrapper.remove();
     }
   };
 }
