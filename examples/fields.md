@@ -167,6 +167,25 @@ Wrap each result in its own host inside the form. The browser submits the native
 
 The slider stores the step and mark values for the client. Before activation its native range accepts any value between the endpoints. Activation adds snapping, select locking for `readOnly`, and live updates to the swatch and slider thumb.
 
+### Render a number field
+
+```js
+import { renderNumberInput } from 'kit95/fields/server';
+
+const copies = renderNumberInput({
+  name: 'copies',
+  ariaLabel: 'Copies',
+  min: 1,
+  max: 99,
+  step: 1,
+  defaultValue: 2,
+  incrementLabel: 'Add a copy',
+  decrementLabel: 'Remove a copy'
+});
+```
+
+The native number field accepts typed edits and participates in form validation, submission and reset before activation. The buttons start stepping once the adapter loads. Setting `step` to `'any'` allows fractional input and disables the step buttons. A read-only field still submits its value. A disabled field does not.
+
 ## Keep edits made before JavaScript loads
 
 Set `hydrate: true` on the first mount to reuse a server-rendered control.

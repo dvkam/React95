@@ -1,9 +1,28 @@
+import {
+  createNumberInputState,
+  getNumberInputRootAttributes,
+  getNumberInputFieldAttributes,
+  getNumberInputInputAttributes,
+  getNumberInputButtonAttributes
+} from '../NumberInput/attributes';
+import { NUMBER_INPUT_CLASS_NAMES as number } from '../NumberInput/step';
 import type { SelectOption } from '../Select/core';
 import { selectOptions } from '../Select/options';
 import { createSliderScale } from '../Slider/scale';
-import { attrs, classes, field, escape, type Field } from './html';
+import { attrs, classes, common, field, escape, type Field } from './html';
 
 type Value<T> = { value?: T; defaultValue?: T };
+
+export type ServerNumberInputOptions = Field &
+  Value<number> & {
+    min?: number;
+    max?: number;
+    step?: number | 'any';
+    width?: number;
+    incrementLabel?: string;
+    decrementLabel?: string;
+    placeholder?: string;
+  };
 
 export type ServerSelectNativeOptions = Field &
   Value<string> & {
@@ -34,6 +53,51 @@ export type ServerSliderOptions = Omit<
 
 function width(value?: number) {
   return Number.isFinite(value) ? 'width:' + value + 'px' : undefined;
+}
+
+export function renderNumberInput(props: ServerNumberInputOptions = {}) {
+  const state = createNumberInputState({
+    ...props,
+    value: props.value ?? props.defaultValue
+  });
+  const styled = { styled: true };
+  const root = attrs({
+    ...getNumberInputRootAttributes(state, {
+      ...styled,
+      className: props.className
+    }),
+    dir: props.dir,
+    style: width(props.width) ?? 'width:auto'
+  });
+  const wrapper = attrs({
+    ...getNumberInputFieldAttributes(styled),
+    'data-testid': 'variant-' + state.variant
+  });
+  const input = attrs({
+    ...getNumberInputInputAttributes(state, styled),
+    ...common(props),
+    form: props.form,
+    autocomplete: props.autoComplete,
+    required: props.required,
+    placeholder: props.placeholder
+  });
+  function button(direction: 'up' | 'down') {
+    const attributes = attrs({
+      ...getNumberInputButtonAttributes(state, direction, {
+        ...styled,
+        className: 'kit95-button'
+      }),
+      'data-disabled': state.buttonsDisabled,
+      'data-size': 'md',
+      'data-variant': state.variant === 'flat' ? 'flat' : 'raised'
+    });
+    const icon =
+      number.icon +
+      ' ' +
+      (direction === 'up' ? number.iconUp : number.iconDown);
+    return `<button${attributes}><span class="${icon}" aria-hidden="true"></span></button>`;
+  }
+  return `<div${root}><div${wrapper}><input${input}></div><div class="${number.buttons}">${button('up')}${button('down')}</div></div>`;
 }
 
 export function renderSelectNative(props: ServerSelectNativeOptions = {}) {
