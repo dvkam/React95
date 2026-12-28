@@ -52,3 +52,45 @@ Text inputs report drafts through `onInput(value, event)` and commits through
 `onChange(value, event)`. Checkboxes and radios call `onChange(checked, event)`.
 Use `multiline: true` for a textarea and `indeterminate: true` for a mixed
 checkbox. A button defaults to `type: 'button'`.
+
+## Validate a field and save a draft
+
+The DOM, Vue, Solid, Angular and Svelte adapters accept the same field
+options. The browser checks `min`, `max` and `step` on a numeric input.
+Use `formNoValidate` on a draft button to let the user save an incomplete
+form. Other submit buttons still trigger validation.
+
+```ts
+const copies = {
+  current: null as HTMLInputElement | HTMLTextAreaElement | null
+};
+const count = mountTextInput(form, {
+  ref: copies,
+  ariaLabel: 'Copies',
+  type: 'number',
+  name: 'copies',
+  required: true,
+  min: 1,
+  max: 99,
+  step: 1
+});
+const draft = mountButton(form, {
+  type: 'submit',
+  children: 'Save draft',
+  formAction: '/draft',
+  formMethod: 'post',
+  formNoValidate: true
+});
+
+copies.current?.reportValidity();
+```
+
+Pass a callback or an object with a `current` property to `ref`. It points
+to the native field inside the styled frame. Switching `multiline` replaces
+the field and keeps the draft, focus and text selection. A callback receives
+`null` before it receives the replacement and when the control is destroyed.
+
+For a controlled radio group, set `checked` on every option. Update the group
+when the user makes a choice. If you decline the change, the form keeps its
+previous selection. For a download link, both Anchor and Button with
+`as: 'a'` accept `download`, `hrefLang` and `referrerPolicy`.

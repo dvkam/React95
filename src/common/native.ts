@@ -7,6 +7,8 @@ export type NativeStyle = Readonly<Record<string, string | number>>;
 export type Content = string | number | ChildNode;
 export type NativeOptions = {
   id?: string;
+  accessKey?: string;
+  autoFocus?: boolean;
   className?: string;
   style?: NativeStyle;
   role?: string;
@@ -22,6 +24,9 @@ export type NativeOptions = {
   onFocus?: (event: FocusEvent) => void;
   onBlur?: (event: FocusEvent) => void;
   onKeyDown?: (event: KeyboardEvent) => void;
+  onKeyUp?: (event: KeyboardEvent) => void;
+  onInvalid?: (event: Event) => void;
+  onTouchStart?: (event: TouchEvent) => void;
 };
 
 export type ContainerOptions = NativeOptions & {
@@ -72,6 +77,8 @@ function childFocus(this: HTMLElement, event: FocusEvent) {
 export function nativeAttributes(node: HTMLElement, options: NativeOptions) {
   const target = node;
   attribute(node, 'id', options.id);
+  attribute(node, 'accesskey', options.accessKey);
+  node.toggleAttribute('autofocus', Boolean(options.autoFocus));
   attribute(node, 'role', options.role);
   attribute(node, 'title', options.title);
   attribute(node, 'tabindex', options.tabIndex);
@@ -97,6 +104,9 @@ export function nativeAttributes(node: HTMLElement, options: NativeOptions) {
   else target.removeEventListener('focusin', childFocus);
   if (options.onBlur) target.addEventListener('focusout', childFocus);
   else target.removeEventListener('focusout', childFocus);
+  target.onkeyup = options.onKeyUp ?? null;
+  target.oninvalid = options.onInvalid ?? null;
+  target.ontouchstart = options.onTouchStart ?? null;
 }
 
 export function clearHandlers(node: HTMLElement) {
@@ -104,6 +114,7 @@ export function clearHandlers(node: HTMLElement) {
   target.onclick = target.onfocus = target.onblur = target.onkeydown = null;
   target.removeEventListener('focusin', childFocus);
   target.removeEventListener('focusout', childFocus);
+  target.onkeyup = target.oninvalid = target.ontouchstart = null;
 }
 
 export function asChildren(

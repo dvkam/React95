@@ -1,6 +1,7 @@
 import { attribute, nativeAttributes, type NativeOptions } from './native';
 
 export type FieldOptions = NativeOptions & {
+  autoComplete?: string;
   disabled?: boolean;
   form?: string;
   name?: string;
@@ -15,6 +16,7 @@ export function fieldAttributes(
 ) {
   const input = node;
   nativeAttributes(input, next);
+  attribute(input, 'autocomplete', next.autoComplete);
   attribute(input, 'form', next.form);
   attribute(input, 'name', next.name);
   input.disabled = Boolean(next.disabled);
