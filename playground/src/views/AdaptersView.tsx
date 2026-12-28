@@ -27,6 +27,10 @@ const apps = [
 ] as const;
 type App = (typeof apps)[number];
 type Preview = { url: string; gzip: number; br: number };
+type Demo = { slug: string; name: string };
+declare const __KIT95_CATALOG__: Demo[];
+const catalog =
+  typeof __KIT95_CATALOG__ === 'undefined' ? [] : __KIT95_CATALOG__;
 declare const __KIT95_ADAPTERS__: Record<App['id'], Preview>;
 const previews =
   typeof __KIT95_ADAPTERS__ === 'undefined' ? undefined : __KIT95_ADAPTERS__;
@@ -61,9 +65,16 @@ function Source({
     let active = true;
     async function load() {
       try {
-        const read = sources['../../../examples/' + file];
-        if (!read) throw new Error('Missing source file');
-        const text = await read();
+        let text: string;
+        if (file.startsWith('catalog/')) {
+          const response = await fetch('./' + file + '.txt');
+          if (!response.ok) throw new Error('Missing example');
+          text = await response.text();
+        } else {
+          const read = sources['../../../examples/' + file];
+          if (!read) throw new Error('Missing source file');
+          text = await read();
+        }
         if (active) setLoaded({ file, code: text });
       } catch {
         if (active)
@@ -102,7 +113,12 @@ function Source({
         <SelectNative
           className='pg-adapter-selector'
           aria-label='Example file'
-          options={files.map(path => ({ value: path, label: path }))}
+          options={files.map(path => ({
+            value: path,
+            label: path.startsWith('catalog/')
+              ? (path.split('/').pop() ?? path)
+              : path
+          }))}
           value={file}
           onChange={({ value }) => setFile(value)}
         />
@@ -134,18 +150,27 @@ function Source({
   );
 }
 
-function AppPanel({ app }: { app: App }) {
-  const files = [...app.files, 'controls/index.html']
-    .map(path => app.id + '/' + path)
-    .concat([
-      'shared/artwork.ts',
-      'shared/people.ts',
-      'shared/print.ts',
-      'shared/artwork.css'
-    ]);
-  const [file, setFile] = useState(app.id + '/' + app.files[0]);
+function AppPanel({ app, demo }: { app: App; demo: Demo | undefined }) {
+  const ext =
+    app.id === 'svelte' ? 'svelte' : app.id === 'angular' ? 'ts' : 'js';
+  const base = 'catalog/' + app.id + '/';
+  const files = demo
+    ? [
+        base + 'source/' + demo.name + '.' + ext,
+        'catalog/styles/' + demo.slug + '.css'
+      ]
+    : [...app.files, 'controls/index.html']
+        .map(path => app.id + '/' + path)
+        .concat([
+          'shared/artwork.ts',
+          'shared/people.ts',
+          'shared/print.ts',
+          'shared/artwork.css'
+        ]);
+  const [file, setFile] = useState(files[0] ?? '');
   const [revision, setRevision] = useState(0);
   const preview = previews?.[app.id];
+  const url = demo ? './' + base + demo.slug + '.html' : preview?.url;
   return (
     <div className='pg-adapter-grid'>
       {preview ? (
@@ -155,7 +180,7 @@ function AppPanel({ app }: { app: App }) {
               className='kit95-anchor'
               target='_blank'
               rel='noreferrer'
-              href={preview.url}
+              href={url}
             >
               Open in new tab
             </a>
@@ -166,21 +191,34 @@ function AppPanel({ app }: { app: App }) {
           <Frame variant='field' className='pg-adapter-screen'>
             <iframe
               key={revision}
-              title={`${app.name} Artwork`}
-              src={preview.url}
+              title={`${app.name} ${demo?.name ?? 'Artwork'}`}
+              src={url}
             />
           </Frame>
-          <p className='pg-adapter-note'>
-            Compressed page including runtime, styles and HTML
-          </p>
-          <div className='pg-adapter-sizes'>
-            <span>
-              gzip <strong>{preview.gzip.toLocaleString('en-US')} B</strong>
-            </span>
-            <span>
-              Brotli <strong>{preview.br.toLocaleString('en-US')} B</strong>
-            </span>
-          </div>
+          {demo ? (
+            <p className='pg-adapter-note'>
+              Use the CSS file with the example. The page has a themed{' '}
+              <code>&lt;app-root&gt;</code> host and an{' '}
+              <code>&lt;output&gt;</code> for messages.
+              {app.id === 'svelte'
+                ? ' Mount the Svelte component inside the host.'
+                : ''}
+            </p>
+          ) : (
+            <>
+              <p className='pg-adapter-note'>
+                Compressed page including runtime, styles and HTML
+              </p>
+              <div className='pg-adapter-sizes'>
+                <span>
+                  gzip <strong>{preview.gzip.toLocaleString('en-US')} B</strong>
+                </span>
+                <span>
+                  Brotli <strong>{preview.br.toLocaleString('en-US')} B</strong>
+                </span>
+              </div>
+            </>
+          )}
         </GroupBox>
       ) : (
         <GroupBox label={'Run ' + app.name + ' locally'}>
@@ -216,8 +254,25 @@ function AppPanel({ app }: { app: App }) {
 
 export default function AdaptersView() {
   const [active, setActive] = useState<App['id']>('html');
+  const [sample, setSample] = useState('artwork');
+  const current = catalog.find(item => item.slug === sample);
   return (
     <div className='pg-adapters'>
+      {catalog.length > 0 && (
+        <div className='pg-adapter-picker'>
+          <label htmlFor='adapter-demo'>Example</label>
+          <SelectNative
+            id='adapter-demo'
+            aria-label='Component example'
+            value={sample}
+            onChange={({ value }) => setSample(value)}
+            options={[
+              { value: 'artwork', label: 'Artwork • Full app' },
+              ...catalog.map(({ name, slug }) => ({ value: slug, label: name }))
+            ]}
+          />
+        </div>
+      )}
       <Tabs aria-label='Framework' value={active} onChange={setActive}>
         {apps.map(app => (
           <Tab
@@ -238,7 +293,9 @@ export default function AdaptersView() {
           aria-labelledby={'adapter-' + app.id}
           hidden={active !== app.id}
         >
-          {active === app.id && <AppPanel app={app} />}
+          {active === app.id && (
+            <AppPanel key={sample} app={app} demo={current} />
+          )}
         </TabBody>
       ))}
     </div>
