@@ -183,10 +183,7 @@ export function mountDatePicker(
     const version = ++revision;
     const change = next.date !== current.date;
     current = next;
-    frame(root, 'kit95-window kit95-date-picker', {
-      ...next,
-      style: { margin: 20, ...next.style }
-    });
+    frame(root, 'kit95-window kit95-date-picker', next);
     root.dataset['shadow'] = String(next.shadow ?? true);
     if (next.dir) root.dir = next.dir;
     else root.removeAttribute('dir');

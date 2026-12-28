@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 
 import { build } from 'vite';
 
+import { checkActions } from './gallery-actions.mjs';
 import { STANDALONE_CONTROLS } from './standalone-controls.ts';
 
 assert.ok(
@@ -177,20 +178,24 @@ async function compare(browser, app, root, reference) {
   });
   const result = {};
   try {
-    await page.goto('http://example.test/');
-    await page.waitForFunction(
-      count =>
-        [...document.querySelectorAll('[data-family]')].filter(s =>
-          s.querySelector('[class*=kit95-]')
-        ).length === count,
-      families.length,
-      { timeout: 10000 }
-    );
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      await Promise.all([...document.images].map(img => img.decode()));
-    });
+    async function openGallery() {
+      await page.goto('http://example.test/');
+      await page.waitForFunction(
+        count =>
+          [...document.querySelectorAll('[data-family]')].filter(s =>
+            s.querySelector('[class*=kit95-]')
+          ).length === count,
+        families.length,
+        { timeout: 10000 }
+      );
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all([...document.images].map(img => img.decode()));
+      });
+    }
     for (const theme of ['original', 'highContrast']) {
+      if (theme === 'original' || process.argv.includes('--actions'))
+        await openGallery();
       if (theme === 'highContrast') {
         await page.setViewportSize({ width: 320, height: 800 });
         await page.evaluate(() => {
@@ -234,6 +239,34 @@ async function compare(browser, app, root, reference) {
           ])
         )
       );
+      const overflow = await page
+        .locator('section[data-family]')
+        .evaluateAll(sections =>
+          sections
+            .filter(section => section.scrollWidth > section.clientWidth)
+            .map(section => [
+              section.dataset.family,
+              section.scrollWidth,
+              section.clientWidth
+            ])
+        );
+      assert.deepEqual(overflow, [], label + ' horizontal overflow');
+      const margins = await page
+        .locator('.kit95-date-picker')
+        .evaluate(root => {
+          const style = getComputedStyle(root);
+          return [
+            style.marginBlockStart,
+            style.marginInlineStart,
+            style.marginInlineEnd
+          ];
+        });
+      const side = theme === 'original' ? '20px' : '13px';
+      assert.deepEqual(
+        margins,
+        ['20px', side, side],
+        label + ' calendar margins'
+      );
       if (reference) {
         for (const { slug } of families) {
           assert.deepEqual(
@@ -254,6 +287,10 @@ async function compare(browser, app, root, reference) {
           );
       }
       result[theme] = { tree, png, boxes };
+      if (process.argv.includes('--actions')) {
+        await checkActions(page, theme === 'highContrast');
+        console.log(label, 'keyboard and form checks passed');
+      }
     }
     assert.deepEqual(errors, []);
     return result;

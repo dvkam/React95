@@ -438,7 +438,7 @@ describe('mountDatePicker', () => {
     const root = host.firstElementChild;
     expect(ref.current).toBe(root);
     expect(root).toHaveClass('kit95-date-picker', 'kit95-window', 'calendar');
-    expect(root).toHaveStyle({ margin: '20px' });
+    expect(ref.current?.style.margin).toBe('');
     ui.getByRole('button', { name: 'Thursday, February 29, 2024' }).focus();
     update({
       ...options,
