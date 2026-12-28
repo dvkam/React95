@@ -25,9 +25,8 @@ const theme: Theme = {
   focusSecondary: 'rgb(88, 139, 139)',
   headerBackground:
     'linear-gradient(to right, rgb(0, 96, 96), rgb(0, 132, 132))',
-  headerNotActiveBackground:
-    'linear-gradient(to right, rgb(24, 50, 50), rgb(92, 112, 112))',
-  headerNotActiveText: 'rgb(192, 204, 204)',
+  headerNotActiveBackground: 'linear-gradient(to right, #183232, #4e5e5e)',
+  headerNotActiveText: '#ced8d8',
   headerText: 'rgb(255, 255, 255)',
   hoverBackground: 'rgb(0, 128, 128)',
   material: 'rgb(32, 64, 64)',

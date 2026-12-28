@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url';
 
 import { build } from 'vite';
 
+import { checkTabLinks, tabFixture } from './tabs-enhancement.mjs';
+
 const examples = resolve(process.argv[2], 'examples');
 const engines = createRequire(join(examples, 'html/package.json'))(
   'playwright-core'
@@ -132,6 +134,20 @@ const nativeHTML = await server(
 `
 );
 
+const choiceHTML = await server(
+  'html',
+  `
+  import { readFileSync } from 'node:fs';
+  import { renderRadio, renderCheckbox } from 'kit95/fields/server';
+  const css = ['kit95/radio.css', 'kit95/checkbox.css'].map(path =>
+    readFileSync(new URL(import.meta.resolve(path)), 'utf8')).join('');
+  export const html = '<!doctype html><style>' + css + '</style>' +
+    renderRadio({ name: 'paper', defaultChecked: true }) +
+    renderRadio({ name: 'paper' }) +
+    renderCheckbox({ indeterminate: true });
+`
+);
+
 const reactHTML = await server(
   'react',
   controls('react') +
@@ -143,7 +159,7 @@ const reactHTML = await server(
 `
 );
 
-// Vue owns the hosts and renders the same static slot on the server and client.
+// SelectNative supplies its own server field. Other hosts accept static slots.
 const vueApp =
   controls('vue') +
   `
@@ -155,18 +171,6 @@ const vueApp =
     if(name==='TextInput')return h('div',{class:'kit95-text-input kit95-scrollview'},[
       p.multiline ? h('textarea',{name:p.name,class:'kit95-text-input__field'},p.defaultValue)
         : h('input',{name:p.name,class:'kit95-text-input__field',type:p.type??'text',value:p.name==='subject'?subject.value:p.defaultValue})
-    ]);
-    function row(item) {
-      if(item.options) return h('optgroup',{label:item.label,disabled:item.disabled},item.options.map(row));
-      const selected=p.multiple?p.defaultValue.includes(item.value):item.value===p.defaultValue;
-      return h('option',{value:item.value,disabled:item.disabled,selected},item.label);
-    }
-    if(name==='SelectNative')return h('div',{class:'kit95-select','data-native':''},[
-      h('div',{class:'kit95-select__trigger'},[
-        h('select',{name:p.name,'aria-label':p['aria-label'],size:p.size,multiple:p.multiple,
-          required:p.required,class:'kit95-select__native'},p.options.map(row)),
-        h('div',{class:'kit95-button kit95-select__button'},[h('span',{class:'kit95-select__icon'})])
-      ])
     ]);
     if(name==='ColorInput')return h('div',{class:'kit95-button kit95-color-input'},[
       h('input',{type:'color',class:'kit95-color-input__input',name:p.name,value:p.defaultValue}),
@@ -189,6 +193,7 @@ const vueApp =
   }
   const app=createSSRApp({render:()=>h('form',null,controls.map((control,i)=>{
     const props=options(i);
+    if(control===SelectNative)return h(control,{options:props});
     if(control===NumberInput)
       return h('div',null,[h(control,{...fields[i][1],hydrate:true,inputRef:props.ref,onChange:props.onChange})]);
     return h(control,{options:props},{default:()=>fallback(fields[i])});
@@ -404,6 +409,21 @@ async function checkNative(browser, css) {
     assert.equal(await copies.inputValue(), '4');
     assert.equal(await ink.inputValue(), '#112233');
     assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
+
+    // Browsers can drop fills and gradients in both modes.
+    await page.setContent(choiceHTML);
+    for (const mode of [
+      { media: 'print' },
+      { media: 'screen', forcedColors: 'active' }
+    ]) {
+      await page.emulateMedia(mode);
+      const marks = await page
+        .locator('.kit95-radio__box, .kit95-checkbox__box')
+        .evaluateAll(boxes =>
+          boxes.map(box => getComputedStyle(box, '::after').borderTopWidth)
+        );
+      assert.deepEqual(marks, ['3px', '0px', '3px']);
+    }
   } finally {
     await page.close();
   }
@@ -464,6 +484,7 @@ async function check(browser, { app, html, script, css }) {
     const subject = page.locator('[name=subject]');
     const size = page.locator('[name=size]');
     const paper = page.getByRole('listbox', { name: 'Paper' });
+    assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
     await paper.selectOption(['a5', 'a4']);
     const ink = page.locator('[type=color]');
     const level = page.locator('[type=range]');
@@ -687,6 +708,7 @@ async function checkNativeTable(browser) {
   }
 }
 
+const sectionLinks = await tabFixture(examples, server);
 const fixtures = [];
 for (const app of ['html', 'vue', 'solid', 'svelte', 'angular'])
   fixtures.push(await fixture(app));
@@ -703,6 +725,11 @@ for (const engine of process.argv.includes('--all-browsers')
       : {}
   );
   try {
+    await checkTabLinks(browser, sectionLinks);
+    console.log(
+      engine,
+      'section links, tab history and native form validation passed'
+    );
     await checkNativeTable(browser);
     console.log(
       engine,

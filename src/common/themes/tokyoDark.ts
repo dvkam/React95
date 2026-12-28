@@ -13,7 +13,7 @@ const theme: Theme = {
   canvasText: '#F4F4ED',
   canvasTextDisabled: '#1f2223',
   canvasTextDisabledShadow: '#93a0a1',
-  canvasTextInvert: '#ffffff',
+  canvasTextInvert: '#2f3435',
   checkmark: '#F4F4ED',
   checkmarkDisabled: '#1f2223',
   desktopBackground: '#181a1b',
@@ -24,14 +24,14 @@ const theme: Theme = {
   headerNotActiveBackground: '#5e696a',
   headerNotActiveText: '#F4F4ED',
   headerText: '#F4F4ED',
-  hoverBackground: '#F61067',
+  hoverBackground: '#f96da2',
   material: '#465051',
   materialDark: '#1f2223',
   materialText: '#F4F4ED',
   materialTextDisabled: '#1f2223',
   materialTextDisabledShadow: '#93a0a1',
-  materialTextInvert: '#ffffff',
-  progress: '#F61067',
+  materialTextInvert: '#2f3435',
+  progress: '#f96da2',
   tooltip: '#fefbcc'
 };
 

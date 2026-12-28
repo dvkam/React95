@@ -1,10 +1,6 @@
-import {
-  mkdtempDisposableSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync
-} from 'node:fs';
-import { join, sep } from 'node:path';
+import { mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 import { build } from 'vite';
 
@@ -34,25 +30,38 @@ output:not(:empty) {
   overflow-wrap: anywhere;
 }`;
 
-function html(angular) {
+function compress(source) {
+  return {
+    gzip: gzipSync(source, { level: 6 }).length,
+    br: brotliCompressSync(source, {
+      params: { [constants.BROTLI_PARAM_QUALITY]: 6 }
+    }).length
+  };
+}
+
+function html({ slug, name }, script, size) {
   return `<!doctype html>
-<html lang="en" data-kit95-theme="original">
+<html data-component="${slug}" lang="en" data-kit95-theme="original" data-gzip="${size.gzip}" data-br="${size.br}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:,">
-    <title>Kit95 component</title>
+    <title>${name} | Kit95</title>
+    <link rel="stylesheet" href="../styles/${slug}.css">
   </head>
   <body>
     <main>
       <app-root></app-root>
       <output></output>
     </main>
-    ${angular ? '' : '<script type="module" src="./main.js"></script>'}
+    <script type="module" src="./${script}"></script>
   </body>
 </html>`;
 }
 
+// Ask Angular to compile every component in one AOT build. The generated
+// entry list is only an input for the compiler. Vite consumes the compiled
+// component paths in the build report, so the browser never runs that list.
 function buildAngular(host, root, write) {
   const config = JSON.parse(readFileSync(join(host, 'angular.json'), 'utf8'));
   const project = Object.values(config.projects)[0];
@@ -68,6 +77,11 @@ function buildAngular(host, root, write) {
     styles: { inlineCritical: false }
   };
   write('angular.json', JSON.stringify(config));
+  write('index.html', '<!doctype html><html><head></head><body></body></html>');
+  write(
+    'main.ts',
+    catalog.map(({ name }) => 'void import("./' + name + '");').join('\n')
+  );
   write(
     'tsconfig.json',
     JSON.stringify({
@@ -76,14 +90,26 @@ function buildAngular(host, root, write) {
       files: ['main.ts']
     })
   );
-  runPackageManager('pnpm', ['exec', 'ng', 'build', '--no-progress'], {
-    cwd: root,
-    stdio: 'inherit'
-  });
-  return join(root, 'dist/browser');
+  runPackageManager(
+    'pnpm',
+    ['exec', 'ng', 'build', '--no-progress', '--stats-json'],
+    {
+      cwd: root,
+      stdio: 'inherit'
+    }
+  );
+  const { outputs } = JSON.parse(
+    readFileSync(join(root, 'dist/browser-stats.json'), 'utf8')
+  );
+  return new Map(
+    Object.entries(outputs).map(([file, info]) => [
+      info.entryPoint,
+      join(root, 'dist/browser', file)
+    ])
+  );
 }
 
-// Compile one application per adapter. Only its selected component is loaded.
+// Each preview loads its own entry without a catalog router or a second app.
 export async function buildCatalog(examples, app, assets) {
   const host = join(examples, app);
   using scratch = mkdtempDisposableSync(join(host, 'catalog-'));
@@ -96,65 +122,82 @@ export async function buildCatalog(examples, app, assets) {
   };
   const angular = app === 'angular';
   const svelte = app === 'svelte';
-  const imports = [];
+  const input = {};
   for (const control of catalog) {
     const { file, code } = await example(app, control);
     source(file, code);
-    const path = './' + (angular ? control.name : file);
-    imports.push(`  ['${control.slug}', () => import('${path}')]`);
-  }
-  write('index.html', html(angular));
-  if (app === 'html') await styles(root, assets);
-  const start = svelte ? "import { mount } from 'svelte';\n" : '';
-  const execute = svelte
-    ? `void load().then(({default: Example}) => {
-  mount(Example, { target: document.querySelector('app-root') });
-});`
-    : 'void load();';
-  const type = angular ? '<string, () => Promise<unknown>>' : '';
-  write(
-    angular ? 'main.ts' : 'main.js',
-    `${start}const examples = new Map${type}([
-${imports.join(',\n')}
-]);
-
-const load = examples.get(document.documentElement.dataset['component'] ?? '');
-if (!load) throw new Error('Unknown component');
-${execute}
+    let entry = file;
+    if (svelte) {
+      entry = control.slug + '.js';
+      write(
+        entry,
+        `import { mount } from 'svelte';
+import Example from './${file}';
+mount(Example, { target: document.querySelector('app-root') });
 `
-  );
-  let output;
-  if (angular) output = buildAngular(host, root, write);
-  else {
-    await build({
-      root,
-      base: './',
-      configFile: svelte ? join(host, 'vite.config.ts') : false,
-      logLevel: 'error',
-      build: { target: 'es2026', modulePreload: { polyfill: false } }
+      );
+    }
+    input[control.slug] = join(root, entry);
+  }
+  if (app === 'html') await styles(root, assets);
+  if (angular) {
+    const entries = buildAngular(host, root, write);
+    for (const { slug, name } of catalog) {
+      const file = entries.get(name + '.ts');
+      if (!file) throw new Error('Missing Angular entry for ' + name);
+      input[slug] = file;
+    }
+  }
+  const result = await build({
+    root,
+    base: './',
+    configFile: svelte ? join(host, 'vite.config.ts') : false,
+    logLevel: 'error',
+    build: {
+      write: false,
+      target: 'es2026',
+      modulePreload: { polyfill: false },
+      rolldownOptions: {
+        input,
+        preserveEntrySignatures: false,
+        output: {
+          // Only group widely used modules. Keep code shared by just a
+          // few controls, such as DatePicker and Select, out of that file.
+          codeSplitting: { groups: [{ name: 'shared', minShareCount: 10 }] }
+        }
+      }
+    }
+  });
+  const entries = new Map();
+  const scripts = new Map();
+  for (const item of result.output) {
+    if (item.type !== 'chunk')
+      throw new Error('Unexpected extra asset ' + item.fileName);
+    scripts.set(item.fileName, {
+      ...compress(item.code),
+      imports: item.imports
     });
-    output = join(root, 'dist');
+    assets.set(prefix + item.fileName, item.code);
+    if (item.isEntry) entries.set(item.name, item.fileName);
   }
-  const compiled = readFileSync(join(output, 'index.html'), 'utf8');
-  for (const { slug, name } of catalog) {
-    const page = compiled
-      .replace('<html ', '<html data-component="' + slug + '" ')
-      .replace(
-        '<title>Kit95 component</title>',
-        '<title>' +
-          name +
-          ' | Kit95</title><link rel="stylesheet" href="../styles/' +
-          slug +
-          '.css">'
-      );
-    assets.set(prefix + slug + '.html', page);
-  }
-  for (const name of readdirSync(output, { recursive: true })) {
-    if (/\.(css|js)$/.test(name))
-      assets.set(
-        prefix + name.split(sep).join('/'),
-        readFileSync(join(output, name))
-      );
+  for (const control of catalog) {
+    const script = entries.get(control.slug);
+    if (!script)
+      throw new Error('Missing ' + app + ' entry for ' + control.name);
+    // A module imported along two paths still transfers once. Count the
+    // CSS and static imports. The HTML containing these totals is separate.
+    const size = compress(
+      assets.get('catalog/styles/' + control.slug + '.css')
+    );
+    const files = new Set([script]);
+    for (const file of files) {
+      const chunk = scripts.get(file);
+      if (!chunk) throw new Error('Missing preview script ' + file);
+      size.gzip += chunk.gzip;
+      size.br += chunk.br;
+      for (const name of chunk.imports) files.add(name);
+    }
+    assets.set(prefix + control.slug + '.html', html(control, script, size));
   }
 }
 

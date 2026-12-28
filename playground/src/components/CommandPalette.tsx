@@ -332,6 +332,7 @@ export function CommandPaletteDialog({
   useEffect(() => {
     if (embedded || !open || !isActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -645,7 +646,13 @@ export function CommandPaletteDialog({
               selectIndex(0);
             }}
             onKeyDown={e => {
-              if (e.nativeEvent.isComposing || e.key === 'Process') return;
+              if (
+                e.defaultPrevented ||
+                e.nativeEvent.isComposing ||
+                e.key === 'Process' ||
+                e.keyCode === 229
+              )
+                return;
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
                 moveSelection(1);

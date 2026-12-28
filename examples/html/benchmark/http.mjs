@@ -14,7 +14,12 @@ const types = {
 
 // Each run gets a new origin. Retain even closed sockets so a reconnect cannot
 // erase traffic. The server reads what the browser sent and writes what it got.
-export async function serve(files, encoding, api) {
+export async function serve(
+  files,
+  encoding,
+  api,
+  { cacheAssets = false } = {}
+) {
   const sockets = new Set();
   const requests = [];
   const compress =
@@ -53,7 +58,10 @@ export async function serve(files, encoding, api) {
       return;
     }
     response.writeHead(200, {
-      'Cache-Control': 'no-store',
+      'Cache-Control':
+        cacheAssets && /\.(?:js|css)$/.test(url)
+          ? 'private, max-age=600'
+          : 'no-store',
       'Content-Encoding': encoding,
       'Content-Length': body.length,
       'Content-Type':

@@ -62,8 +62,8 @@
 }
 
 .kit95-window-header:where([data-active='false']) {
-  background: var(--kit95-header-not-active-background, #7f787f);
-  color: var(--kit95-header-not-active-text, #c6c6c6);
+  background: var(--kit95-header-not-active-background, #686268);
+  color: var(--kit95-header-not-active-text, #e4e4e4);
 }
 
 .kit95-window-header .kit95-button {

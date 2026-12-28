@@ -159,6 +159,8 @@ const SHIPPED_SUBPATHS: readonly string[] = [
   './tabs/angular',
   './tabs/core',
   './tabs/dom',
+  './tabs/enhance',
+  './tabs/server',
   './tabs/solid',
   './tabs/svelte',
   './tabs/svelte/attachment',
@@ -283,6 +285,16 @@ describe('standalone-controls inventory', () => {
       readFileSync(resolve(rootDir, 'package.json'), 'utf8')
     ) as { exports: Record<string, unknown> };
     expect(packageJson.exports).toEqual(buildPackageExports());
+  });
+
+  it('resolves Vue select on Node before the browser import', () => {
+    const target = buildPackageExports()['./select/vue'];
+    expect(Object.keys(target ?? {})).toEqual(['types', 'node', 'import']);
+    expect(target).toEqual({
+      types: './dist/Select/vue.d.ts',
+      node: './dist/Select/vueServer.js',
+      import: './dist/Select/vue.js'
+    });
   });
 
   it('points only to existing source and static CSS files', () => {

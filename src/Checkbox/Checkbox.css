@@ -186,6 +186,18 @@
   background-position:
     0 0,
     2px 2px;
+
+  /* A mixed checkbox still needs a mark when the browser drops gradients. */
+  @media print, (forced-colors: active) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 10px;
+    height: 0;
+    border-top: 3px solid var(--kit95-checkbox-mark-color);
+    transform: translate(-50%, -50%);
+    background: none;
+  }
 }
 
 .kit95-checkbox__label {
