@@ -482,6 +482,74 @@ describe('mountDatePicker', () => {
     expect(onAccept).toHaveBeenCalledWith('2025-02-28');
     expect(ui.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   });
+
+  it('keeps the calendar grid and clears unused cells when the month changes', () => {
+    const { host, ui, update } = setup(mountDatePicker, { date: '2024-01-31' });
+    const grid = ui.getByRole('grid');
+    const cells = Array.from(grid.querySelectorAll('[role=gridcell]'));
+    const year = ui.getByRole('spinbutton', { name: 'Year' });
+    expect(cells).toHaveLength(42);
+    const day = ui.getByRole('button', {
+      name: 'Wednesday, January 31, 2024'
+    });
+    day.focus();
+    update({ date: '2024-02-28' });
+    expect(day).toHaveFocus();
+    expect(day).toHaveAccessibleName('Wednesday, February 28, 2024');
+    expect(day).toHaveTextContent('28');
+    for (const [date, offset, length] of [
+      ['2024-02-29', 4, 29],
+      ['2025-02-28', 6, 28],
+      ['2025-06-30', 0, 30],
+      ['2025-03-31', 6, 31]
+    ] as const) {
+      update({ date });
+      const current = grid.querySelectorAll('[role=gridcell]');
+      expect(current).toHaveLength(cells.length);
+      expect(cells.every((cell, index) => cell === current[index])).toBe(true);
+      expect(grid.querySelectorAll('[data-day]')).toHaveLength(length);
+      expect(cells.map(cell => cell.textContent)).toEqual(
+        Array.from({ length: 42 }, (_, index) =>
+          index >= offset && index < offset + length
+            ? String(index - offset + 1)
+            : ''
+        )
+      );
+      const selected = ui.getByRole('gridcell', { selected: true });
+      expect(selected.textContent).toBe(String(length));
+      expect(selected.firstElementChild).toHaveFocus();
+      expect(host.querySelectorAll('[role=grid] [tabindex="0"]')).toHaveLength(
+        1
+      );
+      expect(ui.getByRole('spinbutton', { name: 'Year' })).toBe(year);
+    }
+  });
+
+  it('commits typed years and keeps the accepted year through form reset', () => {
+    const onAccept = vi.fn();
+    const { ui, form } = setup(mountDatePicker, {
+      date: '2024-02-29',
+      onAccept
+    });
+    const year = ui.getByRole('spinbutton', { name: 'Year' });
+    year.focus();
+    fireEvent.input(year, { target: { value: '2025' } });
+    year.blur();
+    expect(ui.getByRole('grid')).toHaveAccessibleName('February 2025');
+    expect(ui.getByRole('gridcell', { selected: true })).toHaveTextContent(
+      '28'
+    );
+    year.focus();
+    fireEvent.input(year, { target: { value: '0' } });
+    year.blur();
+    expect(year).toHaveValue(2025);
+    fireEvent.input(year, { target: { value: '2030' } });
+    form.reset();
+    expect(year).toHaveValue(2025);
+    ui.getByRole('button', { name: 'OK' }).click();
+    expect(onAccept).toHaveBeenCalledExactlyOnceWith('2025-02-28');
+  });
+
   it('uses the month menu and year spinner without submitting an enclosing form', () => {
     const onCancel = vi.fn();
     const { ui, form, destroy, host } = setup(mountDatePicker, {
