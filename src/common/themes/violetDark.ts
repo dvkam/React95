@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'violetDark',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: 'currentColor',
+  anchorVisited: 'currentColor',
   borderDark: '#3c1f3e',
   borderDarkest: '#18051a',
   borderLight: '#945b9b',
@@ -27,7 +27,7 @@ const theme: Theme = {
   hoverBackground: '#512155',
   material: '#652a6d',
   materialDark: '#210e23',
-  materialText: '#c57ece',
+  materialText: '#d4a0db',
   materialTextDisabled: '#3c1f3e',
   materialTextDisabledShadow: '#c47bcc',
   materialTextInvert: '#c47bcc',

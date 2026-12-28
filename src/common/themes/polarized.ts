@@ -6,8 +6,8 @@ import type { Theme } from './types';
 
 const theme: Theme = {
   name: 'polarized',
-  anchor: 'rgb(160, 160, 128)',
-  anchorVisited: 'rgb(160, 160, 128)',
+  anchor: 'currentColor',
+  anchorVisited: 'currentColor',
   borderDark: 'rgb(60, 60, 194)',
   borderDarkest: 'rgb(60, 60, 194)',
   borderLight: 'rgb(60, 60, 194)',
@@ -32,7 +32,7 @@ const theme: Theme = {
   hoverBackground: 'rgb(192, 192, 64)',
   material: 'rgb(120, 120, 136)',
   materialDark: 'rgb(64, 64, 192)',
-  materialText: 'rgb(255, 255, 0)',
+  materialText: '#070700',
   materialTextDisabled: 'rgb(60, 60, 194)',
   materialTextDisabledShadow: 'rgb(60, 60, 194)',
   materialTextInvert: 'rgb(0, 0, 255)',

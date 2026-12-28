@@ -6,8 +6,8 @@ import type { Theme } from './types';
 
 const theme: Theme = {
   name: 'peggysPastels',
-  anchor: 'rgb(0, 128, 128)',
-  anchorVisited: 'rgb(0, 128, 128)',
+  anchor: '#006060',
+  anchorVisited: '#006060',
   borderDark: 'rgb(222, 69, 96)',
   borderDarkest: 'rgb(64, 64, 64)',
   borderLight: 'rgb(247, 219, 215)',

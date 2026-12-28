@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'travel',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#061441',
+  anchorVisited: '#260247',
   borderDark: '#695f50',
   borderDarkest: '#28251e',
   borderLight: '#9d8f80',
@@ -27,7 +27,7 @@ const theme: Theme = {
   hoverBackground: '#48604f',
   material: '#908070',
   materialDark: '#9a9e9c',
-  materialText: '#28251e',
+  materialText: '#1a1813',
   materialTextDisabled: '#695f50',
   materialTextDisabledShadow: '#baae9f',
   materialTextInvert: '#ffffff',

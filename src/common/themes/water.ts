@@ -3,7 +3,7 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'water',
 
-  anchor: '#72b3b4',
+  anchor: '#3b5d5e',
   anchorVisited: '#440381',
   borderDark: '#888c8f',
   borderDarkest: '#050608',

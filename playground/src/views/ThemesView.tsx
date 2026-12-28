@@ -200,6 +200,11 @@ export function ThemesView({
       <GroupBox
         label={`WCAG 2.1 contrast audit for ${activeEntry?.label ?? themeKey}`}
       >
+        <p>
+          Normal text needs 4.5:1. Links that inherit their color use the
+          surrounding text color shown here. For gradients, the table checks the
+          color stops. Disabled controls have no minimum text contrast.
+        </p>
         <div className='pg-table-wrap'>
           <Table>
             <TableHead>
@@ -225,7 +230,9 @@ export function ThemesView({
                     {row.ratio.toFixed(2)}:1
                   </TableDataCell>
                   <TableDataCell style={{ fontWeight: 700 }}>
-                    {row.grade}
+                    {row.fgToken === 'materialTextDisabled'
+                      ? 'Exempt'
+                      : row.grade}
                   </TableDataCell>
                 </TableRow>
               ))}

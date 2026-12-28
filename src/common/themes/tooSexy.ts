@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'tooSexy',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: 'currentColor',
+  anchorVisited: 'currentColor',
   borderDark: '#5a0302',
   borderDarkest: '#000000',
   borderLight: '#c81d19',
@@ -27,7 +27,7 @@ const theme: Theme = {
   hoverBackground: '#474973',
   material: '#B80100',
   materialDark: '#9a9e9c',
-  materialText: '#000000',
+  materialText: '#d4d4d4',
   materialTextDisabled: '#5a0302',
   materialTextDisabledShadow: '#fe5757',
   materialTextInvert: '#ffffff',

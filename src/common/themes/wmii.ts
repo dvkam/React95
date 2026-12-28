@@ -6,8 +6,8 @@ import type { Theme } from './types';
 
 const theme: Theme = {
   name: 'wmii',
-  anchor: 'rgb(129, 101, 79)',
-  anchorVisited: 'rgb(129, 101, 79)',
+  anchor: '#5d4939',
+  anchorVisited: '#5d4939',
   borderDark: 'rgb(145, 148, 75)',
   borderDarkest: 'rgb(64, 64, 64)',
   borderLight: 'rgb(193, 196, 139)',

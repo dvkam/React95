@@ -6,8 +6,8 @@ import type { Theme } from './types';
 
 const theme: Theme = {
   name: 'solarizedDark',
-  anchor: 'rgb(38, 139, 210)',
-  anchorVisited: 'rgb(38, 139, 210)',
+  anchor: '#51a2db',
+  anchorVisited: '#51a2db',
   borderDark: 'rgb(0, 43, 54)',
   borderDarkest: 'rgb(0, 43, 54)',
   borderLight: 'rgb(0, 43, 54)',
@@ -31,7 +31,7 @@ const theme: Theme = {
   hoverBackground: 'rgb(211, 54, 130)',
   material: 'rgb(7, 54, 66)',
   materialDark: 'rgb(7, 54, 66)',
-  materialText: 'rgb(131, 148, 150)',
+  materialText: '#8e9e9f',
   materialTextDisabled: 'rgb(0, 43, 54)',
   materialTextDisabledShadow: 'rgb(0, 43, 54)',
   materialTextInvert: 'rgb(238, 232, 213)',

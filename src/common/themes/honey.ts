@@ -6,8 +6,8 @@ import type { Theme } from './types';
 
 const theme: Theme = {
   name: 'honey',
-  anchor: 'rgb(128, 128, 0)',
-  anchorVisited: 'rgb(128, 128, 0)',
+  anchor: '#535300',
+  anchorVisited: '#535300',
   borderDark: 'rgb(170, 123, 0)',
   borderDarkest: 'rgb(64, 64, 64)',
   borderLight: 'rgb(255, 186, 0)',

@@ -16,6 +16,14 @@ import 'kit95/controls.css';
 
 Open **App setup** in the workbench to copy the imports for the current theme. Save the **Component JSX** example in `Example.tsx` next to that file. **Docs** also includes a complete example and optional font declarations.
 
+### Check text and link contrast
+
+Open **Themes** and choose a palette. The table shows normal text, links and visited links on material and canvas. Use the background and text tokens as a pair. A field uses `--kit95-canvas` with `--kit95-canvas-text`. A window uses `--kit95-material` with `--kit95-material-text`.
+
+Matrix, Polarized, Toner, Too Sexy and Violet Dark mix dark and light backgrounds. No single link color reaches 4.5:1 on both. Their links inherit the surrounding text color with `currentColor`. Keep the underline so readers can recognize a link. The table uses the visited token directly because browsers hide browsing history from computed styles.
+
+These checks cover the listed colors. Recheck custom backgrounds, selected rows, focus indicators and images in the final layout.
+
 ## Earlier transfer measurements
 
 The font and theme changes in `3552b6a` saved **35,115 bytes** on the initial workbench. Opening Examples downloaded the deferred controls. After a visit to all five views and one theme change, the saving was 14,977 bytes with caching disabled. Only the separate 59-theme test reached the 50% target. These measurements predate the static control styles.

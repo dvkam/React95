@@ -3,8 +3,8 @@ import type { Theme } from './types';
 export default {
   name: 'lilacRoseDark',
 
-  anchor: '#a65387',
-  anchorVisited: '#440381',
+  anchor: '#190c14',
+  anchorVisited: '#1c0136',
   background: '#3B3B58',
   borderDark: '#7F3163',
   borderDarkest: '#190000',

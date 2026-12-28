@@ -6,8 +6,8 @@ import type { Theme } from './types';
 
 const theme: Theme = {
   name: 'fxDev',
-  anchor: 'rgb(47, 138, 202)',
-  anchorVisited: 'rgb(47, 138, 202)',
+  anchor: '#7cb6de',
+  anchorVisited: '#7cb6de',
   borderDark: 'rgb(27, 33, 39)',
   borderDarkest: 'rgb(7, 9, 10)',
   borderLight: 'rgb(69, 82, 94)',

@@ -6,8 +6,8 @@ import type { Theme } from './types';
 
 const theme: Theme = {
   name: 'seawater',
-  anchor: 'rgb(0, 0, 128)',
-  anchorVisited: 'rgb(0, 0, 128)',
+  anchor: '#000061',
+  anchorVisited: '#000061',
   borderDark: 'rgb(167, 194, 224)',
   borderDarkest: 'rgb(167, 194, 224)',
   borderLight: 'rgb(167, 194, 224)',

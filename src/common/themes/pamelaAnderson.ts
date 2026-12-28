@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'pamelaAnderson',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#061543',
+  anchorVisited: '#27024a',
   borderDark: '#7e0541',
   borderDarkest: '#000000',
   borderLight: '#ff308f',

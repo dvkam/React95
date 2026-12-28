@@ -3,8 +3,8 @@ import type { Theme } from './types';
 const theme: Theme = {
   name: 'vermillion',
 
-  anchor: '#1034a6',
-  anchorVisited: '#440381',
+  anchor: '#000000',
+  anchorVisited: '#000000',
   borderDark: '#7f2120',
   borderDarkest: '#130405',
   borderLight: '#d25051',
@@ -27,7 +27,7 @@ const theme: Theme = {
   hoverBackground: '#000103',
   material: '#cf4545',
   materialDark: '#7f2120',
-  materialText: '#130405',
+  materialText: '#000000',
   materialTextDisabled: '#7f2120',
   materialTextDisabledShadow: '#e59697',
   materialTextInvert: '#EFE9F4',
