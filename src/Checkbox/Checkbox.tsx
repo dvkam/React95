@@ -37,6 +37,16 @@ type CheckboxProps = {
   | 'value'
 >;
 
+// React records the edit before the browser finishes or cancels a click.
+// Give React the prior value while keeping the native click intact.
+function trackChecked(input: HTMLInputElement, checked: boolean) {
+  const field = input;
+  const attempted = field.checked;
+  field.checked = checked;
+  if (attempted !== checked)
+    Reflect.set(HTMLInputElement.prototype, 'checked', attempted, field);
+}
+
 const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   (
     {
@@ -49,6 +59,7 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       label = '',
       onChange = noOp,
       onClick,
+      onInput,
       readOnly,
       style = {},
       value,
@@ -73,17 +84,42 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       const input = inputRef.current;
       if (!input) return undefined;
       input.indeterminate = indeterminate;
-      if (isControlled && !indeterminate) return undefined;
-      const reset = observeReset(input, () => {
-        if (!isControlled) setUncontrolledChecked(input.checked);
+      let activating = false;
+      const restore = () => {
+        if (!isControlled) {
+          const restored = activating ? !input.checked : input.checked;
+          trackChecked(input, restored);
+          setUncontrolledChecked(restored);
+        }
         input.indeterminate = indeterminate;
-      });
-      return () => reset.destroy();
+      };
+      const reset =
+        isControlled && !indeterminate
+          ? undefined
+          : observeReset(input, restore, 'microtask');
+      // Scripted clicks can arrive before a reset microtask. The browser
+      // already toggled the checkbox by the time the listener runs.
+      const activate = (event: Event) => {
+        if (input.matches(':disabled')) event.preventDefault();
+        activating = true;
+        reset?.flush();
+        activating = false;
+      };
+      input.addEventListener('click', activate, true);
+      return () => {
+        input.removeEventListener('click', activate, true);
+        reset?.destroy();
+      };
     }, [inputRef, indeterminate, isControlled]);
 
     const handleChange = useCallback(
       (e: ChangeEvent<HTMLInputElement>) => {
-        if (disabled || readOnly) return;
+        if (e.nativeEvent.defaultPrevented) {
+          if (!isControlled)
+            trackChecked(e.currentTarget, !e.currentTarget.checked);
+          return;
+        }
+        if (readOnly || e.currentTarget.matches(':disabled')) return;
         if (!isControlled) {
           setUncontrolledChecked(e.target.checked);
         }
@@ -93,7 +129,7 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
         }
         onChange(e);
       },
-      [disabled, indeterminate, isControlled, onChange, readOnly]
+      [indeterminate, isControlled, onChange, readOnly]
     );
 
     const mergedClassName = className
@@ -135,8 +171,14 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           aria-checked={indeterminate ? 'mixed' : ariaChecked}
           className={`${CHECKBOX_CLASS_NAME}__input`}
           disabled={disabled}
-          onChange={disabled ? undefined : handleChange}
-          onClick={handleClick}
+          onChange={handleChange}
+          onClick={event => {
+            if (!event.currentTarget.matches(':disabled')) handleClick(event);
+          }}
+          onInput={event => {
+            if (!readOnly && !event.currentTarget.matches(':disabled'))
+              onInput?.(event);
+          }}
           readOnly={readOnly ?? disabled}
           type='checkbox'
           value={value}
