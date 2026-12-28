@@ -14,6 +14,7 @@ export type ChoiceOptions = FieldOptions & {
   defaultChecked?: boolean;
   label?: string | number;
   ref?: ElementRef<HTMLInputElement>;
+  onInput?: (checked: boolean, event: Event) => void;
   onChange?: (checked: boolean, event: Event) => void;
 };
 
@@ -157,13 +158,19 @@ export function mountChoice(
       form?.addEventListener('reset', reset);
     }
     input.onclick = event => {
-      if (input.readOnly) event.preventDefault();
-      if (!input.matches(':disabled')) current.onClick?.(event);
+      const disabled = input.matches(':disabled');
+      if (disabled || input.readOnly) event.preventDefault();
+      if (!disabled) current.onClick?.(event);
     };
     sync();
     bindRef(next.ref, input);
   }
 
+  input.oninput = event => {
+    if (input.matches(':disabled') || input.readOnly) return;
+    if (current.indeterminate) input.indeterminate = true;
+    current.onInput?.(input.checked, event);
+  };
   input.onchange = event => {
     if (input.matches(':disabled') || input.readOnly) return;
     if (current.indeterminate) input.indeterminate = true;
@@ -181,7 +188,7 @@ export function mountChoice(
       form?.removeEventListener('reset', reset);
       if (radio) selectedRadios.delete(input);
       clearHandlers(input);
-      input.onchange = null;
+      input.oninput = input.onchange = null;
       bindRef();
       activeControls.delete(root);
       if (claimed) {

@@ -44,6 +44,20 @@ function fixtureSource() {
       return () => field.removeEventListener('change', commit);
     }
 
+    function ChoiceEvents() {
+      function report(event) {
+        const input = event.currentTarget;
+        window.choiceEvents.push([input.name, event.type, input.checked]);
+      }
+      function click(event) {
+        report(event);
+        if (window.cancelChoice) event.preventDefault();
+      }
+      const handlers = { onInput: report, onChange: report, onClick: click };
+      return h('form', { 'data-choice-events': '' },
+        h(Checkbox, { name: 'duplex', label: 'Duplex', ...handlers }));
+    }
+
     function Sample({ fixture }) {
       const { component, props, children } = fixture;
       const [tab, select] = useState('General');
@@ -141,6 +155,7 @@ function fixtureSource() {
       useEffect(() => { ready(); }, []);
       return ['original', 'highContrast'].map(theme =>
         h('section', { key: theme, 'data-kit95-theme': theme },
+          h(ChoiceEvents),
           fixtures.map(fixture =>
             h('div', { key: fixture.slug, 'data-family': fixture.slug },
               h(Sample, { fixture })))));
@@ -168,6 +183,8 @@ async function buildFixture() {
       const report = error => { window.issues.push(error.message); };
       window.issues = [];
       window.textCommits = [];
+      window.choiceEvents = [];
+      window.cancelChoice = true;
       const root = document.getElementById('root');
       const drafts = Array.from(root.querySelectorAll('textarea[name="notes"]'),
         field => captureTextInputDraft(field));
@@ -448,6 +465,34 @@ async function checkPage(page, { html, script }) {
   assert.deepEqual(await first.evaluate(readChoices), [
     { flag: 'yes', fixed: 'on' },
     { mode: 'false', paper: 'a4' }
+  ]);
+  const choices = first.locator('form[data-choice-events]');
+  const duplex = choices.locator('[name=duplex]');
+  const report = () =>
+    choices.evaluate(form => [
+      window.choiceEvents,
+      Object.fromEntries(new FormData(form))
+    ]);
+  const canceled = [['duplex', 'click', true]];
+  const accepted = ['click', 'change', 'input'].map(type => [
+    'duplex',
+    type,
+    true
+  ]);
+  await duplex.press('Space');
+  assert.deepEqual(await report(), [canceled, {}]);
+  await page.evaluate(() => {
+    window.cancelChoice = false;
+  });
+  await duplex.press('Space');
+  const printed = { duplex: 'on' };
+  assert.deepEqual(await report(), [[...canceled, ...accepted], printed]);
+  await choices.evaluate(form => form.reset());
+  assert.deepEqual(await report(), [[...canceled, ...accepted], {}]);
+  await duplex.press('Space');
+  assert.deepEqual(await report(), [
+    [...canceled, ...accepted, ...accepted],
+    printed
   ]);
   const attempt = async () => {
     await ink.evaluate(input => {
