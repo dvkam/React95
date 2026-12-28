@@ -14,11 +14,11 @@ const engines = createRequire(join(examples, 'html/package.json'))(
   'playwright-core'
 );
 const samples = {
-  Button: { children: 'Save' },
-  Anchor: { href: '#help', children: 'Help' },
+  Button: { as: 'a', href: '#save', children: 'Save' },
+  Anchor: { href: '#help', children: 'Help', referrerPolicy: 'no-referrer' },
   TextInput: { ariaLabel: 'Title' },
-  Radio: { label: 'Brief' },
-  Checkbox: { label: 'Publish' },
+  Radio: { name: 'format', label: 'Brief', checked: true },
+  Checkbox: { label: 'Publish', indeterminate: true },
   Select: { ariaLabel: 'Paper', options: [{ label: 'A4', value: 'a4' }] },
   MenuList: { ariaLabel: 'File', items: [{ id: 'open', label: 'Open' }] },
   Tooltip: { trigger: 'Help', text: 'Press F1' },
@@ -61,6 +61,7 @@ const names = Object.keys(samples).filter(
   name => manifest.exports['./' + paths.get(name) + '/dom']
 );
 assert.equal(names.length, 28);
+const fixtures = [...names, 'FullRadio', 'Copies'];
 
 function client(app, root) {
   const prefix = {
@@ -76,18 +77,25 @@ function client(app, root) {
         `import {${prefix}${name} as use${name}} from 'kit95/${paths.get(name)}/${app === 'html' ? 'dom' : app}';`
     )
     .join('\n');
-  const controls = names.map(name => 'use' + name).join(',');
+  const controls = fixtures.map(name => 'use' + name).join(',');
   const common = `
     import 'kit95/themes/original.css';
     import 'kit95/controls.css';
     const samples = ${JSON.stringify(Object.fromEntries(names.map(name => [name, samples[name]])))};
+    const useFullRadio = useRadio;
+    const useCopies = useTextInput;
+    samples.FullRadio = { name: 'format', label: 'Full', checked: false };
+    samples.Copies = { ariaLabel: 'Copies', type: 'number', defaultValue: 4, min: 1, step: 2 };
     const names = Object.keys(samples);
     const note = document.createElement('input');
     note.setAttribute('aria-label', 'Window note');
     const panel = { current: null };
     const resizeRef = { current: null };
-    window.refs = { panel, resizeRef };
+    const title = { current: null };
+    window.refs = { panel, resizeRef, title };
     function options(name, state) {
+      if (name === 'Button') return { ...samples.Button, className: state, disabled: state === 'before' };
+      if (name === 'TextInput') return { ...samples.TextInput, className: state, ref: title, multiline: state === 'after' };
       if (name === 'Window') return {
         className: state, ref: panel, resizable: state === 'before', resizeRef,
         header: state === 'before' ? 'Notes' : undefined,
@@ -135,7 +143,7 @@ function client(app, root) {
         let state = $state('before');
         window.update = next=>state=next;
         </script>
-        ${names.map(n => `<div {@attach use${n}(()=>options('${n}',state))}></div>`).join('\n')}`
+        ${fixtures.map(n => `<div {@attach use${n}(()=>options('${n}',state))}></div>`).join('\n')}`
       );
       return `import {mount,unmount} from 'svelte';
         import Fixtures from './Fixtures.svelte';
@@ -162,6 +170,23 @@ function client(app, root) {
       break;
   }
   return imports + '\n' + common + '\n' + code;
+}
+
+async function checkFields(page) {
+  const full = page.getByRole('radio', { name: 'Full' });
+  await full.evaluate(field => field.click());
+  assert.equal(await full.isChecked(), false);
+  assert.ok(await page.getByRole('radio', { name: 'Brief' }).isChecked());
+  const checkbox = page.getByRole('checkbox', { name: 'Publish' });
+  await checkbox.evaluate(field => field.click());
+  assert.ok(
+    await checkbox.evaluate(field => field.indeterminate && field.checked)
+  );
+  const copies = page.getByRole('spinbutton', { name: 'Copies', exact: true });
+  assert.ok(await copies.evaluate(field => field.validity.stepMismatch));
+  const help = page.getByRole('link', { name: 'Help', exact: true });
+  assert.equal(await help.getAttribute('referrerpolicy'), 'no-referrer');
+  assert.equal(await page.locator('a.kit95-button').getAttribute('href'), null);
 }
 
 async function check(browser, app) {
@@ -192,10 +217,12 @@ async function check(browser, app) {
     await page.goto('http://example.test/');
     await page.waitForFunction(
       count => document.querySelectorAll('.before').length === count,
-      names.length
+      fixtures.length
     );
+    await checkFields(page);
     const input = page.getByRole('textbox', { name: 'Title' });
     await input.fill('draft');
+    await input.evaluate(field => field.setSelectionRange(1, 4, 'backward'));
     assert.ok(
       await page.evaluate(() => {
         const { panel, resizeRef } = window.refs;
@@ -210,10 +237,24 @@ async function check(browser, app) {
     await page.evaluate(() => window.update('after'));
     await page.waitForFunction(
       count => document.querySelectorAll('.after').length === count,
-      names.length
+      fixtures.length
     );
     assert.equal(await input.inputValue(), 'draft');
-    assert.ok(await input.evaluate(field => field === document.activeElement));
+    assert.deepEqual(
+      await input.evaluate(field => [
+        field === document.activeElement,
+        field === window.refs.title.current,
+        field.localName,
+        field.selectionStart,
+        field.selectionEnd,
+        field.selectionDirection
+      ]),
+      [true, true, 'textarea', 1, 4, 'backward']
+    );
+    assert.equal(
+      await page.locator('a.kit95-button').getAttribute('href'),
+      '#save'
+    );
     assert.equal(
       await page.evaluate(() => window.refs.resizeRef.current),
       null
@@ -236,6 +277,7 @@ async function check(browser, app) {
     );
     await page.evaluate(() => window.dispose());
     await page.waitForFunction(() => !document.querySelector('.before'));
+    assert.equal(await page.evaluate(() => window.refs.title.current), null);
     assert.equal(await page.evaluate(() => window.refs.panel.current), null);
     assert.equal(
       await page.evaluate(() => window.refs.resizeRef.current),
