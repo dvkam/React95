@@ -170,7 +170,8 @@ describe('server tabs', () => {
       '<form>' +
         renderTabLinks(settings) +
         '<section class="kit95-tab-body" id="general"><input name="copies" value="2" required></section>' +
-        '<section class="kit95-tab-body" id="紙-100%" tabindex="-1"><input name="size" id="size" required></section></form>'
+        '<section class="kit95-tab-body" id="紙-100%" tabindex="-1"><input name="size" id="size" required></section></form>',
+      'general'
     );
     const [copies, size] = view.getAllByRole<HTMLInputElement>('textbox');
     if (!copies || !size) throw new Error('Missing test fields.');
@@ -179,6 +180,11 @@ describe('server tabs', () => {
     const control = start();
     expect(selected()).toHaveTextContent('Paper');
     expect(size).toHaveFocus();
+    fireEvent.click(selected());
+    expect(window.location.hash).toBe('#' + encodeURIComponent(paper.panelId));
+    const length = window.history.length;
+    fireEvent.click(selected());
+    expect(window.history.length).toBe(length);
     navigate('general');
     expect(selected()).toHaveFocus();
     expect(new FormData(root as HTMLFormElement).get('size')).toBe('draft');

@@ -1187,10 +1187,14 @@ assert.ok(bytes <= 6300, 'NumberInput DOM exceeds 6,300 gzip bytes');
 
   const serverImport = [
     "import * as fields from 'kit95/fields/server';",
-    "import { renderTable } from 'kit95/table/server';"
+    "import { renderTable } from 'kit95/table/server';",
+    "import { renderTabLinks, renderTabs } from 'kit95/tabs/server';"
   ].join('\n');
   const frameworkNeutralImports = [serverImport];
   const frameworkNeutralAssertions = [
+    "const sections = { ariaLabel: 'Print', items: [{ panelId: 'paper', label: 'Paper', panel: 'A & B' }] };",
+    'assert.match(renderTabLinks(sections), /href="#paper"/);',
+    'assert.match(renderTabs(sections), /A &amp; B/);',
     "assert.match(renderTable({ caption: 'A & B', bodies: [] }), /A &amp; B/);",
     "assert.match(fields.renderButton({ children: 'A & B' }), /A &amp; B/);",
     "assert.match(fields.renderAnchor({ href: '#help' }), /kit95-anchor/);",

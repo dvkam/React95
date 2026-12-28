@@ -108,7 +108,8 @@ export function enhanceTabs(root: HTMLElement) {
   }
 
   function activate(entry: Entry) {
-    if (entry !== selected) {
+    // An edit or failed validation can open a different section before a click.
+    if (fragment(view.location.hash) !== entry.panel.id) {
       // Browsers can limit repeated history writes during key repeats.
       try {
         view.history.pushState(view.history.state, '', entry.link.hash);

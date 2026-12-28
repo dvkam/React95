@@ -56,7 +56,7 @@ export async function checkTabLinks(browser, fixture) {
           body: fixture.html
         })
       );
-      await page.goto(url + hash);
+      await page.goto(url + (enhance ? '#tray' : hash));
       const copies = page.getByLabel('Copies');
       const size = page.getByLabel('Size');
       const print = page.getByRole('button', { name: 'Print' });
@@ -82,6 +82,8 @@ export async function checkTabLinks(browser, fixture) {
         await paper.waitFor();
         assert.equal(await size.inputValue(), 'A4');
         await size.and(page.locator(':focus')).waitFor();
+        await paper.click();
+        await page.waitForURL(url + hash);
         await paper.press('Home');
         await tray.and(page.locator(':focus')).waitFor();
         await page.waitForURL(url + '#tray');
