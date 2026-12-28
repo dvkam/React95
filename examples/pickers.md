@@ -258,6 +258,10 @@ mountMenuList(document.getElementById('commands')!, {
 
 By default, MenuList has the `menu` role. Use `inline: true` for horizontal navigation or set `role` and `aria-orientation` explicitly. Call `event.preventDefault()` in an item's `onClick` to skip `onSelect`. To manage focus yourself, set `manageFocus: false` and assign each item's `tabIndex`.
 
+If a focused menu loses all its enabled items, the menu itself keeps focus. When the items return, the first enabled item gets focus unless the user has moved elsewhere. Calling `item.blur()` and removing the item in the same task also triggers focus recovery. To move focus out of the menu, focus the next control before removing the item.
+
+Typing starts a new search after the menu empties. During text composition the menu leaves arrow keys and Enter to the input method.
+
 To supply your own menu contents, pass DOM nodes as `children` and omit `items`. Each menu adapter also exports a standalone item. Pass its content as `children`.
 
 | Adapter | Export                | Import path               |

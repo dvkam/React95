@@ -1,3 +1,5 @@
+import { isComposing } from '../common/isComposing';
+
 const menuSelector = '[role="menu"],[role="menubar"]';
 const itemSelector =
   '[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]';
@@ -29,6 +31,8 @@ export function createMenuController(
 ) {
   const saved = new Map<HTMLElement, string | null>();
   let active: HTMLElement | undefined;
+  let focused: HTMLElement | undefined;
+  let temporaryIndex = false;
   let search = '';
   let lastKey = 0;
   let destroyed = false;
@@ -37,6 +41,41 @@ export function createMenuController(
   // update the two affected tab stops without rescanning the menu.
   let enabled: HTMLElement[] = [];
   const positions = new Map<HTMLElement, number>();
+
+  function releaseRoot() {
+    if (temporaryIndex && root.getAttribute('tabindex') === '-1')
+      root.removeAttribute('tabindex');
+    temporaryIndex = false;
+  }
+
+  function recoverFocus() {
+    if (destroyed || !focused || !root.isConnected || positions.has(focused))
+      return;
+    const tree = root.getRootNode();
+    const target =
+      ('activeElement' in tree ? tree.activeElement : null) ??
+      root.ownerDocument.activeElement;
+    // Removing a focused item can leave focus on the document body.
+    if (target && target !== focused && target !== root.ownerDocument.body) {
+      focused = undefined;
+      return;
+    }
+    if (active) {
+      active.focus();
+      return;
+    }
+    if (!root.hasAttribute('tabindex')) {
+      root.setAttribute('tabindex', '-1');
+      temporaryIndex = true;
+    }
+    focused = root;
+    root.focus({ preventScroll: true });
+    if (!root.matches(':focus') && focused === root) {
+      focused = undefined;
+      releaseRoot();
+    }
+  }
+
   function sync() {
     const items = Array.from(
       root.querySelectorAll<HTMLElement>(itemSelector)
@@ -70,11 +109,44 @@ export function createMenuController(
       if (item.getAttribute('tabindex') !== index)
         item.setAttribute('tabindex', index);
     }
+    if (!active) search = '';
+    if (focused && !positions.has(focused)) {
+      // The DOM adapter can restore a keyed replacement during the update.
+      // Let that run before choosing another enabled item.
+      if (focused === root || (!active && !root.contains(focused)))
+        recoverFocus();
+      else queueMicrotask(recoverFocus);
+    }
+    if (active) releaseRoot();
+  }
+
+  function onBlur(event: FocusEvent) {
+    if (event.target !== focused) return;
+    if (
+      event.relatedTarget ||
+      (event.target === root && root.hasAttribute('tabindex'))
+    ) {
+      focused = undefined;
+      return;
+    }
+    // Chromium can fire focusout while removing an item. Allow sync to
+    // move focus before treating a blur to the document as a departure.
+    const previous = focused;
+    queueMicrotask(() => {
+      if (
+        previous === focused &&
+        root.contains(previous) &&
+        !disabled(previous) &&
+        !root.matches(':focus-within')
+      )
+        focused = undefined;
+    });
   }
 
   function onFocus(event: Event) {
     const item = owner(root, event.target);
     if (!item) return;
+    focused = event.target === item ? item : undefined;
     if (observer.takeRecords().length) sync();
     if (active === item || !positions.has(item)) return;
     active?.setAttribute('tabindex', '-1');
@@ -94,7 +166,7 @@ export function createMenuController(
     if (
       destroyed ||
       event.defaultPrevented ||
-      event.isComposing ||
+      isComposing(event) ||
       event.altKey ||
       event.ctrlKey ||
       event.metaKey
@@ -176,6 +248,7 @@ export function createMenuController(
     ]
   });
   root.addEventListener('focusin', onFocus);
+  root.addEventListener('focusout', onBlur);
   root.addEventListener('click', guardClick, true);
   if (options.listenForKeys !== false)
     root.addEventListener('keydown', handleKeyDown);
@@ -191,12 +264,15 @@ export function createMenuController(
     focusFirst() {
       if (destroyed) return;
       if (observer.takeRecords().length) sync();
-      enabled[0]?.focus();
+      if (enabled[0]) enabled[0].focus();
+      else recoverFocus();
     },
     destroy() {
       destroyed = true;
       observer.disconnect();
       root.removeEventListener('focusin', onFocus);
+      root.removeEventListener('focusout', onBlur);
+      releaseRoot();
       root.removeEventListener('click', guardClick, true);
       root.removeEventListener('keydown', handleKeyDown);
       for (const [item, index] of saved) restore(item, index);

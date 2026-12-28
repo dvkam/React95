@@ -138,3 +138,39 @@ it('prevents a disabled link from navigating even on a programmatic click', () =
   expect(click).not.toHaveBeenCalled();
   controller.destroy();
 });
+
+it('preserves the host tab index and never moves focus after teardown', async () => {
+  const { list, controller } = setup();
+  list.tabIndex = 0;
+  controller.focusFirst();
+  const children = Array.from(list.childNodes);
+  list.replaceChildren();
+  await Promise.resolve();
+  expect(list).toHaveFocus();
+  expect(list.tabIndex).toBe(0);
+  controller.destroy();
+  list.append(...children);
+  await Promise.resolve();
+  expect(list).toHaveFocus();
+  expect(list.tabIndex).toBe(0);
+});
+
+it.each([true, false])(
+  'keeps focus outside a shadow menu after removal, empty=%s',
+  async empty => {
+    const { list, controller } = setup();
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.append(list);
+    const outside = document.body.appendChild(document.createElement('button'));
+    controller.focusFirst();
+    expect(shadow.activeElement).toBe(list.firstElementChild);
+    if (empty) list.replaceChildren();
+    else list.firstElementChild?.remove();
+    outside.focus();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(outside).toHaveFocus();
+    controller.destroy();
+  }
+);

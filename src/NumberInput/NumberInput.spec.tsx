@@ -41,6 +41,63 @@ describe('<NumberInput />', () => {
     expect(input).toHaveValue(0);
   });
 
+  it.each(['detached host', 'late form ID', 'shadow tree'])(
+    'resets a field in a %s without another render',
+    async location => {
+      const parent = document.createElement('div');
+      const host = document.createElement('div');
+      const form = document.createElement('form');
+      const other = document.createElement('form');
+      form.id = 'order';
+      onTestFinished(() => parent.remove());
+      document.body.append(parent);
+      parent.append(other);
+      if (location === 'shadow tree') {
+        parent.attachShadow({ mode: 'open' }).append(form);
+        form.append(host);
+      } else if (location === 'late form ID') parent.append(host);
+      else parent.append(form);
+
+      const change = vi.fn();
+      const view = render(
+        <NumberInput
+          name='copies'
+          defaultValue={2}
+          step={2}
+          {...(location === 'late form ID' ? { form: 'order' } : {})}
+          onChange={change}
+        />,
+        { container: host, baseElement: host }
+      );
+      if (location === 'late form ID') parent.append(form);
+      if (location === 'detached host') form.append(host);
+      const input = view.getByRole('spinbutton') as HTMLInputElement;
+      const up = view.getByRole('button', { name: 'Increment' });
+      expect(input.form).toBe(form);
+      fireEvent.click(up);
+      expect(input).toHaveValue(4);
+      change.mockClear();
+      const reset = (target: HTMLFormElement) =>
+        act(async () => {
+          target.reset();
+          await new Promise(resolve => setTimeout(resolve, 0));
+        });
+      await reset(other);
+      expect(input).toHaveValue(4);
+      form.addEventListener('reset', e => e.preventDefault(), { once: true });
+      await reset(form);
+      expect(input).toHaveValue(4);
+      form.reset();
+      expect(new FormData(form).get('copies')).toBe('2');
+      expect(change).not.toHaveBeenCalled();
+      fireEvent.click(up);
+      expect(input).toHaveValue(4);
+      expect(change).toHaveBeenCalledExactlyOnceWith(4);
+      await reset(form);
+      expect(input).toHaveValue(2);
+    }
+  );
+
   it('restores a required default before immediate validation or submission', () => {
     const view = render(
       <form>
