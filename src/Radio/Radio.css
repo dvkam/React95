@@ -84,7 +84,7 @@
 
 /* Follow native group selection and form resets for uncontrolled radios. */
 .kit95-switch__input:checked + .kit95-radio__box:empty::after,
-.kit95-radio__mark {
+.kit95-switch__input:checked + .kit95-radio__box > .kit95-radio__mark {
   content: '';
   position: absolute;
   top: 50%;
