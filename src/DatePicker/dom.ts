@@ -7,7 +7,7 @@ import {
 } from '../common/elementProps';
 import { mountNumberInput } from '../NumberInput/dom';
 import { mountSelect } from '../Select/dom';
-import { initialDate, months, weekdays } from './calendar';
+import { initialDate, months, monthSelect, weekdays } from './calendar';
 import {
   changeDatePickerMonth,
   formatDatePickerDate,
@@ -77,10 +77,7 @@ export function mountDatePicker(
   let date = initialDate(options.date);
   let destroyed = false;
   const monthOptions = {
-    options: months,
-    ariaLabel: 'Month',
-    width: 128,
-    menuMaxHeight: 200,
+    ...monthSelect,
     onChange: ({ value }: { value: string | number }) =>
       choose(changeDatePickerMonth(date, date.year, Number(value)))
   };

@@ -352,7 +352,7 @@ async function checkPopups(page, rtl) {
   await tip.waitFor({ state: 'hidden' });
   await focused(help);
 
-  await button(page, 'Month').click();
+  await page.getByRole('combobox', { name: 'Month' }).click();
   await page.getByRole('option', { name: 'February' }).click();
   await button(page, 'Thursday, February 29, 2024').press(
     rtl ? 'ArrowLeft' : 'ArrowRight'

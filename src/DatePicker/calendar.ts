@@ -14,6 +14,15 @@ export const months = [
   'November',
   'December'
 ].map((label, index) => ({ label, value: index + 1 }));
+
+export const monthSelect = {
+  'aria-label': 'Month',
+  role: 'combobox',
+  options: months,
+  width: 128,
+  menuMaxHeight: 200
+};
+
 export const weekdays = [
   'Sunday',
   'Monday',

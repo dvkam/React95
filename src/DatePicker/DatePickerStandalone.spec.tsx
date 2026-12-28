@@ -18,7 +18,7 @@ describe('DatePicker', () => {
     const { getByRole } = render(
       <DatePicker date='2024-01-31' onAccept={accept} />
     );
-    fireEvent.mouseDown(getByRole('button', { name: 'Month' }));
+    fireEvent.mouseDown(getByRole('combobox', { name: 'Month' }));
     fireEvent.click(getByRole('option', { name: 'February' }));
     expect(getByRole('gridcell', { selected: true })).toHaveTextContent('29');
     fireEvent.click(getByRole('button', { name: 'OK' }));

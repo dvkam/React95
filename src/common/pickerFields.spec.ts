@@ -490,7 +490,7 @@ describe('mountDatePicker', () => {
     });
     const submit = vi.fn((event: Event) => event.preventDefault());
     form.addEventListener('submit', submit);
-    fireEvent.mouseDown(ui.getByRole('button', { name: 'Month' }));
+    fireEvent.mouseDown(ui.getByRole('combobox', { name: 'Month' }));
     ui.getByRole('option', { name: 'February' }).click();
     expect(ui.getByRole('gridcell', { selected: true })).toHaveTextContent(
       '29'
