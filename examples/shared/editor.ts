@@ -13,7 +13,10 @@ export const documents = ['Cover', 'Map', 'Ticket'].map(name => {
 // The framework owns each field. Kit95 handles keyboard navigation and history.
 export function connectEditor(
   form: HTMLFormElement,
-  enhanceTabs: (root: HTMLElement) => { destroy(): void },
+  enhanceTabs: (
+    root: HTMLElement,
+    options?: { initialPanelId?: string | undefined }
+  ) => { destroy(): void },
   reverse: () => void,
   afterRender: (commit: () => void) => void
 ) {
@@ -52,10 +55,13 @@ export function connectEditor(
     reverse();
     afterRender(() => {
       if (signal.aborted) return;
+      const initialPanelId = form.querySelector(
+        ':scope > [role="tabpanel"]:not([hidden])'
+      )?.id;
       tabs.destroy();
       restore();
       // Read the new order after focus returns to the edited section.
-      tabs = enhanceTabs(form);
+      tabs = enhanceTabs(form, { initialPanelId });
     });
   }
 

@@ -39,7 +39,7 @@ Pass the parent of the navigation and sections to `enhanceTabs` from `kit95/tabs
 
 Chromium and WebKit can follow the initial fragment after hydration. The browser then blurs the field the visitor just edited. The [shared example](shared/editor.ts) checks focus again when the page finishes loading.
 
-The example also saves the focused node before a reorder. After the framework moves the nodes, the example disconnects the old controller. It returns focus only if the field is still in the form and focus fell back to the body. It then connects the tabs in their new order. Waiting until after that last step to restore focus can hide the edited field.
+The example also saves the focused node before a reorder. After the framework moves the nodes, the example saves the visible section's ID and disconnects the old controller. It returns focus only if the field is still in the form and focus fell back to the body. It then connects the tabs in their new order. Passing the saved ID as `initialPanelId` keeps the section open even when the button or a table field has focus. Reordering leaves the URL and browser history alone. Waiting until after that last step to restore focus can hide the edited field.
 
 ## Run the examples
 

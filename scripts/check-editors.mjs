@@ -205,6 +205,16 @@ async function checkPage(browser, root, javaScriptEnabled) {
       'Map',
       'Cover'
     ]);
+    // Keep Map open even when the original URL names Cover and focus leaves the panel.
+    const historyLength = await page.evaluate(() => history.length);
+    await page.getByRole('button', { name: 'Reverse order' }).click();
+    await firstTab('Cover');
+    await tabs.getByRole('tab', { name: 'Map', selected: true }).waitFor();
+    await page.getByLabel('Cover title').press('Control+Enter');
+    await firstTab('Ticket');
+    await tabs.getByRole('tab', { name: 'Map', selected: true }).waitFor();
+    assert.equal(new URL(page.url()).hash, '#panel-cover');
+    assert.equal(await page.evaluate(() => history.length), historyLength);
     await tabs.getByRole('tab', { name: 'Map' }).press('ArrowRight');
     await tabs.getByRole('tab', { name: 'Cover', selected: true }).waitFor();
     await page.getByRole('button', { name: 'Reverse order' }).click();
