@@ -1172,6 +1172,10 @@ export function buildPackageExports(
       types: './dist/react.d.ts',
       import: './dist/react.js'
     },
+    './fields/server': {
+      types: './dist/fields/server.d.ts',
+      import: './dist/fields/server.js'
+    },
     './controls.css': './dist/controls.css',
     './reset.css': './dist/reset.css',
     './dist/reset.css': './dist/reset.css',

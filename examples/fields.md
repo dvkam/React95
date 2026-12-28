@@ -95,6 +95,42 @@ when the user makes a choice. If you decline the change, the form keeps its
 previous selection. For a download link, both Anchor and Button with
 `as: 'a'` accept `download`, `hrefLang` and `referrerPolicy`.
 
+## Render fields on the server
+
+Import the five renderers from `kit95/fields/server`. Each returns an HTML string you can include in a server response. They run in Node without a browser or framework. Load the same theme and field styles as in the browser examples.
+
+```js
+import {
+  renderAnchor,
+  renderButton,
+  renderCheckbox,
+  renderRadio,
+  renderTextInput
+} from 'kit95/fields/server';
+
+const notes = renderTextInput({
+  name: 'notes',
+  multiline: true,
+  defaultValue: 'Saved'
+});
+const publish = renderCheckbox({ name: 'publish', label: 'Publish' });
+const brief = renderRadio({ name: 'format', value: 'brief', label: 'Brief' });
+const save = renderButton({ type: 'submit', children: 'Save' });
+const help = renderAnchor({ href: '#instructions', children: 'Help' });
+
+const form = `<form id="settings">
+  <div id="notes">${notes}</div>
+  <div id="publish">${publish}</div>
+  <div id="brief">${brief}</div>
+  <div id="save">${save}</div>
+  <div id="help">${help}</div>
+</form>`;
+```
+
+The renderers escape labels, text and attribute values. Use plain strings or numbers for content and `className` for styling. Links accept relative URLs, HTTP, HTTPS, mailto and tel. Other schemes throw a `TypeError`. Supply callbacks, refs and inline styles on the client. A file input always starts without a file.
+
+The client code below works with this form or the hand-written HTML in the next section.
+
 ## Keep edits made before JavaScript loads
 
 Set `hydrate: true` on the first mount to reuse a server-rendered control.
@@ -217,8 +253,8 @@ control through its options.
 ```
 
 The [browser check](../scripts/check-enhancement.mjs) edits fields before
-loading each adapter. It checks Vue server rendering and HTML rendered by
-React. Run it against the installed example apps.
+loading each adapter. It checks the output of `kit95/fields/server` in all
+five browser adapters, plus Vue and React server rendering. Run it against the installed example apps.
 
 ```sh
 node scripts/check-enhancement.mjs ../kit95-apps --all-browsers
