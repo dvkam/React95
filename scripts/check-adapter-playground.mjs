@@ -30,10 +30,19 @@ async function checkInstructions(frame) {
   assert.equal(await hint.innerText(), 'Choose a folder, then press Save.');
 }
 
+async function checkHeading(page, name) {
+  const title = page.getByRole('heading', {
+    level: 1,
+    name: name + ' example',
+    exact: true
+  });
+  assert.equal(await title.count(), 1, name);
+}
+
 async function checkDownloads(page, origin) {
   const paths = [];
   page.on('request', request => paths.push(new URL(request.url()).pathname));
-  for (const { slug } of catalog.filter(sample => sample.offline)) {
+  for (const { slug, name } of catalog.filter(sample => sample.offline)) {
     const path = '/catalog/offline/' + slug + '.html';
     await page.goto(origin + path);
     assert.deepEqual(paths.splice(0), [path]);
@@ -41,6 +50,7 @@ async function checkDownloads(page, origin) {
     assert.ok(
       await page.locator('style').evaluate(node => node.sheet.cssRules.length)
     );
+    await checkHeading(page, name);
     const control = page.locator('app-root .kit95-' + slug).first();
     assert.ok(await control.isVisible(), slug);
     assert.ok(
@@ -390,6 +400,7 @@ async function check(browser) {
           )
           .first();
         await mount.waitFor({ state: 'attached' });
+        await checkHeading(sample, entry.name);
         const styles = await mount.evaluate(node =>
           Array.from(
             node.ownerDocument.styleSheets,

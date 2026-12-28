@@ -20,6 +20,15 @@ main {
   padding: clamp(6px, 3vw, 18px);
 }
 
+main > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
+
 app-root {
   display: block;
 }
@@ -51,12 +60,13 @@ function html({ slug, name }, script, size) {
   </head>
   <body>
     <main>
+      <h1>${name} example</h1>
       <app-root></app-root>
       <output></output>
     </main>
     <script type="module" src="./${script}"></script>
   </body>
-</html>`;
+</html>`.replaceAll(/>\s+</g, '><');
 }
 
 // Ask Angular to compile every component in one AOT build. The generated
