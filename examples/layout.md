@@ -45,3 +45,28 @@ Frame, ScrollView and Monitor accept children. Avatar shows its children when
 no image source is set. Avatar, Handle, Hourglass and Separator take a numeric
 pixel size or a CSS length. Counter pads its value to `minLength` digits,
 including the minus sign.
+
+## Read the window and its resize handle
+
+The five browser adapters accept a callback or a `{ current: null }` object in
+`ref`. It points to the rendered element inside the host. A window also
+accepts `resizeRef` for the handle. Use it to attach your own resize behavior.
+A callback receives `null` when you replace the ref, remove the element or
+destroy the control.
+
+```ts
+import { mountWindow } from 'kit95/window/dom';
+
+const handle = { current: null as HTMLSpanElement | null };
+const panel = mountWindow(document.body, {
+  header: 'Notes',
+  children: 'Drag the corner to resize.',
+  resizable: true,
+  resizeRef: handle,
+  style: { width: 320 }
+});
+```
+
+Numeric lengths such as `width: 320` use pixels. Unitless values such as
+`opacity: 0.8` and CSS custom properties keep their number. Use a string for
+other units.

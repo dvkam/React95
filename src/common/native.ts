@@ -45,6 +45,10 @@ export function setStyle(node: HTMLElement, style?: NativeStyle) {
       ? name
       : name.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
     node.style.setProperty(key, String(value));
+    // The CSS parser accepts unitless numbers for opacity and line-height.
+    // Retry rejected numeric lengths as pixels, as React does for width.
+    if (typeof value === 'number' && value && !node.style.getPropertyValue(key))
+      node.style.setProperty(key, value + 'px');
   }
 }
 
@@ -105,7 +109,11 @@ export function setChildren(
   items.forEach((item, index) => {
     const current = node.childNodes[index];
     if (current === item) return;
-    if (typeof item !== 'object' && current?.nodeType === 3) {
+    if (
+      typeof item !== 'object' &&
+      current?.nodeType === 3 &&
+      !items.includes(current)
+    ) {
       if (current.nodeValue !== String(item)) current.nodeValue = String(item);
     } else {
       node.insertBefore(
@@ -147,7 +155,11 @@ export function mountContainer<Options extends ContainerOptions>(
   return {
     update(next) {
       if (destroyed) return;
+      // A retained input can move into or out of a window body.
+      const focused = root.querySelector<HTMLElement>(':focus');
       renderRoot(next);
+      if (focused && root.contains(focused) && !focused.matches(':focus'))
+        focused.focus({ preventScroll: true });
       bind(next.ref, root);
     },
     destroy() {

@@ -152,7 +152,7 @@ describe('native layout updates', () => {
   it('attaches refs after insertion and clears each replaced ref once', () => {
     const seen: (HTMLElement | null)[] = [];
     function ref(node: HTMLElement | null) {
-      if (node) expect(form).toContainElement(node);
+      expect(node?.parentNode ?? form).toBe(form);
       seen.push(node);
     }
     const root = { current: null as HTMLElement | null };
@@ -170,6 +170,84 @@ describe('native layout updates', () => {
     frame.update({ ref });
     expect(root.current).toBeNull();
     expect(seen).toHaveLength(4);
+  });
+
+  it('keeps focus and selection when a window gains or drops its header', () => {
+    document.body.append(form);
+    const input = document.createElement('input');
+    input.value = 'Draft';
+    const panel = mountWindow(form, { children: input });
+    input.focus();
+    input.setSelectionRange(1, 4);
+    panel.update({ children: input, header: 'Save' });
+    expect(input).toHaveFocus();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([1, 4]);
+    panel.update({ children: input });
+    expect(input).toHaveFocus();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([1, 4]);
+    panel.destroy();
+  });
+
+  it('keeps a focused child when an earlier sibling disappears', () => {
+    document.body.append(form);
+    const input = document.createElement('input');
+    const frame = mountFrame(form, { children: ['Name', input] });
+    input.focus();
+    frame.update({ children: input });
+    expect(input).toHaveFocus();
+    frame.destroy();
+  });
+
+  it('preserves a supplied text node when inserting text before it', () => {
+    const child = document.createTextNode('old');
+    const frame = mountFrame(form, { children: child });
+    frame.update({ children: ['new', child] });
+    expect(form).toHaveTextContent('newold');
+    expect(form.firstElementChild?.lastChild).toBe(child);
+    frame.destroy();
+  });
+
+  it('accepts numeric CSS lengths and leaves unitless values alone', () => {
+    const frame = mountFrame(form, {
+      style: {
+        width: 120,
+        paddingTop: 4,
+        opacity: 0.5,
+        lineHeight: 2,
+        '--count': 5
+      }
+    });
+    const style = form.querySelector('div')?.style;
+    expect(style?.width).toBe('120px');
+    expect(style?.paddingTop).toBe('4px');
+    expect(style?.opacity).toBe('0.5');
+    expect(style?.lineHeight).toBe('2');
+    expect(style?.getPropertyValue('--count')).toBe('5');
+    frame.update({});
+    expect(form.firstElementChild).not.toHaveAttribute('style');
+    frame.destroy();
+  });
+
+  it('exposes the connected resize handle and drops stale callbacks', () => {
+    document.body.append(form);
+    const seen: (HTMLSpanElement | null)[] = [];
+    function resizeRef(handle: HTMLSpanElement | null) {
+      expect(handle?.isConnected ?? true).toBe(true);
+      seen.push(handle);
+    }
+    const panel = mountWindow(form, { resizable: true, resizeRef });
+    const handle = form.querySelector('span');
+    expect(seen).toEqual([handle]);
+    panel.update({ resizable: true, resizeRef, header: 'Save' });
+    panel.update({ resizeRef });
+    expect(seen).toEqual([handle, null]);
+    const next = { current: null as HTMLSpanElement | null };
+    panel.update({ resizable: true, resizeRef: next });
+    expect(next.current).toBe(form.querySelector('span'));
+    panel.destroy();
+    expect(next.current).toBeNull();
+    panel.update({ resizable: true, resizeRef });
+    expect(seen).toHaveLength(2);
   });
 
   it('preserves a focused child across legend changes and honors disabled fieldsets', () => {
