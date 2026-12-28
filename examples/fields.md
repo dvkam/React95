@@ -184,7 +184,7 @@ const copies = renderNumberInput({
 });
 ```
 
-The native number field accepts typed edits and participates in form validation, submission and reset before activation. The buttons start stepping once the adapter loads. Setting `step` to `'any'` allows fractional input and disables the step buttons. A read-only field still submits its value. A disabled field does not.
+The native number field accepts typed edits and participates in form validation, submission and reset before activation. The step buttons stay disabled until the adapter attaches. They return to that state on teardown. Setting `step` to `'any'` allows fractional input and disables the step buttons. A read-only field still submits its value. A disabled field does not.
 
 ## Keep edits made before JavaScript loads
 

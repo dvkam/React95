@@ -46,7 +46,7 @@ it('keeps form constraints and plain text labels in a native number field', () =
   expect(buttons[1]).toHaveAccessibleName(text);
   for (const button of buttons) {
     expect(button.type).toBe('button');
-    expect(button).toBeEnabled();
+    expect(button).toBeDisabled();
   }
   field.value = '10.5';
   expect(field.validity.rangeOverflow).toBe(true);
@@ -75,8 +75,20 @@ it('shares the step, finite number and disabled-button rules with the controller
   expect(form.querySelector('[name=any]')).toHaveAttribute('step', 'any');
   expect(form.querySelector('[name=empty]')).not.toHaveAttribute('min');
   expect(form.querySelector('[name=empty]')).toHaveAttribute('step', '1');
+  expect(form.querySelectorAll('button:disabled')).toHaveLength(8);
+  const controls = ['zero', 'any', 'off', 'empty'].map(name =>
+    mountNumberInput(form, { name, hydrate: true })
+  );
   expect(form.querySelectorAll('button:disabled')).toHaveLength(6);
   expect(form.querySelectorAll('button:enabled')).toHaveLength(2);
+  expect(
+    form
+      .querySelector('button:enabled')
+      ?.closest('.kit95-number-input')
+      ?.querySelector('input')
+  ).toHaveAttribute('name', 'empty');
+  for (const control of controls) control.destroy();
+  expect(form.querySelectorAll('button:disabled')).toHaveLength(8);
 });
 
 it('activates the existing quantity and buttons, then restores the native form', () => {
@@ -103,6 +115,7 @@ it('activates the existing quantity and buttons, then restores the native form',
   expect(field).toHaveFocus();
   expect(field.value).toBe('3.50');
   expect(up).toHaveAccessibleName('Add half');
+  expect(form.querySelectorAll('button:enabled')).toHaveLength(2);
   expect(onChange).not.toHaveBeenCalled();
   up.click();
   expect(onChange).toHaveBeenCalledOnce();
@@ -110,6 +123,7 @@ it('activates the existing quantity and buttons, then restores the native form',
   control.destroy();
   expect(ref.current).toBeNull();
   expect(form.innerHTML).toBe(html);
+  expect(form.querySelectorAll('button:disabled')).toHaveLength(2);
   up.click();
   expect(field.value).toBe('4');
   form.reset();
