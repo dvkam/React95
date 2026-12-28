@@ -217,6 +217,7 @@ function client(app, root) {
     window.actions=0;
     window.steps=[];
     window.choices=[];
+    window.toggleEvents=[];
     function options(i) {
       const [name,props]=fields[i];
       return {hydrate:true,...(props.multiple && {multiple:true}),
@@ -225,11 +226,13 @@ function client(app, root) {
         onInput(value,event){
           if(name==='TextInput')window.edits++;
           if(props.multiple)window.choices.push([event.type,value.map(option=>option.value)]);
+          if(name==='Checkbox'||name==='Radio')window.toggleEvents.push([name,event.type,value]);
         },
         onChange(value,event){
           if(name==='NumberInput')window.steps.push(value);
           if(props.name==='notes')window.textCommits.push(value);
           if(props.multiple)window.choices.push([event.type,value.map(option=>option.value)]);
+          if(name==='Checkbox'||name==='Radio')window.toggleEvents.push([name,event.type,value]);
         },
         onClick(event){if (i===5||i===6) {event.preventDefault(); window.actions++;}}
       };
@@ -585,6 +588,18 @@ async function check(browser, { app, html, script, css }) {
     assert.equal(await copies.inputValue(), '4');
     assert.ok(await page.getByRole('checkbox').isChecked());
     assert.ok(await page.getByRole('radio', { name: 'Brief' }).isChecked());
+    assert.deepEqual(await page.evaluate(() => window.toggleEvents), []);
+    await page.getByRole('checkbox').press('Space');
+    await page.getByRole('radio', { name: 'Full' }).check();
+    const events = [
+      ['Checkbox', 'input', false],
+      ['Checkbox', 'change', false],
+      ['Radio', 'input', true],
+      ['Radio', 'change', true]
+    ];
+    assert.deepEqual(await page.evaluate(() => window.toggleEvents), events);
+    await notes.evaluate(field => field.form.reset());
+    assert.deepEqual(await page.evaluate(() => window.toggleEvents), events);
     await page.evaluate(() => window.dispose());
     assert.ok(
       await page.evaluate(() => window.refs.every(node => node === null))
@@ -597,6 +612,8 @@ async function check(browser, { app, html, script, css }) {
           2
         );
       }
+      await page.getByRole('checkbox').press('Space');
+      assert.deepEqual(await page.evaluate(() => window.toggleEvents), events);
       await notes.fill('Native again');
       await notes.blur();
       assert.equal(await page.evaluate(() => window.edits), 1);
