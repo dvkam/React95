@@ -16,27 +16,27 @@ const theme: Theme = {
   canvasText: 'rgb(245, 247, 250)',
   canvasTextDisabled: 'rgb(27, 33, 39)',
   canvasTextDisabledShadow: 'rgb(107, 113, 122)',
-  canvasTextInvert: 'rgb(255, 255, 255)',
+  canvasTextInvert: '#000000',
   checkmark: 'rgb(245, 247, 250)',
   checkmarkDisabled: 'rgb(133, 136, 140)',
   desktopBackground: 'rgb(26, 58, 99)',
   flatDark: 'rgb(27, 33, 39)',
   flatLight: 'rgb(57, 66, 77)',
-  focusSecondary: 'rgb(255, 255, 255)',
+  focusSecondary: '#081f34',
   headerBackground:
     'linear-gradient(to right, rgb(26, 70, 102), rgb(26, 70, 102))',
   headerNotActiveBackground:
     'linear-gradient(to right, rgb(28, 33, 38), rgb(28, 33, 38))',
   headerNotActiveText: 'rgb(245, 247, 250)',
   headerText: 'rgb(245, 247, 250)',
-  hoverBackground: 'rgb(7, 77, 117)',
+  hoverBackground: '#409adb',
   material: 'rgb(57, 66, 77)',
   materialDark: 'rgb(28, 33, 38)',
   materialText: 'rgb(255, 255, 255)',
   materialTextDisabled: 'rgb(27, 33, 39)',
   materialTextDisabledShadow: 'rgb(107, 113, 122)',
-  materialTextInvert: 'rgb(255, 255, 255)',
-  progress: 'rgb(7, 77, 117)',
+  materialTextInvert: '#000000',
+  progress: '#409adb',
   tooltip: 'rgb(243, 242, 219)'
 };
 

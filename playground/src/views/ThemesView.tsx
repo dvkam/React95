@@ -201,7 +201,8 @@ export function ThemesView({
         label={`WCAG 2.1 contrast audit for ${activeEntry?.label ?? themeKey}`}
       >
         <p>
-          Normal text needs 4.5:1. Links that inherit their color use the
+          Normal text needs 4.5:1. Selection fills pass at 3:1 against the
+          surrounding surface. Links that inherit their color use the
           surrounding text color shown here. The table samples each gradient at
           257 points. A transparent title bar shows the window color underneath.
           Disabled controls have no minimum text contrast.

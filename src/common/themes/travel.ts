@@ -24,7 +24,7 @@ const theme: Theme = {
   headerNotActiveBackground: '#433d32',
   headerNotActiveText: '#b4a99e',
   headerText: '#d8d0c8',
-  hoverBackground: '#48604f',
+  hoverBackground: '#273b2a',
   material: '#908070',
   materialDark: '#9a9e9c',
   materialText: '#1a1813',

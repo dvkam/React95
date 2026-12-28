@@ -21,7 +21,7 @@ export type ContrastAuditRow = {
   fgValue: string;
   bgValue: string;
   ratio: number;
-  grade: 'AAA' | 'AA' | 'AA Large' | 'Fail';
+  grade: 'Pass' | 'AAA' | 'AA' | 'AA Large' | 'Fail';
 };
 
 export const FEATURED_THEME_KEYS: ThemeKey[] = [
@@ -303,6 +303,16 @@ export function getThemeContrastAudit(theme: Theme): ContrastAuditRow[] {
       bgToken: 'headerBackground'
     },
     {
+      pair: 'Tree selection against the window',
+      fgToken: 'hoverBackground',
+      bgToken: 'material'
+    },
+    {
+      pair: 'Active option against the list',
+      fgToken: 'hoverBackground',
+      bgToken: 'canvas'
+    },
+    {
       pair: 'Menu and tree selection',
       fgToken: 'materialTextInvert',
       bgToken: 'hoverBackground'
@@ -336,7 +346,9 @@ export function getThemeContrastAudit(theme: Theme): ContrastAuditRow[] {
       theme[bgToken] === 'transparent' ? theme.material : theme[bgToken];
     const ratio = getContrastRatio(fgValue, bgValue);
     let grade: ContrastAuditRow['grade'] = 'Fail';
-    if (ratio >= 7) {
+    if (fgToken === 'hoverBackground') {
+      grade = ratio >= 3 ? 'Pass' : 'Fail';
+    } else if (ratio >= 7) {
       grade = 'AAA';
     } else if (ratio >= 4.5) {
       grade = 'AA';

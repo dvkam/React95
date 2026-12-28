@@ -32,6 +32,14 @@ describe.each(THEME_ENTRIES)('$label palette', ({ key, theme }) => {
     }
   });
 
+  it('grades both selection fills at the non-text threshold', () => {
+    const rows = getThemeContrastAudit(theme).filter(
+      row => row.fgToken === 'hoverBackground'
+    );
+    expect(rows.map(row => row.bgToken)).toEqual(['material', 'canvas']);
+    for (const row of rows) expect(row.grade).toBe('Pass');
+  });
+
   it('keeps the dotted focus ring visible against the selection', () => {
     expect(
       getContrastRatio(theme.focusSecondary, theme.hoverBackground)
@@ -58,7 +66,9 @@ describe.each(THEME_ENTRIES)('$label palette', ({ key, theme }) => {
     background => {
       const rows = getThemeContrastAudit(theme).filter(
         row =>
-          row.bgToken === background && row.fgToken !== 'materialTextDisabled'
+          row.bgToken === background &&
+          row.fgToken !== 'materialTextDisabled' &&
+          row.fgToken !== 'hoverBackground'
       );
       expect(rows.map(row => row.fgToken)).toEqual([
         background + 'Text',
