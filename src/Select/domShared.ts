@@ -4,7 +4,7 @@ import type { PickerFieldOptions } from '../common/pickerFields';
 import { getSize } from '../common/utils';
 import type { SelectOption } from './core';
 
-type FrameOptions = PickerFieldOptions & {
+export type FrameOptions = PickerFieldOptions & {
   shadow?: boolean;
   width?: string | number;
 };

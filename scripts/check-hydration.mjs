@@ -78,8 +78,18 @@ function fixtureSource() {
           return h('form', null,
             h(Select, { ...props, options: [{ value: '3', label: 'March' }] }),
             h(SelectNative, {
-              'aria-label':'Size', name:'size', defaultValue:'s', readOnly:true, onChange:blocked,
+              'aria-label':'Size', name:'size', defaultValue:'s', readOnly:true, onChange:blocked, onInput:blocked,
               options:[{value:'s',label:'Small'},{value:'m',label:'Medium'},{value:'m',label:'Alternate'}]
+            }),
+            h(SelectNative, {
+              'aria-label':'Stock', name:'stock', value:'missing',
+              options:[{label:'Unavailable',disabled:true,options:[{value:'10'}]},{value:'10'},{value:'20'}]
+            }),
+            h(SelectNative, {
+              'aria-label':'Sheets', name:'sheets', multiple:true, defaultValue:['a4','letter','draft'],
+              readOnly:true, onChange:blocked, onInput:blocked,
+              options:[{value:'letter'}, {label:'ISO',options:[{value:'a4'},{value:'a5'}]},
+                {label:'Other',disabled:true,options:[{value:'draft'}]}]
             }));
         case 'NumberInput':
           return h('form', null,
@@ -204,6 +214,11 @@ async function checkPage(page, { html, script }) {
   const first = page.locator('section[data-kit95-theme="original"]');
   const ink = first.locator('input[name=accent]');
   const size = first.locator('select[name=size]');
+  const sheets = first.getByRole('listbox', { name: 'Sheets' });
+  const selectedSheets = () =>
+    sheets.evaluate(node => new FormData(node.form).getAll(node.name));
+  assert.deepEqual(await selectedSheets(), ['letter', 'a4']);
+  await sheets.selectOption(['a4', 'a5']);
   const level = first.locator('input[name=volume]');
   const previews = () =>
     first.evaluate(section =>
@@ -367,7 +382,17 @@ async function checkPage(page, { html, script }) {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await size.selectOption({ index: 1 });
+    await sheets.selectOption('letter');
   };
+  const stock = first.locator('select[name=stock]');
+  await stock.selectOption('20');
+  assert.deepEqual(
+    await stock.evaluate(node => [
+      node.selectedIndex,
+      new FormData(node.form).get(node.name)
+    ]),
+    [1, '10']
+  );
   const color = () =>
     ink.evaluate(node => [
       new FormData(node.form).get(node.name),
@@ -377,11 +402,13 @@ async function checkPage(page, { html, script }) {
   await attempt();
   assert.deepEqual(await color(), ['#445566', 'rgb(68, 85, 102)']);
   assert.equal(await size.evaluate(node => node.selectedIndex), 2);
+  assert.deepEqual(await selectedSheets(), ['a4', 'a5']);
   await ink.evaluate(node => node.form.reset());
   await size.evaluate(node => node.form.reset());
   await attempt();
   assert.deepEqual(await color(), ['#135790', 'rgb(19, 87, 144)']);
   assert.equal(await size.evaluate(node => node.selectedIndex), 0);
+  assert.deepEqual(await selectedSheets(), ['letter', 'a4']);
   await notes.evaluate(field => field.form.reset());
   assert.equal(await notes.inputValue(), original);
   await notes.fill('After hydration');

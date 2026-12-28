@@ -1681,6 +1681,17 @@ export const selectExamples = <>
     ref={React.createRef<HTMLSelectElement>()}
     onChange={option => { const month: string = option.value; void month; }}
   />
+  <Standalone_select_SelectNative
+    multiple
+    options={[{label:'Months',options:[{value:'1'},{value:'2',disabled:true}]}]}
+    defaultValue={['1'] as const}
+    onChange={(options, { fromEvent }) => {
+      const months: string[] = options.map(option => option.value);
+      const field: HTMLSelectElement = fromEvent.currentTarget;
+      void months;
+      void field;
+    }}
+  />
 </>;
 const monthState = extra_select_core_getSelectState(selectOptions, 1);
 const monthValue: number | undefined = monthState.selectedOption?.value;
