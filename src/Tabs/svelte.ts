@@ -263,8 +263,8 @@ export function createSvelteTabs<
             preserveTabFocus(tablist, tabEl, event);
           }
         }
-        tabOptions?.onClick?.(tab.value, event);
-        onChange?.(tab.value, event);
+        if (!event.defaultPrevented) tabOptions?.onClick?.(tab.value, event);
+        if (!event.defaultPrevented) onChange?.(tab.value, event);
       }
     };
   };

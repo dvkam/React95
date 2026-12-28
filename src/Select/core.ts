@@ -125,7 +125,6 @@ export function getSelectKeyAction(
     return undefined;
 
   if (combobox) {
-    if (!open && key === 'Enter') return { type: 'open' };
     if (open && key === 'Tab') return { type: 'commit', focusTrigger: false };
     if (key === 'Home') return { type: 'move', move: 'first' };
     if (key === 'End') return { type: 'move', move: 'last' };
@@ -140,10 +139,10 @@ export function getSelectKeyAction(
       return open ? { type: 'move', move: 'first' } : { type: 'open' };
     case 'End':
       return open ? { type: 'move', move: 'last' } : { type: 'open' };
+    case 'Enter':
     case ' ':
     case 'Space':
       return open ? { type: 'commit', focusTrigger: true } : { type: 'open' };
-    case 'Enter':
     case 'Tab':
       return open ? { type: 'commit', focusTrigger: !shiftKey } : undefined;
     case 'Escape':

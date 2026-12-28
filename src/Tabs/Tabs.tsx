@@ -64,8 +64,8 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
             selected,
             tabIndex,
             onClick(tabValue, event) {
-              onClick?.(tabValue, event);
-              onChange?.(tabValue, event);
+              if (!event.defaultPrevented) onClick?.(tabValue, event);
+              if (!event.defaultPrevented) onChange?.(tabValue, event);
             }
           });
         }

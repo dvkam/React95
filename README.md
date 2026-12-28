@@ -376,7 +376,7 @@ function ReportDates() {
 }
 ```
 
-With `Select`, press Space, Up or Down to open the list. Home and End move to the first and last options. Enter selects the active option. Escape closes the list and keeps the previous value. Type a prefix to find an option, or repeat its first letter to cycle through matches.
+With `Select`, press Enter, Space, Up or Down to open the list. Home and End move to the first and last options. Enter selects the active option. Escape closes the list and keeps the previous value. Type a prefix to find an option, or repeat its first letter to cycle through matches.
 
 A form reset restores an uncontrolled menu's default. A canceled reset leaves the choice alone. After `form.reset()` returns, `new FormData(form)` and form submissions use the restored choice, including when several fields share a name. The custom menu can update its displayed label on the next task. A controlled menu keeps the value supplied by its parent.
 

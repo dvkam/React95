@@ -651,6 +651,14 @@ describe('Tabs behavior', () => {
       expect(disabledClick.defaultPrevented).toBe(true);
       expect(controller.getValue()).toBe('home');
 
+      enabledPath.addEventListener('click', event => event.preventDefault(), {
+        once: true
+      });
+      enabledPath.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true })
+      );
+      expect(controller.getValue()).toBe('home');
+
       // Clicking an SVG path inside an enabled tab selects that tab.
       enabledPath.dispatchEvent(
         new MouseEvent('click', { bubbles: true, cancelable: true })

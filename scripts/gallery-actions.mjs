@@ -34,9 +34,16 @@ export async function checkActions(page, rtl) {
   const check = role('checkbox', 'checkbox');
   await check.press('Space');
   assert.ok(!(await check.isChecked()));
+  const events = async name =>
+    JSON.parse(await page.locator('main').getAttribute('data-' + name));
   const radio = role('radio', 'radio');
   await radio.press('Space');
+  assert.ok(!(await radio.isChecked()));
+  assert.equal(await events('radio'), null);
+  await radio.press('Space');
   assert.ok(await radio.isChecked());
+  await radio.press('Space');
+  assert.deepEqual((await events('radio')).sort(), ['change', 'input']);
 
   const select = family('select').getByRole('combobox', { name: 'Month' });
   const list = family('select').getByRole('listbox', { name: 'Month' });
@@ -129,8 +136,6 @@ export async function checkActions(page, rtl) {
     letter,
     { ...letter, name: 'Wrong.csv', mimeType: 'text/csv' }
   ]);
-  const events = async name =>
-    JSON.parse(await page.locator('main').getAttribute('data-' + name));
   const firstPick = { accepted: ['Letter.txt'], rejected: ['Wrong.csv'] };
   assert.deepEqual(await events('files'), [firstPick]);
   assert.equal(await input.inputValue(), '');
@@ -218,8 +223,24 @@ export async function checkActions(page, rtl) {
   const copies = settings.getByRole('textbox', { name: 'Copies per sheet' });
   await tray.press('Tab');
   await focus(copies);
+  await copies.fill('0');
+  await paper.click();
+  await paper.press('Enter');
+  await paper.press('Space');
+  assert.equal(await tray.getAttribute('aria-selected'), 'true');
+  assert.equal(new URL(page.url()).hash, '');
   await copies.fill('12');
+  await paper.evaluate(tab =>
+    tab.addEventListener('click', event => event.preventDefault(), {
+      once: true,
+      capture: true
+    })
+  );
+  await paper.click();
+  assert.equal(await tray.getAttribute('aria-selected'), 'true');
+  assert.equal(new URL(page.url()).hash, '');
   await tray.press('End');
+  await page.waitForURL('**/#paper-settings');
   await focus(paper);
   await page.keyboard.press('Tab');
   await focus(settings.getByRole('tabpanel', { name: 'Paper' }));

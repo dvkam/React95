@@ -284,6 +284,14 @@ describe('Tabs Solid adapter (kit95/tabs/solid)', () => {
     );
 
     try {
+      const display = tabs.getTabProps(findTab(tabs.tabs(), 'display'), {
+        onClick: (_value, event) => event.preventDefault()
+      });
+      display.onClick(new MouseEvent('click', { cancelable: true }));
+      flush();
+      expect(tabs.value()).toBe('general');
+      expect(onChange).not.toHaveBeenCalled();
+
       const disabledTab = findTab(tabs.tabs(), 'sound');
       const props = tabs.getTabProps(disabledTab, {
         nativeButton: false,

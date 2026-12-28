@@ -260,6 +260,18 @@ async function checkForm(page, rtl) {
   await page.waitForURL('**/#instructions');
 
   const paper = button(page, 'Paper');
+  await paper.evaluate(trigger =>
+    trigger.addEventListener('keydown', event => event.preventDefault(), {
+      once: true
+    })
+  );
+  await paper.press('Enter');
+  assert.equal(await paper.getAttribute('aria-expanded'), 'false');
+  await paper.press('Enter');
+  await focused(page.getByRole('option', { name: 'Letter' }));
+  assert.equal(await page.evaluate(() => window.submitted), undefined);
+  await page.keyboard.press('Escape');
+  await focused(paper);
   await paper.click();
   await page.keyboard.press('End');
   const option = page.getByRole('option', { name: 'A5' });

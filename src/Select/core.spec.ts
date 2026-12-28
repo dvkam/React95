@@ -98,7 +98,12 @@ describe('Select state without a framework or DOM', () => {
       type: 'commit',
       focusTrigger: false
     });
-    expect(getSelectKeyAction({ key: 'Enter' }, false)).toBeUndefined();
+    expect(getSelectKeyAction({ key: 'Enter' }, false)).toEqual({
+      type: 'open'
+    });
+    expect(
+      getSelectKeyAction({ key: 'Enter', shiftKey: true }, false)
+    ).toBeUndefined();
     expect(
       getSelectKeyAction({ key: 'ArrowUp', ctrlKey: true }, true)
     ).toBeUndefined();

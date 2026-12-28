@@ -63,6 +63,35 @@ describe('<Tabs />', () => {
     expect(getByRole('tab', { selected: true })).toHaveTextContent('Draft');
   });
 
+  it('distinguishes canceling a tab click from canceling navigation after selection', () => {
+    const change = vi.fn((_value: string, event: React.MouseEvent) =>
+      event.preventDefault()
+    );
+    let blocked = true;
+    const { getByRole } = render(
+      <Tabs value='draft' onChange={change}>
+        <Tab value='draft'>Draft</Tab>
+        <Tab
+          as='a'
+          href='#paper'
+          value='paper'
+          onClick={(_value, event) => {
+            if (blocked) event.preventDefault();
+          }}
+        >
+          Paper
+        </Tab>
+      </Tabs>
+    );
+    const link = getByRole('tab', { name: 'Paper' });
+    expect(fireEvent.click(link)).toBe(false);
+    fireEvent.keyDown(link, { key: ' ' });
+    expect(change).not.toHaveBeenCalled();
+    blocked = false;
+    expect(fireEvent.click(link)).toBe(false);
+    expect(change).toHaveBeenCalledExactlyOnceWith('paper', expect.anything());
+  });
+
   it('lets the tab and the list veto custom keyboard activation', () => {
     const change = vi.fn();
     const { getByRole } = render(

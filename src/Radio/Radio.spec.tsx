@@ -1,4 +1,5 @@
-import { createRef } from 'react';
+import { fireEvent, render } from '@testing-library/react';
+import { createRef, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { renderWithTheme } from '../../test/utils';
@@ -28,6 +29,106 @@ describe('<Radio />', () => {
 
       expect(handleChange).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it.each(['controlled', 'uncontrolled'])(
+    'reports only accepted changes in %s groups',
+    mode => {
+      const changes: string[] = [];
+      const inputs: string[] = [];
+      let blocked = true;
+      function Group() {
+        const [value, setValue] = useState('brief');
+        return (
+          <form aria-label='Format'>
+            {['brief', 'full'].map(format => (
+              <Radio
+                key={format}
+                name='format'
+                label={format}
+                value={format}
+                {...(mode === 'controlled'
+                  ? { checked: value === format }
+                  : { defaultChecked: format === 'brief' })}
+                onClick={event => {
+                  if (blocked) event.preventDefault();
+                }}
+                onInput={event => {
+                  expect(event.type).toBe('input');
+                  inputs.push(event.currentTarget.value);
+                }}
+                onChange={event => {
+                  expect(event.type).toBe(
+                    mode === 'controlled' ? 'change' : 'input'
+                  );
+                  expect(event.nativeEvent.type).toBe(
+                    mode === 'controlled' ? 'click' : 'input'
+                  );
+                  expect(event.currentTarget).toBe(event.target);
+                  expect(event.currentTarget).toBeChecked();
+                  changes.push(event.currentTarget.value);
+                  setValue(event.currentTarget.value);
+                }}
+              />
+            ))}
+          </form>
+        );
+      }
+      const { getByRole } = render(<Group />);
+      const full = getByRole('radio', { name: 'full' });
+      const brief = getByRole('radio', { name: 'brief' });
+      const form = getByRole('form') as HTMLFormElement;
+      const read = () => new FormData(form).get('format');
+      expect(fireEvent.click(full)).toBe(false);
+      expect(read()).toBe('brief');
+      blocked = false;
+      full.addEventListener('click', event => event.preventDefault(), {
+        capture: true,
+        once: true
+      });
+      expect(fireEvent.click(full)).toBe(false);
+      expect(read()).toBe('brief');
+      fireEvent.click(brief);
+      expect(changes).toEqual([]);
+      expect(inputs).toEqual([]);
+      fireEvent.click(full);
+      expect(read()).toBe('full');
+      fireEvent.click(full);
+      expect(changes).toEqual(['full']);
+      expect(inputs).toEqual(['full']);
+      fireEvent.click(brief);
+      expect(read()).toBe('brief');
+      expect(changes).toEqual(['full', 'brief']);
+      expect(inputs).toEqual(['full', 'brief']);
+      fireEvent.input(brief);
+      expect(inputs).toEqual(['full', 'brief', 'brief']);
+      expect(changes).toEqual(['full', 'brief']);
+    }
+  );
+
+  it('passes the same React input event to both uncontrolled callbacks', () => {
+    const parent = vi.fn();
+    const input = vi.fn();
+    const change = vi.fn((event: React.ChangeEvent<HTMLInputElement>) => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    const { getByRole } = render(
+      <form onInput={parent}>
+        <Radio onChange={change} onInput={input} />
+      </form>
+    );
+    const radio = getByRole('radio');
+    fireEvent.click(radio);
+    const event = change.mock.calls[0]?.[0];
+    expect(event).toBeDefined();
+    expect(input.mock.calls[0]?.[0]).toBe(event);
+    expect(event?.nativeEvent.target).toBe(radio);
+    expect(event?.nativeEvent.cancelable).toBe(false);
+    expect(event?.isDefaultPrevented()).toBe(true);
+    expect(event?.isPropagationStopped()).toBe(true);
+    expect(parent).not.toHaveBeenCalled();
+    expect(radio).toBeChecked();
   });
 
   describe('prop: disabled', () => {

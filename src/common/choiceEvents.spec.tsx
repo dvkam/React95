@@ -4,6 +4,7 @@ import { Checkbox } from '../Checkbox/Checkbox';
 import { mountCheckbox } from '../Checkbox/dom';
 import { renderCheckbox, renderRadio } from '../fields/server';
 import { mountRadio } from '../Radio/dom';
+import { Radio } from '../Radio/Radio';
 
 type Mode = 'React' | 'DOM';
 type Kind = 'checkbox' | 'radio';
@@ -41,8 +42,9 @@ function setup(renderer: Mode, kind: Kind, settings: Settings = {}) {
     ...options
   };
   if (renderer === 'React') {
+    const Choice = kind === 'radio' ? Radio : Checkbox;
     render(
-      <Checkbox
+      <Choice
         {...props}
         onInput={event => listen('input', event.currentTarget.checked)}
         onChange={event => listen('change', event.currentTarget.checked)}
@@ -79,6 +81,7 @@ function setup(renderer: Mode, kind: Kind, settings: Settings = {}) {
 
 describe.each([
   ['React', 'checkbox'],
+  ['React', 'radio'],
   ['DOM', 'checkbox'],
   ['DOM', 'radio']
 ] as const)('%s %s events', (renderer, kind) => {
