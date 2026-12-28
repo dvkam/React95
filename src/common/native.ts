@@ -6,6 +6,7 @@ import {
   type ElementRef,
   type NativeStyle
 } from './elementProps';
+import type { ClaimedControl } from './hydration';
 
 export { attribute, frame, setStyle, type NativeStyle } from './elementProps';
 
@@ -148,21 +149,32 @@ export function setChildren(
   while (node.childNodes.length > items.length) node.lastChild?.remove();
 }
 
+// Hydration never takes over a control already owned by a live mount.
+export const activeControls = new WeakSet<HTMLElement>();
+
 export function mountContainer<Options extends ContainerOptions>(
   host: HTMLElement,
   options: Options,
   tag: keyof HTMLElementTagNameMap,
   base: string,
-  render: (node: HTMLElement, next: Options) => void
+  render: (node: HTMLElement, next: Options) => void,
+  claimed?: ClaimedControl
 ): MountedControl<Options> {
-  let root = host.ownerDocument.createElement(options.as ?? tag);
+  let root =
+    claimed?.root ?? host.ownerDocument.createElement(options.as ?? tag);
+  activeControls.add(root);
   const bind = createRefBinding<HTMLElement>();
   let destroyed = false;
-  function renderRoot(next: Options) {
+  function renderRoot(snapshot: Options) {
+    const next = claimed
+      ? { ...claimed.defaults, ...claimed.appearance, ...snapshot }
+      : snapshot;
     const nextTag = next.as ?? tag;
     if (root.localName !== nextTag) {
       const replacement = host.ownerDocument.createElement(nextTag);
       clearHandlers(root);
+      activeControls.delete(root);
+      activeControls.add(replacement);
       root.replaceWith(replacement);
       root = replacement;
     }
@@ -174,7 +186,7 @@ export function mountContainer<Options extends ContainerOptions>(
     if (!destroyed) bind(next.ref, root);
   }
   renderRoot(options);
-  host.append(root);
+  if (!claimed) host.append(root);
   syncRef(options);
   return {
     update(next) {
@@ -191,7 +203,9 @@ export function mountContainer<Options extends ContainerOptions>(
       destroyed = true;
       bind();
       clearHandlers(root);
-      root.remove();
+      activeControls.delete(root);
+      if (claimed) claimed.release(root);
+      else root.remove();
     }
   };
 }

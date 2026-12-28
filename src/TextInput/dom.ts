@@ -1,7 +1,17 @@
 import type { MountedControl } from '../common/adapters/control';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
-import { attribute, clearHandlers, frame } from '../common/native';
-import { fieldAttributes, type FieldOptions } from '../common/nativeField';
+import { claimControl, nativeDefaults } from '../common/hydration';
+import {
+  activeControls,
+  attribute,
+  clearHandlers,
+  frame
+} from '../common/native';
+import {
+  fieldAttributes,
+  matchesField,
+  type FieldOptions
+} from '../common/nativeField';
 
 export type TextInputOptions = FieldOptions & {
   as?: 'input' | 'textarea';
@@ -41,16 +51,55 @@ export function mountTextInput(
 ): MountedControl<TextInputOptions> {
   const doc = host.ownerDocument;
   const bindRef = createRefBinding<HTMLInputElement | HTMLTextAreaElement>();
-  const root = doc.createElement('div');
+  const requestedTag =
+    options.as ??
+    (options.multiline === undefined
+      ? undefined
+      : options.multiline
+        ? 'textarea'
+        : 'input');
+  const claimed = claimControl(
+    host,
+    options,
+    'div',
+    'kit95-text-input',
+    candidate => {
+      const child = candidate.firstElementChild;
+      return (
+        candidate.childElementCount === 1 &&
+        (child?.localName === 'input' || child?.localName === 'textarea') &&
+        (!requestedTag || child.localName === requestedTag) &&
+        child.classList.contains('kit95-text-input__field') &&
+        (options.type === undefined ||
+          (child.localName === 'input' &&
+            (child.getAttribute('type') ?? 'text') === options.type)) &&
+        matchesField(child, options)
+      );
+    }
+  );
+  const root = claimed?.root ?? doc.createElement('div');
+  activeControls.add(root);
+  const existing = claimed?.root.querySelector<
+    HTMLInputElement | HTMLTextAreaElement
+  >('.kit95-text-input__field');
+  if (existing) claimed?.track(existing);
+  const fallback = existing?.defaultValue ?? '';
+  const defaults = claimed &&
+    existing && { ...claimed.appearance, ...nativeDefaults(existing) };
+  const multilineByDefault = existing?.localName === 'textarea';
   let field = createField(
-    options.as ?? (options.multiline ? 'textarea' : 'input')
+    requestedTag ?? (multilineByDefault ? 'textarea' : 'input'),
+    existing
   );
   let current = options;
   let destroyed = false;
 
-  function createField(tag: 'input' | 'textarea') {
-    const input = doc.createElement(tag);
-    input.className = 'kit95-text-input__field';
+  function createField(
+    tag: 'input' | 'textarea',
+    server?: HTMLInputElement | HTMLTextAreaElement | null
+  ) {
+    const input = server ?? doc.createElement(tag);
+    if (!server) input.className = 'kit95-text-input__field';
     input.oninput = event => {
       if (!input.matches(':disabled') && !input.readOnly)
         current.onInput?.(input.value, event);
@@ -76,9 +125,12 @@ export function mountTextInput(
     field.oninput = field.onchange = null;
   }
 
-  function update(next: TextInputOptions) {
+  function update(snapshot: TextInputOptions) {
     if (destroyed) return;
-    const tag = next.as ?? (next.multiline ? 'textarea' : 'input');
+    const next = defaults ? { ...defaults, ...snapshot } : snapshot;
+    const tag =
+      next.as ??
+      ((next.multiline ?? multilineByDefault) ? 'textarea' : 'input');
     const multiline = tag === 'textarea';
     const variant = next.variant ?? 'default';
     frame(
@@ -132,7 +184,7 @@ export function mountTextInput(
       attribute(field, 'step', next.step);
     }
 
-    const initial = String(next.value ?? next.defaultValue ?? '');
+    const initial = String(next.value ?? next.defaultValue ?? fallback);
     if (field.defaultValue !== initial) field.defaultValue = initial;
     const value =
       next.value !== undefined ? initial : replace ? draft : undefined;
@@ -159,10 +211,27 @@ export function mountTextInput(
   return {
     update,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       detach();
       bindRef();
-      root.remove();
+      activeControls.delete(root);
+      if (claimed && existing) {
+        const draft = field.value;
+        const focused = field.matches(':focus');
+        claimed.release(root);
+        if (existing.type !== 'file' && existing.value !== draft)
+          existing.value = draft;
+        if (focused && field !== existing) {
+          if (field.selectionStart !== null && existing.selectionStart !== null)
+            existing.setSelectionRange(
+              field.selectionStart,
+              field.selectionEnd,
+              field.selectionDirection ?? undefined
+            );
+          existing.focus({ preventScroll: true });
+        }
+      } else root.remove();
     }
   };
 }

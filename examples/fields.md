@@ -94,3 +94,132 @@ For a controlled radio group, set `checked` on every option. Update the group
 when the user makes a choice. If you decline the change, the form keeps its
 previous selection. For a download link, both Anchor and Button with
 `as: 'a'` accept `download`, `hrefLang` and `referrerPolicy`.
+
+## Keep edits made before JavaScript loads
+
+Set `hydrate: true` on the first mount to reuse a server-rendered control.
+Each example below has a host and one direct child. Keep the classes, tags
+and order shown. You can attach callbacks without repeating the server's
+link destinations, form actions, field constraints or accessible names.
+Explicit options override the original markup. Omit an option on a later
+update to use its original value again.
+
+```html
+<form id="settings">
+  <div id="notes">
+    <div class="kit95-text-input kit95-scrollview" data-variant="default">
+      <textarea class="kit95-text-input__field" name="notes" data-multiline>
+Saved</textarea>
+    </div>
+  </div>
+  <div id="publish">
+    <label class="kit95-checkbox" data-variant="default">
+      <input class="kit95-checkbox__input" type="checkbox" name="publish" />
+      <span class="kit95-checkbox__box" role="presentation"></span>
+      <span class="kit95-checkbox__label">Publish</span>
+    </label>
+  </div>
+  <div id="brief">
+    <label class="kit95-switch kit95-radio" data-variant="default">
+      <input
+        class="kit95-switch__input"
+        type="radio"
+        name="format"
+        value="brief"
+      />
+      <span class="kit95-radio__box" role="presentation"></span>
+      <span class="kit95-switch__label">Brief</span>
+    </label>
+  </div>
+  <div id="save">
+    <button
+      class="kit95-button"
+      type="submit"
+      data-size="md"
+      data-variant="default"
+    >
+      Save
+    </button>
+  </div>
+  <div id="help">
+    <a class="kit95-anchor" href="#instructions">Help</a>
+  </div>
+</form>
+```
+
+```ts
+const host = (id: string) => document.getElementById(id)!;
+const notes = mountTextInput(host('notes'), {
+  hydrate: true,
+  name: 'notes',
+  multiline: true,
+  defaultValue: 'Saved',
+  onInput(value) {
+    console.log(value);
+  }
+});
+mountCheckbox(host('publish'), {
+  hydrate: true,
+  name: 'publish',
+  label: 'Publish'
+});
+mountRadio(host('brief'), {
+  hydrate: true,
+  name: 'format',
+  label: 'Brief',
+  value: 'brief'
+});
+mountButton(host('save'), { hydrate: true, type: 'submit', children: 'Save' });
+mountAnchor(host('help'), {
+  hydrate: true,
+  href: '#instructions',
+  children: 'Help'
+});
+```
+
+A single-line TextInput uses `<input class="kit95-text-input__field" type="text" name="notes">`
+inside the same wrapper. The adapter recognizes an existing textarea or
+input type when omitted. A flat TextInput omits `kit95-scrollview`.
+
+Use `as` for a nonstandard button or anchor tag. With several controls in
+one host, pass a matching `id` or the field's `name`, `form` and choice
+`value` to identify it. Otherwise the adapter takes the first matching
+control that has no active binding.
+
+A user can select a file, change a radio button or edit the notes while
+the script loads. Uncontrolled fields keep those edits, focus and selection.
+Reset restores the original defaults. For controlled fields, read the live
+value or checked state before passing `value` or `checked`.
+
+If no matching control is available, the adapter creates one and leaves
+other children in place. Destroying a reused control restores its original
+markup and handlers. The field stays in the form with its current draft.
+Destroying a control created by the adapter removes it.
+
+Solid directives, Svelte attachments and Angular connections accept the
+same option on hosts containing this markup. In Vue, put the static
+server markup in the component's default slot. After mount, update the
+control through its options.
+
+```vue
+<TextInput
+  :options="{
+    hydrate: true,
+    name: 'notes',
+    multiline: true,
+    defaultValue: 'Saved'
+  }"
+>
+  <div class="kit95-text-input kit95-scrollview" data-variant="default">
+    <textarea class="kit95-text-input__field" name="notes" data-multiline>Saved</textarea>
+  </div>
+</TextInput>
+```
+
+The [browser check](../scripts/check-enhancement.mjs) edits fields before
+loading each adapter. It checks Vue server rendering and HTML rendered by
+React. Run it against the installed example apps.
+
+```sh
+node scripts/check-enhancement.mjs ../kit95-apps --all-browsers
+```
