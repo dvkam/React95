@@ -177,3 +177,15 @@ it('renders a clamped, labelled native range on the server', () => {
   expect(html).toContain('type="range"');
   expect(html).toContain('100% local, 0% shared');
 });
+
+it('stops updating previews if moving focus unmounts the comparison', () => {
+  const { container } = render(null);
+  const data = setup();
+  const view = mountVersionCompare(container, data);
+  const root = container.firstElementChild;
+  screen.getByRole('slider').focus();
+  container.addEventListener('focusin', () => view.destroy(), { once: true });
+  view.update({ ...data, after: { ...data.after, width: 900 } });
+  expect(root).not.toBeInTheDocument();
+  expect(root?.querySelector('img')).toBeNull();
+});

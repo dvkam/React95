@@ -90,7 +90,7 @@ export function mountFilterBar(
   };
   clear.onclick = () => {
     focusAfterRemoval(list);
-    current.onClear();
+    if (mounted()) current.onClear();
   };
 
   function createRow(id: string) {
@@ -103,7 +103,7 @@ export function mountFilterBar(
     row.append(remove);
     remove.onclick = () => {
       focusAfterRemoval(list, Array.from(list.children).indexOf(row));
-      current.onRemove(id);
+      if (mounted()) current.onRemove(id);
     };
     return {
       row,

@@ -233,3 +233,18 @@ it('keeps a custom trigger focused and treats replacement text as plain text', (
   expect(screen.getByText('0')).toBeVisible();
   bar.destroy();
 });
+
+it.each(['A, remove filter', 'Clear all'])(
+  'cancels %s when moving focus unmounts the bar',
+  name => {
+    const data = setup();
+    const bar = mount('dom', data);
+    const control = screen.getByRole('button', { name });
+    control.focus();
+    document.addEventListener('focusin', () => bar.destroy(), { once: true });
+    fireEvent.click(control);
+    expect(control).not.toBeInTheDocument();
+    expect(data.onClear).not.toHaveBeenCalled();
+    expect(data.onRemove).not.toHaveBeenCalled();
+  }
+);

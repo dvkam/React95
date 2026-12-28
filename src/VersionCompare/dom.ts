@@ -197,11 +197,12 @@ export function mountVersionCompare(
     attribute(root, 'dir', next.dir);
     if (
       fitted &&
-      [decrease, increase, input, ...buttons.map(({ action }) => action)].some(
-        item => item === root.ownerDocument.activeElement
-      )
-    )
+      (endpoints.matches(':focus-within') ||
+        [decrease, increase, input].some(item => item.matches(':focus')))
+    ) {
       describe.focus();
+      if (!mounted() || next !== current) return;
+    }
     for (const node of [
       endpoints,
       slider,
@@ -225,7 +226,10 @@ export function mountVersionCompare(
     stage.style.setProperty('--kit95-reveal', reveal + '%');
     stage.toggleAttribute('data-fitted', fitted);
     stage.toggleAttribute('data-draggable', draggable);
-    for (const entry of revisions) entry.update(view);
+    for (const entry of revisions) {
+      entry.update(view);
+      if (!mounted() || next !== current) return;
+    }
     if (changed || !draggable) {
       endDrag?.();
       endDrag = undefined;
