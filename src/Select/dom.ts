@@ -153,6 +153,8 @@ export function mountSelect<T extends SelectValue = SelectValue>(
       attribute(node, 'data-active', '');
     }
     if (combobox()) {
+      // Only a highlighted combobox row needs a target ID.
+      if (node && !node.id) node.id = menu.id + '-' + index;
       attribute(trigger, 'aria-activedescendant', node?.id);
       if (focus && node) revealOption(menu, node);
     } else if (focus) (node ?? menu).focus();
@@ -181,7 +183,6 @@ export function mountSelect<T extends SelectValue = SelectValue>(
       const node = row?.node ?? el('div', 'kit95-select__option');
       if (!row) {
         node.role = 'option';
-        node.id = menu.id + '-' + index;
         node.tabIndex = -1;
         node.dataset['index'] = String(index);
         menu.append(node);
