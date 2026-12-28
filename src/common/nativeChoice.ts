@@ -54,9 +54,13 @@ export function mountChoice(
   }
 
   function reset(event: Event) {
-    // Default actions run after reset listeners.
+    const restore = () => {
+      if (!event.defaultPrevented && input.form === event.target) sync();
+    };
+    // A native reset click can flush microtasks before the default action.
     queueMicrotask(() => {
-      if (!event.defaultPrevented) sync();
+      if (event.eventPhase) setTimeout(restore, 0);
+      else restore();
     });
   }
 
