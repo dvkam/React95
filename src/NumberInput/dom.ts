@@ -162,6 +162,7 @@ export function mountNumberInput(
   }
 
   let current = options;
+  let previousStyle: boolean | undefined;
   let controller: ReturnType<typeof bindNumberInput> | undefined;
   let form: HTMLFormElement | null = null;
   let destroyed = false;
@@ -171,10 +172,12 @@ export function mountNumberInput(
   function sync() {
     root.toggleAttribute('data-disabled', input.disabled);
     root.toggleAttribute('data-readonly', input.readOnly);
-    up.button.disabled = down.button.disabled =
+    const disabled =
       input.disabled ||
       input.readOnly ||
       input.step.trim().toLowerCase() === 'any';
+    up.button.toggleAttribute('disabled', disabled);
+    down.button.toggleAttribute('disabled', disabled);
   }
 
   function commit(value: number, event?: Event) {
@@ -256,22 +259,29 @@ export function mountNumberInput(
     }
     frame(root, styled ? classes.root : '', next);
     if (claimed && !next.style) root.style.cssText = css;
-    root.dataset['variant'] = resolveVariant(next.variant);
+    attribute(root, 'data-variant', resolveVariant(next.variant));
     if (next.width !== undefined) root.style.width = formatSize(next.width);
     attribute(root, 'dir', next.dir ?? dir);
-    field.className = styled ? classes.field : '';
-    input.className = styled ? classes.input : '';
-    buttons.className = styled ? classes.buttons : '';
-    up.button.className = down.button.className = styled ? classes.button : '';
-    up.icon.className = styled ? classes.icon + ' ' + classes.iconUp : '';
-    down.icon.className = styled ? classes.icon + ' ' + classes.iconDown : '';
-    up.icon.textContent = styled ? '' : '▲';
-    down.icon.textContent = styled ? '' : '▼';
-    up.button.setAttribute(
+    if (previousStyle !== styled) {
+      previousStyle = styled;
+      field.className = styled ? classes.field : '';
+      input.className = styled ? classes.input : '';
+      buttons.className = styled ? classes.buttons : '';
+      up.button.className = down.button.className = styled
+        ? classes.button
+        : '';
+      up.icon.className = styled ? classes.icon + ' ' + classes.iconUp : '';
+      down.icon.className = styled ? classes.icon + ' ' + classes.iconDown : '';
+      up.icon.textContent = styled ? '' : '▲';
+      down.icon.textContent = styled ? '' : '▼';
+    }
+    attribute(
+      up.button,
       'aria-label',
       next.incrementLabel ?? NUMBER_INPUT_DEFAULT_INCREMENT_LABEL
     );
-    down.button.setAttribute(
+    attribute(
+      down.button,
       'aria-label',
       next.decrementLabel ?? NUMBER_INPUT_DEFAULT_DECREMENT_LABEL
     );
@@ -284,9 +294,9 @@ export function mountNumberInput(
     attribute(input, 'min', resolveFiniteNumber(next.min));
     attribute(input, 'max', resolveFiniteNumber(next.max));
     attribute(input, 'step', resolveStep(next.step));
-    input.required = Boolean(next.required);
-    input.readOnly = Boolean(next.readOnly);
-    input.disabled = Boolean(next.disabled);
+    input.toggleAttribute('required', Boolean(next.required));
+    input.toggleAttribute('readonly', Boolean(next.readOnly));
+    input.toggleAttribute('disabled', Boolean(next.disabled));
     if (stale()) return;
 
     // Native reset and immediate FormData reads use the value attribute.
