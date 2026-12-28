@@ -35,7 +35,14 @@ export function checkAssets(name, bodies) {
 }
 
 // Use elapsed time on a quiet machine. CI checks the frame boundary instead.
-export function checkReport({ runs, encoding, latencyMs }) {
+export const modernControls = [
+  'filterBar',
+  'versionCompare',
+  'tokenField',
+  'presenceGroup'
+];
+
+export function checkReport({ runs, encoding, latencyMs }, modern = false) {
   for (const [name, budget] of Object.entries(limits)) {
     assert.equal(runs[name].length, 3, name + ' needs three cold runs');
     for (const { initial, total } of runs[name]) {
@@ -49,18 +56,77 @@ export function checkReport({ runs, encoding, latencyMs }) {
         budget[encoding] + 3000
       );
     }
-    for (const control of ['tabs', 'numbers']) {
+    for (const control of [
+      'tabs',
+      'numbers',
+      ...(modern ? modernControls : [])
+    ]) {
       const timing = latencyMs.nearestRank[name][control];
       assert.equal(timing.count, 60);
       within(name, control + ' p95 ms', timing.p95, 25);
+      if (modern)
+        assert.equal(
+          timing.lateFrames,
+          0,
+          name + ' ' + control + ' missed the first frame'
+        );
     }
   }
 }
 
 export async function timeKey(page, key, expected, maxFrames = Infinity) {
+  const { ms, frames } = await sampleKey(page, key, expected);
+  within(key, 'frames until ' + expected, frames, maxFrames);
+  return ms;
+}
+
+export async function sampleKey(page, key, expected, control) {
   // Arm before pressing so neither Playwright round trip is in the sample.
   const probe = await page.evaluateHandle(
-    ({ key, expected }) => {
+    ({ key, expected, control }) => {
+      function ready() {
+        const active = document.activeElement;
+        switch (control) {
+          case 'filterBar':
+            return expected === 'open'
+              ? active ===
+                  document.querySelector('.kit95-filter-bar__panel select')
+              : active.matches('.kit95-filter-bar [aria-expanded="false"]');
+          case 'versionCompare':
+            return (
+              active.matches('input[type=range]') &&
+              active.value === expected &&
+              active
+                .getAttribute('aria-valuetext')
+                ?.startsWith(expected + '% my copy')
+            );
+          case 'tokenField': {
+            if (!active.matches('[role=combobox]')) return false;
+            const option = document.getElementById(
+              active.getAttribute('aria-activedescendant')
+            );
+            return (
+              option?.getAttribute('aria-selected') === 'true' &&
+              option.textContent.includes(expected)
+            );
+          }
+          case 'presenceGroup': {
+            const roster = document.getElementById(
+              active.getAttribute('aria-controls')
+            );
+            return (
+              active.matches('.kit95-presence-group button') &&
+              active.getAttribute('aria-expanded') === expected &&
+              roster?.hasAttribute('data-expanded') === (expected === 'true')
+            );
+          }
+          default:
+            return active.matches('input[name="copies"]')
+              ? active.value === expected
+              : active.matches('[role="tab"][aria-selected="true"]') &&
+                  active.textContent.trim() === expected;
+        }
+      }
       const { promise, resolve, reject } = Promise.withResolvers();
       const timeout = setTimeout(
         () => reject(new Error(`${key} did not reach ${expected}`)),
@@ -74,12 +140,7 @@ export async function timeKey(page, key, expected, maxFrames = Infinity) {
           let frames = 0;
           function check() {
             frames++;
-            const active = document.activeElement;
-            const ready = active.matches('input[name="copies"]')
-              ? active.value === expected
-              : active.matches('[role="tab"][aria-selected="true"]') &&
-                active.textContent.trim() === expected;
-            if (ready) {
+            if (ready()) {
               clearTimeout(timeout);
               resolve({
                 ms: Number((performance.now() - start).toFixed(1)),
@@ -93,13 +154,11 @@ export async function timeKey(page, key, expected, maxFrames = Infinity) {
       );
       return { promise };
     },
-    { key, expected }
+    { key, expected, control }
   );
   try {
     await page.keyboard.press(key);
-    const { ms, frames } = await probe.evaluate(result => result.promise);
-    within(key, 'frames until ' + expected, frames, maxFrames);
-    return ms;
+    return await probe.evaluate(result => result.promise);
   } finally {
     await probe.dispose();
   }
