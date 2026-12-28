@@ -291,6 +291,48 @@ inputs, omit the `value` binding.
 </TextInput>
 ```
 
+## Keep a numeric draft
+
+Render the styled NumberInput inside a host, then attach the DOM adapter
+with `hydrate: true`. The host needs a direct `div.kit95-number-input`
+child, or a matching `as` tag. The adapter looks for the number input in
+`.kit95-number-input__field` and both spinner buttons in
+`.kit95-number-input__buttons`. The buttons need their original icons,
+`type="button"` and the `increment` and `decrement` values of
+`data-number-input-action`. A missing or mismatched field stays in place
+and the adapter appends a new control.
+
+```js
+import 'kit95/number-input.css';
+import { mountNumberInput } from 'kit95/number-input/dom';
+
+const amount = mountNumberInput(document.getElementById('amount-host'), {
+  hydrate: true,
+  onChange(value) {
+    console.log(value);
+  }
+});
+```
+
+With only callbacks, the DOM adapter reads the name, external form,
+constraints, labels, disabled and read-only state from the field.
+Angular's `connectNumberInput`, Solid's `createNumberInputRef` and
+Svelte's `attachNumberInput` accept the same options. The adapter keeps
+cleared fields and incomplete numbers such as `1e` while the user is
+typing. A form reset restores the server value. An explicit `value`
+overrides the draft.
+
+Vue's NumberInput renders its own markup. Use matching props on the
+server and client and pass `hydrate` directly to the component. Use
+`inputRef` to access the field. Omit `modelValue` and `value` to keep
+edits made before mount.
+
+```vue
+<NumberInput hydrate name="copies" :default-value="2" :min="1" />
+```
+
+## Verify the form
+
 The [browser check](../scripts/check-enhancement.mjs) edits fields before
 loading each adapter. It checks the output of `kit95/fields/server` in all
 five browser adapters, plus Vue and React server rendering. Run it against the installed example apps.

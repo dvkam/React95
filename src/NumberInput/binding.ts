@@ -28,7 +28,9 @@ export function bindNumberInput(
   const input = element;
   let disposed = false;
   let pendingBlurCommit = false;
-  let hasValueOrEdited = !Number.isNaN(parseNumberInputValue(input.value));
+  let hasValueOrEdited =
+    input.defaultValue !== '' ||
+    !Number.isNaN(parseNumberInputValue(input.value));
   let earlyResetTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
   let lastResetClickEvent: Event | null = null;

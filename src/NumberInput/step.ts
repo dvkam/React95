@@ -104,7 +104,7 @@ export function stepNumberInputElement(
   count = 1,
   options?: { readonly commit?: boolean }
 ): number | undefined {
-  if (input.disabled || input.readOnly) {
+  if (input.matches(':disabled') || input.readOnly) {
     return undefined;
   }
 
