@@ -69,6 +69,8 @@ The picker sets `browseFocusRef.current` to its file input and clears the ref on
 
 The picker clears its native input after each choice so the user can pick the same file again. Read the files in `onPick`. A form reset clears local rejections. To manage errors in your app, pass `rejections` and remove an entry by ID in `onDismissRejection`.
 
+Pass a new `items` array for each update. Replace changed transfer records so the queue can compare phases and announce each result once. You can reuse the remaining records or supply a fresh snapshot from your service. In React, keep `onAction` and `onSelectItem` stable when possible. A new handler makes every row update.
+
 Your app starts uploads and reports progress through the [transfer queue](transfers). The queue groups completion and failure announcements. Set `announceInternally: false` on either control if your app already announces those events.
 
 ## Sort files
@@ -186,3 +188,15 @@ These times include synchronous layout. Each number is the median of three runs 
 | Move focus one row |       1.4 ms |      0.8 ms |       7.8 ms |      4.1 ms |
 
 The script also reports the time spent in each update call before it reads the layout. With 5,000 rows, the table call fell from 13.9 ms to 2.5 ms and the tree call fell from 13.35 ms to 2.6 ms.
+
+## Measure transfer progress
+
+Run the following command against the same builds used for tables and trees.
+
+```sh
+node scripts/measure-data-controls.mjs --transfers ../kit95-apps .
+```
+
+The script mounts 100 and 1,000 uploads in the DOM and React renderers. It advances one file with focus on its Cancel button and checks the progress value after every update. `Fresh` creates a new record for every file. `Shared` replaces only the changed file. Both use stable callbacks. React commits synchronously for this comparison.
+
+Each renderer gets eight mounts and 48 edits per size and snapshot type. The script counts mutations on a separate edit. In Chromium 156, a fresh snapshot of 1,000 files produced 12 DOM mutations in the DOM adapter, down from 8,005.

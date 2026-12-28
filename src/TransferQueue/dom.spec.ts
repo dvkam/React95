@@ -17,6 +17,67 @@ const second: TransferItem = {
   phase: 'queued'
 };
 
+it('changes only the advancing row when an upload service supplies fresh objects', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const items = [first, { ...second, actions: ['remove'] as const }];
+  const options = { items, onAction: vi.fn() };
+  const view = mountTransferQueue(host, options);
+  onTestFinished(() => {
+    view.destroy();
+    host.remove();
+  });
+  const ui = within(host);
+  const next = vi.fn();
+  const remove = ui.getByRole('button', { name: 'Remove b.pdf' });
+  remove.focus();
+  const unchanged = remove.closest('li');
+  if (!unchanged) throw new Error('Missing second row');
+  const observer = new MutationObserver(() => {});
+  observer.observe(unchanged, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    characterData: true
+  });
+  view.update({
+    items: [
+      { ...first, sent: 3 },
+      { ...second, actions: ['remove'] }
+    ],
+    onAction: next
+  });
+  expect(observer.takeRecords()).toHaveLength(0);
+  observer.disconnect();
+  expect(
+    ui.getByRole('progressbar', { name: 'Upload progress for a.pdf' })
+  ).toHaveAttribute('value', '75');
+  expect(remove).toHaveFocus();
+  remove.click();
+  expect(next).toHaveBeenCalledWith('b', 'remove');
+  view.update({
+    items: [first, { ...second, actions: ['cancel'] }],
+    onAction: next
+  });
+  expect(ui.getByRole('button', { name: 'Cancel b.pdf' })).toBeInTheDocument();
+  expect(remove).not.toBeInTheDocument();
+});
+
+it('sees a changed action even when the caller edits the same array', () => {
+  const host = document.createElement('div');
+  const actions: ('cancel' | 'remove')[] = ['cancel'];
+  const options = { items: [{ ...first, actions }], onAction: vi.fn() };
+  const view = mountTransferQueue(host, options);
+  const old = host.querySelector('[data-action="cancel"]');
+  expect(old).not.toBeNull();
+  actions[0] = 'remove';
+  view.update(options);
+  expect(host.contains(old)).toBe(false);
+  host.querySelector<HTMLButtonElement>('[data-action="remove"]')?.click();
+  expect(options.onAction).toHaveBeenCalledWith('a', 'remove');
+  view.destroy();
+});
+
 it('preserves active actions during progress and moves focus when controls disappear', () => {
   const host = document.createElement('div');
   const browseFocus = document.createElement('input');

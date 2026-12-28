@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  memo,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -18,6 +19,7 @@ import {
   type TransferAction,
   type TransferItem
 } from './core';
+import { rowSnapshot, sameTransfer } from './rows';
 
 export type {
   TransferAction,
@@ -111,6 +113,128 @@ function BatchStatus({ items }: { items: readonly TransferItem[] }) {
 
 const segments = [0, 1, 2, 3, 4, 5, 6, 7];
 
+type FocusedRow = { element: HTMLElement; id: string; index: number };
+type RowProps = {
+  onAction: TransferQueueProps['onAction'];
+  onSelectItem: TransferQueueProps['onSelectItem'];
+  supportsPause: boolean;
+  item: TransferItem;
+  selected: boolean;
+  index: number;
+  focused: RefObject<FocusedRow | null>;
+};
+
+const TransferRow = memo(
+  function TransferRow({
+    item,
+    selected,
+    index,
+    focused,
+    onAction,
+    onSelectItem,
+    supportsPause
+  }: RowProps) {
+    const focusRef = focused;
+    const percent = getPercent(item);
+    const actions = getAvailableActions(item, { supportsPause });
+    const trackFocus = {
+      onFocus(event: FocusEvent<HTMLElement>) {
+        focusRef.current = {
+          element: event.currentTarget,
+          id: item.id,
+          index
+        };
+      },
+      onBlur(event: FocusEvent<HTMLElement>) {
+        const prior = focusRef.current;
+        if (event.relatedTarget) focusRef.current = null;
+        // A browser may blur a button while React is removing it.
+        // Keep its position until the layout effect restores focus.
+        else
+          queueMicrotask(() => {
+            if (focusRef.current === prior && prior?.element.isConnected)
+              focusRef.current = null;
+          });
+      }
+    };
+    const name = (
+      <>
+        {onSelectItem && <span aria-hidden='true'>{selected ? '✓' : ''}</span>}
+        <bdi>{item.name}</bdi>
+      </>
+    );
+    return (
+      <li data-selected={selected ? 'true' : undefined} data-phase={item.phase}>
+        {onSelectItem ? (
+          <button
+            {...trackFocus}
+            data-name=''
+            type='button'
+            aria-pressed={selected}
+            onClick={() => onSelectItem(item.id)}
+          >
+            {name}
+          </button>
+        ) : (
+          <span data-name='' tabIndex={-1} {...trackFocus}>
+            {name}
+          </span>
+        )}
+        <div className='kit95-transfer-queue__progress'>
+          <progress
+            aria-label={`Upload progress for ${item.name}`}
+            max={100}
+            value={percent ?? undefined}
+          />
+          <div className='kit95-transfer-queue__meter' aria-hidden='true'>
+            {segments.map(segment => {
+              const filled =
+                percent === null
+                  ? segment >= 2 && segment <= 4
+                  : segment < Math.round((percent * segments.length) / 100);
+              return (
+                <span key={segment} data-filled={filled ? 'true' : undefined} />
+              );
+            })}
+          </div>
+          <span aria-hidden='true'>
+            {percent === null ? '…' : `${percent}%`}
+          </span>
+        </div>
+        <span>{getPhaseStatusText(item)}</span>
+        <div className='kit95-transfer-queue__actions'>
+          {actions.map(action => (
+            <button
+              type='button'
+              key={action}
+              {...trackFocus}
+              data-action={action}
+              aria-label={`${ACTION_LABELS[action]} ${item.name}`}
+              onClick={() => onAction(item.id, action)}
+            >
+              {ACTION_LABELS[action]}
+            </button>
+          ))}
+        </div>
+        {item.phase === 'failed' && item.error && (
+          <div className='kit95-transfer-queue__error'>
+            <span aria-hidden='true'>!</span>
+            <bdi>{item.error}</bdi>
+          </div>
+        )}
+      </li>
+    );
+  },
+  (previous, next) =>
+    previous.selected === next.selected &&
+    previous.index === next.index &&
+    previous.focused === next.focused &&
+    previous.onAction === next.onAction &&
+    previous.onSelectItem === next.onSelectItem &&
+    previous.supportsPause === next.supportsPause &&
+    sameTransfer(previous.item, next.item)
+);
+
 export const TransferQueue = forwardRef<HTMLDivElement, TransferQueueProps>(
   function TransferQueue(
     {
@@ -128,15 +252,18 @@ export const TransferQueue = forwardRef<HTMLDivElement, TransferQueueProps>(
     ref
   ) {
     const list = useRef<HTMLUListElement>(null);
-    const focused = useRef<{
-      element: HTMLElement;
-      id: string;
-      index: number;
-    } | null>(null);
+    const focused = useRef<FocusedRow | null>(null);
 
     useLayoutEffect(() => {
       const prior = focused.current;
-      if (!prior || prior.element.isConnected || !list.current) return;
+      if (!prior || !list.current) return;
+      // A keyed row can move without firing another focus event. Remember
+      // its new position in case the next update removes it.
+      if (prior.element.isConnected) {
+        if (items[prior.index]?.id !== prior.id)
+          prior.index = items.findIndex(item => item.id === prior.id);
+        return;
+      }
       focused.current = null;
       const doc = prior.element.ownerDocument;
       if (doc.activeElement !== doc.body) return;
@@ -182,111 +309,18 @@ export const TransferQueue = forwardRef<HTMLDivElement, TransferQueueProps>(
           </div>
         )}
         <ul ref={list} aria-label={ariaLabel} tabIndex={-1}>
-          {items.map((item, index) => {
-            const percent = getPercent(item);
-            const actions = getAvailableActions(item, { supportsPause });
-            const selected = selectedId === item.id;
-            const trackFocus = {
-              onFocus(event: FocusEvent<HTMLElement>) {
-                focused.current = {
-                  element: event.currentTarget,
-                  id: item.id,
-                  index
-                };
-              },
-              onBlur(event: FocusEvent<HTMLElement>) {
-                const prior = focused.current;
-                if (event.relatedTarget) focused.current = null;
-                // A browser may blur a button while React is removing it.
-                // Keep its position until the layout effect restores focus.
-                else
-                  queueMicrotask(() => {
-                    if (focused.current === prior && prior?.element.isConnected)
-                      focused.current = null;
-                  });
-              }
-            };
-            const name = (
-              <>
-                {onSelectItem && (
-                  <span aria-hidden='true'>{selected ? '✓' : ''}</span>
-                )}
-                <bdi>{item.name}</bdi>
-              </>
-            );
-            return (
-              <li
-                key={item.id}
-                data-selected={selected ? 'true' : undefined}
-                data-phase={item.phase}
-              >
-                {onSelectItem ? (
-                  <button
-                    {...trackFocus}
-                    data-name=''
-                    type='button'
-                    aria-pressed={selected}
-                    onClick={() => onSelectItem(item.id)}
-                  >
-                    {name}
-                  </button>
-                ) : (
-                  <span data-name='' tabIndex={-1} {...trackFocus}>
-                    {name}
-                  </span>
-                )}
-                <div className='kit95-transfer-queue__progress'>
-                  <progress
-                    aria-label={`Upload progress for ${item.name}`}
-                    max={100}
-                    value={percent ?? undefined}
-                  />
-                  <div
-                    className='kit95-transfer-queue__meter'
-                    aria-hidden='true'
-                  >
-                    {segments.map(segment => {
-                      const filled =
-                        percent === null
-                          ? segment >= 2 && segment <= 4
-                          : segment <
-                            Math.round((percent * segments.length) / 100);
-                      return (
-                        <span
-                          key={segment}
-                          data-filled={filled ? 'true' : undefined}
-                        />
-                      );
-                    })}
-                  </div>
-                  <span aria-hidden='true'>
-                    {percent === null ? '…' : `${percent}%`}
-                  </span>
-                </div>
-                <span>{getPhaseStatusText(item)}</span>
-                <div className='kit95-transfer-queue__actions'>
-                  {actions.map(action => (
-                    <button
-                      type='button'
-                      key={action}
-                      {...trackFocus}
-                      data-action={action}
-                      aria-label={`${ACTION_LABELS[action]} ${item.name}`}
-                      onClick={() => onAction(item.id, action)}
-                    >
-                      {ACTION_LABELS[action]}
-                    </button>
-                  ))}
-                </div>
-                {item.phase === 'failed' && item.error && (
-                  <div className='kit95-transfer-queue__error'>
-                    <span aria-hidden='true'>!</span>
-                    <bdi>{item.error}</bdi>
-                  </div>
-                )}
-              </li>
-            );
-          })}
+          {items.map((item, index) => (
+            <TransferRow
+              key={item.id}
+              item={rowSnapshot(item)}
+              selected={selectedId === item.id}
+              index={index}
+              focused={focused}
+              onAction={onAction}
+              onSelectItem={onSelectItem}
+              supportsPause={supportsPause}
+            />
+          ))}
         </ul>
         {announceInternally && <BatchStatus items={items} />}
       </div>
