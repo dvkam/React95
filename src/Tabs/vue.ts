@@ -446,6 +446,8 @@ const TabsImpl = defineComponent({
       return h(
         props.as,
         {
+          // Firefox otherwise puts the scrollable list before its active tab.
+          tabindex: -1,
           ...restAttrs,
           ...listAttrs,
           ref: setListElement,

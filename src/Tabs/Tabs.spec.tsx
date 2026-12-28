@@ -44,6 +44,8 @@ describe('<Tabs />', () => {
     expect(list.current).toBe(getByRole('tablist'));
     expect(list.current).toHaveClass('kit95-tabs', 'list');
     expect(list.current).not.toHaveAttribute('data-multi-row');
+    expect(list.current).toHaveAttribute('tabindex', '-1');
+    expect(tab.current).toHaveAttribute('tabindex', '0');
     expect(tab.current).toBe(getByRole('tab', { selected: true }));
     expect(tab.current).toHaveClass('kit95-tab', 'item');
     expect(tab.current).toHaveAttribute('aria-controls', 'panel');
