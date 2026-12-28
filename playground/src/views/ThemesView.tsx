@@ -202,8 +202,9 @@ export function ThemesView({
       >
         <p>
           Normal text needs 4.5:1. Links that inherit their color use the
-          surrounding text color shown here. For gradients, the table checks the
-          color stops. Disabled controls have no minimum text contrast.
+          surrounding text color shown here. The table samples each gradient at
+          257 points. A transparent title bar shows the window color underneath.
+          Disabled controls have no minimum text contrast.
         </p>
         <div className='pg-table-wrap'>
           <Table>

@@ -20,7 +20,7 @@ const theme: Theme = {
   flatDark: '#9e9e9e',
   flatLight: '#d8d8d8',
   focusSecondary: '#fefe03',
-  headerBackground: '#FF1D15',
+  headerBackground: '#e51a13',
   headerNotActiveBackground: '#7f7f7f',
   headerNotActiveText: '#000000',
   headerText: '#ffffff',

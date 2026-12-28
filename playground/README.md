@@ -24,6 +24,8 @@ Matrix, Polarized, Toner, Too Sexy and Violet Dark mix dark and light background
 
 For a selection, check both text colors on the hover background. Menus and trees use the inverted material text. Tables, calendars and Select use the inverted canvas text. Progress labels use canvas text on the empty track and inverted material text on the fill.
 
+Check both title bars. The table reports the lowest contrast it finds at 257 points along each gradient. Modern Dark uses a transparent inactive bar, so its title sits on the window's material color.
+
 These checks cover the listed colors. Recheck custom backgrounds, focus indicators and images in the final layout.
 
 ## Earlier transfer measurements

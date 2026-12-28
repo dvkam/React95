@@ -1,6 +1,37 @@
-import { getThemeContrastAudit, THEME_ENTRIES } from './themes';
+import {
+  getContrastRatio,
+  getThemeContrastAudit,
+  THEME_ENTRIES
+} from './themes';
+
+it('detects a low contrast point between two passing stops', () => {
+  const title = '#767676';
+  expect(getContrastRatio(title, '#fff')).toBeGreaterThan(4.5);
+  expect(getContrastRatio(title, '#000')).toBeGreaterThan(4.5);
+  expect(
+    getContrastRatio(title, 'linear-gradient(to right, #fff, #000)')
+  ).toBeLessThan(1.01);
+});
 
 describe.each(THEME_ENTRIES)('$label palette', ({ key, theme }) => {
+  it('keeps the title readable when the window loses focus', () => {
+    const rows = getThemeContrastAudit(theme).filter(
+      row =>
+        row.fgToken === 'headerText' || row.fgToken === 'headerNotActiveText'
+    );
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row.bgValue).toBe(
+        theme[row.bgToken] === 'transparent'
+          ? theme.material
+          : theme[row.bgToken]
+      );
+      expect(row.ratio).toBeGreaterThanOrEqual(
+        key === 'highContrast' ? 7 : 4.5
+      );
+    }
+  });
+
   it('keeps selected rows and progress labels readable', () => {
     const rows = getThemeContrastAudit(theme).filter(
       row => row.bgToken === 'hoverBackground' || row.bgToken === 'progress'
