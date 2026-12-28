@@ -43,6 +43,12 @@ type Parts = {
   WindowContent: typeof WindowContent;
 };
 
+function enabledAction(action?: React.MouseEventHandler<HTMLButtonElement>) {
+  return (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (!event.currentTarget.matches(':disabled')) action?.(event);
+  };
+}
+
 function Calendar({
   date,
   setDate
@@ -62,7 +68,15 @@ function Calendar({
   }, [date]);
 
   const onKeyDown: React.KeyboardEventHandler<HTMLButtonElement> = event => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.currentTarget.matches(':disabled')
+    )
+      return;
     let key = event.key;
     if (
       (key === 'ArrowLeft' || key === 'ArrowRight') &&
@@ -107,7 +121,10 @@ function Calendar({
                   <button
                     className='kit95-date-picker__day'
                     aria-label={`${weekdays[column]}, ${label} ${day}, ${date.year}`}
-                    onClick={() => setDate({ ...date, day })}
+                    onClick={event => {
+                      if (!event.currentTarget.matches(':disabled'))
+                        setDate({ ...date, day });
+                    }}
                     onKeyDown={onKeyDown}
                     ref={selected ? selectedRef : undefined}
                     tabIndex={selected ? 0 : -1}
@@ -180,7 +197,7 @@ export function createDatePicker({
               <Button
                 type='button'
                 fullWidth
-                onClick={onCancel}
+                onClick={enabledAction(onCancel)}
                 disabled={!onCancel}
               >
                 Cancel
@@ -188,7 +205,9 @@ export function createDatePicker({
               <Button
                 type='button'
                 fullWidth
-                onClick={() => onAccept?.(formatDatePickerDate(date))}
+                onClick={enabledAction(() =>
+                  onAccept?.(formatDatePickerDate(date))
+                )}
                 disabled={!onAccept}
               >
                 OK

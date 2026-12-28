@@ -72,13 +72,14 @@ export async function checkTabLinks(browser, fixture) {
       await size.fill('A4');
       if (enhance) {
         await page.addScriptTag({ content: fixture.script });
-        const start = () =>
-          page.evaluate(() => {
+        const start = initialPanelId =>
+          page.evaluate(id => {
             window.tabControl = window.KitTabs.enhanceTabs(
-              document.getElementById('settings')
+              document.getElementById('settings'),
+              { initialPanelId: id }
             );
-          });
-        await start();
+          }, initialPanelId);
+        await start('tray');
         await paper.waitFor();
         assert.equal(await size.inputValue(), 'A4');
         await size.and(page.locator(':focus')).waitFor();
@@ -106,7 +107,15 @@ export async function checkTabLinks(browser, fixture) {
         assert.equal(await size.inputValue(), 'Letter');
         await page.getByRole('link', { name: 'Tray 1' }).click();
         await page.waitForURL(url + '#tray');
-        await start();
+        await print.focus();
+        const length = await page.evaluate(() => history.length);
+        await start('紙-100%');
+        await paper.waitFor();
+        assert.equal(page.url(), url + '#tray');
+        assert.equal(await page.evaluate(() => history.length), length);
+        await print.and(page.locator(':focus')).waitFor();
+        await page.evaluate(() => window.tabControl.destroy());
+        await start('missing');
         await tray.waitFor();
         assert.equal(await size.isVisible(), false);
       } else {

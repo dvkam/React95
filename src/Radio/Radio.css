@@ -89,11 +89,10 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 6px;
-  height: 6px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: var(--kit95-radio-mark, var(--kit95-checkmark, #0a0a0a));
+  /* A border survives forced colors and printing without background graphics. */
+  border: 3px solid var(--kit95-radio-mark, var(--kit95-checkmark, #0a0a0a));
 }
 
 .kit95-radio :where(.kit95-switch__label) {

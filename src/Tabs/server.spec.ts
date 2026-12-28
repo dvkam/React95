@@ -27,8 +27,8 @@ function mount(html = renderTabs(settings), hash = '') {
   return {
     root,
     view,
-    start: () => {
-      control = enhanceTabs(root);
+    start: (initialPanelId?: string) => {
+      control = enhanceTabs(root, { initialPanelId });
       return control;
     },
     selected: () => view.getByRole('tab', { selected: true }),
@@ -140,6 +140,36 @@ describe('server tabs', () => {
     expect(view.getAllByRole('region')).toHaveLength(2);
   });
 
+  it('keeps the selected section after a reorder without touching history', () => {
+    const { view, start, panel, selected } = mount();
+    const paperLink = view.getByRole('link', { name: 'Paper' });
+    const control = start();
+    const id = panel().id;
+    const before = window.location.href;
+    const length = window.history.length;
+    control.destroy();
+    paperLink.parentElement?.prepend(paperLink);
+    start(id);
+    expect(panel()).toHaveAttribute('id', general.panelId);
+    expect(window.location.href).toBe(before);
+    expect(window.history.length).toBe(length);
+    fireEvent.keyDown(selected(), { key: 'Home' });
+    expect(selected()).toBe(paperLink);
+  });
+
+  it('uses the requested panel once and falls back to the fragment for missing IDs', () => {
+    const { start, panel, navigate } = mount(undefined, general.panelId);
+    const control = start(paper.panelId);
+    expect(panel()).toHaveAttribute('id', paper.panelId);
+    expect(window.location.hash).toBe('#general');
+    navigate(general.panelId);
+    expect(panel()).toHaveAttribute('id', general.panelId);
+    control.destroy();
+    navigate(encodeURIComponent(paper.panelId));
+    start('general-tab');
+    expect(panel()).toHaveAttribute('id', paper.panelId);
+  });
+
   it('honors canceled clicks, keyboard modifiers and right-to-left navigation', () => {
     const third = { panelId: 'quality', label: 'Quality', panel: 'Draft' };
     const { view, start, selected } = mount(
@@ -182,7 +212,7 @@ describe('server tabs', () => {
     if (!copies || !size) throw new Error('Missing test fields.');
     size.value = 'draft';
     size.focus();
-    const control = start();
+    const control = start(general.panelId);
     expect(selected()).toHaveTextContent('Paper');
     expect(size).toHaveFocus();
     fireEvent.click(selected());

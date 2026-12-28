@@ -1,8 +1,9 @@
-import { fireEvent, render, within } from '@testing-library/react';
+import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { DatePicker } from './DatePickerStandalone';
+import { mountDatePicker } from './dom';
 
 describe('DatePicker', () => {
   it('renders the selected day on the server', () => {
@@ -43,6 +44,90 @@ describe('DatePicker', () => {
     }
     fireEvent.click(getByRole('button', { name: 'OK' }));
     expect(accept).toHaveBeenCalledWith('1900-02-28');
+  });
+
+  it.each(['React', 'DOM'])(
+    'blocks date changes and actions outside the first legend of a disabled fieldset in %s',
+    async renderer => {
+      const fieldset = document.createElement('fieldset');
+      const first = document.createElement('legend');
+      const second = document.createElement('legend');
+      const host = document.createElement('div');
+      fieldset.append(first, second, host);
+      document.body.append(fieldset);
+      const props = {
+        date: '1995-08-24',
+        onAccept: vi.fn(),
+        onCancel: vi.fn()
+      };
+      const view =
+        renderer === 'React'
+          ? render(<DatePicker {...props} />, { container: host })
+          : mountDatePicker(host, props);
+      onTestFinished(() => {
+        if ('unmount' in view) view.unmount();
+        else view.destroy();
+        fieldset.remove();
+      });
+      const ui = within(host);
+      const selected = () => ui.getByRole('gridcell', { selected: true });
+      const day = ui.getByText('25');
+      const month = ui.getByRole('combobox', { name: 'Month' });
+      const ok = ui.getByRole('button', { name: 'OK' });
+      const cancel = ui.getByRole('button', { name: 'Cancel' });
+      fieldset.disabled = true;
+      await waitFor(() =>
+        expect(month).toHaveAttribute('aria-disabled', 'true')
+      );
+      fireEvent.click(day);
+      expect(selected()).toHaveTextContent('24');
+      expect(fireEvent.keyDown(day, { key: 'ArrowRight' })).toBe(true);
+      expect(selected()).toHaveTextContent('24');
+      fireEvent.click(ok);
+      fireEvent.click(cancel);
+      expect(props.onAccept).not.toHaveBeenCalled();
+      expect(props.onCancel).not.toHaveBeenCalled();
+      second.append(host);
+      fireEvent.click(day);
+      expect(selected()).toHaveTextContent('24');
+      first.append(host);
+      fireEvent.click(day);
+      expect(selected()).toHaveTextContent('25');
+      fireEvent.keyDown(day, { key: 'ArrowRight' });
+      expect(selected()).toHaveTextContent('26');
+      fireEvent.click(ok);
+      fireEvent.click(cancel);
+      expect(props.onAccept).toHaveBeenCalledExactlyOnceWith('1995-08-26');
+      expect(props.onCancel).toHaveBeenCalledTimes(1);
+      fieldset.append(host);
+      fireEvent.click(day);
+      expect(selected()).toHaveTextContent('26');
+      fieldset.disabled = false;
+      await waitFor(() =>
+        expect(month).toHaveAttribute('aria-disabled', 'false')
+      );
+      fireEvent.click(day);
+      expect(selected()).toHaveTextContent('25');
+    }
+  );
+
+  it('leaves composed and canceled keys to the input method and the host', () => {
+    const ui = render(<DatePicker date='2024-02-29' />);
+    const day = ui.getByRole('button', { name: 'Thursday, February 29, 2024' });
+    expect(
+      fireEvent.keyDown(day, { key: 'ArrowRight', isComposing: true })
+    ).toBe(true);
+    const key = new KeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      key: 'PageDown'
+    });
+    key.preventDefault();
+    fireEvent(day, key);
+    expect(ui.getByRole('gridcell', { selected: true })).toHaveTextContent(
+      '29'
+    );
+    expect(ui.getByRole('grid')).toHaveAccessibleName('February 2024');
   });
 
   it('moves focus across months with one tabbable day', () => {

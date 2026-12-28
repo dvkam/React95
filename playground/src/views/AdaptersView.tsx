@@ -34,7 +34,8 @@ const apps = [
     files: ['src/Artwork.svelte', 'src/controls.ts']
   }
 ] as const;
-type App = (typeof apps)[number];
+const ticket = { id: 'ticket', name: 'Print ticket' } as const;
+type App = (typeof apps)[number] | typeof ticket;
 type Preview = { url: string; gzip: number; br: number };
 type Demo = { slug: string; name: string };
 declare const __KIT95_CATALOG__: Demo[];
@@ -45,6 +46,7 @@ const previews =
   typeof __KIT95_ADAPTERS__ === 'undefined' ? undefined : __KIT95_ADAPTERS__;
 const sources = import.meta.glob<string>(
   [
+    '../../../examples/html/ticket.{mjs,css}',
     '../../../examples/*/controls/index.html',
     '../../../examples/*/controls/main.{ts,tsx}',
     '../../../examples/*/src/Artwork.{vue,svelte}',
@@ -169,6 +171,13 @@ function AppPanel({
   themeKey: ThemeKey;
 }) {
   const iframe = useRef<HTMLIFrameElement>(null);
+  const [assets, setAssets] = useState<Pick<Preview, 'gzip' | 'br'>>();
+  function loaded() {
+    applyTheme();
+    const data = iframe.current?.contentDocument?.documentElement.dataset;
+    if (demo && data?.['component'] === demo.slug && data['gzip'] && data['br'])
+      setAssets({ gzip: Number(data['gzip']), br: Number(data['br']) });
+  }
   // A new URL would remount the app and discard edits. The packed previews
   // share this page's origin and already include the control styles.
   const applyTheme = useCallback(() => {
@@ -189,17 +198,20 @@ function AppPanel({
         base + 'source/' + demo.name + '.' + ext,
         'catalog/styles/' + demo.slug + '.css'
       ]
-    : [...app.files, 'controls/index.html']
-        .map(path => app.id + '/' + path)
-        .concat([
-          'shared/artwork.ts',
-          'shared/people.ts',
-          'shared/print.ts',
-          'shared/artwork.css'
-        ]);
+    : app.id === 'ticket'
+      ? ['html/ticket.mjs', 'html/ticket.css']
+      : [...app.files, 'controls/index.html']
+          .map(path => app.id + '/' + path)
+          .concat([
+            'shared/artwork.ts',
+            'shared/people.ts',
+            'shared/print.ts',
+            'shared/artwork.css'
+          ]);
   const [file, setFile] = useState(files[0] ?? '');
   const [revision, setRevision] = useState(0);
   const preview = previews?.[app.id];
+  const size = demo ? assets : preview;
   const url = demo ? './' + base + demo.slug + '.html' : preview?.url;
   return (
     <div className='pg-adapter-grid'>
@@ -214,16 +226,26 @@ function AppPanel({
             >
               {themeKey === 'original' ? 'Open in new tab' : 'Open original'}
             </a>
-            <Button size='sm' onClick={() => setRevision(n => n + 1)}>
-              Restart app
-            </Button>
+            {app.id === 'ticket' ? (
+              <a className='kit95-anchor' href={url} download='ticket.html'>
+                Download HTML
+              </a>
+            ) : (
+              <Button size='sm' onClick={() => setRevision(n => n + 1)}>
+                Restart app
+              </Button>
+            )}
           </div>
           <Frame variant='field' className='pg-adapter-screen'>
             <iframe
               ref={iframe}
-              onLoad={applyTheme}
+              onLoad={loaded}
               key={revision}
-              title={`${app.name} ${demo?.name ?? 'Artwork'}`}
+              title={
+                app.id === 'ticket'
+                  ? app.name
+                  : `${app.name} ${demo?.name ?? 'Artwork'}`
+              }
               src={url}
             />
           </Frame>
@@ -234,7 +256,12 @@ function AppPanel({
               <code>kit95/themes/{themeKey}.css</code>.
             </p>
           )}
-          {demo ? (
+          {app.id === 'ticket' ? (
+            <p className='pg-adapter-note'>
+              Download the original ticket to fill it in and print it offline.
+              The file runs without JavaScript. Preview edits stay here.
+            </p>
+          ) : demo ? (
             <p className='pg-adapter-note'>
               Use the CSS file with the example. The page has a themed{' '}
               <code>&lt;app-root&gt;</code> host and an{' '}
@@ -243,17 +270,22 @@ function AppPanel({
                 ? ' Mount the Svelte component inside the host.'
                 : ''}
             </p>
-          ) : (
+          ) : null}
+          {size && (
             <>
               <p className='pg-adapter-note'>
-                Compressed page including runtime, styles and HTML
+                {demo
+                  ? 'JavaScript and CSS including the framework, before caching'
+                  : app.id === 'ticket'
+                    ? 'HTML with the original theme and all styles'
+                    : 'Compressed page including runtime, styles and HTML'}
               </p>
               <div className='pg-adapter-sizes'>
                 <span>
-                  gzip <strong>{preview.gzip.toLocaleString('en-US')} B</strong>
+                  gzip <strong>{size.gzip.toLocaleString('en-US')} B</strong>
                 </span>
                 <span>
-                  Brotli <strong>{preview.br.toLocaleString('en-US')} B</strong>
+                  Brotli <strong>{size.br.toLocaleString('en-US')} B</strong>
                 </span>
               </div>
             </>
@@ -292,7 +324,7 @@ function AppPanel({
 }
 
 export default function AdaptersView({ themeKey }: { themeKey: ThemeKey }) {
-  const [active, setActive] = useState<App['id']>('html');
+  const [active, setActive] = useState<(typeof apps)[number]['id']>('html');
   const [sample, setSample] = useState('artwork');
   const current = catalog.find(item => item.slug === sample);
   return (
@@ -307,41 +339,48 @@ export default function AdaptersView({ themeKey }: { themeKey: ThemeKey }) {
             onChange={({ value }) => setSample(value)}
             options={[
               { value: 'artwork', label: 'Artwork • Full app' },
+              { value: 'ticket', label: 'Print ticket' },
               ...catalog.map(({ name, slug }) => ({ value: slug, label: name }))
             ]}
           />
         </div>
       )}
-      <Tabs aria-label='Framework' value={active} onChange={setActive}>
-        {apps.map(app => (
-          <Tab
-            key={app.id}
-            id={'adapter-' + app.id}
-            aria-controls={'example-' + app.id}
-            value={app.id}
-          >
-            {app.name}
-          </Tab>
-        ))}
-      </Tabs>
-      {apps.map(app => (
-        <TabBody
-          key={app.id}
-          id={'example-' + app.id}
-          role='tabpanel'
-          aria-labelledby={'adapter-' + app.id}
-          hidden={active !== app.id}
-        >
-          {active === app.id && (
-            <AppPanel
-              key={sample}
-              app={app}
-              demo={current}
-              themeKey={themeKey}
-            />
-          )}
-        </TabBody>
-      ))}
+      {sample === 'ticket' ? (
+        <AppPanel app={ticket} demo={undefined} themeKey={themeKey} />
+      ) : (
+        <>
+          <Tabs aria-label='Framework' value={active} onChange={setActive}>
+            {apps.map(app => (
+              <Tab
+                key={app.id}
+                id={'adapter-' + app.id}
+                aria-controls={'example-' + app.id}
+                value={app.id}
+              >
+                {app.name}
+              </Tab>
+            ))}
+          </Tabs>
+          {apps.map(app => (
+            <TabBody
+              key={app.id}
+              id={'example-' + app.id}
+              role='tabpanel'
+              aria-labelledby={'adapter-' + app.id}
+              hidden={active !== app.id}
+            >
+              {active === app.id && (
+                <AppPanel
+                  key={sample}
+                  app={app}
+                  demo={current}
+                  themeKey={themeKey}
+                />
+              )}
+            </TabBody>
+          ))}
+        </>
+      )}
     </div>
   );
 }

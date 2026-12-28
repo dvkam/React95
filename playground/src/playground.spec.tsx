@@ -307,6 +307,34 @@ describe('Kit95 Playground regressions', () => {
     expect(screen.getByText('Theme token inspector')).toBeInTheDocument();
   });
 
+  it('leaves palette shortcuts and Escape to the input method', async () => {
+    render(<App />);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true, isComposing: true });
+    expect(
+      screen.queryByRole('combobox', { name: 'Filter commands' })
+    ).toBeNull();
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    await act(async () => {
+      await flushRaf();
+    });
+    const input = screen.getByRole('combobox', { name: 'Filter commands' });
+    const canceled = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true
+    });
+    canceled.preventDefault();
+    fireEvent(input, canceled);
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(
+      screen.queryByRole('combobox', { name: 'Filter commands' })
+    ).toBeNull();
+  });
+
   it('closes CommandPalette on Escape from close button and scrolls/announces active option after 15 ArrowDowns', async () => {
     render(<App />);
 
@@ -576,24 +604,63 @@ describe('Kit95 Playground regressions', () => {
 
     // Split pane touch drag and pointercancel cleanup
     await openExamples();
-    const splitHandle = screen.getByRole('slider', {
-      name: 'Resize panes'
+    const splitHandle = screen.getByRole('separator', {
+      name: 'Resize message list'
     });
+    expect(splitHandle).toHaveAttribute(
+      'aria-controls',
+      screen.getByRole('group', { name: 'Messages' }).id
+    );
+    const canceledEnd = new KeyboardEvent('keydown', {
+      key: 'End',
+      bubbles: true,
+      cancelable: true
+    });
+    canceledEnd.preventDefault();
+    fireEvent(splitHandle, canceledEnd);
+    fireEvent.keyDown(splitHandle, { key: 'End', isComposing: true });
+    fireEvent.keyDown(splitHandle, { key: 'End', keyCode: 229 });
+    expect(splitHandle).toHaveAttribute('aria-valuenow', '44');
+    fireEvent.keyDown(splitHandle, { key: 'End' });
+    expect(splitHandle).toHaveAttribute('aria-valuenow', '80');
+    fireEvent.keyDown(splitHandle, { key: 'Home' });
+    expect(splitHandle).toHaveAttribute('aria-valuenow', '20');
+    const shrink = screen.getByRole('button', { name: 'Shrink list' });
+    expect(shrink).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(shrink);
+    expect(splitHandle).toHaveAttribute('aria-valuenow', '20');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset panes' }));
+    expect(splitHandle).toHaveAttribute('aria-valuetext', '44%');
+    fireEvent.click(screen.getByRole('button', { name: 'Train times' }));
+    expect(screen.getByText('From Luis')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Shrink list' }));
+    expect(splitHandle).toHaveAttribute('aria-valuenow', '40');
+    fireEvent.click(screen.getByRole('button', { name: 'Grow list' }));
+    expect(splitHandle).toHaveAttribute('aria-valuenow', '44');
+    splitHandle.style.direction = 'rtl';
+    fireEvent.keyDown(splitHandle, { key: 'ArrowLeft' });
+    expect(splitHandle).toHaveAttribute('aria-valuenow', '48');
+    splitHandle.style.direction = '';
     const splitContainer = splitHandle.parentElement as HTMLElement;
-    vi.spyOn(splitContainer, 'getBoundingClientRect').mockReturnValue({
-      left: 0,
-      top: 0,
-      right: 400,
-      bottom: 120,
-      width: 400,
-      height: 120,
-      x: 0,
-      y: 0,
-      toJSON: () => ({})
-    });
+    Object.defineProperty(splitContainer, 'clientWidth', { value: 424 });
+    Object.defineProperty(splitHandle, 'offsetWidth', { value: 24 });
 
-    fireEvent.pointerDown(splitHandle, { pointerId: 7, clientX: 200 });
-    fireEvent.pointerMove(window, { pointerId: 7, clientX: 280 });
+    // Simulated pointers lack a native capture target in jsdom.
+    const capture = vi
+      .spyOn(splitHandle, 'setPointerCapture')
+      .mockImplementation(() => {});
+    fireEvent.pointerDown(splitHandle, {
+      pointerId: 7,
+      isPrimary: true,
+      button: 0,
+      clientX: 200
+    });
+    expect(splitHandle).toHaveAttribute('aria-valuenow', '48');
+    expect(capture).toHaveBeenCalledWith(7);
+    capture.mockRestore();
+    fireEvent.pointerMove(window, { pointerId: 3, clientX: 360 });
+    expect(splitHandle).toHaveAttribute('aria-valuenow', '48');
+    fireEvent.pointerMove(window, { pointerId: 7, clientX: 288 });
     expect(splitHandle).toHaveAttribute('aria-valuenow', '70');
 
     // Cancel drag; subsequent pointermove must NOT change split value
