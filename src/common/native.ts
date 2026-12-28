@@ -44,6 +44,7 @@ export function setStyle(node: HTMLElement, style?: NativeStyle) {
     const key = name.startsWith('--')
       ? name
       : name.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+    if (typeof value === 'number') node.style.removeProperty(key);
     node.style.setProperty(key, String(value));
     // The CSS parser accepts unitless numbers for opacity and line-height.
     // Retry rejected numeric lengths as pixels, as React does for width.
@@ -149,9 +150,12 @@ export function mountContainer<Options extends ContainerOptions>(
     frame(root, base, next);
     render(root, next);
   }
+  function syncRef(next: Options) {
+    if (!destroyed) bind(next.ref, root);
+  }
   renderRoot(options);
   host.append(root);
-  bind(options.ref, root);
+  syncRef(options);
   return {
     update(next) {
       if (destroyed) return;
@@ -160,7 +164,7 @@ export function mountContainer<Options extends ContainerOptions>(
       renderRoot(next);
       if (focused && root.contains(focused) && !focused.matches(':focus'))
         focused.focus({ preventScroll: true });
-      bind(next.ref, root);
+      syncRef(next);
     },
     destroy() {
       if (destroyed) return;

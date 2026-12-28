@@ -235,7 +235,7 @@ async function check(browser, app) {
       [true, 'Draft', 1, 4]
     );
     await page.evaluate(() => window.dispose());
-    await page.waitForFunction(() => !document.querySelector('.after'));
+    await page.waitForFunction(() => !document.querySelector('.before'));
     assert.equal(await page.evaluate(() => window.refs.panel.current), null);
     assert.equal(
       await page.evaluate(() => window.refs.resizeRef.current),

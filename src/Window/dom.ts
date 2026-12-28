@@ -53,9 +53,8 @@ export function mountWindow(host: HTMLElement, options: WindowOptions = {}) {
   sync(options);
   return {
     update(next: WindowOptions) {
-      if (destroyed) return;
       control.update(next);
-      sync(next);
+      if (!destroyed) sync(next);
     },
     destroy() {
       destroyed = true;

@@ -172,6 +172,33 @@ describe('native layout updates', () => {
     expect(seen).toHaveLength(4);
   });
 
+  it('stops binding when a ref callback destroys the control', () => {
+    const seen: (HTMLElement | null)[] = [];
+    const next = { current: null as HTMLElement | null };
+    const frame = mountFrame(form, {
+      ref(node) {
+        seen.push(node);
+        if (!node) frame.destroy();
+      }
+    });
+    const first = form.firstElementChild;
+    frame.update({ ref: next });
+    expect(seen).toEqual([first, null]);
+    expect(next.current).toBeNull();
+
+    const panel = mountWindow(form);
+    const resizeRef = { current: null as HTMLSpanElement | null };
+    panel.update({
+      resizable: true,
+      resizeRef,
+      ref(node) {
+        if (node) panel.destroy();
+      }
+    });
+    expect(resizeRef.current).toBeNull();
+    expect(form).toBeEmptyDOMElement();
+  });
+
   it('keeps focus and selection when a window gains or drops its header', () => {
     document.body.append(form);
     const input = document.createElement('input');
@@ -210,6 +237,8 @@ describe('native layout updates', () => {
   it('accepts numeric CSS lengths and leaves unitless values alone', () => {
     const frame = mountFrame(form, {
       style: {
+        margin: '12px',
+        marginTop: 5,
         width: 120,
         paddingTop: 4,
         opacity: 0.5,
@@ -218,6 +247,8 @@ describe('native layout updates', () => {
       }
     });
     const style = form.querySelector('div')?.style;
+    expect(style?.marginTop).toBe('5px');
+    expect(style?.marginRight).toBe('12px');
     expect(style?.width).toBe('120px');
     expect(style?.paddingTop).toBe('4px');
     expect(style?.opacity).toBe('0.5');
