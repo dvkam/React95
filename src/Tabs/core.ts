@@ -510,7 +510,6 @@ function watchTabFocus(
 export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
   const { key, target } = event;
   if (
-    !keyboardKeys.includes(key) ||
     isComposing(event) ||
     event.defaultPrevented ||
     event.altKey ||
@@ -520,6 +519,23 @@ export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
   ) {
     return undefined;
   }
+
+  // Buttons already handle both keys. A link with an href handles Enter.
+  if (key === 'Enter' || key === ' ' || key === 'Spacebar') {
+    if (
+      target.matches('[role="tab"]:not(button)') &&
+      !(key === 'Enter' && target.matches('a[href]'))
+    ) {
+      event.preventDefault();
+      if (
+        target.matches(ENABLED_TAB_SELECTOR) &&
+        !target.hasAttribute('disabled')
+      )
+        target.click();
+    }
+    return undefined;
+  }
+  if (!keyboardKeys.includes(key)) return undefined;
 
   const list = target.closest<HTMLElement>('[role="tablist"]');
   if (!list) {

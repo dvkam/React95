@@ -21,7 +21,6 @@ import {
   type VNode
 } from 'vue';
 
-import { isComposing } from '../common/isComposing';
 import {
   TAB_BODY_CLASS_NAME,
   createTabsState,
@@ -214,55 +213,6 @@ function resolveOptionalString(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-function isElementTabDisabled(el: HTMLElement): boolean {
-  return (
-    el.hasAttribute('disabled') ||
-    el.getAttribute('aria-disabled') === 'true' ||
-    el.getAttribute('data-disabled') === '' ||
-    el.getAttribute('data-disabled') === 'true'
-  );
-}
-
-function handleNonNativeTabActivation(event: KeyboardEvent): boolean {
-  if (
-    isComposing(event) ||
-    event.defaultPrevented ||
-    event.altKey ||
-    event.ctrlKey ||
-    event.metaKey ||
-    !(event.target instanceof HTMLElement)
-  ) {
-    return false;
-  }
-
-  const isEnter = event.key === 'Enter';
-  const isSpace = event.key === ' ' || event.key === 'Spacebar';
-  if (!isEnter && !isSpace) {
-    return false;
-  }
-
-  const target = event.target;
-  if (!target.matches('[role="tab"]')) {
-    return false;
-  }
-
-  if (target.tagName === 'BUTTON') {
-    return false;
-  }
-
-  if (isEnter && target.tagName === 'A' && target.hasAttribute('href')) {
-    return false;
-  }
-
-  event.preventDefault();
-  if (isElementTabDisabled(target)) {
-    return true;
-  }
-
-  target.click();
-  return true;
-}
-
 function flattenSlotVNodes(nodes: readonly VNode[] | undefined): VNode[] {
   if (!nodes) {
     return [];
@@ -377,9 +327,7 @@ const TabsImpl = defineComponent({
 
     const onListKeydown = (event: KeyboardEvent) => {
       invokeAttrListener(latestOnKeydown, event);
-      if (!handleNonNativeTabActivation(event)) {
-        handleTabKeyDown(event);
-      }
+      handleTabKeyDown(event);
     };
 
     const detachListKeydown = () => {
@@ -613,7 +561,7 @@ const TabImpl = defineComponent({
                     event.target instanceof HTMLElement &&
                     !event.target.closest('[role="tablist"]')
                   ) {
-                    handleNonNativeTabActivation(event);
+                    handleTabKeyDown(event);
                   }
                 }
               }
