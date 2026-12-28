@@ -248,7 +248,7 @@ export function mountTabs(host: HTMLElement, options: TabsOptions) {
     if (!(TABS_KEYBOARD_KEYS as readonly string[]).includes(event.key)) return;
     const next = nextInRows(
       enabled,
-      tab,
+      item => item === tab,
       event.key,
       current.orientation === 'vertical',
       (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&

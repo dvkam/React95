@@ -265,18 +265,12 @@ export function resolveNextTab<
   const enabledRows = state.logicalRows
     .map(row => row.tabs.filter(tab => tab.enabled))
     .filter(row => row.length > 0);
-  const current = state.tabs.find(
-    tab => tab.enabled && tab.value === currentValue
-  );
-  return (
-    current &&
-    nextInRows(
-      enabledRows,
-      current,
-      key,
-      state.orientation === 'vertical',
-      options?.direction === 'rtl'
-    )
+  return nextInRows(
+    enabledRows,
+    tab => tab.value === currentValue,
+    key,
+    state.orientation === 'vertical',
+    options?.direction === 'rtl'
   );
 }
 
@@ -532,7 +526,7 @@ export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
   const rows = collectDomTabRows(list);
   const next = nextInRows(
     rows,
-    target,
+    item => item === target,
     key,
     list.matches('[aria-orientation="vertical"]'),
     (key === 'ArrowLeft' || key === 'ArrowRight') &&
