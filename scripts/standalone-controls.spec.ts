@@ -159,6 +159,8 @@ const SHIPPED_SUBPATHS: readonly string[] = [
   './tabs/angular',
   './tabs/core',
   './tabs/dom',
+  './tabs/enhance',
+  './tabs/server',
   './tabs/solid',
   './tabs/svelte',
   './tabs/svelte/attachment',
