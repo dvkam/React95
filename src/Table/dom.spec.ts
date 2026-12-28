@@ -239,3 +239,79 @@ it('moves a supplied text node without overwriting it as a different row renders
   expect(title.data).toBe('Original');
   table.destroy();
 });
+
+it('reads in-place edits without replacing the focused cell or skipping rich updates', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const input = document.createElement('input');
+  input.value = 'Draft';
+  const columns = ['id', 'name', 'status'].map(key => ({ key, label: key }));
+  const status = { children: 'Open', onClick: vi.fn() };
+  const data = { id: 1, name: input, status };
+  const rows = [data];
+  const table = mountTable(host, { columns, rows });
+  input.focus();
+  input.setSelectionRange(1, 3);
+  data.id = 2;
+  status.children = 'Done';
+  const original = status.onClick;
+  status.onClick = vi.fn();
+  table.update({ columns, rows });
+  const cells = host.querySelectorAll('td');
+  expect(cells[0]).toHaveTextContent('2');
+  expect(cells[2]).toHaveTextContent('Done');
+  cells[2]?.click();
+  expect(status.onClick).toHaveBeenCalledOnce();
+  expect(original).not.toHaveBeenCalled();
+  expect(input).toHaveFocus();
+  expect([input.selectionStart, input.selectionEnd]).toEqual([1, 3]);
+  table.destroy();
+  host.remove();
+});
+
+it('invalidates cached cells when spans change, columns shrink or rows come back', () => {
+  const host = document.createElement('div');
+  const columns = ['name', 'size', 'status'].map(key => ({ key, label: key }));
+  const row = { name: 'Draft', size: 0, status: 'Open' };
+  const rows = [row, row];
+  const table = mountTable(host, { columns, rows });
+  const values = () =>
+    Array.from(host.querySelectorAll('td'), cell => cell.textContent);
+  table.update({
+    columns,
+    rows: [
+      { name: { children: 'Draft', rowSpan: 2, colSpan: 2 }, status: 'Open' },
+      row
+    ]
+  });
+  expect(values()).toEqual(['Draft', 'Open', 'Open']);
+  table.update({ columns: columns.slice(0, 1), rows: [row] });
+  expect(values()).toEqual(['Draft']);
+  expect(host.querySelector('td')).not.toHaveAttribute('rowspan');
+  table.update({ columns, rows });
+  expect(values()).toEqual(['Draft', '0', 'Open', 'Draft', '0', 'Open']);
+  table.update({ columns, rows: [], emptyText: 'Empty' });
+  expect(values()).toEqual(['Empty']);
+  table.update({ columns, rows: [row] });
+  expect(values()).toEqual(['Draft', '0', 'Open']);
+  table.destroy();
+});
+
+it.each([0, 1])(
+  'preserves a cached text value adopted from column %i',
+  source => {
+    const host = document.createElement('div');
+    const columns = ['a', 'b'].map(key => ({ key, label: key }));
+    const rows = [{ a: 'X', b: 'Y' }];
+    const table = mountTable(host, { columns, rows });
+    const text = host.querySelectorAll('td')[source]?.firstChild;
+    if (!text) throw new Error('Missing cell text');
+    const row =
+      source === 0 ? { a: 'X', b: { children: text } } : { a: text, b: 'Y' };
+    table.update({ columns, rows: [row] });
+    const cells = host.querySelectorAll('td');
+    expect(cells[1 - source]?.firstChild).toBe(text);
+    expect(cells[source]?.textContent).toBe(source === 0 ? 'X' : 'Y');
+    table.destroy();
+  }
+);
