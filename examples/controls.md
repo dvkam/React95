@@ -156,6 +156,8 @@ inviteButton.onclick = () => inputRef.current?.focus();
 
 The browser adapters accept a ref object or a callback. Replacing a ref or removing the control clears the old ref with `null`.
 
+[Search a remote directory](directory/README.md) with the six adapters. The example handles late responses and measures the requests and responses for each search.
+
 ## PresenceGroup
 
 Load `kit95/presence-group.css`. Pass `people`, `connection`, `lastUpdated` and `maxVisible`. The roster shows initials if an avatar fails. The disclosure reveals additional people. Supply `onRefresh` to let users request a new snapshot and update the roster in your app. Keep access permissions separate from presence.

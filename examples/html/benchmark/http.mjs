@@ -13,7 +13,7 @@ const types = {
 
 // Each run gets a new origin. Retain even closed sockets so a reconnect cannot
 // erase traffic. The server reads what the browser sent and writes what it got.
-export async function serve(files, encoding) {
+export async function serve(files, encoding, api) {
   const sockets = new Set();
   const requests = [];
   const compress =
@@ -36,7 +36,14 @@ export async function serve(files, encoding) {
   const server = createServer((request, response) => {
     const { method, url } = request;
     const asset = assets.get(url);
-    const body = typeof asset === 'function' ? asset() : asset;
+    const json =
+      asset === undefined && method === 'GET' ? api?.(url) : undefined;
+    const body =
+      json !== undefined
+        ? compress(json)
+        : typeof asset === 'function'
+          ? asset()
+          : asset;
     requests.push({ method, url, [encoding]: body?.length });
     if (method !== 'GET' || !body) {
       response.writeHead(404).end();
@@ -46,7 +53,8 @@ export async function serve(files, encoding) {
       'Cache-Control': 'no-store',
       'Content-Encoding': encoding,
       'Content-Length': body.length,
-      'Content-Type': types[extname(url)]
+      'Content-Type':
+        json !== undefined ? 'application/json' : types[extname(url)]
     });
     response.end(body);
   });

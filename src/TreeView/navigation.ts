@@ -39,18 +39,43 @@ export function bindTreeNavigation(root: HTMLElement) {
       : doc.activeElement;
   }
 
+  function navigable(item: HTMLElement) {
+    if (item.closest('[role="tree"]') !== root || isDisabled(item))
+      return false;
+    // A tree can mount in a hidden tab or a collapsed panel.
+    const hidden = item.closest(
+      'details:not([open]),[hidden],[inert],[aria-hidden="true"]'
+    );
+    return !hidden || hidden === root || !root.contains(hidden);
+  }
+
   function visible() {
     return Array.from(
       root.querySelectorAll<HTMLElement>('[role="treeitem"]')
-    ).filter(item => {
-      if (item.closest('[role="tree"]') !== root || isDisabled(item))
-        return false;
-      // A tree can mount in a hidden tab or a collapsed panel.
-      const hidden = item.closest(
-        'details:not([open]),[hidden],[inert],[aria-hidden="true"]'
-      );
-      return !hidden || hidden === root || !root.contains(hidden);
-    });
+    ).filter(navigable);
+  }
+
+  // An arrow moves to the nearest visible neighbour. Walk from the active item
+  // so an ordinary step does not visit the rest of a large tree.
+  function adjacent(item: HTMLElement, backwards = false) {
+    const walker = doc.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+    walker.currentNode = item;
+    for (;;) {
+      const node = (
+        backwards ? walker.previousNode() : walker.nextNode()
+      ) as HTMLElement | null;
+      if (!node) return;
+      if (node.getAttribute('role') === 'treeitem' && navigable(node))
+        return node;
+    }
+  }
+
+  let tabStop: HTMLElement | undefined;
+  function setTabStop(item?: HTMLElement) {
+    if (tabStop && tabStop !== item) tabStop.tabIndex = -1;
+    if (item && item.getAttribute('tabindex') !== '0')
+      item.setAttribute('tabindex', '0');
+    tabStop = item;
   }
 
   function remember(item: HTMLElement) {
@@ -62,15 +87,13 @@ export function bindTreeNavigation(root: HTMLElement) {
     ) {
       path.push(parent);
     }
-    const previous = root.querySelector<HTMLElement>(
-      '[role="treeitem"][tabindex="0"]'
-    );
-    if (previous && previous !== item) previous.tabIndex = -1;
-    item.setAttribute('tabindex', '0');
+    setTabStop(item);
   }
 
-  function sync() {
-    const items = visible();
+  // The DOM renderer already knows which rows are visible and enabled. A
+  // React render or custom template may also set its own tab stops.
+  function sync(rendered?: readonly HTMLElement[]) {
+    const items = rendered ?? visible();
     const active = activeElement();
     const focused = itemFrom(active, root);
     const target =
@@ -78,16 +101,18 @@ export function bindTreeNavigation(root: HTMLElement) {
       path.find(item => items.includes(item)) ??
       items.find(item => item.getAttribute('aria-selected') === 'true') ??
       items[0];
-    for (const item of root.querySelectorAll<HTMLElement>(
-      '[role="treeitem"]'
-    )) {
-      if (item.closest('[role="tree"]') !== root) continue;
-      const index = target === item ? '0' : '-1';
-      if (item.getAttribute('tabindex') !== index)
-        item.setAttribute('tabindex', index);
-      const trigger = triggerFor(item);
-      if (trigger && trigger.tabIndex !== -1) trigger.tabIndex = -1;
+    if (!rendered) {
+      for (const item of root.querySelectorAll<HTMLElement>(
+        '[role="treeitem"]'
+      )) {
+        if (item.closest('[role="tree"]') !== root) continue;
+        if (item !== target && item.getAttribute('tabindex') !== '-1')
+          item.tabIndex = -1;
+        const trigger = triggerFor(item);
+        if (trigger && trigger.tabIndex !== -1) trigger.tabIndex = -1;
+      }
     }
+    setTabStop(target);
     // A controlled collapse can remove the active element before this runs.
     if (
       path.length &&
@@ -109,10 +134,7 @@ export function bindTreeNavigation(root: HTMLElement) {
     )
       return;
     const item = itemFrom(event.target, root);
-    if (!item || isDisabled(item)) return;
-    const items = visible();
-    const index = items.indexOf(item);
-    if (index < 0) return;
+    if (!item || !navigable(item)) return;
     const trigger = triggerFor(item);
     const branch = trigger?.tagName === 'SUMMARY';
     const expanded = branch && trigger.parentElement?.hasAttribute('open');
@@ -122,16 +144,16 @@ export function bindTreeNavigation(root: HTMLElement) {
     if (event.key.length !== 1 || event.key === ' ') query = '';
     switch (event.key) {
       case 'ArrowDown':
-        next = items[index + 1];
+        next = adjacent(item);
         break;
       case 'ArrowUp':
-        next = items[index - 1];
+        next = adjacent(item, true);
         break;
       case 'Home':
-        next = items[0];
+        next = visible()[0];
         break;
       case 'End':
-        next = items.at(-1);
+        next = visible().at(-1);
         break;
       case 'ArrowRight':
       case 'ArrowLeft': {
@@ -139,7 +161,7 @@ export function bindTreeNavigation(root: HTMLElement) {
         const open = (event.key === 'ArrowRight') !== rtl;
         if (open) {
           if (expanded) {
-            const child = items[index + 1];
+            const child = adjacent(item);
             if (child && item.contains(child)) next = child;
           } else activate = branch;
         } else if (expanded) activate = true;
@@ -159,6 +181,8 @@ export function bindTreeNavigation(root: HTMLElement) {
         if (event.timeStamp - lastTyped > 600 || query === letter) query = '';
         query += letter;
         lastTyped = event.timeStamp;
+        const items = visible();
+        const index = items.indexOf(item);
         const start = query.length === 1 ? index + 1 : index;
         next = [...items.slice(start), ...items.slice(0, start)].find(
           candidate => {
