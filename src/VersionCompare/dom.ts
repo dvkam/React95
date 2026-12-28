@@ -94,7 +94,7 @@ export function mountVersionCompare(
   const increase = button('+');
   const readout = text();
   const status = text();
-  status.role = 'status';
+  status.ariaLive = 'polite';
   const steps = createSteps();
   const describe = button('Describe changes');
   const description = frame('status');

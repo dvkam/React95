@@ -254,7 +254,7 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
               </Button>
             </>
           )}
-          <bdi ref={status} role='status' dir='ltr' />
+          <bdi ref={status} aria-live='polite' dir='ltr' />
           <Button
             ref={describe}
             size='sm'
