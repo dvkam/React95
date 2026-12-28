@@ -2,11 +2,58 @@ import { format } from 'oxfmt';
 
 import { STANDALONE_CONTROLS } from './standalone-controls.ts';
 
+// The downloadable HTML files and the six live examples use the same data.
+export const offlineSamples = {
+  Anchor: { href: '#instructions', children: 'Show instructions' },
+  AppBar: { position: 'sticky', children: 'Inbox • 3 unread' },
+  Avatar: { children: 'MK', size: 48 },
+  Checkbox: { label: 'Print in color', defaultChecked: true },
+  ColorInput: { ariaLabel: 'Ink color', defaultValue: '#008080', name: 'ink' },
+  Counter: { value: 42, size: 'lg' },
+  Frame: {
+    variant: 'field',
+    children: 'Ready to print',
+    style: { padding: 12 }
+  },
+  GroupBox: { label: 'Printer', children: 'Office LaserJet' },
+  Handle: { size: 36 },
+  Hourglass: { size: '3rem' },
+  Monitor: { children: 'Online' },
+  ProgressBar: { ariaLabel: 'Copying files', value: 64, variant: 'tile' },
+  Radio: { label: 'Portrait', name: 'orientation', value: 'portrait' },
+  ScrollView: {
+    scrollLabel: 'Project notes',
+    style: { height: 100, padding: 8 },
+    children: 'Project notes. '.repeat(60)
+  },
+  Separator: { orientation: 'horizontal', size: '100%' },
+  Slider: {
+    ariaLabel: 'Volume',
+    name: 'volume',
+    defaultValue: 40,
+    step: 5,
+    size: 180
+  },
+  TextInput: {
+    ariaLabel: 'Document name',
+    name: 'title',
+    defaultValue: 'Letter.txt'
+  },
+  Toolbar: { children: 'Ready • Page 1 of 3' },
+  Window: { children: 'Print preview', style: { padding: 12 } },
+  Table: {
+    ariaLabel: 'Files',
+    columns: [{ key: 'name', label: 'Name' }],
+    rows: [{ name: 'Letter.txt' }]
+  }
+};
+
 // Each snippet is the actual source for one lazy preview. Stateful examples
 // use the host's reactive state and the public options for that integration.
 export const catalog = STANDALONE_CONTROLS.map(({ slug, smokeCheck }) => ({
   slug,
-  name: slug === 'tabs' ? 'Tabs' : smokeCheck.component
+  name: slug === 'tabs' ? 'Tabs' : smokeCheck.component,
+  offline: Object.hasOwn(offlineSamples, smokeCheck.component) || undefined
 }));
 
 const ticket = color =>
@@ -21,22 +68,33 @@ function sample(name, app) {
     react || (app === 'vue' && name === 'NumberInput')
       ? "'aria-label'"
       : 'ariaLabel';
+  if (name === 'ScrollView')
+    return {
+      props:
+        "scrollLabel:'Project notes',style:{height:100,padding:8},children:'Project notes. '.repeat(60)"
+    };
+  if (
+    Object.hasOwn(offlineSamples, name) &&
+    name !== 'Anchor' &&
+    !(react && name === 'Table')
+  ) {
+    const { ariaLabel, ...options } = offlineSamples[name];
+    const fields = JSON.stringify(options).slice(1, -1);
+    return {
+      props: ariaLabel
+        ? label + ':' + JSON.stringify(ariaLabel) + ',' + fields
+        : fields
+    };
+  }
   const entries = {
     Anchor: {
       props:
         "href:'#instructions',children:'Show instructions',onClick:event=>{event.preventDefault();report('Choose a folder, then press Save.')}"
     },
-    AppBar: { props: "position:'sticky',children:'Inbox • 3 unread'" },
-    Avatar: { props: "children:'MK',size:48" },
     Button: {
       props:
         "children:'Save draft',primary:true,onClick:()=>report('Draft saved locally.')"
     },
-    Checkbox: { props: "label:'Print in color',defaultChecked:true" },
-    ColorInput: {
-      props: `${label}:'Ink color',defaultValue:'#008080',name:'ink'`
-    },
-    Counter: { props: "value:42,size:'lg'" },
     DatePicker: {
       props:
         "date:'1995-08-24',onAccept:date=>report('Selected '+date),onCancel:()=>report('Canceled.')"
@@ -50,12 +108,6 @@ function sample(name, app) {
       props:
         "filters:value ? [{id:'owner',label:'Owner, Me'}]:[], resultCount:value?1:3,totalCount:3,onRemove:()=>set(false),onClear:()=>set(false)"
     },
-    Frame: {
-      props: "variant:'field',children:'Ready to print',style:{padding:12}"
-    },
-    GroupBox: { props: "label:'Printer',children:'Office LaserJet'" },
-    Handle: { props: 'size:36' },
-    Hourglass: { props: "size:'3rem'" },
     MenuList: react
       ? {
           imports: ',MenuListItem',
@@ -66,7 +118,6 @@ function sample(name, app) {
           props:
             "ariaLabel:'File',items:[{id:'Open',label:'Open'},{id:'Save',label:'Save'}],onSelect:id=>report(id+' selected.')"
         },
-    Monitor: { props: "children:'Online'" },
     NumberInput: {
       props: `${label}:'Copies',name:'copies',defaultValue:2,min:1,max:10,width:132`
     },
@@ -74,36 +125,18 @@ function sample(name, app) {
       props:
         "people:[{id:'jo',name:'Jo Lin',state:'Editing'},{id:'ada',name:'Ada Perez',state:'Viewing'}],connection:'connected',lastUpdated:'12:00'"
     },
-    ProgressBar: { props: `${label}:'Copying files',value:64,variant:'tile'` },
-    Radio: { props: "label:'Portrait',name:'orientation',value:'portrait'" },
-    ScrollView: {
-      props:
-        "style:{height:100,padding:8},children:'Project notes. '.repeat(60)"
-    },
     Select: {
       props: `${label}:'Paper',role:'combobox',name:'paper',defaultValue:'a4',options:[{label:'A4',value:'a4'},{label:'Letter',value:'letter'}]`
     },
-    Separator: { props: "orientation:'horizontal',size:'100%'" },
-    Slider: {
-      props: `${label}:'Volume',name:'volume',defaultValue:40,step:5,size:180`
+    Table: {
+      imports: ',TableHead,TableBody,TableRow,TableHeadCell,TableDataCell',
+      props:
+        "'aria-label':'Files',children:[h(TableHead,{key:'head'},h(TableRow,null,h(TableHeadCell,null,'Name'))),h(TableBody,{key:'body'},h(TableRow,null,h(TableDataCell,null,'Letter.txt')))]"
     },
-    Table: react
-      ? {
-          imports: ',TableHead,TableBody,TableRow,TableHeadCell,TableDataCell',
-          props:
-            "'aria-label':'Files',children:[h(TableHead,{key:'head'},h(TableRow,null,h(TableHeadCell,null,'Name'))),h(TableBody,{key:'body'},h(TableRow,null,h(TableDataCell,null,'Letter.txt')))]"
-        }
-      : {
-          props:
-            "ariaLabel:'Files',columns:[{key:'name',label:'Name'}],rows:[{name:'Letter.txt'}]"
-        },
     Tabs: {
       initial: "'general'",
       props:
         "ariaLabel:'Printer',value,onChange:set,items:[{value:'general',label:'General',panel:'Print in color.'},{value:'paper',label:'Paper',panel:'A4, portrait.'}]"
-    },
-    TextInput: {
-      props: `${label}:'Document name',name:'title',defaultValue:'Letter.txt'`
     },
     TokenField: {
       initial: "{query:'',people:[]}",
@@ -111,7 +144,6 @@ function sample(name, app) {
       imports: app === 'angular' ? ',type PersonRef' : '',
       props: `query:value.query,value:value.people,suggestions:[{id:'ada',name:'Ada Perez',team:'Design',email:'ada@example.org'},{id:'sam',name:'Sam Lee',team:'Legal',email:'sam@example.org'}].filter(person=>person.name.toLowerCase().includes(value.query.toLowerCase())),onQueryChange:query=>set({query}),onChange:people=>set({people})`
     },
-    Toolbar: { props: "children:'Ready • Page 1 of 3'" },
     Tooltip: {
       props: `text:'Press F1 for help',${react ? 'children' : 'trigger'}:'Help'`
     },
@@ -126,8 +158,7 @@ function sample(name, app) {
     VersionCompare: {
       initial: '50',
       props: `reveal:value,onRevealChange:set,description:'The ticket changed from teal to navy.',before:{label:'Local',src:'${ticket('teal')}',alt:'Teal ticket',width:240,height:120},after:{label:'Shared',src:'${ticket('navy')}',alt:'Navy ticket',width:240,height:120}`
-    },
-    Window: { props: "children:'Print preview',style:{padding:12}" }
+    }
   };
   if (!entries[name]) throw new Error('Missing example for ' + name);
   return entries[name];

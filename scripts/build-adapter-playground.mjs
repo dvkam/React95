@@ -4,10 +4,11 @@ import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
+import { JSDOM } from 'jsdom';
 import { build } from 'vite';
 
 import { buildCatalog } from './build-catalog.mjs';
-import { catalog } from './catalog-examples.mjs';
+import { catalog, offlineSamples } from './catalog-examples.mjs';
 
 assert.ok(
   process.argv[2],
@@ -66,11 +67,50 @@ for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
   );
   pages[app] = preview('./' + prefix + 'index.html', bodies);
 }
+const { renderSample } = await import(
+  pathToFileURL(join(examples, 'html/offline.mjs')).href
+);
+const dom = new JSDOM();
+try {
+  for (const sample of catalog) {
+    if (!sample.offline) continue;
+    const { name, slug } = sample;
+    const body = await renderSample(
+      dom.window.document,
+      sample,
+      offlineSamples[name]
+    );
+    const css = assets.get('catalog/styles/' + slug + '.css');
+    assert.ok(css && !/<\/style/i.test(css));
+    assets.set(
+      'catalog/offline/' + slug + '.html',
+      `<!doctype html>
+<html lang="en" data-kit95-theme="original" data-component="${slug}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>${name} | Kit95</title>
+  <style>h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}${css}${name === 'Anchor' ? '#instructions:not(:target){display:none}#instructions:focus{outline:1px dotted currentColor}' : ''}</style>
+</head>
+<body><main><h1>${name} example</h1><app-root>${body}</app-root></main></body>
+</html>`
+    );
+  }
+} finally {
+  dom.window.close();
+}
 await build({
   configFile: join(import.meta.dirname, '../playground/vite.config.mjs'),
   define: {
     __KIT95_ADAPTERS__: JSON.stringify(pages),
-    __KIT95_CATALOG__: JSON.stringify(catalog)
+    __KIT95_CATALOG__: JSON.stringify(
+      catalog.map(sample => {
+        if (!sample.offline) return sample;
+        const path = 'catalog/offline/' + sample.slug + '.html';
+        return { ...sample, offline: preview('./' + path, [assets.get(path)]) };
+      })
+    )
   },
   plugins: [
     {

@@ -28,6 +28,7 @@ for (const name of readdirSync(root, { recursive: true })) {
 
 // The default measures an uncached visit over a reused HTTP connection.
 // --cache measures one ordered tour of all six adapters, with shared CSS.
+const preferStatic = process.argv.includes('--prefer-static');
 const cacheAssets = process.argv.includes('--cache');
 const encoding = process.argv.includes('--brotli') ? 'br' : 'gzip';
 const browser = await chromium.launch(
@@ -49,8 +50,11 @@ try {
     // A cached tour visits each preview once. Later adapters can reuse a
     // component's stylesheet as well as their own framework runtime.
     for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
-      for (const { name, slug } of catalog) {
-        const path = '/catalog/' + app + '/' + slug + '.html';
+      for (const sample of catalog) {
+        const { name, slug } = sample;
+        const offline = Boolean(preferStatic && sample.offline);
+        const path =
+          '/catalog/' + (offline ? 'offline' : app) + '/' + slug + '.html';
         const before = server.snapshot();
         await page.goto(server.url + path);
         await page
@@ -59,15 +63,19 @@ try {
           )
           .first()
           .waitFor({ state: 'attached' });
-        await page.evaluate(
-          () => new Promise(resolve => requestAnimationFrame(resolve))
-        );
+        if (!offline)
+          await page.evaluate(
+            () => new Promise(resolve => requestAnimationFrame(resolve))
+          );
         const styles = await page.evaluate(() =>
           Array.from(document.styleSheets)
             .filter(sheet => sheet.href && sheet.cssRules.length)
             .map(sheet => new URL(sheet.href).pathname)
         );
-        assert.deepEqual(styles, ['/catalog/styles/' + slug + '.css']);
+        assert.deepEqual(
+          styles,
+          offline ? [] : ['/catalog/styles/' + slug + '.css']
+        );
         assert.deepEqual(errors, []);
         const after = server.snapshot();
         const requests = server.requests.slice(before.requests);
@@ -81,8 +89,12 @@ try {
           );
           body[type] += request[encoding];
         }
-        assert.ok(body.html && body.js && (cacheAssets || body.css), path);
-        if (!cacheAssets && !process.env.KIT95_CATALOG) {
+        if (offline) {
+          assert.equal(requests.length, 1, path);
+          assert.ok(body.html && !body.js && !body.css, path);
+        } else
+          assert.ok(body.html && body.js && (cacheAssets || body.css), path);
+        if (!offline && !cacheAssets && !process.env.KIT95_CATALOG) {
           const measured = await page
             .locator('html')
             .getAttribute('data-' + encoding);
@@ -94,6 +106,7 @@ try {
           JSON.stringify({
             app,
             control: name,
+            offline,
             encoding,
             cacheAssets,
             requests: requests.length,

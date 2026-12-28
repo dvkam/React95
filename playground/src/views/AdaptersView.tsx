@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   Frame,
   GroupBox,
   SelectNative,
@@ -35,9 +36,10 @@ const apps = [
   }
 ] as const;
 const ticket = { id: 'ticket', name: 'Print ticket' } as const;
-type App = (typeof apps)[number] | typeof ticket;
+const standalone = { id: 'offline', name: 'Static HTML', files: [] } as const;
+type App = (typeof apps)[number] | typeof ticket | typeof standalone;
 type Preview = { url: string; gzip: number; br: number };
-type Demo = { slug: string; name: string };
+type Demo = { slug: string; name: string; offline?: Preview };
 declare const __KIT95_CATALOG__: Demo[];
 const catalog =
   typeof __KIT95_CATALOG__ === 'undefined' ? [] : __KIT95_CATALOG__;
@@ -59,11 +61,13 @@ const sources = import.meta.glob<string>(
 function Source({
   file,
   files,
-  setFile
+  setFile,
+  onRead
 }: {
   file: string;
   files: string[];
   setFile: (path: string) => void;
+  onRead: ((text: string) => void) | undefined;
 }) {
   const [loaded, setLoaded] = useState<{
     file: string;
@@ -78,7 +82,9 @@ function Source({
       try {
         let text: string;
         if (file.startsWith('catalog/')) {
-          const response = await fetch('./' + file + '.txt');
+          const response = await fetch(
+            './' + file + (file.endsWith('.html') ? '' : '.txt')
+          );
           if (!response.ok) throw new Error('Missing example');
           text = await response.text();
         } else {
@@ -86,7 +92,10 @@ function Source({
           if (!read) throw new Error('Missing source file');
           text = await read();
         }
-        if (active) setLoaded({ file, code: text });
+        if (active) {
+          setLoaded({ file, code: text });
+          onRead?.(text);
+        }
       } catch {
         if (active)
           setLoaded({
@@ -99,7 +108,7 @@ function Source({
     return () => {
       active = false;
     };
-  }, [file]);
+  }, [file, onRead]);
   async function copy() {
     const target = box.current;
     if (!code || !target) return;
@@ -193,26 +202,42 @@ function AppPanel({
   const ext =
     app.id === 'svelte' ? 'svelte' : app.id === 'angular' ? 'ts' : 'js';
   const base = 'catalog/' + app.id + '/';
-  const files = demo
-    ? [
-        base + 'source/' + demo.name + '.' + ext,
-        'catalog/styles/' + demo.slug + '.css'
-      ]
-    : app.id === 'ticket'
-      ? ['html/ticket.mjs', 'html/ticket.css']
-      : [...app.files, 'controls/index.html']
-          .map(path => app.id + '/' + path)
-          .concat([
-            'shared/artwork.ts',
-            'shared/people.ts',
-            'shared/print.ts',
-            'shared/artwork.css'
-          ]);
+  const offline = demo?.offline
+    ? 'catalog/offline/' + demo.slug + '.html'
+    : undefined;
+  const [markup, setMarkup] = useState('');
+  // A fragment in srcDoc would otherwise navigate to the playground page.
+  // Leave the downloaded file and source code untouched.
+  const readMarkup = useCallback((html: string) => {
+    setMarkup(html.replace('<head>', '<head><base href="about:srcdoc">'));
+  }, []);
+  const staticFile = app.id === 'offline' ? demo?.offline : undefined;
+  const files =
+    staticFile && offline
+      ? [offline]
+      : demo
+        ? [
+            base + 'source/' + demo.name + '.' + ext,
+            'catalog/styles/' + demo.slug + '.css',
+            ...(offline ? [offline] : [])
+          ]
+        : app.id === 'ticket'
+          ? ['html/ticket.mjs', 'html/ticket.css']
+          : [...app.files, 'controls/index.html']
+              .map(path => app.id + '/' + path)
+              .concat([
+                'shared/artwork.ts',
+                'shared/people.ts',
+                'shared/print.ts',
+                'shared/artwork.css'
+              ]);
   const [file, setFile] = useState(files[0] ?? '');
   const [revision, setRevision] = useState(0);
-  const preview = previews?.[app.id];
-  const size = demo ? assets : preview;
-  const url = demo ? './' + base + demo.slug + '.html' : preview?.url;
+  const preview = app.id === 'offline' ? staticFile : previews?.[app.id];
+  const size = staticFile ?? (demo ? assets : preview);
+  const url =
+    staticFile?.url ??
+    (demo ? './' + base + demo.slug + '.html' : preview?.url);
   return (
     <div className='pg-adapter-grid'>
       {preview ? (
@@ -232,7 +257,7 @@ function AppPanel({
               </a>
             ) : (
               <Button size='sm' onClick={() => setRevision(n => n + 1)}>
-                Restart app
+                {staticFile ? 'Reset example' : 'Restart app'}
               </Button>
             )}
           </div>
@@ -246,10 +271,12 @@ function AppPanel({
                   ? app.name
                   : `${app.name} ${demo?.name ?? 'Artwork'}`
               }
-              src={url}
+              src={staticFile ? undefined : url}
+              srcDoc={staticFile ? markup : undefined}
+              sandbox={staticFile ? 'allow-same-origin' : undefined}
             />
           </Frame>
-          {themeKey !== 'original' && (
+          {themeKey !== 'original' && !staticFile && (
             <p className='pg-adapter-note'>
               To use this theme in your app, replace{' '}
               <code>kit95/themes/original.css</code> with{' '}
@@ -261,7 +288,7 @@ function AppPanel({
               Download the original ticket to fill it in and print it offline.
               The file runs without JavaScript. Preview edits stay here.
             </p>
-          ) : demo ? (
+          ) : demo && !staticFile ? (
             <p className='pg-adapter-note'>
               Use the CSS file with the example. The page has a themed{' '}
               <code>&lt;app-root&gt;</code> host and an{' '}
@@ -271,14 +298,28 @@ function AppPanel({
                 : ''}
             </p>
           ) : null}
+          {offline && demo && (
+            <p className='pg-adapter-note'>
+              <a
+                className='kit95-anchor'
+                href={'./' + offline}
+                download={demo.slug + '.html'}
+              >
+                Download HTML
+              </a>{' '}
+              with the original colors and no JavaScript.
+            </p>
+          )}
           {size && (
             <>
               <p className='pg-adapter-note'>
-                {demo
-                  ? 'JavaScript and CSS including the framework, before caching'
-                  : app.id === 'ticket'
-                    ? 'HTML with the original theme and all styles'
-                    : 'Compressed page including runtime, styles and HTML'}
+                {staticFile
+                  ? 'Compressed HTML including styles'
+                  : demo
+                    ? 'JavaScript and CSS including the framework, before caching'
+                    : app.id === 'ticket'
+                      ? 'Compressed HTML including styles'
+                      : 'Compressed page including runtime, styles and HTML'}
               </p>
               <div className='pg-adapter-sizes'>
                 <span>
@@ -317,7 +358,12 @@ function AppPanel({
         </GroupBox>
       )}
       <GroupBox label='Source code'>
-        <Source file={file} files={files} setFile={setFile} />
+        <Source
+          file={file}
+          files={files}
+          setFile={setFile}
+          onRead={staticFile ? readMarkup : undefined}
+        />
       </GroupBox>
     </div>
   );
@@ -325,12 +371,18 @@ function AppPanel({
 
 export default function AdaptersView({ themeKey }: { themeKey: ThemeKey }) {
   const [active, setActive] = useState<(typeof apps)[number]['id']>('html');
+  const [preferStatic, setPreferStatic] = useState(false);
   const [sample, setSample] = useState('artwork');
   const current = catalog.find(item => item.slug === sample);
   return (
     <div className='pg-adapters'>
       {catalog.length > 0 && (
         <div className='pg-adapter-picker'>
+          <Checkbox
+            label='Prefer static HTML'
+            checked={preferStatic}
+            onChange={event => setPreferStatic(event.currentTarget.checked)}
+          />
           <label htmlFor='adapter-demo'>Example</label>
           <SelectNative
             id='adapter-demo'
@@ -345,7 +397,14 @@ export default function AdaptersView({ themeKey }: { themeKey: ThemeKey }) {
           />
         </div>
       )}
-      {sample === 'ticket' ? (
+      {preferStatic && current?.offline ? (
+        <AppPanel
+          key={sample}
+          app={standalone}
+          demo={current}
+          themeKey={themeKey}
+        />
+      ) : sample === 'ticket' ? (
         <AppPanel app={ticket} demo={undefined} themeKey={themeKey} />
       ) : (
         <>
