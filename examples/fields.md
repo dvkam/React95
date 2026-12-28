@@ -97,7 +97,7 @@ previous selection. For a download link, both Anchor and Button with
 
 ## Render fields on the server
 
-Import the five renderers from `kit95/fields/server`. Each returns an HTML string you can include in a server response. They run in Node without a browser or framework. Load the same theme and field styles as in the browser examples.
+Import the renderers from `kit95/fields/server`. Each returns an HTML string you can include in a server response. They run in Node without a browser or framework. Load the same theme and field styles as in the browser examples.
 
 ```js
 import {
@@ -130,6 +130,61 @@ const form = `<form id="settings">
 The renderers escape labels, text and attribute values. Use plain strings or numbers for content and `className` for styling. Links accept relative URLs, HTTP, HTTPS, mailto and tel. Other schemes throw a `TypeError`. Supply callbacks, refs and inline styles on the client. A file input always starts without a file.
 
 The client code below works with this form or the hand-written HTML in the next section.
+
+### Render a list, color picker and slider
+
+```js
+import {
+  renderColorInput,
+  renderSelectNative,
+  renderSlider
+} from 'kit95/fields/server';
+
+const format = renderSelectNative({
+  name: 'paper',
+  ariaLabel: 'Paper size',
+  options: [{ value: 'A4' }, { value: 'Letter' }],
+  defaultValue: 'Letter',
+  width: 180
+});
+const color = renderColorInput({
+  name: 'ink',
+  ariaLabel: 'Ink color',
+  defaultValue: '#008080'
+});
+const density = renderSlider({
+  name: 'density',
+  ariaLabel: 'Ink density',
+  min: 0,
+  max: 100,
+  step: 10,
+  defaultValue: 40,
+  size: 220
+});
+```
+
+Wrap each result in its own host inside the form. The browser submits the native values even when JavaScript stays off. Use string values for select options, a six-digit hex color for the swatch and pixel counts for `width` and `size`. Invalid colors throw a `TypeError`. The select uses the first matching option and falls back to the first option when no value matches.
+
+Until activation, the browser draws the live swatch and slider thumb. The native range accepts any value between its endpoints. Activation adds the Windows 95 styling, snapping to steps or marks, and select locking for `readOnly`. Pass custom slider value text through the client options and update it when the value changes. Removing the adapter restores the native previews.
+
+### Render a number field
+
+```js
+import { renderNumberInput } from 'kit95/fields/server';
+
+const copies = renderNumberInput({
+  name: 'copies',
+  ariaLabel: 'Copies',
+  min: 1,
+  max: 99,
+  step: 1,
+  defaultValue: 2,
+  incrementLabel: 'Add a copy',
+  decrementLabel: 'Remove a copy'
+});
+```
+
+The native number field accepts typed edits and participates in form validation, submission and reset before activation. The buttons start stepping once the adapter loads. Setting `step` to `'any'` allows fractional input and disables the step buttons. A read-only field still submits its value. A disabled field does not.
 
 ## Keep edits made before JavaScript loads
 
@@ -254,6 +309,48 @@ inputs, omit the `value` binding.
   </div>
 </TextInput>
 ```
+
+## Keep a numeric draft
+
+Render the styled NumberInput inside a host, then attach the DOM adapter
+with `hydrate: true`. The host needs a direct `div.kit95-number-input`
+child, or a matching `as` tag. The adapter looks for the number input in
+`.kit95-number-input__field` and both spinner buttons in
+`.kit95-number-input__buttons`. The buttons need their original icons,
+`type="button"` and the `increment` and `decrement` values of
+`data-number-input-action`. A missing or mismatched field stays in place
+and the adapter appends a new control.
+
+```js
+import 'kit95/number-input.css';
+import { mountNumberInput } from 'kit95/number-input/dom';
+
+const amount = mountNumberInput(document.getElementById('amount-host'), {
+  hydrate: true,
+  onChange(value) {
+    console.log(value);
+  }
+});
+```
+
+With only callbacks, the DOM adapter reads the name, external form,
+constraints, labels, disabled and read-only state from the field.
+Angular's `connectNumberInput`, Solid's `createNumberInputRef` and
+Svelte's `attachNumberInput` accept the same options. The adapter keeps
+cleared fields and incomplete numbers such as `1e` while the user is
+typing. A form reset restores the server value. An explicit `value`
+overrides the draft.
+
+Vue's NumberInput renders its own markup. Use matching props on the
+server and client and pass `hydrate` directly to the component. Use
+`inputRef` to access the field. Omit `modelValue` and `value` to keep
+edits made before mount.
+
+```vue
+<NumberInput hydrate name="copies" :default-value="2" :min="1" />
+```
+
+## Verify the form
 
 The [browser check](../scripts/check-enhancement.mjs) edits fields before
 loading each adapter. It checks the output of `kit95/fields/server` in all

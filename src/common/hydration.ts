@@ -1,4 +1,5 @@
-import { activeControls, attribute, setChildren } from './native';
+import { activeControls, rememberAttributes } from './elementProps';
+import { setChildren } from './native';
 
 export type HydrateOptions = {
   /** Reuse a matching server-rendered control on the first mount. */
@@ -126,9 +127,7 @@ export function frameDefaults(root: HTMLElement, base: string) {
 // Keep the original nodes. Replacing a focused textarea or file input loses
 // browser state that can't be recovered from its HTML attributes.
 function remember(node: HTMLElement) {
-  const attrs = new Map(
-    Array.from(node.attributes, attr => [attr.name, attr.value])
-  );
+  const restore = rememberAttributes(node);
   const children = [...node.childNodes];
   const handlers = {
     onclick: node.onclick,
@@ -141,10 +140,7 @@ function remember(node: HTMLElement) {
     oninvalid: node.oninvalid
   };
   return () => {
-    for (const name of node.getAttributeNames()) {
-      if (!attrs.has(name)) node.removeAttribute(name);
-    }
-    for (const [name, value] of attrs) attribute(node, name, value);
+    restore();
     setChildren(node, children);
     Object.assign(node, handlers);
   };

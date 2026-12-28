@@ -35,6 +35,8 @@ export function claimPicker<
   const { field } = match;
   if (!control || !field) return;
   control.track(field);
+  // Release restores the browser preview together with the original field.
+  field.removeAttribute('data-kit95-native-preview');
   return { ...control, field };
 }
 

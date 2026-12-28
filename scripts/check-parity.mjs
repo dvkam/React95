@@ -251,6 +251,22 @@ async function compare(browser, app, root, reference) {
             ])
         );
       assert.deepEqual(overflow, [], label + ' horizontal overflow');
+      const margins = await page
+        .locator('.kit95-date-picker')
+        .evaluate(root => {
+          const style = getComputedStyle(root);
+          return [
+            style.marginBlockStart,
+            style.marginInlineStart,
+            style.marginInlineEnd
+          ];
+        });
+      const side = theme === 'original' ? '20px' : '13px';
+      assert.deepEqual(
+        margins,
+        ['20px', side, side],
+        label + ' calendar margins'
+      );
       if (reference) {
         for (const { slug } of families) {
           assert.deepEqual(

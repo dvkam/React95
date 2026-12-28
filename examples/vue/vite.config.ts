@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [vue()],
   build: {
-    target: 'es2026'
+    target: 'es2026',
+    modulePreload: { polyfill: false }
   }
 });

@@ -69,3 +69,18 @@ export function frame(
   ].join(' ');
   setStyle(root, options.style);
 }
+
+// Hydration never takes over a control already owned by a live mount.
+export const activeControls = new WeakSet<HTMLElement>();
+
+export function rememberAttributes(node: Element) {
+  const attrs = new Map(
+    Array.from(node.attributes, attr => [attr.name, attr.value])
+  );
+  return () => {
+    for (const name of node.getAttributeNames()) {
+      if (!attrs.has(name)) node.removeAttribute(name);
+    }
+    for (const [name, value] of attrs) attribute(node, name, value);
+  };
+}
