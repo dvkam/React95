@@ -263,6 +263,7 @@
 @media (pointer: coarse) {
   .kit95-token-field li button {
     min-width: 44px;
+    min-height: 44px;
   }
   .kit95-token-field button,
   .kit95-token-field input,
