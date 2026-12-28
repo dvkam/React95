@@ -366,6 +366,10 @@ async function checkNative(browser, css) {
           field.offsetHeight > 36 && !field.nextElementSibling.offsetWidth
       )
     );
+    await paper.press('Home');
+    await paper.press('ArrowDown');
+    await paper.press('Shift+ArrowDown');
+    assert.deepEqual(await paper.evaluate(submitted), ['a4', 'a5']);
     await paper.selectOption([]);
     assert.equal(
       await paper.evaluate(field => field.validity.valueMissing),

@@ -141,6 +141,23 @@ describe.each(['React', 'DOM'] as const)(
       expect(read()).toEqual(['a4', 'a4']);
     });
 
+    it('retains the edited duplicate across group moves and renames', () => {
+      const { field, form, read, update } = mount(renderer);
+      select(field, 2);
+      update({
+        options: [letter, { label: 'Renamed', options: [a4, a4Copy, a5] }]
+      });
+      expect(field.selectedIndex).toBe(2);
+      update({
+        options: [a4, { label: 'Moved', options: [a4Copy] }, letter, a5]
+      });
+      expect(read()).toEqual(['a4']);
+      expect(field.selectedIndex).toBe(1);
+      expect(field.selectedOptions[0]?.textContent).toBe(a4Copy.label);
+      form.reset();
+      expect(read()).toEqual(['letter', 'a5']);
+    });
+
     it('restores declined controlled choices and resets to the latest accepted list', () => {
       const { field, form, read, update, events } = mount(renderer, {
         value: ['a4']

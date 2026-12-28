@@ -128,7 +128,8 @@ export function renderSelectNative(props: ServerSelectNativeOptions = {}) {
     const { value, label, disabled } = row.option;
     const match =
       typeof selected === 'number' ? selected === index++ : selected.has(value);
-    return `<option${attrs({ value, disabled, selected: match })}>${escape(label ?? value)}</option>`;
+    const text = escape(value);
+    return `<option value="${text}"${disabled ? ' disabled=""' : ''}${match ? ' selected=""' : ''}>${label === undefined ? text : escape(label)}</option>`;
   }
   const options = list.rows.map(render).join('');
   const arrow = attrs({

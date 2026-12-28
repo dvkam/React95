@@ -82,6 +82,10 @@ function fixtureSource() {
               options:[{value:'s',label:'Small'},{value:'m',label:'Medium'},{value:'m',label:'Alternate'}]
             }),
             h(SelectNative, {
+              'aria-label':'Stock', name:'stock', value:'missing',
+              options:[{label:'Unavailable',disabled:true,options:[{value:'10'}]},{value:'10'},{value:'20'}]
+            }),
+            h(SelectNative, {
               'aria-label':'Sheets', name:'sheets', multiple:true, defaultValue:['a4','letter','draft'],
               readOnly:true, onChange:blocked, onInput:blocked,
               options:[{value:'letter'}, {label:'ISO',options:[{value:'a4'},{value:'a5'}]},
@@ -380,6 +384,15 @@ async function checkPage(page, { html, script }) {
     await size.selectOption({ index: 1 });
     await sheets.selectOption('letter');
   };
+  const stock = first.locator('select[name=stock]');
+  await stock.selectOption('20');
+  assert.deepEqual(
+    await stock.evaluate(node => [
+      node.selectedIndex,
+      new FormData(node.form).get(node.name)
+    ]),
+    [1, '10']
+  );
   const color = () =>
     ink.evaluate(node => [
       new FormData(node.form).get(node.name),

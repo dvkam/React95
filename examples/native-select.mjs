@@ -13,7 +13,7 @@ const paper = renderSelectNative({
   name: 'paper',
   multiple: true,
   required: true,
-  size: 7,
+  size: 8,
   width: 220,
   options: [
     { label: 'ISO', options: [{ value: 'A4' }, { value: 'A5' }] },
@@ -31,7 +31,18 @@ process.stdout.write(`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paper sizes</title>
-<style>${styles.join('\n')}</style>
+<style>
+${styles.join('\n')}
+body {
+  margin: 24px auto;
+  padding: 0 16px;
+  max-width: 24rem;
+  font: 1rem/1.5 Arial, sans-serif;
+  color: var(--kit95-material-text);
+  background: var(--kit95-material);
+}
+button { font-family: inherit; }
+</style>
 <form method="get">
   <p><label for="paper">Choose one or more paper sizes</label></p>
   ${paper}

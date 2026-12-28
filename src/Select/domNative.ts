@@ -142,12 +142,17 @@ export function mountSelectNative(
       for (const row of items) {
         let node: HTMLOptionElement | HTMLOptGroupElement;
         if ('option' in row) {
-          const option = nodes.get(row.key) ?? el('option');
+          const existing = nodes.get(row.key);
+          const option = existing ?? el('option');
           retained.set(row.key, option);
           node = option;
-          attribute(node, 'value', row.option.value);
-          setText(node, row.option.label ?? row.option.value);
-          node.toggleAttribute('disabled', Boolean(row.option.disabled));
+          // The key includes the value. Only a new node or an option with
+          // implicit text as its value needs the attribute.
+          if (!existing || (claimed && !option.hasAttribute('value')))
+            option.value = row.option.value;
+          setText(option, row.option.label ?? row.option.value);
+          if (option.disabled !== Boolean(row.option.disabled))
+            option.disabled = Boolean(row.option.disabled);
         } else {
           node = groups.get(row.key) ?? el('optgroup');
           retainedGroups.set(row.key, node);

@@ -57,15 +57,44 @@ export function createSelectNative(Frame: typeof SelectFrame) {
       const single = multiple
         ? -1
         : list.single(value ?? defaultValue, props.size);
-      // React's missing-value fallback tests option.disabled alone. Skip
-      // disabled groups too, including after a declined controlled change.
-      const selected = multiple
-        ? (value ?? defaultValue)
-        : list.choices[single]?.value;
+      // A fallback matched by value can select a disabled duplicate.
+      // Let the browser use the first enabled option and lock by index.
+      const unmatched =
+        !multiple &&
+        (value ?? defaultValue) !== undefined &&
+        (value ?? defaultValue) !== list.choices[single]?.value;
+      const controlled = value !== undefined;
       const selectRef = useRef<HTMLSelectElement>(null);
       const mergedRef = useForkRef(selectRef, ref);
       const locked = useRef<Selection>(-1);
       const pending = useRef<ReturnType<typeof observeReset> | null>(null);
+      const previous = useRef<Map<string, HTMLOptionElement> | null>(null);
+      useLayoutEffect(() => {
+        const select = selectRef.current;
+        if (!select || controlled) {
+          previous.current = null;
+          return;
+        }
+
+        // React scopes keys to the parent. Recover an edited option when
+        // a move or a group rename replaces its node.
+        const nodes = new Map<string, HTMLOptionElement>();
+        const rendered = select.options;
+        let index = 0;
+        function remember(row: NativeRow) {
+          if ('group' in row) {
+            row.children.forEach(remember);
+            return;
+          }
+          const option = rendered[index++];
+          if (!option) return;
+          const old = previous.current?.get(row.key);
+          if (old && old !== option && old.selected) option.selected = true;
+          nodes.set(row.key, option);
+        }
+        list.rows.forEach(remember);
+        previous.current = nodes;
+      }, [controlled, list]);
       useLayoutEffect(() => {
         const select = selectRef.current;
         if (!select) return;
@@ -83,7 +112,10 @@ export function createSelectNative(Frame: typeof SelectFrame) {
           locked.current = selection.live;
         } else {
           initial = single;
-          locked.current = value === undefined ? select.selectedIndex : initial;
+          locked.current =
+            controlled || (unmatched && select.selectedIndex < 0)
+              ? initial
+              : select.selectedIndex;
           let position = 0;
           for (const option of select.options) {
             const isDefault = position++ === initial;
@@ -100,7 +132,16 @@ export function createSelectNative(Frame: typeof SelectFrame) {
           pending.current = null;
           reset.destroy();
         };
-      }, [defaultValue, list, multiple, readOnly, single, value]);
+      }, [
+        controlled,
+        defaultValue,
+        list,
+        multiple,
+        readOnly,
+        single,
+        unmatched,
+        value
+      ]);
 
       function allowEdit(select: HTMLSelectElement) {
         pending.current?.flush();
@@ -124,6 +165,8 @@ export function createSelectNative(Frame: typeof SelectFrame) {
         else {
           const option = list.choices[select.selectedIndex];
           if (option) onChange?.(option, { fromEvent: event });
+          if (controlled && unmatched && select === selectRef.current)
+            restoreSelection(select, locked.current);
         }
       };
 
@@ -143,11 +186,7 @@ export function createSelectNative(Frame: typeof SelectFrame) {
               {...props}
               className='kit95-select__native'
               aria-readonly={readOnly || undefined}
-              defaultValue={
-                value === undefined && defaultValue !== undefined
-                  ? selected
-                  : undefined
-              }
+              defaultValue={controlled || unmatched ? undefined : defaultValue}
               disabled={disabled}
               multiple={multiple}
               onChange={handleChange}
@@ -155,7 +194,7 @@ export function createSelectNative(Frame: typeof SelectFrame) {
                 if (allowEdit(event.currentTarget)) onInput?.(event);
               }}
               ref={mergedRef}
-              value={value === undefined ? undefined : selected}
+              value={unmatched ? undefined : value}
             >
               {optionNodes}
             </select>
