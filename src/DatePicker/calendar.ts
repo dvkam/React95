@@ -43,3 +43,13 @@ export function initialDate(value?: string): DatePickerDate {
     day: today.getUTCDate()
   };
 }
+
+// A form reset must leave the month in sync with the calendar grid.
+export function syncMonth(select: HTMLSelectElement, value: number) {
+  for (const option of select.options) {
+    const active = option.value === String(value);
+    if (option.defaultSelected !== active) option.defaultSelected = active;
+  }
+  const field = select;
+  field.value = String(value);
+}

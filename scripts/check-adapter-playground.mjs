@@ -743,6 +743,7 @@ async function check(browser) {
       : catalog.filter(({ slug }) =>
           [
             'button',
+            'date-picker',
             'tabs',
             'token-field',
             'tree-view',
@@ -832,6 +833,17 @@ async function check(browser) {
           code.includes('function report(') ? 1 : 0,
           name + ' ' + entry.slug
         );
+        if (entry.slug === 'date-picker') {
+          const month = sample.getByRole('combobox', { name: 'Month' });
+          await month.selectOption({ label: 'February' });
+          const day = sample.getByRole('button', { name: /February 24, 1995/ });
+          await day.press('PageDown');
+          assert.equal(await month.inputValue(), '3');
+          await sample.getByRole('button', { name: 'OK', exact: true }).click();
+          await sample.getByText('Selected 1995-03-24').waitFor();
+          await sample.getByRole('button', { name: 'Cancel' }).click();
+          await sample.getByText('Canceled.').waitFor();
+        }
         if (entry.slug === 'version-compare')
           await checkComparison(page, sample);
         if (entry.slug === 'button') {

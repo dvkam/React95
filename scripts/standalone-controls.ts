@@ -55,6 +55,7 @@ export type StandaloneControl = {
 };
 
 const adapterParts: Record<string, readonly string[]> = {
+  DatePicker: ['WithNativeMonth'],
   Window: ['Header', 'Content'],
   Select: ['Native'],
   MenuList: ['Item']
@@ -258,7 +259,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         ]
       }
     ],
-    components: ['DatePicker'],
+    components: ['DatePicker', 'DatePickerWithNativeMonth'],
     classNames: { DATE_PICKER_CLASS_NAME: 'kit95-date-picker' },
     propTypes: ['DatePickerProps'],
     cssMarkers: ['.kit95-date-picker', '.kit95-date-picker__day'],

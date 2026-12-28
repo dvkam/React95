@@ -2,8 +2,8 @@ import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
 
-import { DatePicker } from './DatePickerStandalone';
-import { mountDatePicker } from './dom';
+import { DatePicker, DatePickerWithNativeMonth } from './DatePickerStandalone';
+import { mountDatePicker, mountDatePickerWithNativeMonth } from './dom';
 
 describe('DatePicker', () => {
   it('renders the selected day on the server', () => {
@@ -192,5 +192,34 @@ describe('DatePicker', () => {
     fireEvent.click(getByRole('button', { name: 'OK' }));
     expect(onAccept).toHaveBeenCalledWith('1995-08-25');
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe.each(['react', 'dom'])('%s calendar with a native month', mode => {
+  it('clamps a leap day, follows the grid and stays in sync on form reset', () => {
+    const onAccept = vi.fn();
+    const options = { date: '2024-01-31', onAccept };
+    const { container } = render(
+      <form>
+        {mode === 'react' && <DatePickerWithNativeMonth {...options} />}
+      </form>
+    );
+    const form = container.querySelector('form');
+    if (!form) throw new Error('Missing form');
+    const control =
+      mode === 'dom'
+        ? mountDatePickerWithNativeMonth(form, options)
+        : undefined;
+    const ui = within(form);
+    const month = ui.getByRole('combobox', { name: 'Month' });
+    fireEvent.change(month, { target: { value: '2' } });
+    const day = ui.getByRole('button', { name: 'Thursday, February 29, 2024' });
+    fireEvent.keyDown(day, { key: 'ArrowRight' });
+    expect(month).toHaveValue('3');
+    form.reset();
+    expect(month).toHaveValue('3');
+    fireEvent.click(ui.getByRole('button', { name: 'OK' }));
+    expect(onAccept).toHaveBeenCalledWith('2024-03-01');
+    control?.destroy();
   });
 });

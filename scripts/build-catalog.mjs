@@ -39,6 +39,17 @@ output:not(:empty) {
   overflow-wrap: anywhere;
 }`;
 
+// Cold gzip bytes for the calendar, its styles and the integration runtime.
+// Recheck the module graph if the custom Select menu returns to this preview.
+const calendarBudget = {
+  html: 14000,
+  react: 81500,
+  vue: 38500,
+  solid: 22500,
+  svelte: 26500,
+  angular: 45500
+};
+
 function compress(source) {
   return {
     gzip: gzipSync(source, { level: 6 }).length,
@@ -222,6 +233,10 @@ mount(Example, { target: document.querySelector('app-root') });
       size.br += chunk.br;
       for (const name of chunk.imports) files.add(name);
     }
+    if (control.slug === 'date-picker' && size.gzip > calendarBudget[app])
+      throw new Error(
+        `${app} DatePicker uses ${size.gzip} gzip bytes. Budget is ${calendarBudget[app]}.`
+      );
     assets.set(
       prefix + control.slug + '.html',
       html(control, script, size, reporting.has(control.slug))
