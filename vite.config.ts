@@ -75,6 +75,7 @@ export default defineConfig({
       entry: {
         index: resolve(rootDir, 'src/index.ts'),
         react: resolve(rootDir, 'src/react.ts'),
+        'fields/server': resolve(rootDir, 'src/fields/server.ts'),
         controls: resolve(rootDir, 'src/controls.css'),
         'Slider/Slider.css': sliderCss,
         'Slider/Track.css': resolve(rootDir, 'src/Slider/Track.css'),

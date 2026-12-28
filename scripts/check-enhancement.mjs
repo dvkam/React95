@@ -59,6 +59,16 @@ async function server(app, source) {
   }
 }
 
+const nativeHTML = await server(
+  'html',
+  `
+  import * as fields from 'kit95/fields/server';
+  const controls = ${JSON.stringify(fields)};
+  export const html = '<form>' + controls.map(([name, options]) =>
+    '<div>' + fields['render' + name](options) + '</div>').join('') + '</form>';
+`
+);
+
 const reactHTML = await server(
   'react',
   controls('react') +
@@ -285,9 +295,14 @@ async function check(browser, { app, html, script }) {
     }
     assert.deepEqual(errors, []);
   } catch (error) {
-    throw new Error(app + ' enhancement failed ' + errors.join('\n'), {
-      cause: error
-    });
+    const source =
+      html === nativeHTML ? 'fields/server' : app === 'vue' ? 'Vue' : 'React';
+    throw new Error(
+      app + ' enhancement failed on ' + source + ' HTML ' + errors.join('\n'),
+      {
+        cause: error
+      }
+    );
   } finally {
     await page.close();
   }
@@ -309,7 +324,12 @@ for (const engine of process.argv.includes('--all-browsers')
   try {
     for (const sample of fixtures) {
       await check(browser, sample);
-      console.log(engine, sample.app, 'enhanced five native controls');
+      await check(browser, { ...sample, html: nativeHTML });
+      console.log(
+        engine,
+        sample.app,
+        'enhanced five controls from both HTML sources'
+      );
     }
   } finally {
     await browser.close();

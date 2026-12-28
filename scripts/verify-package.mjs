@@ -1185,8 +1185,16 @@ assert.ok(bytes <= 6300, 'NumberInput DOM exceeds 6,300 gzip bytes');
     stdio: 'inherit'
   });
 
-  const frameworkNeutralImports = [];
-  const frameworkNeutralAssertions = [];
+  const frameworkNeutralImports = [
+    "import * as fields from 'kit95/fields/server';"
+  ];
+  const frameworkNeutralAssertions = [
+    "assert.match(fields.renderButton({ children: 'A & B' }), /A &amp; B/);",
+    "assert.match(fields.renderAnchor({ href: '#help' }), /kit95-anchor/);",
+    'assert.match(fields.renderTextInput({ multiline: true }), /<textarea/);',
+    'assert.match(fields.renderCheckbox(), /kit95-checkbox__input/);',
+    'assert.match(fields.renderRadio(), /kit95-switch__input/);'
+  ];
   for (const control of STANDALONE_CONTROLS) {
     for (const extra of control.extraEntries ?? []) {
       if (!extra.frameworkNeutral) {
