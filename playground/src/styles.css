@@ -1683,9 +1683,26 @@ body {
 
 .pg-adapters {
   container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pg-adapters > * {
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 .pg-adapters .kit95-tab-row {
   flex-wrap: wrap;
+  min-width: 0;
+  width: calc(100% - 12px);
+}
+@container (min-width: 760px) {
+  .pg-adapters > .kit95-tabs {
+    grid-area: 1 / 1;
+    align-self: end;
+  }
+  .pg-adapters > .pg-adapter-picker {
+    grid-area: 1 / 2;
+  }
 }
 .pg-adapter-grid {
   display: grid;
@@ -1767,4 +1784,19 @@ body {
     flex: 1 0 30%;
     min-width: 0;
   }
+}
+
+.pg-adapter-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+.pg-adapter-picker .kit95-select {
+  width: 14rem;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: normal;
 }

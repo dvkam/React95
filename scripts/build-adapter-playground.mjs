@@ -5,6 +5,9 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 import { build } from 'vite';
 
+import { buildCatalog } from './build-catalog.mjs';
+import { catalog } from './catalog-examples.mjs';
+
 assert.ok(
   process.argv[2],
   'Pass the directory created by verify:package --examples.'
@@ -13,6 +16,7 @@ const examples = resolve(process.argv[2], 'examples');
 const assets = new Map();
 const pages = {};
 for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
+  await buildCatalog(examples, app, assets);
   const dist = join(
     examples,
     app,
@@ -55,7 +59,10 @@ for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
 }
 await build({
   configFile: join(import.meta.dirname, '../playground/vite.config.mjs'),
-  define: { __KIT95_ADAPTERS__: JSON.stringify(pages) },
+  define: {
+    __KIT95_ADAPTERS__: JSON.stringify(pages),
+    __KIT95_CATALOG__: JSON.stringify(catalog)
+  },
   plugins: [
     {
       name: 'packed-adapter-previews',
