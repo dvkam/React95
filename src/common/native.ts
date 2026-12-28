@@ -1,5 +1,6 @@
 import type { MountedControl } from './adapters/control';
 import {
+  activeControls,
   attribute,
   createRefBinding,
   frame,
@@ -8,7 +9,13 @@ import {
 } from './elementProps';
 import type { ClaimedControl } from './hydration';
 
-export { attribute, frame, setStyle, type NativeStyle } from './elementProps';
+export {
+  activeControls,
+  attribute,
+  frame,
+  setStyle,
+  type NativeStyle
+} from './elementProps';
 
 type CustomAttribute = `aria-${string}` | `data-${string}`;
 type Attribute = string | number | boolean | undefined;
@@ -148,9 +155,6 @@ export function setChildren(
   });
   while (node.childNodes.length > items.length) node.lastChild?.remove();
 }
-
-// Hydration never takes over a control already owned by a live mount.
-export const activeControls = new WeakSet<HTMLElement>();
 
 export function mountContainer<Options extends ContainerOptions>(
   host: HTMLElement,

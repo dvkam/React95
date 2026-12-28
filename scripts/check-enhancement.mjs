@@ -36,7 +36,18 @@ const fields = [
     }
   ],
   ['ColorInput', { name: 'ink', defaultValue: '#112233' }],
-  ['Slider', { name: 'level', min: 10, max: 90, step: 5, defaultValue: 20 }]
+  ['Slider', { name: 'level', min: 10, max: 90, step: 5, defaultValue: 20 }],
+  [
+    'NumberInput',
+    {
+      name: 'copies',
+      'aria-label': 'Copies',
+      min: 2,
+      max: 20,
+      step: 2,
+      defaultValue: 4
+    }
+  ]
 ];
 
 function controls(app) {
@@ -55,6 +66,10 @@ function controls(app) {
         : name
             .replace(/[a-z][A-Z]/g, match => match[0] + '-' + match[1])
             .toLowerCase();
+    if (name === 'NumberInput' && app === 'solid')
+      return "import { createNumberInputRef as NumberInput } from 'kit95/number-input/solid';";
+    if (name === 'NumberInput' && app === 'svelte')
+      return "import { attachNumberInput as NumberInput } from 'kit95/number-input/svelte/attachment';";
     const path =
       app === 'react' ? slug : slug + '/' + (app === 'html' ? 'dom' : app);
     return `import { ${prefix}${name} as ${name} } from 'kit95/${path}';`;
@@ -139,8 +154,12 @@ const vueApp =
       h('span',{class:prefix+'__label'},p.label)
     ]);
   }
-  const app=createSSRApp({render:()=>h('form',null,controls.map((control,i)=>
-    h(control,{options:options(i)},{default:()=>fallback(fields[i])})))});
+  const app=createSSRApp({render:()=>h('form',null,controls.map((control,i)=>{
+    const props=options(i);
+    if(control===NumberInput)
+      return h('div',null,[h(control,{...fields[i][1],hydrate:true,inputRef:props.ref,onChange:props.onChange})]);
+    return h(control,{options:props},{default:()=>fallback(fields[i])});
+  }))});
 `;
 const vueHTML = await server(
   'vue',
@@ -160,10 +179,12 @@ function client(app, root) {
     window.refs=controls.map(()=>null);
     window.edits=0;
     window.actions=0;
+    window.steps=[];
     function options(i) {
       return {hydrate:true,
         ref(node){window.refs[i]=node;},
-        onInput(){window.edits++;},
+        onInput(){if(fields[i][0]==='TextInput')window.edits++;},
+        onChange(value){if(fields[i][0]==='NumberInput')window.steps.push(value);},
         onClick(event){if (i===5||i===6) {event.preventDefault(); window.actions++;}}
       };
     }
@@ -237,7 +258,7 @@ async function fixture(app) {
     const entry = join(root, 'client.mjs');
     const styles =
       app === 'html'
-        ? "import 'kit95/color-input.css'; import 'kit95/slider.css';"
+        ? "import 'kit95/color-input.css'; import 'kit95/slider.css'; import 'kit95/number-input.css';"
         : '';
     writeFileSync(entry, styles + client(app, root));
     const [{ output }] = await build({
@@ -301,9 +322,42 @@ async function checkNative(browser, css) {
     assert.equal(await range.inputValue(), '90');
     await ink.fill('#445566');
     assert.equal(await ink.inputValue(), '#445566');
+    const copies = page.getByRole('spinbutton', { name: 'Copies' });
+    assert.equal(
+      await page.locator('[data-number-input-action]:disabled').count(),
+      2
+    );
+    await copies.fill('6');
+    assert.equal(await copies.inputValue(), '6');
     await page.getByRole('button', { name: 'Reset' }).click();
     assert.equal(await range.inputValue(), '20');
+    assert.equal(await copies.inputValue(), '4');
     assert.equal(await ink.inputValue(), '#112233');
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkNumericDraft(browser, { script }) {
+  const page = await browser.newPage();
+  try {
+    await page.setContent('<main>' + nativeHTML + '</main>');
+    const copies = page.locator('[name=copies]');
+    await copies.fill('1');
+    await copies.press('e');
+    assert.ok(await copies.evaluate(input => input.validity.badInput));
+    await page.addScriptTag({ type: 'module', content: script });
+    await page.waitForFunction(
+      () => window.dispose && window.refs.every(Boolean)
+    );
+    assert.ok(
+      await copies.evaluate(
+        input => input === document.activeElement && input.validity.badInput
+      )
+    );
+    await page.keyboard.press('1');
+    assert.equal(await copies.evaluate(input => input.valueAsNumber), 10);
+    await page.evaluate(() => window.dispose());
   } finally {
     await page.close();
   }
@@ -342,11 +396,15 @@ async function check(browser, { app, html, script, css }) {
     await size.selectOption({ index: 2 });
     await ink.fill('#445566');
     await level.fill('35');
+    const copies = page.getByRole('spinbutton', { name: 'Copies' });
+    await copies.fill('8');
     await notes.fill('Draft in progress');
     await notes.evaluate(field => {
       field.setSelectionRange(2, 7, 'backward');
       window.original = [
-        ...field.form.querySelectorAll('textarea,input,button,a,select')
+        ...field.form.querySelectorAll(
+          'textarea,input,button:not([data-number-input-action]),a,select'
+        )
       ];
     });
     await page.addScriptTag({ type: 'module', content: script });
@@ -379,6 +437,8 @@ async function check(browser, { app, html, script, css }) {
           input.form.querySelector('select').selectedIndex,
           data.getAll('ink'),
           data.getAll('level'),
+          data.getAll('copies'),
+          window.steps,
           window.edits
         ];
       }),
@@ -399,6 +459,8 @@ async function check(browser, { app, html, script, css }) {
         2,
         ['#445566'],
         ['35'],
+        ['8'],
+        [],
         0
       ]
     );
@@ -410,12 +472,20 @@ async function check(browser, { app, html, script, css }) {
     await page.getByRole('button', { name: 'Save' }).click();
     await page.getByRole('link').click();
     assert.equal(await page.evaluate(() => window.actions), 2);
+    assert.equal(
+      await page.locator('[data-number-input-action]:enabled').count(),
+      2
+    );
+    await page.getByRole('button', { name: 'Increment' }).click();
+    assert.equal(await copies.inputValue(), '10');
+    assert.deepEqual(await page.evaluate(() => window.steps), [10]);
     await notes.evaluate(field => field.form.reset());
     assert.equal(await notes.inputValue(), 'Saved');
     assert.equal(await subject.inputValue(), 'Initial');
     assert.equal(await size.inputValue(), 's');
     assert.equal(await ink.inputValue(), '#112233');
     assert.equal(await level.inputValue(), '20');
+    assert.equal(await copies.inputValue(), '4');
     assert.ok(await page.getByRole('checkbox').isChecked());
     assert.ok(await page.getByRole('radio', { name: 'Brief' }).isChecked());
     await page.evaluate(() => window.dispose());
@@ -423,7 +493,13 @@ async function check(browser, { app, html, script, css }) {
       await page.evaluate(() => window.refs.every(node => node === null))
     );
     if (app !== 'vue') {
-      if (html === nativeHTML) await previews(page, true);
+      if (html === nativeHTML) {
+        await previews(page, true);
+        assert.equal(
+          await page.locator('[data-number-input-action]:disabled').count(),
+          2
+        );
+      }
       await notes.fill('Native again');
       assert.equal(await page.evaluate(() => window.edits), 1);
     }
@@ -464,12 +540,14 @@ for (const engine of process.argv.includes('--all-browsers')
       'native range, swatch and reset passed without JavaScript'
     );
     for (const sample of fixtures) {
+      if (sample.app === 'vue' && engine === 'chromium')
+        await checkNumericDraft(browser, sample);
       await check(browser, { ...sample, css });
       await check(browser, { ...sample, css, html: nativeHTML });
       console.log(
         engine,
         sample.app,
-        'enhanced eight controls from both HTML sources'
+        'enhanced nine controls from both HTML sources'
       );
     }
   } finally {

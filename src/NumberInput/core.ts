@@ -1,9 +1,9 @@
 import {
-  bindNumberInput,
   createNumberInputState,
-  resolveFiniteNumber,
-  resolveStep
-} from './binding';
+  type NumberInputConstraints,
+  type NumberInputState
+} from './attributes';
+import { bindNumberInput } from './binding';
 import {
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_BUTTON_CLASS_NAME,
@@ -18,14 +18,17 @@ import {
   NUMBER_INPUT_INPUT_CLASS_NAME,
   formatNumberInputValue,
   normalizeZero,
+  resolveFiniteNumber,
+  resolveStep,
   parseNumberInputValue,
   stepNumberInputElement,
   type NumberInputStepDirection,
+  type NumberInputStep,
   type NumberInputVariant
 } from './step';
 
+export * from './attributes';
 export {
-  createNumberInputState,
   NUMBER_INPUT_BUTTONS_CLASS_NAME,
   NUMBER_INPUT_BUTTON_CLASS_NAME,
   NUMBER_INPUT_CLASS_NAME,
@@ -41,90 +44,8 @@ export {
   parseNumberInputValue,
   stepNumberInputElement,
   type NumberInputStepDirection,
+  type NumberInputStep,
   type NumberInputVariant
-};
-
-export type NumberInputStep = number | 'any';
-
-export type NumberInputConstraints = {
-  readonly min?: number | undefined;
-  readonly max?: number | undefined;
-  readonly step?: NumberInputStep | undefined;
-  readonly stepBase?: number | undefined;
-};
-
-export type NumberInputStateOptions = NumberInputConstraints & {
-  readonly value?: number | undefined;
-  readonly disabled?: boolean | undefined;
-  readonly readOnly?: boolean | undefined;
-  readonly variant?: NumberInputVariant | undefined;
-  readonly id?: string | undefined;
-  readonly name?: string | undefined;
-  readonly ariaLabel?: string | undefined;
-  readonly ariaLabelledBy?: string | undefined;
-  readonly ariaDescribedBy?: string | undefined;
-  readonly incrementLabel?: string | undefined;
-  readonly decrementLabel?: string | undefined;
-};
-
-export type NumberInputState = {
-  readonly value: number | undefined;
-  readonly inputValue: string;
-  readonly min: number | undefined;
-  readonly max: number | undefined;
-  readonly step: NumberInputStep;
-  readonly stepBase: number | undefined;
-  readonly disabled: boolean;
-  readonly readOnly: boolean;
-  readonly buttonsDisabled: boolean;
-  readonly variant: NumberInputVariant;
-  readonly id: string | undefined;
-  readonly name: string | undefined;
-  readonly ariaLabel: string | undefined;
-  readonly ariaLabelledBy: string | undefined;
-  readonly ariaDescribedBy: string | undefined;
-  readonly incrementLabel: string;
-  readonly decrementLabel: string;
-};
-
-export type NumberInputClassOptions = {
-  readonly styled?: boolean | undefined;
-  readonly className?: string | undefined;
-};
-
-export type NumberInputRootAttributes = {
-  readonly 'data-variant': NumberInputVariant;
-  readonly 'data-disabled'?: '';
-  readonly 'data-readonly'?: '';
-  readonly class?: string;
-};
-
-export type NumberInputFieldAttributes = {
-  readonly class?: string;
-};
-
-export type NumberInputInputAttributes = {
-  readonly type: 'number';
-  readonly value: string;
-  readonly step: NumberInputStep;
-  readonly min?: number;
-  readonly max?: number;
-  readonly id?: string;
-  readonly name?: string;
-  readonly disabled?: true;
-  readonly readonly?: true;
-  readonly 'aria-label'?: string;
-  readonly 'aria-labelledby'?: string;
-  readonly 'aria-describedby'?: string;
-  readonly class?: string;
-};
-
-export type NumberInputButtonAttributes = {
-  readonly type: 'button';
-  readonly 'aria-label': string;
-  readonly 'data-number-input-action': 'increment' | 'decrement';
-  readonly disabled?: true;
-  readonly class?: string;
 };
 
 export type NumberInputControllerOptions = {
@@ -158,21 +79,6 @@ type ScaledDecimal = {
   readonly digits: bigint;
   readonly scale: number;
 };
-
-function joinClassNames(
-  ...parts: readonly (string | undefined | false)[]
-): string | undefined {
-  const tokens: string[] = [];
-  for (const part of parts) {
-    if (!part) continue;
-    for (const token of part.trim().split(/\s+/)) {
-      if (token && !tokens.includes(token)) {
-        tokens.push(token);
-      }
-    }
-  }
-  return tokens.length > 0 ? tokens.join(' ') : undefined;
-}
 
 function parseDecimal(value: number): ScaledDecimal {
   const normalized = normalizeZero(value);
@@ -357,96 +263,6 @@ export function stepNumberValue(
   }
 
   return scaledToNumber(candidate, maxScale);
-}
-
-export function getNumberInputRootAttributes(
-  state: Pick<NumberInputState, 'variant' | 'disabled' | 'readOnly'>,
-  options?: NumberInputClassOptions
-): NumberInputRootAttributes {
-  const className = joinClassNames(
-    options?.styled ? NUMBER_INPUT_CLASS_NAME : undefined,
-    options?.className
-  );
-  return {
-    'data-variant': state.variant,
-    ...(state.disabled ? { 'data-disabled': '' as const } : {}),
-    ...(state.readOnly ? { 'data-readonly': '' as const } : {}),
-    ...(className ? { class: className } : {})
-  };
-}
-
-export function getNumberInputFieldAttributes(
-  options?: NumberInputClassOptions
-): NumberInputFieldAttributes {
-  const className = joinClassNames(
-    options?.styled ? NUMBER_INPUT_FIELD_CLASS_NAME : undefined,
-    options?.className
-  );
-  return className ? { class: className } : {};
-}
-
-export function getNumberInputInputAttributes(
-  state: Pick<
-    NumberInputState,
-    | 'inputValue'
-    | 'min'
-    | 'max'
-    | 'step'
-    | 'id'
-    | 'name'
-    | 'disabled'
-    | 'readOnly'
-    | 'ariaLabel'
-    | 'ariaLabelledBy'
-    | 'ariaDescribedBy'
-  >,
-  options?: NumberInputClassOptions
-): NumberInputInputAttributes {
-  const className = joinClassNames(
-    options?.styled ? NUMBER_INPUT_INPUT_CLASS_NAME : undefined,
-    options?.className
-  );
-  return {
-    type: 'number',
-    value: state.inputValue,
-    step: state.step,
-    ...(state.min !== undefined ? { min: state.min } : {}),
-    ...(state.max !== undefined ? { max: state.max } : {}),
-    ...(state.id !== undefined ? { id: state.id } : {}),
-    ...(state.name !== undefined ? { name: state.name } : {}),
-    ...(state.disabled ? { disabled: true as const } : {}),
-    ...(state.readOnly ? { readonly: true as const } : {}),
-    ...(state.ariaLabel !== undefined ? { 'aria-label': state.ariaLabel } : {}),
-    ...(state.ariaLabelledBy !== undefined
-      ? { 'aria-labelledby': state.ariaLabelledBy }
-      : {}),
-    ...(state.ariaDescribedBy !== undefined
-      ? { 'aria-describedby': state.ariaDescribedBy }
-      : {}),
-    ...(className ? { class: className } : {})
-  };
-}
-
-export function getNumberInputButtonAttributes(
-  state: Pick<
-    NumberInputState,
-    'buttonsDisabled' | 'incrementLabel' | 'decrementLabel'
-  >,
-  direction: NumberInputStepDirection,
-  options?: NumberInputClassOptions
-): NumberInputButtonAttributes {
-  const className = joinClassNames(
-    options?.styled ? NUMBER_INPUT_BUTTON_CLASS_NAME : undefined,
-    options?.className
-  );
-  return {
-    type: 'button',
-    'aria-label':
-      direction === 'up' ? state.incrementLabel : state.decrementLabel,
-    'data-number-input-action': direction === 'up' ? 'increment' : 'decrement',
-    ...(state.buttonsDisabled ? { disabled: true as const } : {}),
-    ...(className ? { class: className } : {})
-  };
 }
 
 function parseOptionalNumberAttr(attr: string | null): number | undefined {
