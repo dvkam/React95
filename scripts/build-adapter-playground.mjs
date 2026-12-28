@@ -98,7 +98,7 @@ try {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
   <title>${name} | Kit95</title>
-  <style>h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}${css}${standaloneStyles[name] ?? ''}</style>
+  <style>${css}${standaloneStyles[name] ?? ''}</style>
 </head>
 <body><main><h1>${name} example</h1><app-root>${body}</app-root></main></body>
 </html>`
