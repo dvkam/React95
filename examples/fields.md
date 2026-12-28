@@ -303,6 +303,12 @@ one host, pass a matching `id` or the field's `name`, `form` and choice
 `value` to identify it. Otherwise the adapter takes the first matching
 control that has no active binding.
 
+If two scripts bundle Kit95 separately, both DOM adapters check the same
+symbol on the control's root element. Destroying a binding frees the
+element for reuse. A clone can take its own binding immediately.
+Use separate hosts if a script uses an older Kit95 without this check
+or the root cannot accept new properties before the first mount.
+
 A user can select a file, change a radio button or edit the notes while
 the script loads. Uncontrolled fields keep those edits, focus and selection.
 Reset restores the original defaults. For controlled fields, read the live

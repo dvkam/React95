@@ -68,8 +68,30 @@ export function frame(
   setStyle(node, options.style);
 }
 
-// Hydration never takes over a control already owned by a live mount.
-export const activeControls = new WeakSet<HTMLElement>();
+// Separate bundles share this Kit95 key. cloneNode leaves the symbol behind.
+const owner = /* @__PURE__ */ Symbol.for('kit95.activeControl');
+const local = new WeakSet<HTMLElement>();
+type Root = HTMLElement & { [owner]?: WeakSet<HTMLElement> };
+
+// A frozen root can keep its symbol after teardown. The set still releases
+// the claim. A root that already refused a symbol uses this bundle's set.
+function bindings(root: Root) {
+  return root[owner] ?? local;
+}
+
+export const activeControls = {
+  add(root: Root) {
+    Reflect.defineProperty(root, owner, { value: local, configurable: true });
+    bindings(root).add(root);
+  },
+  has(root: Root) {
+    return bindings(root).has(root);
+  },
+  delete(root: Root) {
+    bindings(root).delete(root);
+    Reflect.deleteProperty(root, owner);
+  }
+};
 
 export function rememberAttributes(node: Element) {
   const attrs = new Map(
