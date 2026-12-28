@@ -42,6 +42,10 @@ For each control, use its package path and the suffix in the table. For example,
 
 The Vue, Angular, Solid and Svelte adapters mount the DOM control in the browser and handle cleanup. Give them a fresh options object when state changes. Earlier Svelte 5 apps can use the DOM mount as an action.
 
+## Buttons, links and form fields
+
+[Build a form](fields.md) with Button, Anchor, TextInput, Checkbox and Radio. Their paths are `button`, `anchor`, `text-input`, `checkbox` and `radio`. Each supports the six imports above. For example, Vue exports `TextInput` from `kit95/text-input/vue` and Angular exports `connectCheckbox` from `kit95/checkbox/angular`.
+
 ## Tabs
 
 Load `kit95/tabs.css`. Give each tab a unique string value. Supply text or a separate DOM element for each panel. Kit95 keeps inactive panels mounted so switching tabs preserves unfinished edits.

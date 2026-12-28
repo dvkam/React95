@@ -845,7 +845,8 @@ createRoot(document.getElementById('root')).render(
     for (const marker of control.cssMarkers) {
       assert.ok(
         !treeshakeCss.includes(marker) &&
-          !treeshakeJs.includes(marker.slice(1)),
+          // React NumberInput renders Button for both step actions.
+          (control.slug === 'button' || !treeshakeJs.includes(marker.slice(1))),
         'Unused ' + control.slug + ' leaked into the store'
       );
     }
