@@ -12,7 +12,7 @@ import { Frame } from '../Frame/Frame';
 import {
   bindPreviewDrag,
   comparison,
-  percent,
+  createSteps,
   sides,
   type Side,
   type VersionCompareOptions
@@ -43,6 +43,8 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
     const [expanded, setExpanded] = useState(false);
     const descId = useId();
     const describe = useRef<HTMLButtonElement>(null);
+    const [steps] = useState(createSteps);
+    const status = useRef<HTMLElement>(null);
     const stage = useRef<HTMLDivElement>(null);
     const focused = useRef<HTMLElement | null>(null);
     const current = useRef(props);
@@ -74,10 +76,18 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
       }
     });
     useLayoutEffect(() => {
+      if (status.current)
+        status.current.textContent = steps.report(fitted ? '' : view.readout);
+    }, [steps, fitted, view.readout]);
+    useLayoutEffect(() => {
       if (draggable && stage.current)
-        return bindPreviewDrag(stage.current, () => current.current);
+        return bindPreviewDrag(
+          stage.current,
+          steps.cancel,
+          () => current.current
+        );
       return;
-    }, [draggable, before.src, after.src]);
+    }, [draggable, before.src, after.src, steps]);
 
     function retry(side: Side) {
       describe.current?.focus();
@@ -110,7 +120,10 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
                 size='sm'
                 active={reveal === value}
                 aria-pressed={reveal === value}
-                onClick={() => onRevealChange(value)}
+                onClick={() => {
+                  steps.cancel();
+                  onRevealChange(value);
+                }}
               >
                 <bdi>{label}</bdi>
               </Button>
@@ -209,9 +222,10 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
                 aria-label={view.rangeLabel}
                 aria-valuetext={view.valueText}
                 className='kit95-slider-input'
-                onChange={event =>
-                  onRevealChange(event.currentTarget.valueAsNumber)
-                }
+                onChange={event => {
+                  steps.cancel();
+                  onRevealChange(event.currentTarget.valueAsNumber);
+                }}
               />
               <span className='kit95-slider-groove' />
               <span className='kit95-slider-thumb' />
@@ -225,9 +239,7 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
                 size='sm'
                 aria-label={view.decrease}
                 aria-disabled={reveal === 0}
-                onClick={() => {
-                  if (reveal > 0) onRevealChange(percent(reveal - 5));
-                }}
+                onClick={event => steps.step(props, event.currentTarget, -5)}
               >
                 −
               </Button>
@@ -236,14 +248,13 @@ export const VersionCompare = forwardRef<HTMLDivElement, VersionCompareProps>(
                 size='sm'
                 aria-label={view.increase}
                 aria-disabled={reveal === 100}
-                onClick={() => {
-                  if (reveal < 100) onRevealChange(percent(reveal + 5));
-                }}
+                onClick={event => steps.step(props, event.currentTarget, 5)}
               >
                 +
               </Button>
             </>
           )}
+          <bdi ref={status} role='status' dir='ltr' />
           <Button
             ref={describe}
             size='sm'

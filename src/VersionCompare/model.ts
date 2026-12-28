@@ -92,10 +92,36 @@ export function comparison(
   };
 }
 
+export function createSteps() {
+  let pending: HTMLButtonElement | undefined;
+  return {
+    step(
+      options: VersionCompareOptions,
+      button: HTMLButtonElement,
+      delta: number
+    ) {
+      const current = percent(options.reveal);
+      const next = percent(current + delta);
+      if (next === current) return;
+      pending = button;
+      options.onRevealChange(next);
+    },
+    cancel(this: void) {
+      pending = undefined;
+    },
+    report(readout: string) {
+      const text = pending?.matches(':focus') ? readout : '';
+      pending = undefined;
+      return text;
+    }
+  };
+}
+
 // Read the current callback on every move, even when the host re-renders
 // during a drag. Pointer capture keeps moves on the stage outside its bounds.
 export function bindPreviewDrag(
   stage: HTMLElement,
+  cancelStep: () => void,
   getOptions: () => VersionCompareOptions
 ) {
   let active: number | undefined;
@@ -113,6 +139,8 @@ export function bindPreviewDrag(
     const next = percent((100 * distance) / rect.width);
     if (previous === next) return;
     previous = next;
+    // Dragging keeps focus on the last button.
+    cancelStep();
     onRevealChange(next);
   }
   function start(event: PointerEvent) {

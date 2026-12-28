@@ -115,6 +115,76 @@ describe.each(['react', 'dom'])('VersionCompare %s', mode => {
     compare.destroy();
   });
 
+  it('announces accepted steps and keeps the visible percentage separate', () => {
+    const options = setup();
+    const compare = mount(mode, options);
+    const readout = screen.getByText('60% local');
+    const status = screen.getByRole('status');
+    const plus = action('Increase local reveal by 5%');
+    const minus = action('Decrease local reveal by 5%');
+    expect(status).toBeEmptyDOMElement();
+    plus.focus();
+    expect(readout).not.toHaveAttribute('aria-live');
+
+    const observer = new MutationObserver(() => {});
+    observer.observe(status, {
+      attributes: true,
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+    fireEvent.click(plus);
+    expect(options.onRevealChange).toHaveBeenCalledWith(65);
+    compare.update({ ...options });
+    expect(observer.takeRecords()).toHaveLength(0);
+    compare.update({ ...options, reveal: 64 });
+    expect(readout).toHaveTextContent('64% local');
+    expect(status).toHaveTextContent('64% local');
+    observer.disconnect();
+
+    fireEvent.click(plus);
+    compare.update({ ...options, reveal: 69 });
+    expect(status).toHaveTextContent('69% local');
+    minus.focus();
+    fireEvent.click(minus);
+    compare.update({ ...options, reveal: 64 });
+    expect(status).toHaveTextContent('64% local');
+    const range = screen.getByRole('slider');
+    range.focus();
+    fireEvent.input(range, { target: { value: '63' } });
+    compare.update({ ...options, reveal: 63 });
+    expect(status).toBeEmptyDOMElement();
+    expect(range).toHaveAttribute('aria-valuetext', '63% local, 37% shared');
+    plus.focus();
+    fireEvent.click(plus);
+    fireEvent.input(range, { target: { value: '70' } });
+    compare.update({ ...options, reveal: 70 });
+    expect(status).toBeEmptyDOMElement();
+    fireEvent.click(plus);
+    action('Describe changes').focus();
+    compare.update({ ...options, reveal: 75 });
+    expect(status).toBeEmptyDOMElement();
+    compare.destroy();
+  });
+
+  it('clears prior steps for presets and fitted previews', () => {
+    const options = setup();
+    const compare = mount(mode, options);
+    const status = screen.getByRole('status');
+    const plus = action('Increase local reveal by 5%');
+    plus.focus();
+    fireEvent.click(plus);
+    fireEvent.click(action('Equal split'));
+    compare.update({ ...options, reveal: 50 });
+    expect(status).toBeEmptyDOMElement();
+    fireEvent.click(plus);
+    compare.update({ ...options, reveal: 55 });
+    expect(status).toHaveTextContent('55% local');
+    fireEvent.error(screen.getByAltText('Old poster'));
+    expect(status).toBeEmptyDOMElement();
+    compare.destroy();
+  });
+
   it('retries one broken revision and resets the description for new sources', () => {
     const options = setup();
     const compare = mount(mode, options);
@@ -153,10 +223,20 @@ describe.each(['react', 'dom'])('VersionCompare %s', mode => {
     vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(
       new DOMRect(10, 0, 100, 75)
     );
+    const plus = action('Increase local reveal by 5%');
+    const readout = screen.getByText('60% local');
+    const status = screen.getByRole('status');
+    plus.focus();
+    fireEvent.click(plus);
+    options.onRevealChange.mockClear();
     fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 20 });
     expect(options.onRevealChange).toHaveBeenCalledExactlyOnceWith(90);
+    expect(plus).toHaveFocus();
+    expect(status).toBeEmptyDOMElement();
     const latest = setup();
-    compare.update({ ...latest, dir: 'rtl' });
+    compare.update({ ...latest, dir: 'rtl', reveal: 90 });
+    expect(readout).toHaveTextContent('90% local');
+    expect(status).toBeEmptyDOMElement();
     fireEvent.pointerMove(stage, { pointerId: 2, clientX: 90 });
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: 70 });
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: 70 });
@@ -165,10 +245,14 @@ describe.each(['react', 'dom'])('VersionCompare %s', mode => {
     expect(latest.onRevealChange).toHaveBeenCalledExactlyOnceWith(40);
     compare.update({ ...latest, disablePreviewDrag: true });
     fireEvent.pointerDown(stage, { pointerId: 3, button: 0, clientX: 15 });
+    expect(status).toBeEmptyDOMElement();
+    fireEvent.click(plus);
+    compare.update({ ...latest, disablePreviewDrag: true, reveal: 65 });
+    expect(status).toHaveTextContent('65% local');
     fireEvent.click(action('Shared'));
     compare.destroy();
     fireEvent.pointerDown(stage, { pointerId: 4, button: 0, clientX: 15 });
-    expect(latest.onRevealChange.mock.calls).toEqual([[40], [0]]);
+    expect(latest.onRevealChange.mock.calls).toEqual([[40], [65], [0]]);
   });
 });
 
@@ -176,6 +260,26 @@ it('renders a clamped, labelled native range on the server', () => {
   const html = renderToString(<VersionCompare {...setup()} reveal={104} />);
   expect(html).toContain('type="range"');
   expect(html).toContain('100% local, 0% shared');
+});
+
+it('hydrates an empty status beside a focused step button', () => {
+  const options = setup();
+  const view = <VersionCompare {...options} />;
+  const container = document.createElement('div');
+  document.body.append(container);
+  container.innerHTML = renderToString(view);
+  const readout = screen.getByText('60% local');
+  expect(readout).not.toHaveAttribute('aria-live');
+  const plus = action('Increase local reveal by 5%');
+  plus.focus();
+  const status = screen.getByRole('status');
+  const { rerender } = render(view, { container, hydrate: true });
+  expect(plus).toHaveFocus();
+  expect(status).toBeEmptyDOMElement();
+  fireEvent.click(plus);
+  rerender(<VersionCompare {...options} reveal={65} />);
+  expect(readout).toHaveTextContent('65% local');
+  expect(status).toHaveTextContent('65% local');
 });
 
 it('stops updating previews if moving focus unmounts the comparison', () => {
