@@ -19,6 +19,7 @@ import { Button } from '../Button/Button';
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import useForkRef from '../common/hooks/useForkRef';
 import { useNativePreview } from '../common/hooks/useNativePreview';
+import { resetRoot } from '../common/observeReset';
 import { getSize } from '../common/utils';
 import type { CommonStyledProps } from '../types';
 import { observeNumberInputResetReads } from './resetRead';
@@ -301,14 +302,9 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     useLayoutEffect(() => {
       const element = inputRef.current;
-      const form = element?.form;
-      if (!form) {
-        cancelPendingResetRef.current = () => {};
-        discardDeferredBlurRef.current = () => {};
-        flushPendingResetRef.current = () => false;
-        deferBlurIfResetDispatchingRef.current = () => false;
-        return undefined;
-      }
+      if (!element) return;
+      const root = resetRoot(element);
+      let stopObserving: (() => void) | undefined;
       let cancelled = false;
       let pendingResetTimer: ReturnType<typeof setTimeout> | undefined;
       let pendingResetEvent: Event | null = null;
@@ -319,6 +315,8 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       };
 
       const cancelPendingReset = () => {
+        stopObserving?.();
+        stopObserving = undefined;
         if (pendingResetTimer !== undefined) {
           clearTimeout(pendingResetTimer);
           pendingResetTimer = undefined;
@@ -367,7 +365,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       flushPendingResetRef.current = flushPendingReset;
       deferBlurIfResetDispatchingRef.current = deferBlurIfResetDispatching;
 
-      const stopObserving = observeNumberInputResetReads(element, () => {
+      const readResetValue = () => {
         if (
           pendingResetEvent?.eventPhase !== Event.NONE ||
           pendingResetEvent.defaultPrevented
@@ -376,9 +374,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         return formatNumberInputValue(
           isControlled ? latestControlledValueRef.current : defaultValue
         );
-      });
+      };
 
       const handleReset = (event: Event) => {
+        if (event.target !== element.form) return;
         // A canceled second reset must leave the first reset's value intact.
         flushPendingReset();
         setNumberInputDefault(
@@ -387,9 +386,11 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         );
         pendingExit.current = undefined;
         pendingResetEvent = event;
+        // A detached field may have acquired its form since mount.
+        stopObserving ??= observeNumberInputResetReads(element, readResetValue);
         pendingResetTimer = setTimeout(flushPendingReset, 0);
       };
-      form.addEventListener('reset', handleReset, true);
+      root.addEventListener('reset', handleReset, true);
       return () => {
         cancelled = true;
         cancelPendingReset();
@@ -397,8 +398,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         discardDeferredBlurRef.current = () => {};
         flushPendingResetRef.current = () => false;
         deferBlurIfResetDispatchingRef.current = () => false;
-        stopObserving();
-        form.removeEventListener('reset', handleReset, true);
+        root.removeEventListener('reset', handleReset, true);
       };
     }, [as, defaultValue, form, isControlled, setValueState]);
 
