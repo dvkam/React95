@@ -16,6 +16,21 @@ export function isTabEnabled(
   return !isTabDisabled(tab) && !tab.hidden;
 }
 
+export function getTabIds(
+  idPrefix: string | undefined,
+  index: number,
+  id: string | undefined,
+  panelId: string | undefined
+) {
+  const tab = id ?? (idPrefix ? `${idPrefix}-tab-${index}` : undefined);
+  const panel =
+    panelId ?? (idPrefix ? `${idPrefix}-panel-${index}` : undefined);
+  return {
+    ...(tab !== undefined && { id: tab }),
+    ...(panel !== undefined && { panelId: panel })
+  };
+}
+
 export function mapTabRows<TItem extends TabDescriptor, TResult>(
   items: readonly TItem[],
   value: unknown,
