@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 
 import useControlledOrUncontrolled from '../common/hooks/useControlledOrUncontrolled';
 import {
@@ -8,7 +15,7 @@ import {
   searchSelectOptions,
   type SelectMove
 } from './core';
-import { revealOption } from './options';
+import { createCloseGuard, revealOption } from './options';
 import type { ForwardedSelectProps, SelectOption } from './Select.types';
 import { useSelectReset } from './useSelectReset';
 
@@ -59,6 +66,8 @@ export const useSelectState = <T>({
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const optionElementsRef = useRef<(HTMLDivElement | null)[]>([]);
   const hadDropdownFocusRef = useRef(false);
+  const focusOnClose = useRef(false);
+  const canRequestClose = useMemo(() => createCloseGuard(), []);
   const prevOptionsRef = useRef(options);
 
   const [rawActiveOption, setActiveOption] = useState<SelectOption<T>>();
@@ -95,17 +104,26 @@ export const useSelectState = <T>({
 
   const open = !readOnly && openValue;
   // Keep the fallback active if the old option returns on a later update.
-  const active = options[computedActiveIndex];
-  if (
-    open &&
-    rawActiveOption &&
-    !Object.is(rawActiveOption.value, active?.value)
-  )
+  const active = open ? options[computedActiveIndex] : undefined;
+  if (rawActiveOption && !Object.is(rawActiveOption.value, active?.value))
     setActiveOption(active);
 
   useEffect(() => {
     if (readOnly && openValue && openProp === undefined) setOpen(false);
   }, [readOnly, openValue, openProp, setOpen]);
+
+  // A controlled popup may stay open after onClose. Restore focus only
+  // after its owner closes it, and leave an outside focus target alone.
+  useLayoutEffect(() => {
+    if (open) return;
+    hadDropdownFocusRef.current = false;
+    focusIndexWhenSetRef.current = undefined;
+    if (!focusOnClose.current) return;
+    focusOnClose.current = false;
+    const trigger = selectRef.current;
+    const doc = trigger?.ownerDocument;
+    if (doc && doc.activeElement === doc.body) trigger.focus();
+  }, [open, selectRef]);
 
   // Focuses and scrolls to the option, pinning it to the top or bottom of the
   // scroll area. The default focus behavior scrolls inconsistently.
@@ -209,13 +227,20 @@ export const useSelectState = <T>({
   useEffect(() => clearSearchFromTyping, [clearSearchFromTyping]);
 
   const flushReset = useSelectReset(inputRef, () => {
-    if (controlled) return undefined;
-    const next = getSelectState(options, resetValue);
+    const focused = dropdownRef.current?.matches(':focus-within');
+    if (open && openProp === undefined) {
+      setOpen(false);
+      if (focused) selectRef.current?.focus();
+    }
+    const next = getSelectState(options, controlled ? value : resetValue);
     selectedIndexRef.current = next.selectedIndex;
     activeIndexRef.current = next.activeIndex;
     setActiveOption(next.activeOption);
-    setValue(() => resetValue);
+    if (openProp && focused && next.activeIndex >= 0)
+      focusOption(next.activeIndex);
     clearSearchFromTyping();
+    if (controlled) return undefined;
+    setValue(() => resetValue);
     return resetValue === undefined ? '' : String(resetValue);
   });
 
@@ -228,18 +253,34 @@ export const useSelectState = <T>({
       focusSelect: boolean;
       fromEvent: Event | React.SyntheticEvent;
     }) => {
+      if (openProp !== undefined) {
+        if (combobox && !focusSelect && !canRequestClose(fromEvent.type))
+          return;
+        focusOnClose.current = focusSelect;
+        onClose?.({ fromEvent });
+        return;
+      }
       onClose?.({ fromEvent });
       setOpen(false);
       hadDropdownFocusRef.current = false;
       activeIndexRef.current = options.length > 0 ? 0 : -1;
-      setActiveOption(options[0]);
+      setActiveOption(undefined);
       clearSearchFromTyping();
       focusIndexWhenSetRef.current = undefined;
       if (focusSelect) {
         selectRef.current?.focus();
       }
     },
-    [clearSearchFromTyping, onClose, options, selectRef, setOpen]
+    [
+      canRequestClose,
+      clearSearchFromTyping,
+      combobox,
+      onClose,
+      openProp,
+      options,
+      selectRef,
+      setOpen
+    ]
   );
 
   // Toggles the dropdown open state
@@ -360,10 +401,19 @@ export const useSelectState = <T>({
         option?.contains(event.target as Node)
       );
       if (index < 0 || options[index]?.disabled) return;
+      if (openProp) activateOption(index, { scroll: true });
       selectOptionIndex(index, { fromEvent: event });
       closeDropdown({ focusSelect: true, fromEvent: event });
     },
-    [closeDropdown, flushReset, inputRef, options, selectOptionIndex]
+    [
+      activateOption,
+      closeDropdown,
+      flushReset,
+      inputRef,
+      openProp,
+      options,
+      selectOptionIndex
+    ]
   );
 
   const handleKeyDown = useCallback(
@@ -476,9 +526,11 @@ export const useSelectState = <T>({
       const nextTarget = event.relatedTarget as Node | null;
       if (nextTarget && !dropdownRef.current?.contains(nextTarget)) {
         hadDropdownFocusRef.current = false;
+        if (openProp === undefined && !wrapperRef.current?.contains(nextTarget))
+          closeDropdown({ focusSelect: false, fromEvent: event });
       }
     },
-    []
+    [closeDropdown, openProp, wrapperRef]
   );
 
   // Handles setting the dropdown ref and focusing the active option

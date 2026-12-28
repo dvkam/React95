@@ -20,7 +20,7 @@ import {
 } from './core';
 import { createSelectFrame, type SelectFieldOptions } from './domShared';
 import { observeSelectFieldsets } from './fieldset';
-import { revealOption, selectOptions } from './options';
+import { createCloseGuard, revealOption, selectOptions } from './options';
 
 export { mountSelectNative, type SelectNativeOptions } from './domNative';
 export type { SelectNativeGroup, SelectNativeOption } from './nativeOptions';
@@ -225,15 +225,22 @@ export function mountSelect<T extends SelectValue = SelectValue>(
     if (current.open === undefined) showMenu(true);
     current.onOpen?.(event);
   }
+  const canRequestClose = createCloseGuard();
+  let restoreFocus = true;
   function close(event?: Event, focus = false) {
     if (!open()) return;
-    if (!event || current.open === undefined) {
+    if (event && current.open !== undefined) {
+      if (combobox() && !focus && !canRequestClose(event.type)) return;
+      restoreFocus = focus;
+    } else {
       active = undefined;
       prefix = '';
       doc.removeEventListener('mousedown', outside);
       menu.remove();
       reflectOpen();
-      if (focus) trigger.focus({ preventScroll: true });
+      const returnToTrigger = focus && restoreFocus;
+      restoreFocus = true;
+      if (returnToTrigger) trigger.focus({ preventScroll: true });
     }
     if (!destroyed && event) current.onClose?.(event);
   }
@@ -290,12 +297,13 @@ export function mountSelect<T extends SelectValue = SelectValue>(
     reset.flush();
     const index = optionIndex(event);
     if (index < 0 || choices[index]?.disabled || !open()) return;
-    select(index, event);
+    if (current.open) activate(index);
+    if (!destroyed) select(index, event);
     if (!destroyed) close(event, true);
   };
   function blur(event: FocusEvent) {
     if (
-      current.open === undefined &&
+      (current.open === undefined || combobox()) &&
       event.relatedTarget &&
       !root.contains(event.relatedTarget as Node)
     )
