@@ -1,6 +1,6 @@
 import { render } from '@solidjs/web';
 import { createFilterBar } from 'kit95/filter-bar/solid';
-import { createNumberInputRef } from 'kit95/number-input/solid';
+import { createClientNumberInputRef } from 'kit95/number-input/solid';
 import { createPresenceGroup } from 'kit95/presence-group/solid';
 import { createTabsRef } from 'kit95/tabs/solid';
 import { createTokenField } from 'kit95/token-field/solid';
@@ -30,7 +30,7 @@ function Artwork() {
   const [query, setQuery] = createSignal('');
 
   const [tab, setTab] = createSignal('general');
-  const quantity = createNumberInputRef(() => copies);
+  const quantity = createClientNumberInputRef(() => copies);
   const settings = createTabsRef(() => printSettings(tab(), setTab));
   const filters = createFilterBar(() => fileFilters(owner(), setOwner));
   const preview = createVersionCompare(() => ({

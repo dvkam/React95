@@ -452,7 +452,11 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       {
         exportPath: './number-input/angular',
         source: 'NumberInput/angular.ts',
-        namedExports: ['connectNumberInput', 'createAngularNumberInput']
+        namedExports: [
+          'connectClientNumberInput',
+          'connectNumberInput',
+          'createAngularNumberInput'
+        ]
       },
       {
         exportPath: './number-input/core',
@@ -475,13 +479,14 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
         exportPath: './number-input/dom',
         source: 'NumberInput/dom.ts',
         frameworkNeutral: true,
-        namedExports: ['mountNumberInput']
+        namedExports: ['mountClientNumberInput', 'mountNumberInput']
       },
       {
         exportPath: './number-input/solid',
         source: 'NumberInput/solid.ts',
         namedExports: [
           'createNumberInput',
+          'createClientNumberInputRef',
           'createNumberInputRef',
           'formatNumberInputValue',
           'parseNumberInputValue',
@@ -503,7 +508,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
       {
         exportPath: './number-input/svelte/attachment',
         source: 'NumberInput/styledSvelte.ts',
-        namedExports: ['attachNumberInput']
+        namedExports: ['attachClientNumberInput', 'attachNumberInput']
       },
       {
         exportPath: './number-input/vue',

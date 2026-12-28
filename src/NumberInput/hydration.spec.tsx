@@ -4,7 +4,7 @@ import { createSSRApp, h, nextTick } from 'vue';
 import { renderToString as renderVue } from 'vue/server-renderer';
 
 import { renderNumberInput } from '../fields/server';
-import { mountNumberInput } from './dom';
+import { mountClientNumberInput, mountNumberInput } from './dom';
 import { NumberInput } from './NumberInput';
 import { NumberInput as VueNumberInput } from './vue';
 
@@ -158,6 +158,32 @@ it('commits clearing a prefilled field once when it first loses focus', () => {
   input.blur();
   expect(onChange).toHaveBeenCalledExactlyOnceWith(NaN, expect.any(Event));
   view.destroy();
+});
+
+it('creates an independent client field and leaves server edits untouched', () => {
+  const { host, input, form } = setup(renderNumberInput(copies));
+  input.value = '8';
+  const markup = host.innerHTML;
+  const onChange = vi.fn();
+  const client = mountClientNumberInput(host, {
+    name: 'extra',
+    ariaLabel: 'Extra copies',
+    defaultValue: 3,
+    onChange
+  });
+  const extra = within(host).getByRole<HTMLInputElement>('spinbutton', {
+    name: 'Extra copies'
+  });
+  within(host).getByRole('button', { name: 'Increment' }).click();
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(new FormData(form).get('extra')).toBe('4');
+  client.update({ name: 'extra', value: 6, readOnly: true });
+  expect(extra).toHaveValue(6);
+  expect(extra.readOnly).toBe(true);
+  client.destroy();
+  expect(input).toHaveValue(8);
+  expect(new FormData(form).get('amount')).toBe('8');
+  expect(host.innerHTML).toBe(markup);
 });
 
 it('leaves mismatched and already active controls attached', () => {
