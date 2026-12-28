@@ -31,6 +31,11 @@ for (const name of readdirSync(root, { recursive: true })) {
 const preferStatic = process.argv.includes('--prefer-static');
 const cacheAssets = process.argv.includes('--cache');
 const encoding = process.argv.includes('--brotli') ? 'br' : 'gzip';
+
+// Requests for all 34 uncached previews before sharing the Artwork runtime.
+const requestLimit = { angular: 182, vue: 181 };
+const checkRequests =
+  !cacheAssets && !preferStatic && !process.env.KIT95_CATALOG;
 const browser = await chromium.launch(
   process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
 );
@@ -50,6 +55,7 @@ try {
     // A cached tour visits each preview once. Later adapters can reuse a
     // component's stylesheet as well as their own framework runtime.
     for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
+      const start = server.requests.length;
       for (const sample of catalog) {
         const { name, slug } = sample;
         const offline = Boolean(preferStatic && sample.offline);
@@ -115,6 +121,14 @@ try {
             total: sent + received,
             body
           })
+        );
+      }
+      const limit = requestLimit[app];
+      if (checkRequests && limit) {
+        const count = server.requests.length - start;
+        assert.ok(
+          count <= limit,
+          `${app} previews made ${count} requests, limit ${limit}`
         );
       }
     }
