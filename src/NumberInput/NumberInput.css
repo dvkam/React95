@@ -287,3 +287,32 @@
     border-block-color: GrayText;
   }
 }
+
+@media (pointer: coarse) {
+  .kit95-number-input {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .kit95-number-input__field {
+    flex: 1 1 5em;
+  }
+
+  .kit95-number-input__input {
+    min-height: 44px;
+  }
+
+  .kit95-number-input .kit95-number-input__buttons {
+    flex-flow: row wrap;
+    justify-content: center;
+    height: auto;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  .kit95-number-input .kit95-number-input__button {
+    width: 44px;
+    max-width: 100%;
+    min-height: 44px;
+  }
+}

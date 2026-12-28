@@ -65,3 +65,14 @@
   bottom: -4px;
   left: 2px;
 }
+
+@media (pointer: coarse) {
+  .kit95-tab {
+    min-width: 52px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+  .kit95-tab:where([aria-selected='true']) {
+    min-height: 48px;
+  }
+}

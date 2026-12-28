@@ -44,7 +44,7 @@ node scripts/check-parity.mjs ../kit95-apps --all-browsers --actions
 node scripts/check-adapters.mjs ../kit95-apps --all-browsers
 node scripts/check-hydration.mjs ../kit95-apps --all-browsers
 node scripts/check-interactions.mjs ../kit95-apps --all-browsers
-node scripts/check-accessibility.mjs ../kit95-apps
+node scripts/check-accessibility.mjs ../kit95-apps --touch
 ```
 
 The [parity check](../scripts/check-parity.mjs) builds the same gallery in six integrations. It compares each framework to plain HTML in the same browser. Each family gets one sample drawn from the [package inventory](../scripts/standalone-controls.ts). The first page uses the original theme at 480 pixels. The second uses the high contrast theme with right-to-left text at 320 pixels. The browser requests reduced motion so the hourglass holds still.
@@ -55,4 +55,4 @@ All three browsers compare accessible names, roles, element positions, dimension
 
 Set `CHROMIUM_PATH` to an installed Chromium executable. The adapter check mounts, updates and removes the 28 families outside Artwork in all five non-React integrations. It checks an edited field retains focus and text. The [React hydration check](hydration.md) renders all 34 families twice and checks the existing nodes, IDs and edits after hydration.
 
-The interaction check exercises 17 controls, including linked tabs and number field drafts, using the unbundled DOM entries. It simulates color events and file drops. Files stay in memory. The Artwork check covers keyboard navigation, focus, accessible names, narrow widths, RTL and forced colors in all six apps. Manual screen reader and native picker testing remains separate.
+The interaction check exercises 17 controls, including linked tabs and number field drafts, using the unbundled DOM entries. It simulates color events and file drops. Files stay in memory. The Artwork check covers keyboard navigation, focus, accessible names, narrow widths, RTL and forced colors in all six apps. The `--touch` run adds a 320px RTL page for each app. It taps controls, checks targets of at least 44 by 44 CSS pixels, removes a selected person and steps a number in both directions. Manual screen reader and native picker testing remains separate.
