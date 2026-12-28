@@ -51,6 +51,28 @@ no image source is set. Avatar, Handle, Hourglass and Separator take a numeric
 pixel size or a CSS length. Counter pads its value to `minLength` digits,
 including the minus sign.
 
+## Scroll a panel with the keyboard
+
+Set `scrollLabel` to name the part of a ScrollView that scrolls. Tab to that
+region and press Page Down to read more. The browser handles scrolling.
+A label on the outer frame stays on that frame.
+
+```ts
+import 'kit95/scrollview.css';
+import { mountScrollView } from 'kit95/scrollview/dom';
+
+const notes = mountScrollView(document.body, {
+  scrollLabel: 'Project notes',
+  style: { height: 120, width: 240 },
+  children: 'Review the print layout. '.repeat(30)
+});
+```
+
+All six renderers accept `scrollLabel`. React includes the region and its
+tab stop in the server HTML. Omit the label or clear it to remove the added
+tab stop and region name. Some browsers also let people tab to scrolling
+areas by default.
+
 ## Read the window and its resize handle
 
 The five browser adapters accept a callback or a `{ current: null }` object in
