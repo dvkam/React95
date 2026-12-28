@@ -150,10 +150,23 @@ To switch to keyboard tabs, load `kit95/tabs.css` and your theme, then pass the 
 ```js
 import { enhanceTabs } from 'kit95/tabs/enhance';
 
-const tabs = enhanceTabs(document.getElementById('settings'));
+const settings = document.getElementById('settings');
+let tabs = enhanceTabs(settings);
 ```
 
-The controller keeps an edit in progress visible. Otherwise the address fragment chooses the initial section. Links to fields inside a section work too. Switching tabs updates the address so Back and Forward can revisit a section.
+A fragment can link to a section or to a field inside it. Switching tabs updates the address so Back and Forward can revisit a section.
+
+When you reorder links, save the visible section's ID before disconnecting. Pass it as `initialPanelId` when you reconnect. The controller checks the focused tab or field first, then the requested section ID, then the address fragment. If none match, it opens the first section. Reconnecting keeps the address and browser history intact.
+
+```js
+const initialPanelId = settings.querySelector(
+  '[role="tabpanel"]:not([hidden])'
+)?.id;
+tabs.destroy();
+const row = settings.querySelector('.kit95-tab-row');
+row.prepend(row.lastElementChild);
+tabs = enhanceTabs(settings, { initialPanelId });
+```
 
 Hidden fields still submit with the form. If a required field is empty, the controller opens the section with the first invalid field so the browser can focus it. Call `tabs.destroy()` to restore the links and show all sections. The inputs keep their current values.
 
