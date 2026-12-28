@@ -163,6 +163,8 @@ const table = mountTable(document.getElementById('files'), options);
 
 Use `sortable: false` for a plain heading. A column can supply its own `onSort` handler. A DOM node in `label` replaces the sort button by default, so a custom control stays usable. For a heading with an icon and text, pass `sortable: true` to put both inside the sort button.
 
+To cancel a sort, call `event.preventDefault()` during click capture. In React, use `onClickCapture` on `TableHeadCell`. In the DOM, register a capture listener on the table. The heading's `onClick` runs after the button handles the click. A disabled button or fieldset blocks sorting.
+
 ## Style cells and span columns
 
 A cell accepts text, a number, `null` or a DOM node. Give each interactive cell its own node and reuse it across updates to keep edits. To style a cell or span columns, pass an object with `children`. Omit values for the positions that `colSpan` or `rowSpan` covers.

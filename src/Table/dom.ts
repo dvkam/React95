@@ -223,8 +223,9 @@ export function mountTable(
         (column.onSort !== undefined || typeof column.label !== 'object');
       if (onSort && sortable) {
         button.disabled = Boolean(column.disabled);
-        button.onclick = () => {
-          if (!button.disabled) onSort(nextTableSort(column.key, next.sort));
+        button.onclick = event => {
+          if (!event.defaultPrevented && !button.matches(':disabled'))
+            onSort(nextTableSort(column.key, next.sort));
         };
         setText(
           arrow,
