@@ -11,6 +11,7 @@
     "@angular/compiler-cli": "^22.3.4",
     "@angular/core": "^22.3.4",
     "@angular/platform-browser": "^22.3.4",
+    "@angular/platform-server": "22.3.4",
     "@babel/core": "8.1.0",
     "@solidjs/vite-plugin": "^3.0.1",
     "@solidjs/web": "^2.0.6",

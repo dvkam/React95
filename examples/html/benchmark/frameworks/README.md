@@ -45,4 +45,4 @@ These are comparisons between implementations of the same store. The four additi
 
 With Brotli quality 6, HTML transferred 24,801 B and React on the server transferred 24,826 B. The browser clients transferred 89,372 B for React root, 89,378 B for React standalone, 48,360 B for Vue, 42,291 B for Svelte, 40,185 B for Solid and 107,350 B for Angular. Switching to HTML again saved at least half the traffic of Angular and both React clients.
 
-[Export an interactive static store](../progressive.md) to compare runtime costs, React tab hydration and progressive enhancement across all six integrations.
+[Export an interactive static store](../progressive.md) to compare runtime costs, tab hydration in five frameworks and progressive enhancement across all six integrations.
