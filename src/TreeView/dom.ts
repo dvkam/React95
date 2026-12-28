@@ -142,8 +142,9 @@ export function mountTreeView<T = NodeId>(
           if (!branch) title.toggleAttribute('disabled', inactive);
         }
         attribute(row, 'aria-selected', choice === item.id);
-        if (row.getAttribute('aria-label') !== item.label) {
-          row.setAttribute('aria-label', item.label);
+        const labeled = details ?? row;
+        if (labeled.getAttribute('aria-label') !== item.label) {
+          labeled.setAttribute('aria-label', item.label);
           setText(text, item.label);
         }
         if (item.icon !== undefined || icon.firstChild)

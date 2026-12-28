@@ -19,6 +19,42 @@ const tree = [
   { id: 4, label: 'Pictures' }
 ];
 
+it('names each branch after its disclosure and skips icon text during typeahead', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const items = [
+    { id: 1, label: 'Archive' },
+    {
+      id: 2,
+      label: 'Files',
+      icon: 'Folder icon',
+      items: [{ id: 3, label: 'Letter.txt' }]
+    }
+  ];
+  const options = { tree: items, ariaLabel: 'Project', defaultExpanded: [2] };
+  const view = mountTreeView(host, options);
+  const ui = within(host);
+  const files = ui.getByRole('treeitem', { name: 'Files' });
+  expect(files.querySelector('details')).toHaveAccessibleName('Files');
+  expect(ui.getByRole('treeitem', { name: 'Letter.txt' })).toBeInTheDocument();
+  ui.getByRole('treeitem', { name: 'Archive' }).focus();
+  for (const key of ['f', 'i'])
+    fireEvent.keyDown(document.activeElement ?? host, { key });
+  expect(files).toHaveFocus();
+  view.update({
+    ...options,
+    tree: items.map(item =>
+      item.id === 2 ? { ...item, label: 'Inbox' } : item
+    )
+  });
+  expect(files).toHaveAccessibleName('Inbox');
+  fireEvent.keyDown(files, { key: 'ArrowLeft' });
+  expect(files).toHaveAccessibleName('Inbox');
+  expect(files).toHaveAttribute('aria-expanded', 'false');
+  view.destroy();
+  host.remove();
+});
+
 it('navigates with one tab stop and keeps selection separate from arrow movement', () => {
   const host = document.createElement('div');
   document.body.append(host);
