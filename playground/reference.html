@@ -321,7 +321,46 @@
           min-height: 340px;
         }
       }
+      dialog {
+        color: #111;
+        background: silver;
+        padding: 5px;
+        border: 0;
+        box-shadow: var(--raised);
+        width: min(390px, calc(100vw - 20px));
+      }
+      dialog::backdrop {
+        background: rgb(0 0 0 / 35%);
+      }
+      dialog h2 {
+        background: navy;
+        color: white;
+        font-size: 1rem;
+        padding: 5px;
+      }
+      dialog label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin: 9px;
+      }
+      dialog input {
+        flex: none;
+      }
+      dialog p {
+        margin: 4px 12px;
+        font-size: 14px;
+      }
+      dialog .strip {
+        padding: 8px;
+      }
+      .skip:not(:focus) {
+        position: absolute;
+        clip-path: inset(50%);
+        pointer-events: none;
+      }
       @media (forced-colors: active) {
+        dialog,
         button,
         iframe,
         .action,
@@ -350,7 +389,9 @@
         </ul></noscript
       >
       <section id="shell" hidden>
+        <button class="skip" id="skip">Skip to component list</button>
         <div class="bar">
+          <button id="access" aria-haspopup="dialog">Accessibility</button>
           <label
             >Adapter
             <select id="app">
@@ -371,6 +412,43 @@
             >Save print ticket</a
           >
         </div>
+        <dialog id="settings" aria-labelledby="access-title">
+          <h2 id="access-title">Accessibility</h2>
+          <label
+            ><input type="checkbox" id="strongFocus" /> Use a stronger keyboard
+            focus outline</label
+          >
+          <label
+            ><input type="checkbox" id="reduceMotion" /> Reduce motion</label
+          >
+          <p id="system" hidden>
+            Your system reduces motion even when this option is off.
+          </p>
+          <label
+            ><input
+              type="checkbox"
+              id="startAtExample"
+              aria-describedby="hint"
+            />
+            Start new tabs at the live example</label
+          >
+          <p id="hint">
+            Orca starts at the heading. Turn this off to let it read the whole
+            page on load.
+          </p>
+          <label
+            ><input type="checkbox" id="quietStatus" /> Mute routine status bar
+            announcements</label
+          >
+          <label
+            ><input type="checkbox" id="longAlerts" /> Show new playground tray
+            alerts for 30 seconds</label
+          >
+          <div class="strip">
+            <button id="reset">Restore defaults</button
+            ><button id="done">Done</button>
+          </div>
+        </dialog>
         <div class="draw">
           <aside>
             <label for="adapter-demo"><b>Component</b></label
@@ -474,171 +552,8 @@
         </footer>
       </section>
     </main>
-    <script>
-      const $ = id => document.getElementById(id);
-      const picker = $('adapter-demo'),
-        app = $('app'),
-        prefer = $('prefer'),
-        sizes = document.querySelector('.pg-adapter-sizes');
-      const media = matchMedia('(max-width:670px)');
-      function resize() {
-        picker.size = media.matches ? 1 : 15;
-      }
-      resize();
-      media.addEventListener('change', resize);
-      const note = text => ($('message').textContent = text);
-      const format = n => Number(n).toLocaleString('en-US');
-      function showSizes(data) {
-        const nums = sizes.querySelectorAll('strong');
-        nums[0].textContent = format(data.gzip);
-        nums[1].textContent = format(data.br);
-        sizes.hidden = false;
-      }
-      let revision = 0,
-        stylePath = '',
-        codePath = '',
-        current = '';
-      async function show() {
-        const stamp = ++revision;
-        const slug = picker.value,
-          title = picker.selectedOptions[0].textContent,
-          adapter = app.value,
-          base = adapter.toLowerCase(),
-          data = picker.selectedOptions[0].dataset;
-        const live = 'catalog/' + base + '/',
-          eligible = !!data.gzip,
-          offline = prefer.checked && eligible;
-        const mode = offline ? 'Static HTML' : adapter;
-        const file = 'catalog/offline/' + slug + '.html';
-        $('stage').hidden = !slug;
-        $('home').hidden = !!slug;
-        $('screen').replaceChildren();
-        sizes.hidden = true;
-        $('file').selectedIndex = 0;
-        $('file').hidden = offline;
-        $('copy').disabled = true;
-        $('source').value = '';
-        if (!slug) {
-          note('Ready');
-          return;
-        }
-        if (location.protocol === 'file:') {
-          note(
-            'Open this folder through a local HTTP server. See the playground guide.'
-          );
-          return;
-        }
-        $('mode').textContent = mode + ' preview';
-        $('open').href = offline ? file : live + slug + '.html';
-        $('download').hidden = !eligible;
-        $('download').href = file;
-        $('download').download = slug + '.html';
-        $('foot').textContent = offline
-          ? 'The size includes the complete HTML file and its styles.'
-          : 'The size includes JavaScript and CSS before caching. The HTML and source viewer are separate.';
-        const ext =
-          base === 'angular' ? 'ts' : base === 'svelte' ? 'svelte' : 'js';
-        codePath = offline ? file : live + 'source/' + title + '.' + ext;
-        stylePath = 'catalog/styles/' + slug + '.css';
-        current = title + ' | ' + mode;
-        const iframe = document.createElement('iframe');
-        iframe.title = mode + ' ' + title;
-        note('Opening ' + title);
-        if (!offline) {
-          iframe.onload = () => {
-            if (
-              stamp === revision &&
-              iframe.contentDocument?.documentElement.dataset.gzip
-            )
-              showSizes(iframe.contentDocument.documentElement.dataset);
-          };
-          iframe.src = $('open').href;
-          $('screen').append(iframe);
-        }
-        const html = await load(codePath, offline, stamp);
-        if (offline && stamp === revision && html) {
-          iframe.sandbox = 'allow-same-origin';
-          iframe.srcdoc = html.replace(
-            '<head>',
-            '<head><base href="about:srcdoc">'
-          );
-          $('screen').append(iframe);
-          showSizes(data);
-        }
-      }
-      async function load(path, html, stamp) {
-        const source = $('source');
-        source.setAttribute('aria-label', 'Source for ' + path);
-        source.value = '';
-        $('copy').disabled = true;
-        try {
-          const res = await fetch(path + (html ? '' : '.txt'));
-          if (!res.ok) throw Error('Source unavailable');
-          const code = await res.text();
-          if (
-            stamp !== revision ||
-            path !== ($('file').selectedIndex ? stylePath : codePath)
-          )
-            return;
-          source.value = code;
-          $('copy').disabled = false;
-          note(current);
-          return code;
-        } catch {
-          if (
-            stamp === revision &&
-            path === ($('file').selectedIndex ? stylePath : codePath)
-          )
-            note('Could not read the file. Try Reset example.');
-        }
-      }
-      function navigate() {
-        const path =
-          '#' +
-          app.value +
-          '/' +
-          (prefer.checked ? 'static' : 'live') +
-          '/' +
-          picker.value;
-        if (location.hash !== path) location.hash = path;
-        else show();
-      }
-      function restore() {
-        const [name, mode, slug] = location.hash.slice(1).split('/');
-        app.value = name || 'HTML';
-        if (app.selectedIndex < 0) app.selectedIndex = 0;
-        prefer.checked = mode !== 'live';
-        picker.value = slug || '';
-        if (picker.selectedIndex < 0) picker.selectedIndex = 0;
-        show();
-      }
-      for (const el of [app, picker, prefer]) el.onchange = navigate;
-      $('file').onchange = () =>
-        load($('file').selectedIndex ? stylePath : codePath, false, revision);
-      $('restart').onclick = show;
-      $('copy').onclick = async () => {
-        const code = $('source'),
-          stamp = revision,
-          value = code.value;
-        try {
-          await navigator.clipboard.writeText(value);
-          if (stamp === revision && code.value === value)
-            note('Copied ' + current);
-        } catch {
-          if (stamp !== revision || code.value !== value) return;
-          code.select();
-          note('Press Control+C or Command+C to copy.');
-        }
-      };
-      for (const button of document.querySelectorAll('[data-start]'))
-        button.onclick = () => {
-          picker.value = button.dataset.start;
-          picker.focus();
-          navigate();
-        };
-      addEventListener('hashchange', restore);
-      $('shell').hidden = false;
-      restore();
+    <script type="module">
+      /* %%script%% */
     </script>
   </body>
 </html>

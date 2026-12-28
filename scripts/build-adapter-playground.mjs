@@ -113,10 +113,29 @@ const entries = catalog.map(sample => {
   return { ...sample, offline: preview('./' + path, [assets.get(path)]) };
 });
 const offline = entries.filter(entry => entry.offline);
+// Keep the reference independent of React and inline its small module.
+const { output } = await build({
+  configFile: false,
+  logLevel: 'error',
+  build: {
+    write: false,
+    target: 'es2026',
+    rolldownOptions: {
+      input: join(import.meta.dirname, '../playground/reference.mjs')
+    }
+  }
+});
+const [entry] = output;
+assert.ok(
+  output.length === 1 && entry.type === 'chunk' && !entry.imports.length
+);
 const reference = readFileSync(
   join(import.meta.dirname, '../playground/reference.html'),
   'utf8'
 )
+  .replace('/* %%script%% */', () =>
+    entry.code.replaceAll('</script', '<\\/script')
+  )
   .replace('%%count%%', String(entries.length))
   .replace('%%static%%', String(offline.length))
   .replace(

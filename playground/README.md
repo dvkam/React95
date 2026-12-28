@@ -96,7 +96,9 @@ Choose **Print ticket** to try eleven Kit95 controls without client JavaScript. 
 
 ### Quick reference preview
 
-Open `/reference.html` on the packed playground server. The first request loads the chooser, its script and its styles in one file. It skips the Artwork app and theme picker. Choose a control to load its example and source. **Full playground** opens the workbench.
+In the packed playground, choose **Adapters → Quick reference** or open `/reference.html`. The first request loads the chooser, its script and its styles in one file. It skips the Artwork app and theme picker. Choose a control to load its example and source. **Full playground** opens the workbench.
+
+Press Tab and then Enter to skip to the component list. **Accessibility** shares the five playground settings across tabs on the same origin. Changes to focus outlines and motion apply to the current example without resetting it. The alert duration applies only to the full playground tray. Muting routine announcements keeps copy feedback and errors audible.
 
 Try `/reference.html#Vue/live/date-picker` to share a live example. Back and Forward restore the adapter, preview mode and component. Reset starts the current example again. Edits stay in the preview until you leave it.
 

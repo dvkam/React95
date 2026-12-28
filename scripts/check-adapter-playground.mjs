@@ -227,7 +227,10 @@ async function checkDownloads(page, origin) {
 }
 
 async function checkReference(browser, url) {
-  const page = await browser.newPage({ viewport: { width: 320, height: 720 } });
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 720 }
+  });
+  const page = await context.newPage();
   const errors = [];
   const paths = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -241,10 +244,47 @@ async function checkReference(browser, url) {
       await page.locator('#adapter-demo option').count(),
       catalog.length + 1
     );
+    const focused = node => node.matches(':focus');
+    await page.keyboard.press('Tab');
+    assert.ok(await page.locator('#skip').evaluate(focused));
+    await page.keyboard.press('Enter');
+    assert.ok(await page.locator('#adapter-demo').evaluate(focused));
     await page.getByRole('button', { name: /Slider/ }).click();
     const slider = page.frameLocator('iframe').getByRole('slider');
     await slider.press('ArrowRight');
     assert.equal(await slider.inputValue(), '45');
+    assert.deepEqual(paths.slice(1), ['/catalog/offline/slider.html']);
+    const access = page.getByRole('button', { name: 'Accessibility' });
+    const settings = page.getByRole('dialog', { name: 'Accessibility' });
+    await access.press('Enter');
+    assert.ok(await page.locator('#strongFocus').evaluate(focused));
+    assert.ok(
+      await settings.evaluate(node => node.scrollWidth <= node.clientWidth)
+    );
+    for (const id of [
+      'strongFocus',
+      'reduceMotion',
+      'startAtExample',
+      'quietStatus',
+      'longAlerts'
+    ]) {
+      await page.locator('#' + id).press('Space');
+    }
+    await page.keyboard.press('Escape');
+    await settings.waitFor({ state: 'hidden' });
+    assert.ok(await access.evaluate(focused));
+    assert.equal(await slider.inputValue(), '45');
+    await slider.press('ArrowRight');
+    const frame = page.frameLocator('iframe');
+    assert.equal(
+      await frame
+        .locator('.kit95-slider')
+        .evaluate(n => getComputedStyle(n).outlineWidth),
+      '3px'
+    );
+    await frame
+      .locator('html[data-kit95-reduced-motion]')
+      .waitFor({ state: 'attached' });
     assert.deepEqual(paths.slice(1), ['/catalog/offline/slider.html']);
     await page.getByRole('button', { name: 'Reset example' }).click();
     await page.waitForFunction(
@@ -261,6 +301,13 @@ async function checkReference(browser, url) {
       .locator('.kit95-date-picker')
       .first();
     await calendar.waitFor();
+    await frame
+      .locator('html[data-kit95-reduced-motion] #pg-focus')
+      .waitFor({ state: 'attached' });
+    assert.match(
+      await page.locator('#open').getAttribute('href'),
+      /date-picker\.html$/
+    );
     await page.locator('#file').selectOption({ label: 'CSS' });
     await page.waitForFunction(
       text => document.querySelector('textarea').value === text,
@@ -280,9 +327,45 @@ async function checkReference(browser, url) {
     await calendar.waitFor();
     await page.reload();
     await calendar.waitFor();
+    await page.locator('#message[aria-live="off"]').waitFor();
+    await access.press('Enter');
+    assert.ok(await page.locator('#longAlerts').isChecked());
+    await page.locator('#done').press('Enter');
+    assert.ok(await access.evaluate(focused));
+
+    const full = await context.newPage();
+    full.setDefaultTimeout(7500);
+    try {
+      await full.goto(url);
+      await full
+        .getByRole('button', { name: 'Accessibility', exact: true })
+        .click();
+      const strong = full.getByRole('checkbox', { name: /stronger/ });
+      assert.ok(await strong.isChecked());
+      await full.getByRole('button', { name: 'Restore defaults' }).click();
+      await page.locator('html:not([data-kit95-reduced-motion])').waitFor();
+      assert.match(
+        await page.locator('#open').getAttribute('href'),
+        /date-picker\.html#example$/
+      );
+      await access.press('Enter');
+      await page.locator('#strongFocus').press('Space');
+      await full.waitForFunction(
+        () => document.querySelector('dialog[open] input')?.checked
+      );
+      await page.locator('#reset').press('Enter');
+      assert.ok(!(await page.locator('#strongFocus').isChecked()));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.locator('#system').waitFor();
+      await frame
+        .locator('html[data-kit95-reduced-motion]')
+        .waitFor({ state: 'attached' });
+    } finally {
+      await full.close();
+    }
     assert.deepEqual(errors, []);
   } finally {
-    await page.close();
+    await context.close();
   }
   const offline = await browser.newPage({ javaScriptEnabled: false });
   try {
