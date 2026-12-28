@@ -27,7 +27,7 @@ const theme: Theme = {
   headerNotActiveBackground: 'linear-gradient(to right, #0050a1, #0050a1)',
   headerNotActiveText: '#c7c7c7',
   headerText: 'rgb(255, 255, 255)',
-  hoverBackground: 'rgb(0, 128, 128)',
+  hoverBackground: '#003d3d',
   material: 'rgb(79, 133, 193)',
   materialDark: 'rgb(0, 85, 170)',
   materialText: 'rgb(0, 0, 0)',
