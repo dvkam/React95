@@ -1,8 +1,9 @@
-import { act, fireEvent, within } from '@testing-library/react';
+import { act, fireEvent, render, within } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
 import { ColorInput } from '../ColorInput/ColorInput';
+import { mountColorInput } from '../ColorInput/dom';
 import { SelectNative } from '../Select/SelectStandalone';
 
 const choices = [
@@ -101,3 +102,35 @@ it('applies controlled values on the first commit and subsequent resets', () => 
   expect(ink).toHaveValue('#112233');
   expect(select.selectedIndex).toBe(0);
 });
+
+it.each(['React', 'DOM'])(
+  'uses the browser-normalized reset color in %s',
+  adapter => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const options = { name: 'ink', defaultValue: '#456', ariaLabel: 'Ink' };
+    const ui = render(
+      <form>
+        {adapter === 'React' ? (
+          <ColorInput name='ink' defaultValue='#456' aria-label='Ink' />
+        ) : null}
+      </form>
+    );
+    const form = ui.container.querySelector('form');
+    if (!form) throw new Error('Missing form');
+    const control =
+      adapter === 'DOM' ? mountColorInput(form, options) : undefined;
+    onTestFinished(() => control?.destroy());
+    const ink = ui.getByLabelText('Ink');
+    const preview = ui.getByRole('presentation');
+    fireEvent.change(ink, { target: { value: '#445566' } });
+    act(() => {
+      form.reset();
+      vi.runAllTimers();
+    });
+    expect(ink).toHaveValue('#000000');
+    expect(preview).toHaveStyle({ backgroundColor: 'rgb(0, 0, 0)' });
+  }
+);

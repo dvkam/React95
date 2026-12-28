@@ -29,3 +29,18 @@ export function observeReset(
     }
   };
 }
+
+// A color's reset value can differ from its HTML attribute. Read the
+// browser-normalized value. If a blocked edit arrived before the timer,
+// restore the default first so that edit cannot become the locked value.
+export function observeColorReset(
+  input: HTMLInputElement,
+  restore: (color: string) => void
+) {
+  return observeReset(input, () => {
+    const field = input;
+    if (field.readOnly || field.matches(':disabled'))
+      field.value = field.defaultValue;
+    restore(field.value);
+  });
+}

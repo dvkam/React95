@@ -12,7 +12,7 @@ import {
   frame,
   nativeAttributes
 } from '../common/native';
-import { observeReset } from '../common/observeReset';
+import { observeColorReset } from '../common/observeReset';
 import {
   claimPicker,
   updateField,
@@ -101,9 +101,9 @@ export function mountColorInput(
     accepted = input.value;
     preview.style.backgroundColor = accepted;
   }
-  const reset = observeReset(input, () => {
-    accepted = initial();
-    preview.style.backgroundColor = accepted;
+  const reset = observeColorReset(input, color => {
+    accepted = color;
+    preview.style.backgroundColor = color;
   });
 
   function update(snapshot: ColorInputOptions) {

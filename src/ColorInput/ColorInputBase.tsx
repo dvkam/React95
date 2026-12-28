@@ -4,7 +4,7 @@ import { Button } from '../Button/Button';
 import useForkRef from '../common/hooks/useForkRef';
 import { useNativePreview } from '../common/hooks/useNativePreview';
 import { mergeClassName } from '../common/layout';
-import { observeReset } from '../common/observeReset';
+import { observeColorReset } from '../common/observeReset';
 import { Separator } from '../Separator/Separator';
 import type { CommonStyledProps } from '../types';
 
@@ -48,7 +48,7 @@ function useColorPreview(
 ) {
   const [preview, setPreview] = useState(defaultValue);
   const accepted = useRef(defaultValue);
-  const pending = useRef<ReturnType<typeof observeReset> | null>(null);
+  const pending = useRef<ReturnType<typeof observeColorReset> | null>(null);
   useLayoutEffect(() => {
     const input = inputRef.current;
     if (!input) return;
@@ -59,9 +59,9 @@ function useColorPreview(
     // A user can edit the server-rendered input before hydration.
     accepted.current = input.value;
     setPreview(input.value);
-    const reset = observeReset(input, () => {
-      accepted.current = input.defaultValue;
-      setPreview(input.defaultValue);
+    const reset = observeColorReset(input, color => {
+      accepted.current = color;
+      setPreview(color);
     });
     pending.current = reset;
     return () => {
