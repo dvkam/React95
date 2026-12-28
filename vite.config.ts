@@ -70,7 +70,7 @@ export default defineConfig({
     cssCodeSplit: true,
     cssMinify: 'lightningcss',
     sourcemap: true,
-    minify: false,
+    minify: 'oxc',
     lib: {
       entry: {
         index: resolve(rootDir, 'src/index.ts'),
