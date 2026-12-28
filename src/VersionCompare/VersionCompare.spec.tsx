@@ -174,6 +174,28 @@ describe.each(['react', 'dom'])('VersionCompare %s', mode => {
     compare.destroy();
   });
 
+  it('replaces only the readout text as the focused slider moves', () => {
+    const options = setup();
+    const compare = mount(mode, options);
+    const range = screen.getByRole('slider');
+    const readout = screen.getByText('60% local');
+    const first = readout.firstChild;
+    range.focus();
+    compare.update({ ...options });
+    expect(readout.firstChild).toBe(first);
+    compare.update({ ...options, reveal: 61 });
+    expect(readout.firstChild).not.toBe(first);
+    expect(readout).toHaveTextContent('61% local');
+    expect(range).toHaveFocus();
+    expect(range).toHaveAttribute('aria-valuetext', '61% local, 39% shared');
+    expect(stepMessage()).toBeEmptyDOMElement();
+    compare.update({ ...options, after: { ...options.after, height: 123 } });
+    expect(readout).not.toBeVisible();
+    compare.update({ ...options, reveal: 70 });
+    expect(screen.getByText('70% local')).toBeVisible();
+    compare.destroy();
+  });
+
   it('clears prior steps for presets and fitted previews', () => {
     const options = setup();
     const compare = mount(mode, options);
