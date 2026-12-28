@@ -323,6 +323,10 @@ async function checkNative(browser, css) {
     await ink.fill('#445566');
     assert.equal(await ink.inputValue(), '#445566');
     const copies = page.getByRole('spinbutton', { name: 'Copies' });
+    assert.equal(
+      await page.locator('[data-number-input-action]:disabled').count(),
+      2
+    );
     await copies.fill('6');
     assert.equal(await copies.inputValue(), '6');
     await page.getByRole('button', { name: 'Reset' }).click();
@@ -443,6 +447,10 @@ async function check(browser, { app, html, script, css }) {
     await page.getByRole('button', { name: 'Save' }).click();
     await page.getByRole('link').click();
     assert.equal(await page.evaluate(() => window.actions), 2);
+    assert.equal(
+      await page.locator('[data-number-input-action]:enabled').count(),
+      2
+    );
     await page.getByRole('button', { name: 'Increment' }).click();
     assert.equal(await copies.inputValue(), '10');
     assert.deepEqual(await page.evaluate(() => window.steps), [10]);
@@ -460,7 +468,13 @@ async function check(browser, { app, html, script, css }) {
       await page.evaluate(() => window.refs.every(node => node === null))
     );
     if (app !== 'vue') {
-      if (html === nativeHTML) await previews(page, true);
+      if (html === nativeHTML) {
+        await previews(page, true);
+        assert.equal(
+          await page.locator('[data-number-input-action]:disabled').count(),
+          2
+        );
+      }
       await notes.fill('Native again');
       assert.equal(await page.evaluate(() => window.edits), 1);
     }
