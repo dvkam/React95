@@ -46,7 +46,9 @@ function describe(wrapper: HTMLElement, tip: HTMLElement, focusable: boolean) {
     }
   }
   refresh();
-  const observer = new MutationObserver(refresh);
+  const Observer =
+    wrapper.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
+  const observer = new Observer(refresh);
   observer.observe(wrapper, {
     childList: true,
     subtree: true,

@@ -1201,7 +1201,11 @@ assert.ok(bytes <= 6300, 'NumberInput DOM exceeds 6,300 gzip bytes');
     "import { renderTable } from 'kit95/table/server';",
     "import { renderTabLinks, renderTabs } from 'kit95/tabs/server';"
   ].join('\n');
-  const frameworkNeutralImports = [serverImport];
+  const frameworkNeutralImports = [
+    serverImport,
+    "import { renderControl } from 'kit95/server';",
+    "import { hydrateControl } from 'kit95/hydrate';"
+  ];
   const frameworkNeutralAssertions = [
     "const sections = { ariaLabel: 'Print', items: [{ panelId: 'paper', label: 'Paper', panel: 'A & B' }] };",
     'assert.match(renderTabLinks(sections), /href="#paper"/);',
@@ -1239,7 +1243,15 @@ assert.ok(bytes <= 6300, 'NumberInput DOM exceeds 6,300 gzip bytes');
   // when the same module runs without that framework in JavaScript.
   writeFileSync(
     join(cssOnlyDir, 'src/neutral.ts'),
-    frameworkNeutralImports.join('\n')
+    frameworkNeutralImports.join('\n') +
+      `
+const options = { name: 'notes', multiline: true, defaultValue: 'Hello' };
+const html: string = renderControl(document, neutral_text_input_dom.mountTextInput, options);
+const host = document.createElement('div');
+host.innerHTML = html;
+const binding = hydrateControl(host, neutral_text_input_dom.mountTextInput, options);
+binding.update({ name: 'notes' });
+binding.destroy();`
   );
   writeFileSync(
     join(cssOnlyDir, 'tsconfig.json'),
@@ -1280,7 +1292,9 @@ import { fileURLToPath } from 'node:url';
 ${frameworkNeutralImports.join('\n')}
 import themes from 'kit95/themes';
 import { themeToCss, themesToCss } from 'kit95/themes/css';
+import { checkServerControls } from ${JSON.stringify(new URL('./check-server-controls.mjs', import.meta.url).href)};
 
+await checkServerControls(path => import('kit95/' + path));
 ${frameworkNeutralAssertions.join('\n')}
 const names = Object.keys(themes);
 assert.equal(names.length, 59);

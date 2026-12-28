@@ -27,7 +27,8 @@ function parentItem(item: HTMLElement) {
 // moves focus here so keyboard and pointer users share a single tab stop.
 export function bindTreeNavigation(root: HTMLElement) {
   const doc = root.ownerDocument;
-  const events = new AbortController();
+  const Controller = doc.defaultView?.AbortController ?? AbortController;
+  const events = new Controller();
   const { signal } = events;
   let path: HTMLElement[] = [];
   let toggleOnly = false;
@@ -36,8 +37,8 @@ export function bindTreeNavigation(root: HTMLElement) {
 
   function activeElement() {
     const scope = root.getRootNode();
-    return scope instanceof ShadowRoot
-      ? scope.activeElement
+    return 'activeElement' in scope
+      ? (scope as Document | ShadowRoot).activeElement
       : doc.activeElement;
   }
 

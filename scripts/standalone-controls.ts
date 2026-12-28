@@ -1226,6 +1226,14 @@ export function buildPackageExports(
       types: './dist/react.d.ts',
       import: './dist/react.js'
     },
+    './server': {
+      types: './dist/server.d.ts',
+      import: './dist/server.js'
+    },
+    './hydrate': {
+      types: './dist/hydrate.d.ts',
+      import: './dist/hydrate.js'
+    },
     './fields/server': {
       types: './dist/fields/server.d.ts',
       import: './dist/fields/server.js'
