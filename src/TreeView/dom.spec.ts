@@ -157,3 +157,53 @@ it('stops activation when a focus handler closes the tree', () => {
   expect(host).toBeEmptyDOMElement();
   host.remove();
 });
+
+it('retains the focused item when it moves between a top-level row and a group', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const child = { id: 2, label: 'Child' };
+  const moved = { id: 3, label: 'Moved' };
+  const last = { id: 4, label: 'Last' };
+  const parent = { id: 1, label: 'Files', items: [child] };
+  const data = { tree: [parent, moved, last], expanded: [1] };
+  const view = mountTreeView(host, data);
+  const node = within(host).getByRole('treeitem', { name: 'Moved' });
+  node.focus();
+  view.update({ ...data, tree: [{ ...parent, items: [child, moved] }, last] });
+  expect(node).toHaveFocus();
+  expect(node.parentElement).toHaveAttribute('role', 'group');
+  view.update(data);
+  expect(node).toHaveFocus();
+  expect(node.parentElement).toHaveAttribute('role', 'tree');
+  expect(host.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+  view.destroy();
+  host.remove();
+});
+
+it('renames one node in place without rewriting the other rows', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const first = { id: 1, label: 'A' };
+  const second = { id: 2, label: 'B' };
+  const data = { tree: [first, second] };
+  const view = mountTreeView(host, data);
+  const unchanged = within(host).getByRole('treeitem', { name: 'A' });
+  const renamed = within(host).getByRole('treeitem', { name: 'B' });
+  renamed.focus();
+  const observer = new MutationObserver(() => {});
+  observer.observe(unchanged, {
+    attributes: true,
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+  second.label = 'New';
+  view.update(data);
+  expect(observer.takeRecords()).toHaveLength(0);
+  expect(renamed).toHaveTextContent('New');
+  expect(renamed).toHaveAccessibleName('New');
+  expect(renamed).toHaveFocus();
+  observer.disconnect();
+  view.destroy();
+  host.remove();
+});

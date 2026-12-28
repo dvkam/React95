@@ -56,6 +56,7 @@ export function mountTreeView<T = NodeId>(
   function createItem(id: T, branch: boolean) {
     const row = el('li', 'kit95-tree-item');
     row.role = 'treeitem';
+    row.tabIndex = -1;
     const icon = el('span', 'kit95-tree-icon');
     icon.setAttribute('aria-hidden', 'true');
     const text = el('span', 'kit95-tree-text kit95-switch__label');
@@ -113,13 +114,16 @@ export function mountTreeView<T = NodeId>(
     const open = new Set(next.expanded ?? expanded);
     const choice = next.selected === undefined ? selected : next.selected;
     const retained = new Map<T, ReturnType<typeof createItem>>();
+    const enabled: HTMLElement[] = [];
+    const blocked = root.closest('[aria-disabled="true"]');
 
     function render(
       parent: HTMLUListElement,
       items: readonly TreeViewItem<T>[],
       disabled: boolean
     ) {
-      items.forEach((item, index) => {
+      let before = parent.firstElementChild;
+      for (const item of items) {
         if (retained.has(item.id))
           throw new Error('TreeView requires unique item IDs.');
         const branch = Boolean(item.items?.length);
@@ -131,25 +135,32 @@ export function mountTreeView<T = NodeId>(
         retained.set(item.id, record);
         const { row, title, icon, text, details, group } = record;
         const inactive = disabled || Boolean(item.disabled);
-        if (inactive) row.setAttribute('aria-disabled', 'true');
-        else row.removeAttribute('aria-disabled');
-        row.setAttribute('aria-selected', String(choice === item.id));
-        row.setAttribute('aria-label', item.label);
-        title.toggleAttribute('data-disabled', inactive);
-        if (!branch) title.toggleAttribute('disabled', inactive);
-        setText(text, item.label);
-        setChildren(icon, item.icon);
-        const before = parent.children.item(index);
+        if (!inactive && !blocked) enabled.push(row);
+        if (row.hasAttribute('aria-disabled') !== inactive) {
+          attribute(row, 'aria-disabled', inactive || undefined);
+          title.toggleAttribute('data-disabled', inactive);
+          if (!branch) title.toggleAttribute('disabled', inactive);
+        }
+        attribute(row, 'aria-selected', choice === item.id);
+        if (row.getAttribute('aria-label') !== item.label) {
+          row.setAttribute('aria-label', item.label);
+          setText(text, item.label);
+        }
+        if (item.icon !== undefined || icon.firstChild)
+          setChildren(icon, item.icon);
         if (before !== row) parent.insertBefore(row, before);
         if (details && group && item.items) {
-          details.open = open.has(item.id);
-          row.setAttribute('aria-expanded', String(details.open));
+          const isOpen = open.has(item.id);
+          if (details.open !== isOpen) details.open = isOpen;
+          attribute(row, 'aria-expanded', isOpen);
           if (details.open) {
             if (!group.parentNode) details.append(group);
             render(group, item.items, inactive);
           } else group.remove();
         }
-      });
+        // A child may have moved here from the next sibling position.
+        before = row.nextElementSibling;
+      }
     }
 
     render(root, next.tree, Boolean(next.disabled));
@@ -159,7 +170,7 @@ export function mountTreeView<T = NodeId>(
       record.row.remove();
     }
     rows = retained;
-    navigation.sync();
+    navigation.sync(enabled);
   }
 
   function update(next: TreeViewOptions<T>) {
