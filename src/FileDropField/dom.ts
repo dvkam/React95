@@ -1,4 +1,6 @@
 import { createControlElements, setText } from '../common/controlElements';
+import { createRefBinding, type ElementRef } from '../common/elementRef';
+import { frame, type NativeStyle } from '../common/native';
 import {
   attachFileDropField,
   getFileHint,
@@ -15,6 +17,8 @@ export type {
 
 export type FileDropFieldOptions = FileValidationOptions & {
   className?: string;
+  style?: NativeStyle;
+  ref?: ElementRef<HTMLInputElement>;
   label?: string;
   hint?: string;
   disabled?: boolean;
@@ -32,6 +36,7 @@ export function mountFileDropField(
 ) {
   const { el } = createControlElements(host.ownerDocument);
   const id = 'kit95-file-drop-' + ++nextId;
+  const bindRef = createRefBinding<HTMLInputElement>();
   const root = el('div');
   const label = el('label');
   label.id = id + '-label';
@@ -144,9 +149,7 @@ export function mountFileDropField(
   function update(next: FileDropFieldOptions) {
     if (destroyed) return;
     current = next;
-    root.className = next.className
-      ? 'kit95-file-drop-field ' + next.className
-      : 'kit95-file-drop-field';
+    frame(root, 'kit95-file-drop-field', next);
     setText(label, next.label ?? 'Files to upload');
     setText(hint, next.hint ?? getFileHint(next));
     if (next.accept) input.accept = next.accept.join(',');
@@ -174,6 +177,7 @@ export function mountFileDropField(
       status.remove();
       status.replaceChildren();
     } else if (!status.parentNode) root.append(status);
+    bindRef(next.ref, input);
   }
 
   host.append(root);
@@ -183,6 +187,7 @@ export function mountFileDropField(
     update,
     destroy() {
       destroyed = true;
+      bindRef();
       detach?.();
       form?.removeEventListener('reset', reset);
       for (const { dismiss } of rows.values()) dismiss.onclick = null;

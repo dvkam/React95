@@ -1,4 +1,6 @@
 import { createControlElements, setText } from '../common/controlElements';
+import { createRefBinding, type ElementRef } from '../common/elementRef';
+import { frame, type NativeStyle } from '../common/native';
 import {
   coalesceBatchAnnouncement,
   getAvailableActions,
@@ -9,16 +11,25 @@ import {
   type TransferItem
 } from './core';
 
-export type { TransferAction, TransferItem, TransferPhase } from './core';
+export type {
+  TransferAction,
+  TransferItem,
+  TransferPhase,
+  TransferAttempt,
+  TransferAttemptEvent
+} from './core';
 
 export type TransferQueueOptions = {
   className?: string;
+  style?: NativeStyle;
+  ref?: ElementRef<HTMLDivElement>;
   items?: readonly TransferItem[];
   onAction: (id: string, action: TransferAction) => void;
   selectedId?: string | null;
   onSelectItem?: (id: string) => void;
   supportsPause?: boolean;
   browseFocus?: HTMLElement;
+  browseFocusRef?: Readonly<{ current: HTMLElement | null }>;
   ariaLabel?: string;
   announceInternally?: boolean;
 };
@@ -91,6 +102,7 @@ export function mountTransferQueue(
   options: TransferQueueOptions
 ) {
   const { el } = createControlElements(host.ownerDocument);
+  const bindRef = createRefBinding<HTMLDivElement>();
   const root = el('div');
   const header = el('div', 'kit95-transfer-queue__header');
   header.setAttribute('aria-hidden', 'true');
@@ -234,9 +246,7 @@ export function mountTransferQueue(
     const index = focusedRow
       ? Array.from(list.children).indexOf(focusedRow)
       : -1;
-    root.className = next.className
-      ? 'kit95-transfer-queue ' + next.className
-      : 'kit95-transfer-queue';
+    frame(root, 'kit95-transfer-queue', next);
     list.setAttribute('aria-label', next.ariaLabel ?? 'Transfer queue');
     if (!items.length && !empty.parentNode) list.before(empty);
     if (items.length) empty.remove();
@@ -258,6 +268,8 @@ export function mountTransferQueue(
       if (!status.parentNode) root.append(status);
       batch.update(items);
     }
+    if (!root.parentNode) host.append(root);
+    bindRef(next.ref, root);
     if (!active || active.matches(':focus')) return;
     if (list.contains(active)) active.focus();
     else if (focusedRow && list.contains(focusedRow)) {
@@ -275,16 +287,18 @@ export function mountTransferQueue(
           return;
         }
       }
-      (next.browseFocus ?? list).focus();
+      const picker = next.browseFocusRef?.current ?? next.browseFocus;
+      if (picker?.isConnected && !picker.matches(':disabled')) picker.focus();
+      else list.focus();
     }
   }
 
   update(options);
-  host.append(root);
   return {
     update,
     destroy() {
       destroyed = true;
+      bindRef();
       batch.clear();
       for (const record of rows.values()) record.destroy();
       rows.clear();
