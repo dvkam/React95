@@ -16,7 +16,7 @@ import {
 import themes from './index';
 import type { Theme } from './types';
 
-import buttonCss from '../../Button/Button.css?raw';
+import buttonCss from '../../Button/Button.css?inline';
 import scrollViewCss from '../../ScrollView/ScrollView.css?raw';
 
 const parseCssBlocks = (cssText: string): Map<string, Map<string, string>> => {

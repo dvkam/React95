@@ -68,43 +68,59 @@ export function createSelectNative(Frame: typeof SelectFrame) {
       const mergedRef = useForkRef(selectRef, ref);
       const locked = useRef<Selection>(-1);
       const pending = useRef<ReturnType<typeof observeReset> | null>(null);
-      const previous = useRef<Map<string, HTMLOptionElement> | null>(null);
-      useLayoutEffect(() => {
-        const select = selectRef.current;
-        if (!select || controlled) {
-          previous.current = null;
-          return;
-        }
-
-        // React scopes keys to the parent. Recover an edited option when
-        // a move or a group rename replaces its node.
-        const nodes = new Map<string, HTMLOptionElement>();
-        const rendered = select.options;
-        let index = 0;
-        function remember(row: NativeRow) {
-          if ('group' in row) {
-            row.children.forEach(remember);
-            return;
-          }
-          const option = rendered[index++];
-          if (!option) return;
-          const old = previous.current?.get(row.key);
-          if (old && old !== option && old.selected) option.selected = true;
-          nodes.set(row.key, option);
-        }
-        list.rows.forEach(remember);
-        previous.current = nodes;
-      }, [controlled, list]);
+      const previous = useRef<{
+        rows: NativeRow[];
+        grouped: boolean;
+        multiple: boolean;
+        nodes: HTMLOptionElement[];
+      } | null>(null);
       useLayoutEffect(() => {
         const select = selectRef.current;
         if (!select) return;
+
+        const old = previous.current;
+        const nodes: HTMLOptionElement[] = [];
+        if (controlled) previous.current = null;
+        else {
+          // React scopes keys to the parent. Recover an edited option when
+          // a move or a group rename replaces its node. Flat lists retain
+          // the original nodes and need no key lookup.
+          const rows = list.grouped
+            ? list.rows.flatMap(row => ('group' in row ? row.children : [row]))
+            : list.rows;
+          if (
+            old &&
+            old.multiple === Boolean(multiple) &&
+            (old.grouped || list.grouped)
+          ) {
+            const selected = new Set<string>();
+            old.rows.forEach((row, index) => {
+              const prior = old.nodes[index];
+              if (prior?.selected && !select.contains(prior))
+                selected.add(row.key);
+            });
+            rows.forEach((row, index) => {
+              if (!selected.has(row.key)) return;
+              const option = select.options[index];
+              if (option && !option.selected) option.selected = true;
+            });
+          }
+          previous.current = {
+            rows,
+            grouped: list.grouped,
+            multiple: Boolean(multiple),
+            nodes
+          };
+        }
 
         // React only sets defaultSelected on mount. Keep the form reset
         // target up to date without changing the current selection.
         let initial: Selection;
         if (multiple) {
+          if (!controlled)
+            for (const option of select.options) nodes.push(option);
           const selection = multipleSelection(
-            select.options,
+            controlled ? select.options : nodes,
             value ?? defaultValue,
             value === undefined
           );
@@ -118,6 +134,7 @@ export function createSelectNative(Frame: typeof SelectFrame) {
               : select.selectedIndex;
           let position = 0;
           for (const option of select.options) {
+            if (!controlled) nodes.push(option);
             const isDefault = position++ === initial;
             if (option.defaultSelected !== isDefault)
               option.defaultSelected = isDefault;

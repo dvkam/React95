@@ -46,6 +46,8 @@ The Vue, Angular, Solid and Svelte adapters mount the DOM control in the browser
 
 [Build a form](fields.md) with Button, Anchor, TextInput, Checkbox and Radio. Their paths are `button`, `anchor`, `text-input`, `checkbox` and `radio`. Each supports the six imports above. For example, Vue exports `TextInput` from `kit95/text-input/vue` and Angular exports `connectCheckbox` from `kit95/checkbox/angular`.
 
+For buttons that use the default variant, import `kit95/button-default.css`. It includes all sizes, primary and pressed states, keyboard focus and disabled styles. The six Artwork examples use this smaller file. Import `kit95/button.css` instead when the page also uses raised, flat, thin or menu buttons.
+
 ## Other families
 
 Use the same suffixes for these controls. The examples list the stylesheet and module paths.
@@ -56,24 +58,41 @@ Use the same suffixes for these controls. The examples list the stylesheet and m
 
 ## Tabs
 
-Load `kit95/tabs.css`. Give each tab a unique string value. Supply text or a separate DOM element for each panel. Kit95 keeps inactive panels mounted so switching tabs preserves unfinished edits.
+Load `kit95/tabs.css` and give each tab a unique string value. Kit95 keeps inactive panels mounted. Try editing the number of copies, switching to Paper and returning to Tray 1.
 
 ```js
 import 'kit95/themes/original.css';
 import 'kit95/tabs.css';
 import { mountTabs } from 'kit95/tabs/dom';
 
+const copies = document.createElement('input');
+copies.name = 'copies';
+copies.type = 'number';
+copies.min = '1';
+copies.defaultValue = '1';
+copies.setAttribute('aria-label', 'Copies per sheet');
+
 const tabs = mountTabs(document.getElementById('settings'), {
   ariaLabel: 'Print settings',
-  defaultValue: 'general',
+  defaultValue: 'tray',
   items: [
-    { value: 'general', label: 'General', panel: 'Print in color.' },
+    { value: 'tray', label: ['Tray ', 1], panel: [copies, ' copies'] },
     { value: 'paper', label: 'Paper', panel: 'A4, portrait orientation.' }
   ]
 });
 ```
 
-For HTML, Angular, Solid and Svelte, pass `ref`, `className` and `style` for the tab list. Each item takes a text or element `label`, an optional `title`, `className` and `panelClassName`. Use `href` for a link tab. Disabled links lose their destination. Call `event.preventDefault()` in the item's `onClick(value, event)` to cancel selection and navigation, or in the list's `onKeyDown(event)` to handle a shortcut yourself.
+In HTML, Angular, Solid and Svelte, `label` and `panel` accept text, numbers, DOM nodes or an array of these. Use each node in one place. Keep the same input across updates to preserve its value and selection. Put interactive controls in the panel. Give an icon-only tab an `ariaLabel`.
+
+If a panel starts with a focusable control, pressing Tab moves focus there. Otherwise the panel gets its own tab stop. Set `panelTabIndex: -1` to skip a panel that starts with a wrapped input. Set `panelTabIndex: 0` to focus the panel first.
+
+| Target       | Options                                                                             |
+| ------------ | ----------------------------------------------------------------------------------- |
+| Tab list     | `ref`, `className`, `style`, `ariaLabel`                                            |
+| Tab item     | `ref`, `className`, `style`, `title`, `ariaLabel`, `ariaDescribedBy`                |
+| Item's panel | `panelRef`, `panelClassName`, `panelStyle`, `panelAriaDescribedBy`, `panelTabIndex` |
+
+Use `href` for a link tab. Disabled links lose their destination. Call `event.preventDefault()` in the item's `onClick(value, event)` to cancel selection and navigation, or in the list's `onKeyDown(event)` to handle a shortcut yourself.
 
 For controlled selection, pass `value` and return the new value from `onChange` through `tabs.update(options)`. Call `tabs.destroy()` when removing the host. Left and Right Arrow skip disabled tabs. Home and End select the first and last available tabs.
 

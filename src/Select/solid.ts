@@ -7,6 +7,7 @@ export type {
   SelectNativeOption,
   SelectNativeOptions,
   SelectOption,
+  SelectValue,
   SelectRef
 } from './dom';
 export const createSelect = /* @__PURE__ */ solidControl(mountSelect);

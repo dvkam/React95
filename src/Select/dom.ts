@@ -5,6 +5,7 @@ import {
   clearHandlers,
   frame,
   nativeAttributes,
+  type Content,
   type NativeOptions
 } from '../common/native';
 import { observeReset } from '../common/observeReset';
@@ -23,8 +24,8 @@ export { mountSelectNative, type SelectNativeOptions } from './domNative';
 export type { SelectNativeGroup, SelectNativeOption } from './nativeOptions';
 export type { SelectOption } from './core';
 
-type Value = string | number;
-type Option = SelectOption<Value>;
+export type SelectValue = string | number;
+type Option = SelectOption<SelectValue>;
 
 export type SelectRef = {
   readonly node: HTMLInputElement;
@@ -32,23 +33,36 @@ export type SelectRef = {
   focus: (options?: FocusOptions) => void;
 };
 
-export type SelectOptions = SelectFieldOptions<Value> & {
-  options?: readonly (Option | null | undefined)[];
-  as?: keyof HTMLElementTagNameMap;
-  ref?: ElementRef<SelectRef>;
-  inputProps?: NativeOptions;
-  labelId?: string;
-  open?: boolean;
-  menuMaxHeight?: number | string;
-  formatDisplay?: (option: Option) => string;
-  onMouseDown?: (event: MouseEvent) => void;
-  onOpen?: (event: Event) => void;
-  onClose?: (event: Event) => void;
-};
+export type SelectOptions<T extends SelectValue = SelectValue> =
+  SelectFieldOptions<T> & {
+    options?: readonly (SelectOption<T> | null | undefined)[];
+    as?: keyof HTMLElementTagNameMap;
+    ref?: ElementRef<SelectRef>;
+    inputProps?: NativeOptions;
+    labelId?: string;
+    open?: boolean;
+    menuMaxHeight?: number | string;
+    formatDisplay?(option: SelectOption<T>): Content;
+    formatOption?(option: SelectOption<T>): Content;
+    onMouseDown?: (event: MouseEvent) => void;
+    onOpen?: (event: Event) => void;
+    onClose?: (event: Event) => void;
+  };
 
 let nextId = 0;
 
-export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
+function showContent(node: HTMLElement, child: Content) {
+  if (typeof child === 'object') {
+    if (node.firstChild !== child || node.lastChild !== child)
+      node.replaceChildren(child);
+  } else if (node.firstElementChild) node.replaceChildren(String(child));
+  else setText(node, String(child));
+}
+
+export function mountSelect<T extends SelectValue = SelectValue>(
+  host: HTMLElement,
+  options: SelectOptions<T> = {}
+) {
   const doc = host.ownerDocument;
   const { el } = createControlElements(doc);
   const { root, arrow, render } = createSelectFrame(host, false);
@@ -66,11 +80,15 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
   menu.role = 'listbox';
   menu.id = 'kit95-select-' + ++nextId;
   menu.tabIndex = -1;
-  let current = options;
+  // Each snapshot supplies its own callbacks and options. A later update
+  // can switch the entire list between strings and numbers.
+  let current: SelectOptions = options;
   let choices: Option[] = [];
   const initial = () =>
-    current.value ?? current.defaultValue ?? choices[0]?.value;
-  let value: Value | undefined;
+    current.value ??
+    current.defaultValue ??
+    choices.find(option => !option.disabled)?.value;
+  let value: SelectValue | undefined;
   let active: Option | undefined;
   let prefix = '';
   let lastKey = 0;
@@ -91,27 +109,38 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
   function display() {
     const { selectedOption } = getSelectState(choices, value);
     const label = selectedOption
-      ? (current.formatDisplay?.(selectedOption) ??
-        selectedOption.label ??
-        String(selectedOption.value))
+      ? (selectedOption.label ?? String(selectedOption.value))
       : '';
-    setText(content, label);
+    const rendered =
+      selectedOption && current.formatDisplay
+        ? current.formatDisplay(selectedOption)
+        : label;
+    showContent(content, rendered);
+    const menuLabel = typeof rendered === 'object' ? label : String(rendered);
     input.value = String(value ?? '');
     attribute(input, 'name', value === undefined ? undefined : current.name);
     attribute(
       menu,
       'aria-label',
       trigger.getAttribute('aria-label') ??
-        (trigger.hasAttribute('aria-labelledby') ? undefined : label)
+        (trigger.hasAttribute('aria-labelledby') ? undefined : menuLabel)
     );
   }
 
-  const rows: HTMLDivElement[] = [];
+  type Row = {
+    node: HTMLDivElement;
+    value: SelectValue;
+    label: string;
+    disabled: boolean;
+    selected: boolean;
+  };
+  const rows: Row[] = [];
+  let wasFormatted = false;
   let highlighted: HTMLDivElement | undefined;
   function activate(index: number, focus = true) {
     active = choices[index];
     const previous = highlighted;
-    const node = rows[index];
+    const node = rows[index]?.node;
     if (previous && previous !== node) {
       previous.tabIndex = -1;
       previous.removeAttribute('data-active');
@@ -129,23 +158,44 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
 
   function renderMenu(focus: boolean) {
     const state = getSelectState(choices, value, active);
+    const formatted = current.formatOption !== undefined;
     choices.forEach((option, index) => {
-      let row = rows[index];
+      const row = rows[index];
+      const label = option.label ?? String(option.value);
+      const selected = index === state.selectedIndex;
+      const disabled = Boolean(option.disabled);
+      // A caller can edit a label in place. Compare the rendered fields.
+      // Custom content can depend on external state.
+      if (
+        row &&
+        !formatted &&
+        !wasFormatted &&
+        row.value === option.value &&
+        row.label === label &&
+        row.disabled === disabled &&
+        row.selected === selected
+      )
+        return;
+      const node = row?.node ?? el('div', 'kit95-select__option');
       if (!row) {
-        row = el('div', 'kit95-select__option');
-        row.role = 'option';
-        row.id = menu.id + '-' + index;
-        row.tabIndex = -1;
-        row.dataset['index'] = String(index);
-        rows.push(row);
-        menu.append(row);
+        node.role = 'option';
+        node.id = menu.id + '-' + index;
+        node.tabIndex = -1;
+        node.dataset['index'] = String(index);
+        menu.append(node);
       }
-      setText(row, option.label ?? String(option.value));
-      attribute(row, 'data-value', String(option.value));
-      attribute(row, 'aria-selected', index === state.selectedIndex);
+      showContent(node, current.formatOption?.(option) ?? label);
+      if (formatted || wasFormatted)
+        attribute(node, 'aria-label', formatted ? label : undefined);
+      if (disabled || row?.disabled)
+        attribute(node, 'aria-disabled', disabled || undefined);
+      attribute(node, 'data-value', String(option.value));
+      attribute(node, 'aria-selected', selected);
+      rows[index] = { node, label, disabled, selected, value: option.value };
     });
+    wasFormatted = formatted;
     activate(state.activeIndex, focus);
-    for (const row of rows.splice(choices.length)) row.remove();
+    for (const row of rows.splice(choices.length)) row.node.remove();
   }
 
   function outside(event: MouseEvent) {
@@ -186,7 +236,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
   }
   function select(index: number, event: Event) {
     const option = choices[index];
-    if (!option || value === option.value) return;
+    if (!option || option.disabled || value === option.value) return;
     if (current.value === undefined) {
       value = option.value;
       display();
@@ -205,7 +255,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
   });
 
   function toggle(event: MouseEvent) {
-    if (event.button !== 0 || !enabled()) return;
+    if (event.defaultPrevented || event.button !== 0 || !enabled()) return;
     event.preventDefault();
     reset.flush();
     if (open()) close(event, true);
@@ -214,19 +264,29 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
       if (!destroyed && enabled() && !open()) show(event);
     }
   }
+  function optionIndex(event: MouseEvent) {
+    const target = event.target;
+    if (!target || !('closest' in target)) return -1;
+    const row = (target as Element).closest<HTMLElement>(
+      '.kit95-select__option'
+    );
+    const index = Number(row?.dataset['index']);
+    return row && row === rows[index]?.node ? index : -1;
+  }
   menu.onmousedown = event => {
-    if (combobox()) event.preventDefault();
+    if (combobox() || choices[optionIndex(event)]?.disabled)
+      event.preventDefault();
   };
   menu.onmouseover = event => {
     if (!enabled()) return;
-    const index = Number((event.target as HTMLElement).dataset['index']);
-    if (index >= 0) activate(index, false);
+    const index = optionIndex(event);
+    if (index >= 0 && !choices[index]?.disabled) activate(index, false);
   };
   menu.onclick = event => {
-    if (!enabled()) return;
+    if (event.defaultPrevented || !enabled()) return;
     reset.flush();
-    const index = Number((event.target as HTMLElement).dataset['index']);
-    if (!rows[index] || !open()) return;
+    const index = optionIndex(event);
+    if (index < 0 || choices[index]?.disabled || !open()) return;
     select(index, event);
     if (!destroyed) close(event, true);
   };
@@ -277,12 +337,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
         break;
       case 'move':
         activate(
-          moveSelectIndex(
-            action.move,
-            choices.length,
-            activeIndex,
-            selectedIndex
-          )
+          moveSelectIndex(action.move, choices, activeIndex, selectedIndex)
         );
         break;
       case 'dismiss':
@@ -316,6 +371,8 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
     arrow.toggleAttribute('data-disabled', disabled);
     attribute(trigger, 'tabindex', enabled() ? (current.tabIndex ?? 0) : -1);
     trigger.setAttribute('aria-disabled', String(!enabled()));
+    if (trigger.localName === 'button')
+      trigger.toggleAttribute('disabled', !enabled());
     if (!enabled() || current.open === false)
       close(undefined, enabled() && menu.matches(':focus-within'));
     else if (current.open && !open()) showMenu(trigger.matches(':focus'));
@@ -359,8 +416,8 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
     );
     reflectOpen();
     trigger.onmousedown = event => {
-      toggle(event);
-      if (!destroyed) current.onMouseDown?.(event);
+      current.onMouseDown?.(event);
+      if (!destroyed && trigger === event.currentTarget) toggle(event);
     };
     trigger.onclick = event => {
       current.onClick?.(event);
@@ -379,7 +436,9 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
     if (focused && enabled()) trigger.focus({ preventScroll: true });
   }
 
-  function update(next: SelectOptions) {
+  function update<U extends SelectValue = SelectValue>(
+    next: SelectOptions<U> = {}
+  ) {
     if (destroyed) return;
     const version = ++revision;
     reset.flush();

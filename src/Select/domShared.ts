@@ -13,7 +13,7 @@ export type SelectFieldOptions<T> = FrameOptions & {
   defaultValue?: T;
   value?: T;
   readOnly?: boolean;
-  onChange?: (option: SelectOption<T>, event: Event) => void;
+  onChange?(option: SelectOption<T>, event: Event): void;
 };
 
 export function createSelectFrame(

@@ -176,6 +176,182 @@ describe('mountTabs', () => {
     expect(panel().childElementCount).toBe(0);
   });
 
+  it('updates mixed labels and panels without losing text selections or drafts', () => {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('aria-hidden', 'true');
+    const label = document.createTextNode('Track ');
+    const edit = document.createElement('input');
+    const save = document.createElement('button');
+    save.textContent = 'Save';
+    const item = {
+      ...sound,
+      label: [icon, label, 1],
+      panel: [edit, ' of ', 2, save],
+      style: { paddingLeft: 12 },
+      panelStyle: { maxWidth: 420 }
+    };
+    const { selected, panel, tab, update } = mount({
+      ...settings,
+      items: [general, item]
+    });
+    fireEvent.click(icon);
+    expect(selected()).toHaveAccessibleName('Track 1');
+    expect(selected().style.paddingLeft).toBe('12px');
+    expect(panel()).not.toHaveAttribute('tabindex');
+    expect(panel().style.maxWidth).toBe('420px');
+    expect(panel()).toHaveTextContent('of 2Save');
+    edit.value = 'draft';
+    edit.focus();
+    edit.setSelectionRange(1, 3);
+    update({
+      ...settings,
+      items: [
+        { ...sound, label: [icon, label, 2], panel: ['<b>', edit, save] },
+        general
+      ]
+    });
+    expect(selected()).toBe(tab('Track 2'));
+    expect(selected().style.paddingLeft).toBe('');
+    expect(panel().style.maxWidth).toBe('');
+    expect(panel()).toHaveAttribute('tabindex', '0');
+    expect(panel()).toHaveTextContent('<b>Save');
+    expect(panel().childElementCount).toBe(2);
+    expect(edit).toHaveFocus();
+    expect(edit.selectionStart).toBe(1);
+    expect(edit.selectionEnd).toBe(3);
+    tab('General').click();
+    tab('Track 2').click();
+    expect(edit).toHaveValue('draft');
+    expect(panel().lastChild).toBe(save);
+    update({ ...settings, items: [{ ...sound, label: 0, panel: 0 }] });
+    expect(selected()).toHaveAccessibleName('0');
+    expect(panel()).toHaveTextContent('0');
+    expect(panel().childElementCount).toBe(0);
+  });
+
+  it('names icon tabs and lets a wrapped field receive Tab directly', () => {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const wrapper = document.createElement('label');
+    wrapper.append('Notes', document.createElement('textarea'));
+    const help = document.createElement('p');
+    help.id = 'hint';
+    help.textContent = 'Write a note';
+    const item = {
+      ...general,
+      ariaLabel: 'Notes',
+      ariaDescribedBy: help.id,
+      panelAriaDescribedBy: help.id,
+      label: icon,
+      panel: [wrapper, help],
+      panelTabIndex: -1 as const
+    };
+    const { selected, panel, update } = mount({ ...settings, items: [item] });
+    expect(selected()).toHaveAccessibleName('Notes');
+    expect(panel()).toHaveAccessibleName('Notes');
+    expect(selected()).toHaveAccessibleDescription('Write a note');
+    expect(panel()).toHaveAccessibleDescription('Write a note');
+    expect(panel()).toHaveAttribute('tabindex', '-1');
+    update(settings);
+    expect(selected()).not.toHaveAttribute('aria-label');
+    expect(selected()).not.toHaveAttribute('aria-describedby');
+    expect(panel()).not.toHaveAttribute('aria-describedby');
+    expect(panel()).toHaveAttribute('tabindex', '0');
+  });
+
+  it('only skips the panel when its first child can receive Tab', () => {
+    const input = document.createElement('input');
+    const { update, panel } = mount();
+    function sync() {
+      update({ ...settings, items: [{ ...general, panel: [input, 'Draft'] }] });
+    }
+    for (const attr of ['hidden', 'inert', 'disabled']) {
+      input.setAttribute(attr, '');
+      sync();
+      expect(panel()).toHaveAttribute('tabindex', '0');
+      input.removeAttribute(attr);
+    }
+    input.type = 'hidden';
+    sync();
+    expect(panel()).toHaveAttribute('tabindex', '0');
+    input.type = 'text';
+    sync();
+    expect(panel()).not.toHaveAttribute('tabindex');
+    update({
+      ...settings,
+      items: [{ ...general, panel: input, panelTabIndex: 0 }]
+    });
+    expect(panel()).toHaveAttribute('tabindex', '0');
+  });
+
+  it('moves refs between tabs and releases a replaced link before binding its button', () => {
+    const tabRef = vi.fn();
+    const panelRef = { current: null };
+    const item = { ...general, panelRef, ref: tabRef };
+    const { selected, panel, update, destroy } = mount({
+      ...settings,
+      items: [{ ...item, href: '#general' }, sound]
+    });
+    const first = panel();
+    expect(panelRef.current).toBe(first);
+    expect(tabRef).toHaveBeenCalledExactlyOnceWith(selected());
+    update({ ...settings, items: [sound, item] });
+    expect(tabRef.mock.calls).toEqual([
+      [expect.any(HTMLAnchorElement)],
+      [null],
+      [selected()]
+    ]);
+    expect(panelRef.current).toBe(first);
+    update({ ...settings, items: [item, sound] });
+    expect(tabRef).toHaveBeenCalledTimes(3);
+    update({
+      ...settings,
+      items: [{ ...sound, ref: tabRef, panelRef }, general],
+      value: 'sound'
+    });
+    expect(panelRef.current).toBe(panel());
+    expect(panelRef.current).not.toBe(first);
+    expect(tabRef).toHaveBeenLastCalledWith(selected());
+    update({ ...settings, items: [general] });
+    expect(panelRef.current).toBeNull();
+    expect(tabRef).toHaveBeenLastCalledWith(null);
+    update({ ...settings, items: [item] });
+    destroy();
+    expect(panelRef.current).toBeNull();
+    expect(tabRef).toHaveBeenLastCalledWith(null);
+  });
+
+  it('stops binding stale refs when a ref updates or destroys the mount', () => {
+    const { update, destroy, selected } = mount();
+    const stale = vi.fn();
+    update({
+      ...settings,
+      items: [
+        {
+          ...sound,
+          ref: node => {
+            if (node) update(settings);
+          },
+          panelRef: stale
+        }
+      ]
+    });
+    expect(stale).not.toHaveBeenCalled();
+    expect(selected()).toHaveTextContent('Sound');
+    update({
+      ...settings,
+      items: [
+        {
+          ...general,
+          ref: node => {
+            if (!node) destroy();
+          }
+        }
+      ]
+    });
+    update({ ...settings, items: [{ ...sound, panelRef: stale }] });
+    expect(stale).not.toHaveBeenCalled();
+  });
+
   it('keeps static element panels reachable and recovers focus when a control replaces the panel text', () => {
     const body = document.createElement('p');
     const { update, panel, selected } = mount({
@@ -268,6 +444,31 @@ describe('mountTabs', () => {
     expect(callback).toHaveBeenCalledWith(list);
     destroy();
     expect(callback).toHaveBeenLastCalledWith(null);
+  });
+
+  it('ignores a click on a nested label while a fieldset disables the tab', () => {
+    const label = document.createElement('span');
+    const onClick = vi.fn();
+    const onChange = vi.fn();
+    const { host, selected } = mount({
+      ...settings,
+      onChange,
+      items: [general, { ...sound, label: [label, 'Sound'], onClick }]
+    });
+    const fieldset = document.body.appendChild(
+      document.createElement('fieldset')
+    );
+    onTestFinished(() => fieldset.remove());
+    fieldset.append(host);
+    fieldset.disabled = true;
+    label.click();
+    expect(selected()).toHaveTextContent('General');
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    fieldset.disabled = false;
+    label.click();
+    expect(selected()).toHaveTextContent('Sound');
+    expect(onChange).toHaveBeenCalledOnce();
   });
 
   it('lets callers cancel navigation and skips disabled links', () => {

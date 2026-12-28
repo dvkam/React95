@@ -38,7 +38,10 @@ describe('mountSelect', () => {
   };
   it('keeps focus on the active value across reorder, then commits or dismisses', () => {
     const change = vi.fn();
-    const { ui, update, form, destroy, host } = setup(mountSelect, options);
+    const { ui, update, form, destroy, host } = setup(
+      mountSelect<number>,
+      options
+    );
     const trigger = ui.getByRole('button', { name: 'Channel' });
     trigger.focus();
     fireEvent.keyDown(trigger, { key: 'ArrowDown' });
@@ -77,7 +80,7 @@ describe('mountSelect', () => {
   it('cycles by letter, skips cancelled resets and submits the latest default immediately', () => {
     vi.useFakeTimers();
     const change = vi.fn();
-    const { ui, update, form } = setup(mountSelect, {
+    const { ui, update, form } = setup(mountSelect<number>, {
       ...options,
       onChange: change
     });
@@ -98,7 +101,7 @@ describe('mountSelect', () => {
   });
   it('supports controlled values, empty menus, and inherited disabled state', async () => {
     const change = vi.fn();
-    const { host, ui, update, form } = setup(mountSelect, {
+    const { host, ui, update, form } = setup(mountSelect<number>, {
       ...options,
       value: 1,
       onChange: change

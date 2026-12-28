@@ -164,6 +164,47 @@ With `role="combobox"`, focus stays on the trigger. Press Enter or Space to open
 
 The custom menu calls `onChange(option, event)` in the browser adapters. A SelectNative ref points to the `<select>`. A Select ref exposes the submitted input as `node`, its current string `value` and a `focus()` method for the trigger. Pass `inputProps` to set attributes on the submitted input. The `as` option changes the trigger element. The frame keeps `className`, `style` and `width`.
 
+### Format the options and the selected value
+
+A custom Select accepts string and number values. The callback receives the original value. The form submits its string representation. Use a unique value for each row.
+
+```ts
+import { mountSelect, type SelectOptions } from 'kit95/select/dom';
+
+const quality: SelectOptions<number> = {
+  role: 'combobox',
+  ariaLabel: 'Print quality',
+  name: 'dpi',
+  options: [
+    { value: 150, label: 'Draft (150 dpi)' },
+    { value: 300, label: 'Normal (300 dpi)' },
+    { value: 600, label: 'Fine (600 dpi) unavailable', disabled: true }
+  ],
+  formatOption(option) {
+    const row = document.createElement('span');
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '▧ ';
+    row.append(icon, option.label ?? String(option.value));
+    return row;
+  },
+  formatDisplay: option => option.value + ' dpi',
+  onChange(option) {
+    console.log(option.value.toFixed());
+  }
+};
+
+mountSelect(document.getElementById('print')!, quality);
+```
+
+`formatOption` draws each menu row. `formatDisplay` draws the selected value. Return text, a number or a separate DOM node for each position. In React, return JSX. Keep controls and links out of the option.
+
+Put the entire visible name of each option in `label`, including units or availability. A formatted option uses this text for its accessible name and keyboard search. Without a label it uses the value. The formatter can style this text and add decorative icons with `aria-hidden="true"`.
+
+Without a value or default, Select starts on the first enabled option. Pointer, arrow keys and typeahead skip disabled options. An explicit `value` or `defaultValue` still displays and submits that value. Use SelectNative when disabled options must be absent from the submitted form.
+
+Call `preventDefault()` in the trigger's `onMouseDown` or `onKeyDown` handler to cancel the menu action.
+
 ## Reach a field by ref
 
 Pass a callback or an object with a `current` property. A ColorInput ref points to the native color input. A Slider ref points to its wrapper. A DatePicker ref points to the calendar window. Each control clears the previous ref on replacement or removal.

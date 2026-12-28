@@ -553,6 +553,52 @@ async function check(browser, rtl) {
   }
 }
 
+// A component loaded later can bring its own copy of the default button CSS.
+async function checkButtonOrder(browser) {
+  const page = await browser.newPage();
+  try {
+    const css = name =>
+      readFileSync(join(directory, entries['./' + name + '.css']), 'utf8');
+    const [full, after, before] = await page.evaluate(
+      ([full, defaults]) => {
+        const sheet = document.createElement('style');
+        document.head.append(sheet);
+        const buttons = [];
+        for (const variant of ['default', 'flat', 'raised', 'thin', 'menu']) {
+          for (const state of ['normal', 'active', 'primary', 'disabled']) {
+            const button = document.createElement('button');
+            button.className = 'kit95-button';
+            button.dataset.variant = variant;
+            if (state === 'disabled') button.disabled = true;
+            else if (state !== 'normal') button.dataset[state] = '';
+            document.body.append(button);
+            buttons.push(button);
+          }
+        }
+        return [full, full + defaults, defaults + full].map(text => {
+          sheet.textContent = text;
+          return buttons.map(button => {
+            const base = getComputedStyle(button);
+            const edge = getComputedStyle(button, '::before');
+            return [
+              base.borderTop,
+              base.background,
+              base.color,
+              edge.borderTop,
+              edge.boxShadow
+            ];
+          });
+        });
+      },
+      [css('button'), css('button-default')]
+    );
+    assert.deepEqual(after, full, 'Later button defaults changed a variant');
+    assert.deepEqual(before, full, 'Earlier button defaults changed a variant');
+  } finally {
+    await page.close();
+  }
+}
+
 const failures = [];
 for (const engine of [chromium, firefox, webkit]) {
   const browser = await engine.launch(
@@ -563,7 +609,8 @@ for (const engine of [chromium, firefox, webkit]) {
   try {
     const results = await Promise.allSettled([
       check(browser, false),
-      check(browser, true)
+      check(browser, true),
+      checkButtonOrder(browser)
     ]);
     for (const result of results)
       if (result.status === 'rejected') failures.push(result.reason);
