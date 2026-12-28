@@ -6,6 +6,7 @@ import { build } from 'vite';
 
 import { catalog, example } from './catalog-examples.mjs';
 import { runPackageManager } from './portable.mjs';
+import { bundleArtwork } from './preview-artwork.mjs';
 
 const css = `body {
   margin: 0;
@@ -84,6 +85,8 @@ function html({ slug, name }, script, size, reports) {
 // entry list is only an input for the compiler. Vite consumes the compiled
 // component paths in the build report, so the browser never runs that list.
 function buildAngular(host, root, write) {
+  const controls = [...catalog, { slug: 'artwork', name: 'Artwork' }];
+  write('Artwork.ts', readFileSync(join(host, 'src/controls.ts'), 'utf8'));
   const config = JSON.parse(readFileSync(join(host, 'angular.json'), 'utf8'));
   const project = Object.values(config.projects)[0];
   project.sourceRoot = '.';
@@ -101,7 +104,7 @@ function buildAngular(host, root, write) {
   write('index.html', '<!doctype html><html><head></head><body></body></html>');
   write(
     'main.ts',
-    catalog.map(({ name }) => 'void import("./' + name + '");').join('\n')
+    controls.map(({ name }) => 'void import("./' + name + '");').join('\n')
   );
   write(
     'tsconfig.json',
@@ -122,12 +125,19 @@ function buildAngular(host, root, write) {
   const { outputs } = JSON.parse(
     readFileSync(join(root, 'dist/browser-stats.json'), 'utf8')
   );
-  return new Map(
+  const entries = new Map(
     Object.entries(outputs).map(([file, info]) => [
       info.entryPoint,
       join(root, 'dist/browser', file)
     ])
   );
+  const input = {};
+  for (const { slug, name } of controls) {
+    const file = entries.get(name + '.ts');
+    if (!file) throw new Error('Missing Angular entry for ' + name);
+    input[slug] = file;
+  }
+  return input;
 }
 
 // Each preview loads its own entry without a catalog router or a second app.
@@ -164,30 +174,30 @@ mount(Example, { target: document.querySelector('app-root') });
     input[control.slug] = join(root, entry);
   }
   if (app === 'html') await styles(root, assets);
-  if (angular) {
-    const entries = buildAngular(host, root, write);
-    for (const { slug, name } of catalog) {
-      const file = entries.get(name + '.ts');
-      if (!file) throw new Error('Missing Angular entry for ' + name);
-      input[slug] = file;
-    }
-  }
+  const vue = app === 'vue';
+  const compiled = angular ? buildAngular(host, root, write) : undefined;
+  if (vue) input.artwork = join(host, 'src/controls.ts');
   const result = await build({
     root,
     base: './',
+    // Only the packed Vue examples opt out of the Options API.
+    define: vue ? { __VUE_OPTIONS_API__: false } : undefined,
     plugins: app === 'react' ? [react.share('./')] : [],
-    configFile: svelte ? join(host, 'vite.config.ts') : false,
+    configFile: svelte || vue ? join(host, 'vite.config.ts') : false,
     logLevel: 'error',
     build: {
       write: false,
       target: 'es2026',
       modulePreload: { polyfill: false },
       rolldownOptions: {
-        input,
+        input: compiled ?? input,
         preserveEntrySignatures: false,
         output: {
           entryFileNames: '[hash].js',
-          chunkFileNames: '[hash].js',
+          chunkFileNames: chunk =>
+            (vue || angular) && chunk.name === 'shared'
+              ? app + '-[hash].js'
+              : '[hash].js',
           codeSplitting: {
             groups: [
               // The React runtime already has its own file. Share small helpers
@@ -227,7 +237,11 @@ mount(Example, { target: document.querySelector('app-root') });
       ...compress(react.entry.code),
       imports: []
     });
-  for (const item of result.output) {
+  const artwork =
+    vue || angular
+      ? await bundleArtwork(root, result.output, write)
+      : undefined;
+  for (const item of artwork?.chunks ?? result.output) {
     if (item.type !== 'chunk')
       throw new Error('Unexpected extra asset ' + item.fileName);
     scripts.set(item.fileName, {
@@ -257,6 +271,10 @@ mount(Example, { target: document.querySelector('app-root') });
       size.br += chunk.br;
       for (const name of chunk.imports) files.add(name);
     }
+    if (artwork && !files.has(artwork.runtime.fileName))
+      throw new Error(
+        app + ' ' + control.name + ' does not share the Artwork runtime'
+      );
     if (control.slug === 'date-picker' && size.gzip > calendarBudget[app])
       throw new Error(
         `${app} DatePicker uses ${size.gzip} gzip bytes. Budget is ${calendarBudget[app]}.`
@@ -266,6 +284,7 @@ mount(Example, { target: document.querySelector('app-root') });
       html(control, script, size, reporting.has(control.slug))
     );
   }
+  return artwork;
 }
 
 // Resolve each component's CSS imports once, using the framework-free install.

@@ -86,7 +86,7 @@ node scripts/check-adapter-playground.mjs ../kit95-apps
 pnpm run preview:playground
 ```
 
-Serve the whole `playground-dist` directory as the site root. The six apps in `adapters/` can open in separate tabs. React also needs the runtime in `catalog/js/`. Only the selected tab loads its app. Switch tabs with Left or Right Arrow, or press Home or End. Switching apps starts a new session. Use **Open in new tab** to compare two apps side by side.
+Serve the whole `playground-dist` directory as the site root. The six apps in `adapters/` can open in separate tabs. React, Angular and Vue also need files in `catalog/js/`. Only the selected tab loads its app. Switch tabs with Left or Right Arrow, or press Home or End. Switching apps starts a new session. Use **Open in new tab** to compare two apps side by side.
 
 The Example menu lists the full Artwork app and 34 individual controls. Choose a control, then switch tabs to keep the example and change frameworks. The preview loads the selected component and its CSS. The file menu shows the source used to compile that preview and the corresponding stylesheet.
 
@@ -150,7 +150,9 @@ The default run disables caching. The cached tour visits every component in HTML
 
 ### Measure runtime reuse
 
-The packed build gives identical JavaScript files the same URL under `/catalog/js/`. The playground, React Artwork and React component previews import one copy of React and React DOM. Each document still runs its own code and owns its state. A direct visit to a React example loads the runtime even if the playground has never opened.
+The packed build gives identical JavaScript files the same URL under `/catalog/js/`. The playground, React Artwork and React component previews import one copy of React and React DOM. Each document still runs its own code and owns its state. A direct visit to an example loads its own runtime even if the playground has never opened.
+
+Angular and Vue each share one runtime between Artwork and the 34 component previews. Artwork preloads that runtime and includes its CSS in the HTML. The browser requests three files for the app. The source viewer makes a separate request. The packed Vue examples use the Composition API, so this build excludes the Options API. This setting does not affect apps that install Kit95.
 
 Deploy the generated `_headers` file on hosts that support it. On other hosts, set `Cache-Control: public, max-age=31536000, immutable` on `/catalog/js/*`. These filenames contain a content hash. Allow the browser to revalidate HTML, source files and stylesheets with stable names. Keep the previous build's hashed files available while old pages can still reference them.
 
@@ -164,6 +166,15 @@ node scripts/measure-preview-runtime.mjs ../kit95-apps --source-first > activati
 
 The first two runs open the playground and the HTML Artwork app in a fresh Chromium context for each adapter. They switch to that adapter, open DatePicker, switch to Button and return to DatePicker. The third run opens each adapter's DatePicker source link and records **Run example** separately. Add `--brotli` for Brotli. To measure an older build, set `KIT95_PLAYGROUND` to its output directory.
 
-Each row counts one step. The `total` includes the source viewer and HTTP/1.1 traffic in both directions. The `body` counts compressed response bodies. The `runtime` field counts requests for the shared React runtime. The local server allows ten minutes of caching for JavaScript and CSS unless you pass `--no-cache`.
+Each row counts one step. The `total` includes the source viewer and HTTP/1.1 traffic in both directions. The `body` counts compressed response bodies. The `runtime` field counts requests for React, including the playground shell. The `adapterRuntime` field counts requests for the selected framework’s shared runtime. For React, both fields count the same requests. The local server allows ten minutes of caching for JavaScript and CSS unless you pass `--no-cache`.
 
-In Chromium 156 with gzip, the React route used 244,851 bytes compared with 381,614 at `91b751e`. Opening the playground and default HTML app cost 1,111 extra bytes. The browser then reused React for Artwork and both component previews. With caching disabled the same route used 541,292 bytes compared with 542,348. Direct visits to all 204 live previews with caching enabled used 1,004,140 bytes compared with 1,024,201.
+At `430b83b`, Chromium 156 with gzip measured 244,851 bytes on the React route compared with 381,614 at `91b751e`. Opening the playground and default HTML app cost 1,111 extra bytes. The browser then reused React for Artwork and both component previews. With caching disabled the same route used 541,292 bytes compared with 542,348. Direct visits to all 204 live previews with caching enabled used 1,004,140 bytes compared with 1,024,201.
+
+The table compares the Angular and Vue builds with `430b83b` in Chromium 156. The first column of measurements counts the DatePicker step after Artwork. The next two count the entire route, including the playground and default HTML app. All values are bytes on the wire with gzip.
+
+| Adapter | DatePicker after Artwork | Full route with cache | Full route without cache |
+| ------- | -----------------------: | --------------------: | -----------------------: |
+| Angular |          50,182 → 16,897 |     315,589 → 276,816 |        396,331 → 394,322 |
+| Vue     |          43,431 → 16,066 |     295,172 → 268,381 |        363,451 → 359,234 |
+
+For a direct visit with an empty cache, the DatePicker build budget counts only compressed JavaScript and CSS. Angular grew from 43,850 to 45,001 bytes against a limit of 45,500. Vue fell from 37,247 to 35,666 bytes against a limit of 38,500. Across 34 direct visits per framework, Angular kept the same 182 requests and Vue dropped from 181 to 177.

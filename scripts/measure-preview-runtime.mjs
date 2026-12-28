@@ -39,6 +39,7 @@ try {
     page.on('response', response => {
       if (!response.ok()) errors.push(response.url());
     });
+    const adapter = '/catalog/js/' + app.toLowerCase() + '-';
     const start = site.requests.length;
     let before = site.snapshot();
     async function record(step) {
@@ -52,6 +53,18 @@ try {
         received = after.received - before.received;
       const body = requests.reduce((sum, r) => sum + r[encoding], 0);
       assert.deepEqual(errors, []);
+      const adapterRuntime = requests.filter(r =>
+        r.url.startsWith(adapter)
+      ).length;
+      if (!process.env.KIT95_PLAYGROUND && ['Angular', 'Vue'].includes(app)) {
+        const firstUse = step === 'artwork' || step === 'activate';
+        const newDocument = step !== 'open' && step !== 'source';
+        assert.equal(
+          adapterRuntime,
+          Number(firstUse || (!cacheAssets && newDocument)),
+          app + ' ' + step
+        );
+      }
       console.log(
         JSON.stringify({
           app,
@@ -63,6 +76,7 @@ try {
           total: sent + received,
           body,
           requests: requests.length,
+          adapterRuntime,
           runtime: requests.filter(r => r.url.startsWith(runtime)).length
         })
       );

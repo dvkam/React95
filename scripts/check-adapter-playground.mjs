@@ -5,6 +5,7 @@ import { join, resolve, sep } from 'node:path';
 
 import { serve } from '../examples/html/benchmark/http.mjs';
 import { catalog } from './catalog-examples.mjs';
+import { checkControls } from './verify-examples.mjs';
 
 assert.ok(
   process.argv[2],
@@ -553,7 +554,12 @@ async function check(browser) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const previewRequests = () =>
-    server.requests.filter(r => r.url.startsWith('/adapters/'));
+    server.requests.filter(
+      r =>
+        r.url.startsWith('/adapters/') ||
+        (r.url.startsWith('/catalog/js/') &&
+          !r.url.startsWith('/catalog/js/react-'))
+    );
   const selected = name =>
     page.getByRole('tab', { name, selected: true, exact: true });
   const field = page.getByRole('combobox', { name: 'Example file' });
@@ -588,7 +594,18 @@ async function check(browser) {
         .waitFor();
       const assets = previewRequests().splice(-3);
       assert.equal(assets.length, 3);
-      assert.ok(assets.every(r => r.url.startsWith('/adapters/' + slug + '/')));
+      if (slug === 'angular' || slug === 'vue') {
+        assert.equal(assets[0].url, '/adapters/' + slug + '/index.html');
+        const scripts = assets.slice(1).map(asset => asset.url);
+        assert.ok(scripts.some(url => url.startsWith('/catalog/js/artwork-')));
+        assert.ok(
+          scripts.some(url => url.startsWith('/catalog/js/' + slug + '-'))
+        );
+      } else {
+        assert.ok(
+          assets.every(r => r.url.startsWith('/adapters/' + slug + '/'))
+        );
+      }
       const paths = await field
         .locator('option')
         .evaluateAll(nodes => nodes.map(el => el.value));
@@ -638,6 +655,8 @@ async function check(browser) {
     const catalogFiles = new Set(
       server.requests.map(r => r.url).filter(url => url.startsWith('/catalog/'))
     );
+    assert.equal(catalogFiles.size, 5);
+    for (const { url } of previewRequests()) catalogFiles.delete(url);
     assert.equal(catalogFiles.size, 1);
     assert.match([...catalogFiles][0], /^\/catalog\/js\/react-[\w-]+\.js$/);
     const example = page.getByRole('combobox', { name: 'Component example' });
@@ -976,6 +995,17 @@ async function check(browser) {
       );
     }
     await example.selectOption('artwork');
+    const artwork = await browser.newPage();
+    artwork.setDefaultTimeout(7500);
+    artwork.on('pageerror', error => errors.push(error.message));
+    try {
+      for (const app of ['angular', 'vue']) {
+        await artwork.goto(server.url + '/adapters/' + app + '/index.html');
+        await checkControls(artwork);
+      }
+    } finally {
+      await artwork.close();
+    }
     await checkReference(browser, server.url);
     await frame.getByRole('tab', { name: 'General' }).waitFor();
     await checkPreferences(page);

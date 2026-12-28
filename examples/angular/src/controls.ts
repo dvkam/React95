@@ -1,10 +1,10 @@
 import {
   Component,
   afterRenderEffect,
-  type ElementRef,
   computed,
-  signal,
-  viewChildren
+  ElementRef,
+  inject,
+  signal
 } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { connectFilterBar } from 'kit95/filter-bar/angular';
@@ -21,32 +21,26 @@ import { copies, printSettings } from '../../shared/print';
 @Component({
   selector: 'app-root',
   template: `
-    <button
-      class="kit95-button"
-      type="button"
-      (click)="visible.set(!visible())"
-    >
+    <button class="kit95-button" type="button" id="toggle">
       {{ visible() ? 'Hide controls' : 'Show controls' }}
     </button>
-    @if (visible()) {
-      <section>
-        <h2>Files</h2>
-        <div #control id="filters"></div>
-        <p class="files">{{ filenames() }}</p>
-        <h2>Pinned preview of ticket.svg</h2>
-        <div #control id="preview"></div>
-        <h2>People</h2>
-        <div #control id="presence"></div>
-        <div #control id="tokens"></div>
-        <h2>Print settings</h2>
-        <div #control id="settings"></div>
-        <form class="copies" method="dialog">
-          <label for="copies">Copies</label>
-          <div #control id="quantity"></div>
-          <button type="reset" class="kit95-button">Reset</button>
-        </form>
-      </section>
-    }
+    <section [hidden]="!visible()">
+      <h2>Files</h2>
+      <div id="filters"></div>
+      <p class="files">{{ filenames() }}</p>
+      <h2>Pinned preview of ticket.svg</h2>
+      <div id="preview"></div>
+      <h2>People</h2>
+      <div id="presence"></div>
+      <div id="tokens"></div>
+      <h2>Print settings</h2>
+      <div id="settings"></div>
+      <form class="copies" method="dialog">
+        <label for="copies">Copies</label>
+        <div id="quantity"></div>
+        <button type="reset" class="kit95-button">Reset</button>
+      </form>
+    </section>
   `
 })
 class Artwork {
@@ -54,10 +48,22 @@ class Artwork {
   readonly owner = signal('Me');
   readonly filenames = computed(() => fileNames(this.owner()));
 
-  readonly hosts = viewChildren<ElementRef<HTMLElement>>('control');
   constructor() {
+    const root = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterRenderEffect(onCleanup => {
+      const button = root.querySelector('#toggle');
+      if (!button) return;
+      const toggle = () => this.visible.update(value => !value);
+      button.addEventListener('click', toggle);
+      onCleanup(() => button.removeEventListener('click', toggle));
+    });
+    // Returning undefined releases each control while the section is hidden.
     const host = (id: string) =>
-      computed(() => this.hosts().find(ref => ref.nativeElement.id === id));
+      computed(() => {
+        if (!this.visible()) return;
+        const element = root.querySelector<HTMLElement>('#' + id);
+        return element ? new ElementRef(element) : undefined;
+      });
     const reveal = signal(50);
     const alone = signal(false);
     const people = signal<Person[]>([]);

@@ -42,7 +42,7 @@ assets.set('ticket.html', printPage);
 const pages = { ticket: preview('./ticket.html', [printPage]) };
 const react = await buildReact(examples, assets);
 for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
-  await buildCatalog(examples, app, assets, react);
+  const artwork = await buildCatalog(examples, app, assets, react);
   if (app === 'react') {
     const bodies = [react.entry.code];
     for (const item of react.artwork) {
@@ -64,6 +64,34 @@ for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
     '"/assets/',
     '"./assets/'
   );
+  if (artwork) {
+    const dom = new JSDOM(page);
+    const doc = dom.window.document;
+    const link = doc.querySelector('link[rel=stylesheet]');
+    const script = doc.querySelector('script[type=module]');
+    assert.ok(link && script);
+    const style = doc.createElement('style');
+    style.textContent = readFileSync(
+      join(dist, link.getAttribute('href')),
+      'utf8'
+    );
+    assert.doesNotMatch(style.textContent, /<\/style/i);
+    link.replaceWith(style);
+    script.src = '../../catalog/js/' + artwork.entry.fileName;
+    const preload = doc.createElement('link');
+    preload.rel = 'modulepreload';
+    preload.href = '../../catalog/js/' + artwork.runtime.fileName;
+    doc.head.prepend(preload);
+    const source = dom.serialize();
+    dom.window.close();
+    assets.set(prefix + 'index.html', source);
+    pages[app] = preview('./' + prefix + 'index.html', [
+      source,
+      artwork.entry.code,
+      artwork.runtime.code
+    ]);
+    continue;
+  }
   const bodies = [Buffer.from(page)];
   assets.set(prefix + 'index.html', page);
   for (const name of readdirSync(dist, { recursive: true })) {
