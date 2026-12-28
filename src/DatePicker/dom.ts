@@ -23,3 +23,4 @@ export function mountDatePicker(
   return mount(host, options, customMonth);
 }
 export { mountDatePickerWithNativeMonth } from './nativeMonth';
+export { enhanceDatePicker } from './enhance';

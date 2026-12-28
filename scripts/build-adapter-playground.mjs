@@ -87,7 +87,8 @@ try {
       sample,
       offlineSamples[name]
     );
-    const css = assets.get('catalog/styles/' + slug + '.css');
+    const style = slug === 'date-picker' ? 'date-field' : slug;
+    const css = assets.get('catalog/styles/' + style + '.css');
     assert.ok(css && !/<\/style/i.test(css));
     assets.set(
       'catalog/offline/' + slug + '.html',

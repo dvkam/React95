@@ -1,7 +1,13 @@
 import { mountColorInput } from '../ColorInput/dom';
+import { enhanceDatePicker } from '../DatePicker/dom';
 import { mountSelectNative } from '../Select/domNative';
 import { mountSlider } from '../Slider/dom';
-import { renderColorInput, renderSelectNative, renderSlider } from './server';
+import {
+  renderColorInput,
+  renderDatePicker,
+  renderSelectNative,
+  renderSlider
+} from './server';
 
 function formWith(...controls: string[]) {
   const form = document.createElement('form');
@@ -244,4 +250,41 @@ it('escapes group names and chooses the first enabled option for a missing dropd
   form.reset();
   expect(field.value).toBe('A5');
   control.destroy();
+});
+
+it('keeps the native date field through activation, reset and teardown', () => {
+  const form = formWith(
+    renderDatePicker({
+      name: 'page"date',
+      label: 'Print <date>',
+      required: true,
+      min: '2024-02-27',
+      max: '2024-03-02',
+      step: 2,
+      defaultValue: '2024-02-29'
+    })
+  );
+  const root = form.querySelector<HTMLElement>('.kit95-date-field');
+  const input = form.querySelector('input');
+  if (!root || !input) throw new Error('Missing date field.');
+  expect(input).toHaveAccessibleName('Print <date>');
+  expect(new FormData(form).get('page"date')).toBe('2024-02-29');
+  expect(input.validity.valid).toBe(true);
+  input.value = '2024-03-01';
+  expect(input.validity.stepMismatch).toBe(true);
+  input.value = '2024-03-02';
+  const binding = enhanceDatePicker(root);
+  expect(() => enhanceDatePicker(root)).toThrow(/already active/);
+  expect(form.querySelector('input')).toBe(input);
+  expect(input.value).toBe('2024-03-02');
+  form.reset();
+  expect(input.value).toBe('2024-02-29');
+  binding.destroy();
+  binding.destroy();
+  expect(form.querySelector('button')).toBeNull();
+  input.disabled = true;
+  const again = enhanceDatePicker(root);
+  expect(form.querySelector('button')).toBeDisabled();
+  expect(new FormData(form).has('page"date')).toBe(false);
+  again.destroy();
 });

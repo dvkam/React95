@@ -233,6 +233,38 @@ Wrap each result in its own host inside the form. The browser submits the native
 
 Until activation, the browser draws the live swatch and slider thumb. The native range accepts any value between its endpoints. Activation adds the Windows 95 styling, snapping to steps or marks, and select locking for `readOnly`. Pass custom slider value text through the client options and update it when the value changes. Removing the adapter restores the native previews.
 
+### Render a date field
+
+Put the returned HTML inside a form. Load `kit95/date-field.css` for the styled field. The browser handles date entry, validation, reset and submission even when scripts stay off.
+
+```js
+import { renderDatePicker } from 'kit95/fields/server';
+
+const printDate = renderDatePicker({
+  label: 'Print date',
+  name: 'date',
+  defaultValue: '2024-02-29',
+  min: '2024-01-01',
+  max: '2024-12-31',
+  required: true
+});
+```
+
+To add a **Calendar…** button, load the full stylesheet and attach the calendar in the browser.
+
+```js
+import { enhanceDatePicker } from 'kit95/date-picker/dom';
+
+import 'kit95/date-picker.css';
+
+const field = document.querySelector('.kit95-date-field');
+const calendar = enhanceDatePicker(field);
+```
+
+The calendar opens on the current input value, including any edits made while scripts loaded. **OK** checks the native `min`, `max` and `step` rules before writing a date. A changed value fires `input` and then `change`. **Cancel** and Escape keep the previous value. The button stays disabled for a disabled or read-only input. Call `calendar.destroy()` to remove the calendar and keep the field.
+
+For a full calendar rendered on the server, use `DatePickerWithNativeMonth` in React or `mountDatePickerWithNativeMonth` with `renderControl` and the matching adapter. Pass the same starting date on the server and client. The calendar reads month and year edits made before activation together so February uses the right leap year.
+
 ### Render a number field
 
 ```js

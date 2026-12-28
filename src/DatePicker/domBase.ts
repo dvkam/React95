@@ -236,8 +236,7 @@ export function mount(
   }
   renderMonth();
   if ('hydrate' in options && options.hydrate) {
-    // The year is editable before the calendar has a controller. Apply a
-    // completed edit only when the client starts on the same calendar day.
+    // Apply both edits together so a leap day uses the edited year.
     const previous = host.firstElementChild;
     const yearField =
       previous?.querySelector<HTMLInputElement>('input[type=number]');
@@ -246,17 +245,25 @@ export function mount(
       previous
         .querySelector('[data-day][tabindex="0"]')
         ?.getAttribute('aria-label') === selected?.getAttribute('aria-label') &&
-      yearField &&
-      yearField.value !== yearField.defaultValue
+      yearField
     ) {
-      if (yearField.matches(':focus')) {
+      const field = previous.querySelector<HTMLSelectElement>('select');
+      const month = field ? Number(field.value) : date.month;
+      const editing =
+        yearField.matches(':focus') &&
+        yearField.value !== yearField.defaultValue;
+      const year =
+        (editing && month === date.month) ||
+        !yearField.validity.valid ||
+        !yearField.value
+          ? date.year
+          : yearField.valueAsNumber;
+      choose(changeDatePickerMonth(date, year, month));
+      if (editing) {
         const input =
           fields.querySelector<HTMLInputElement>('input[type=number]');
         if (input) input.value = yearField.value;
-      } else
-        choose(
-          changeDatePickerMonth(date, yearField.valueAsNumber, date.month)
-        );
+      }
     }
   }
   view.append(grid);

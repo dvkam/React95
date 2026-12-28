@@ -1,7 +1,10 @@
 import { mountAnchor } from './Anchor/dom';
 import { mountButton } from './Button/dom';
 import { mountColorInput } from './ColorInput/dom';
-import { mountDatePicker } from './DatePicker/dom';
+import {
+  mountDatePicker,
+  mountDatePickerWithNativeMonth
+} from './DatePicker/dom';
 import { mountFrame } from './Frame/dom';
 import { hydrateControl } from './hydrate';
 import { mountNumberInput } from './NumberInput/dom';
@@ -433,3 +436,35 @@ it('keeps a controlled native select in a table cell through sort, rejection and
   form.reset();
   expect(read()).toEqual(['a4']);
 });
+
+it.each(['month', 'year'])(
+  'keeps both early edits with focus on the %s',
+  focused => {
+    const host = setup();
+    const options = { date: '2023-01-31', onAccept: vi.fn() };
+    const mount = mountDatePickerWithNativeMonth;
+    host.innerHTML = renderControl(document, mount, options);
+    const old = host.firstElementChild;
+    const month = host.querySelector('select');
+    const year = host.querySelector<HTMLInputElement>('input[type=number]');
+    if (!month || !year) throw new Error('Missing calendar fields.');
+    month.value = '2';
+    year.value = '2024';
+    (focused === 'month' ? month : year).focus();
+    const control = hydrateControl(host, mount, options);
+    expect(
+      host.querySelector(focused === 'month' ? 'select' : 'input[type=number]')
+    ).toHaveFocus();
+    expect(host.querySelector('[role=grid]')).toHaveAccessibleName(
+      'February 2024'
+    );
+    host
+      .querySelector<HTMLButtonElement>(
+        '.kit95-toolbar:last-child button:last-child'
+      )
+      ?.click();
+    expect(options.onAccept).toHaveBeenCalledWith('2024-02-29');
+    control.destroy();
+    expect(host.firstElementChild).toBe(old);
+  }
+);

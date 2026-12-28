@@ -106,7 +106,9 @@ The page starts with **Prefer static HTML** checked. With scripts disabled, it l
 
 ### Open an example without JavaScript
 
-Check **Prefer static HTML** before choosing an example. For 24 controls, the preview and source viewer share one HTML file with inline CSS. The header reads **Static HTML preview**. **Reset example** restores the original values. Clear the checkbox to compare the live adapters again. The playground remembers your last framework.
+Check **Prefer static HTML** before choosing an example. For 25 controls, the preview and source viewer share one HTML file with inline CSS. The header reads **Static HTML preview**. **Reset example** restores the original values. Clear the checkbox to compare the live adapters again. The playground remembers your last framework.
+
+Try `/reference.html#HTML/static/date-picker` to use the browser’s date field. Clear **Prefer static HTML** to open the Windows 95 calendar for your selected framework.
 
 Choose **Anchor** to follow a link to the instructions. Try editing **TextInput**, changing **ColorInput** or moving **Slider** to its maximum. The browser handles those changes. **Download HTML** saves the original file. You can also download it from a live preview that has a static version.
 

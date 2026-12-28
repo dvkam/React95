@@ -7,6 +7,7 @@ import {
 } from 'react';
 
 import type { ButtonProps } from '../Button/Button';
+import { useNativePreview } from '../common/hooks/useNativePreview';
 import { isComposing } from '../common/isComposing';
 import { mergeClassName } from '../common/layout';
 import type { NumberInput } from '../NumberInput/NumberInput';
@@ -33,6 +34,7 @@ export type DatePickerProps = {
 };
 
 export type MonthProps = {
+  onDraft: (month: number) => void;
   value: number;
   onChange: (month: number) => void;
 };
@@ -160,6 +162,28 @@ export function createDatePicker({
   const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     ({ className, date: initial, onAccept, onCancel, shadow = true }, ref) => {
       const [date, setDate] = useState(() => initialDate(initial));
+      const hydrating = useNativePreview();
+      const draft = useRef<number | undefined>(undefined);
+      // The month mounts before the year. Read both before NumberInput
+      // restores its controlled value and clamp the day only once.
+      const readYear = useCallback(
+        (input: HTMLInputElement | null) => {
+          if (!input || !hydrating) return;
+          const year =
+            input.value && input.validity.valid
+              ? input.valueAsNumber
+              : undefined;
+          const month = draft.current;
+          setDate(current =>
+            changeDatePickerMonth(
+              current,
+              year ?? current.year,
+              month ?? current.month
+            )
+          );
+        },
+        [hydrating]
+      );
       const changeMonth = useCallback((value: number) => {
         setDate(current => changeDatePickerMonth(current, current.year, value));
       }, []);
@@ -181,8 +205,15 @@ export function createDatePicker({
           </WindowHeader>
           <WindowContent>
             <Toolbar noPadding>
-              <Month value={date.month} onChange={changeMonth} />
+              <Month
+                onDraft={month => {
+                  draft.current = month;
+                }}
+                value={date.month}
+                onChange={changeMonth}
+              />
               <NumberInput
+                ref={readYear}
                 aria-label='Year'
                 min={1}
                 max={9999}

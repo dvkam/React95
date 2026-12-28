@@ -278,6 +278,11 @@ async function checkDownloads(page, origin) {
     const input = page.locator('input');
     if (slug === 'anchor') {
       await checkInstructions(page);
+    } else if (slug === 'date-picker') {
+      const date = page.getByLabel('Print date');
+      assert.equal(await date.inputValue(), '1995-08-24');
+      await date.fill('2000-02-29');
+      assert.equal(await date.inputValue(), '2000-02-29');
     } else if (slug === 'number-input') {
       const copies = page.getByRole('spinbutton', { name: 'Copies' });
       await copies.press('ArrowUp');
@@ -404,6 +409,8 @@ async function checkReference(browser, url) {
     await page.locator('#app').selectOption({ label: 'Angular' });
     await page.waitForURL(/Angular\/static\/slider/);
     await page.locator('#adapter-demo').selectOption('date-picker');
+    await frame.getByLabel('Print date').waitFor();
+    await page.locator('#prefer').uncheck();
     const calendar = page
       .frameLocator('iframe[title="Angular DatePicker"]')
       .locator('.kit95-date-picker')
@@ -430,7 +437,11 @@ async function checkReference(browser, url) {
         .evaluate(node => node.scrollWidth <= node.clientWidth)
     );
     await page.goBack();
+    await frame.getByLabel('Print date').waitFor();
+    await page.goBack();
     await slider.waitFor();
+    await page.goForward();
+    await frame.getByLabel('Print date').waitFor();
     await page.goForward();
     await calendar.waitFor();
     await page.reload();

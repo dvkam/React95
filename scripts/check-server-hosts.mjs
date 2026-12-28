@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { build } from 'vite';
 
-import { serverSamples } from './check-server-controls.mjs';
+import { serverSamples as defaults } from './check-server-controls.mjs';
 import { writeHost } from './server-hosts.mjs';
 
 assert.ok(
@@ -22,6 +22,11 @@ const entry = join(loader.path, 'consumer.mjs');
 writeFileSync(entry, "export const load = name => import('kit95/' + name);");
 const { load } = await import(pathToFileURL(entry).href);
 const { renderControl } = await load('server');
+const serverSamples = defaults.map(sample =>
+  sample.slug === 'date-picker'
+    ? { ...sample, name: 'mountDatePickerWithNativeMonth' }
+    : sample
+);
 const fragments = new Map();
 const server = new JSDOM();
 try {
@@ -134,6 +139,8 @@ async function check(browser, root, javaScriptEnabled) {
     await checkHosts();
     const year = page.locator('[data-control=date-picker] input[type=number]');
     await year.fill('2000');
+    const month = page.locator('[data-control=date-picker] select');
+    await month.selectOption('2');
     const folder = page.locator('[data-control=tree-view] summary').first();
     assert.equal(
       await folder.evaluate(node => node.closest('details').open),
@@ -194,12 +201,13 @@ async function check(browser, root, javaScriptEnabled) {
       .first()
       .waitFor();
     await checkHosts();
+    assert.equal(await month.inputValue(), '2');
     assert.equal(await year.inputValue(), '2000');
     assert.equal(
       await page
         .locator('[data-control=date-picker] [role=grid]')
         .getAttribute('aria-label'),
-      'August 2000'
+      'February 2000'
     );
     const branch = page
       .locator('[data-control=tree-view] [role=treeitem]')

@@ -1,6 +1,6 @@
 @import '../Button/Default.css';
 @import '../NumberInput/NumberInput.css';
-@import '../ScrollView/ScrollView.css';
+@import './Field.css';
 @import '../Select/Select.css';
 @import '../Toolbar/Toolbar.css';
 @import '../Window/Window.css';
@@ -104,4 +104,21 @@
     span {
     outline: 1px solid Highlight;
   }
+}
+
+.kit95-date-dialog {
+  padding: 0;
+  border: 0;
+  background: var(--kit95-material, #c6c6c6);
+  color: var(--kit95-material-text, #0a0a0a);
+}
+
+.kit95-date-dialog .kit95-date-picker {
+  margin: 0;
+  display: block;
+}
+
+.kit95-date-dialog [role='alert']:not(:empty) {
+  max-width: 250px;
+  padding: 8px;
 }
