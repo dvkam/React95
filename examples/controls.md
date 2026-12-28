@@ -181,3 +181,5 @@ Keep the workload fixed when comparing revisions. When adding a control to Artwo
 See [pickers and menus](pickers.md) for Select, MenuList, Tooltip, Slider, DatePicker and ColorInput.
 
 See [files, tables and trees](data-controls.md) for FileDropField, TransferQueue, Table and TreeView.
+
+See [layout controls](layout.md) for the remaining families, including Window, GroupBox and ProgressBar.

@@ -244,7 +244,7 @@ describe('standalone-controls inventory', () => {
         .filter(entry => !entry.frameworkNeutral)
         .map(entry => entry.exportPath);
       expect(unchecked).toEqual([]);
-      if (!paths.includes(`./${control.slug}/dom`)) continue;
+      expect(paths).toContain(`./${control.slug}/dom`);
       for (const adapter of adapters) {
         expect(paths).toContain(`./${control.slug}/${adapter}`);
       }
@@ -265,6 +265,11 @@ describe('standalone-controls inventory', () => {
     expect(findRemovedExportSubpaths(current, withoutWindow)).toEqual([
       './window',
       './window/react',
+      './window/dom',
+      './window/angular',
+      './window/solid',
+      './window/svelte',
+      './window/vue',
       './window.css',
       './Window/Window.css',
       './dist/Window/Window.css'

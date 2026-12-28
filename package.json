@@ -96,6 +96,26 @@
       "types": "./dist/AppBar/AppBar.d.ts",
       "import": "./dist/AppBar/AppBar.js"
     },
+    "./app-bar/dom": {
+      "types": "./dist/AppBar/dom.d.ts",
+      "import": "./dist/AppBar/dom.js"
+    },
+    "./app-bar/angular": {
+      "types": "./dist/AppBar/angular.d.ts",
+      "import": "./dist/AppBar/angular.js"
+    },
+    "./app-bar/solid": {
+      "types": "./dist/AppBar/solid.d.ts",
+      "import": "./dist/AppBar/solid.js"
+    },
+    "./app-bar/svelte": {
+      "types": "./dist/AppBar/svelte.d.ts",
+      "import": "./dist/AppBar/svelte.js"
+    },
+    "./app-bar/vue": {
+      "types": "./dist/AppBar/vue.d.ts",
+      "import": "./dist/AppBar/vue.js"
+    },
     "./app-bar.css": "./dist/AppBar/AppBar.css",
     "./AppBar/AppBar.css": "./dist/AppBar/AppBar.css",
     "./dist/AppBar/AppBar.css": "./dist/AppBar/AppBar.css",
@@ -106,6 +126,26 @@
     "./avatar/react": {
       "types": "./dist/Avatar/Avatar.d.ts",
       "import": "./dist/Avatar/Avatar.js"
+    },
+    "./avatar/dom": {
+      "types": "./dist/Avatar/dom.d.ts",
+      "import": "./dist/Avatar/dom.js"
+    },
+    "./avatar/angular": {
+      "types": "./dist/Avatar/angular.d.ts",
+      "import": "./dist/Avatar/angular.js"
+    },
+    "./avatar/solid": {
+      "types": "./dist/Avatar/solid.d.ts",
+      "import": "./dist/Avatar/solid.js"
+    },
+    "./avatar/svelte": {
+      "types": "./dist/Avatar/svelte.d.ts",
+      "import": "./dist/Avatar/svelte.js"
+    },
+    "./avatar/vue": {
+      "types": "./dist/Avatar/vue.d.ts",
+      "import": "./dist/Avatar/vue.js"
     },
     "./avatar.css": "./dist/Avatar/Avatar.css",
     "./Avatar/Avatar.css": "./dist/Avatar/Avatar.css",
@@ -210,6 +250,26 @@
     "./counter/react": {
       "types": "./dist/Counter/Counter.d.ts",
       "import": "./dist/Counter/Counter.js"
+    },
+    "./counter/dom": {
+      "types": "./dist/Counter/dom.d.ts",
+      "import": "./dist/Counter/dom.js"
+    },
+    "./counter/angular": {
+      "types": "./dist/Counter/angular.d.ts",
+      "import": "./dist/Counter/angular.js"
+    },
+    "./counter/solid": {
+      "types": "./dist/Counter/solid.d.ts",
+      "import": "./dist/Counter/solid.js"
+    },
+    "./counter/svelte": {
+      "types": "./dist/Counter/svelte.d.ts",
+      "import": "./dist/Counter/svelte.js"
+    },
+    "./counter/vue": {
+      "types": "./dist/Counter/vue.d.ts",
+      "import": "./dist/Counter/vue.js"
     },
     "./counter.css": "./dist/Counter/Counter.css",
     "./Counter/Counter.css": "./dist/Counter/Counter.css",
@@ -323,6 +383,26 @@
       "types": "./dist/Frame/Frame.d.ts",
       "import": "./dist/Frame/Frame.js"
     },
+    "./frame/dom": {
+      "types": "./dist/Frame/dom.d.ts",
+      "import": "./dist/Frame/dom.js"
+    },
+    "./frame/angular": {
+      "types": "./dist/Frame/angular.d.ts",
+      "import": "./dist/Frame/angular.js"
+    },
+    "./frame/solid": {
+      "types": "./dist/Frame/solid.d.ts",
+      "import": "./dist/Frame/solid.js"
+    },
+    "./frame/svelte": {
+      "types": "./dist/Frame/svelte.d.ts",
+      "import": "./dist/Frame/svelte.js"
+    },
+    "./frame/vue": {
+      "types": "./dist/Frame/vue.d.ts",
+      "import": "./dist/Frame/vue.js"
+    },
     "./frame.css": "./dist/Frame/Frame.css",
     "./Frame/Frame.css": "./dist/Frame/Frame.css",
     "./dist/Frame/Frame.css": "./dist/Frame/Frame.css",
@@ -333,6 +413,26 @@
     "./groupbox/react": {
       "types": "./dist/GroupBox/GroupBox.standalone.d.ts",
       "import": "./dist/GroupBox/GroupBox.standalone.js"
+    },
+    "./groupbox/dom": {
+      "types": "./dist/GroupBox/dom.d.ts",
+      "import": "./dist/GroupBox/dom.js"
+    },
+    "./groupbox/angular": {
+      "types": "./dist/GroupBox/angular.d.ts",
+      "import": "./dist/GroupBox/angular.js"
+    },
+    "./groupbox/solid": {
+      "types": "./dist/GroupBox/solid.d.ts",
+      "import": "./dist/GroupBox/solid.js"
+    },
+    "./groupbox/svelte": {
+      "types": "./dist/GroupBox/svelte.d.ts",
+      "import": "./dist/GroupBox/svelte.js"
+    },
+    "./groupbox/vue": {
+      "types": "./dist/GroupBox/vue.d.ts",
+      "import": "./dist/GroupBox/vue.js"
     },
     "./groupbox.css": "./dist/GroupBox/GroupBox.css",
     "./GroupBox/GroupBox.css": "./dist/GroupBox/GroupBox.css",
@@ -345,6 +445,26 @@
       "types": "./dist/Handle/Handle.d.ts",
       "import": "./dist/Handle/Handle.js"
     },
+    "./handle/dom": {
+      "types": "./dist/Handle/dom.d.ts",
+      "import": "./dist/Handle/dom.js"
+    },
+    "./handle/angular": {
+      "types": "./dist/Handle/angular.d.ts",
+      "import": "./dist/Handle/angular.js"
+    },
+    "./handle/solid": {
+      "types": "./dist/Handle/solid.d.ts",
+      "import": "./dist/Handle/solid.js"
+    },
+    "./handle/svelte": {
+      "types": "./dist/Handle/svelte.d.ts",
+      "import": "./dist/Handle/svelte.js"
+    },
+    "./handle/vue": {
+      "types": "./dist/Handle/vue.d.ts",
+      "import": "./dist/Handle/vue.js"
+    },
     "./handle.css": "./dist/Handle/Handle.css",
     "./Handle/Handle.css": "./dist/Handle/Handle.css",
     "./dist/Handle/Handle.css": "./dist/Handle/Handle.css",
@@ -355,6 +475,26 @@
     "./hourglass/react": {
       "types": "./dist/Hourglass/Hourglass.d.ts",
       "import": "./dist/Hourglass/Hourglass.js"
+    },
+    "./hourglass/dom": {
+      "types": "./dist/Hourglass/dom.d.ts",
+      "import": "./dist/Hourglass/dom.js"
+    },
+    "./hourglass/angular": {
+      "types": "./dist/Hourglass/angular.d.ts",
+      "import": "./dist/Hourglass/angular.js"
+    },
+    "./hourglass/solid": {
+      "types": "./dist/Hourglass/solid.d.ts",
+      "import": "./dist/Hourglass/solid.js"
+    },
+    "./hourglass/svelte": {
+      "types": "./dist/Hourglass/svelte.d.ts",
+      "import": "./dist/Hourglass/svelte.js"
+    },
+    "./hourglass/vue": {
+      "types": "./dist/Hourglass/vue.d.ts",
+      "import": "./dist/Hourglass/vue.js"
     },
     "./hourglass.css": "./dist/Hourglass/Hourglass.css",
     "./Hourglass/Hourglass.css": "./dist/Hourglass/Hourglass.css",
@@ -401,6 +541,26 @@
     "./monitor/react": {
       "types": "./dist/Monitor/Monitor.d.ts",
       "import": "./dist/Monitor/Monitor.js"
+    },
+    "./monitor/dom": {
+      "types": "./dist/Monitor/dom.d.ts",
+      "import": "./dist/Monitor/dom.js"
+    },
+    "./monitor/angular": {
+      "types": "./dist/Monitor/angular.d.ts",
+      "import": "./dist/Monitor/angular.js"
+    },
+    "./monitor/solid": {
+      "types": "./dist/Monitor/solid.d.ts",
+      "import": "./dist/Monitor/solid.js"
+    },
+    "./monitor/svelte": {
+      "types": "./dist/Monitor/svelte.d.ts",
+      "import": "./dist/Monitor/svelte.js"
+    },
+    "./monitor/vue": {
+      "types": "./dist/Monitor/vue.d.ts",
+      "import": "./dist/Monitor/vue.js"
     },
     "./monitor.css": "./dist/Monitor/Monitor.css",
     "./Monitor/Monitor.css": "./dist/Monitor/Monitor.css",
@@ -483,6 +643,26 @@
       "types": "./dist/ProgressBar/ProgressBar.d.ts",
       "import": "./dist/ProgressBar/ProgressBar.js"
     },
+    "./progress-bar/dom": {
+      "types": "./dist/ProgressBar/dom.d.ts",
+      "import": "./dist/ProgressBar/dom.js"
+    },
+    "./progress-bar/angular": {
+      "types": "./dist/ProgressBar/angular.d.ts",
+      "import": "./dist/ProgressBar/angular.js"
+    },
+    "./progress-bar/solid": {
+      "types": "./dist/ProgressBar/solid.d.ts",
+      "import": "./dist/ProgressBar/solid.js"
+    },
+    "./progress-bar/svelte": {
+      "types": "./dist/ProgressBar/svelte.d.ts",
+      "import": "./dist/ProgressBar/svelte.js"
+    },
+    "./progress-bar/vue": {
+      "types": "./dist/ProgressBar/vue.d.ts",
+      "import": "./dist/ProgressBar/vue.js"
+    },
     "./progress-bar.css": "./dist/ProgressBar/ProgressBar.css",
     "./ProgressBar/ProgressBar.css": "./dist/ProgressBar/ProgressBar.css",
     "./dist/ProgressBar/ProgressBar.css": "./dist/ProgressBar/ProgressBar.css",
@@ -524,6 +704,26 @@
     "./scrollview/react": {
       "types": "./dist/ScrollView/ScrollView.d.ts",
       "import": "./dist/ScrollView/ScrollView.js"
+    },
+    "./scrollview/dom": {
+      "types": "./dist/ScrollView/dom.d.ts",
+      "import": "./dist/ScrollView/dom.js"
+    },
+    "./scrollview/angular": {
+      "types": "./dist/ScrollView/angular.d.ts",
+      "import": "./dist/ScrollView/angular.js"
+    },
+    "./scrollview/solid": {
+      "types": "./dist/ScrollView/solid.d.ts",
+      "import": "./dist/ScrollView/solid.js"
+    },
+    "./scrollview/svelte": {
+      "types": "./dist/ScrollView/svelte.d.ts",
+      "import": "./dist/ScrollView/svelte.js"
+    },
+    "./scrollview/vue": {
+      "types": "./dist/ScrollView/vue.d.ts",
+      "import": "./dist/ScrollView/vue.js"
     },
     "./scrollview.css": "./dist/ScrollView/ScrollView.css",
     "./ScrollView/ScrollView.css": "./dist/ScrollView/ScrollView.css",
@@ -570,6 +770,26 @@
     "./separator/react": {
       "types": "./dist/Separator/Separator.d.ts",
       "import": "./dist/Separator/Separator.js"
+    },
+    "./separator/dom": {
+      "types": "./dist/Separator/dom.d.ts",
+      "import": "./dist/Separator/dom.js"
+    },
+    "./separator/angular": {
+      "types": "./dist/Separator/angular.d.ts",
+      "import": "./dist/Separator/angular.js"
+    },
+    "./separator/solid": {
+      "types": "./dist/Separator/solid.d.ts",
+      "import": "./dist/Separator/solid.js"
+    },
+    "./separator/svelte": {
+      "types": "./dist/Separator/svelte.d.ts",
+      "import": "./dist/Separator/svelte.js"
+    },
+    "./separator/vue": {
+      "types": "./dist/Separator/vue.d.ts",
+      "import": "./dist/Separator/vue.js"
     },
     "./separator.css": "./dist/Separator/Separator.css",
     "./Separator/Separator.css": "./dist/Separator/Separator.css",
@@ -755,6 +975,26 @@
       "types": "./dist/Toolbar/Toolbar.d.ts",
       "import": "./dist/Toolbar/Toolbar.js"
     },
+    "./toolbar/dom": {
+      "types": "./dist/Toolbar/dom.d.ts",
+      "import": "./dist/Toolbar/dom.js"
+    },
+    "./toolbar/angular": {
+      "types": "./dist/Toolbar/angular.d.ts",
+      "import": "./dist/Toolbar/angular.js"
+    },
+    "./toolbar/solid": {
+      "types": "./dist/Toolbar/solid.d.ts",
+      "import": "./dist/Toolbar/solid.js"
+    },
+    "./toolbar/svelte": {
+      "types": "./dist/Toolbar/svelte.d.ts",
+      "import": "./dist/Toolbar/svelte.js"
+    },
+    "./toolbar/vue": {
+      "types": "./dist/Toolbar/vue.d.ts",
+      "import": "./dist/Toolbar/vue.js"
+    },
     "./toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
     "./dist/Toolbar/Toolbar.css": "./dist/Toolbar/Toolbar.css",
@@ -901,6 +1141,26 @@
     "./window/react": {
       "types": "./dist/Window/Window.d.ts",
       "import": "./dist/Window/Window.js"
+    },
+    "./window/dom": {
+      "types": "./dist/Window/dom.d.ts",
+      "import": "./dist/Window/dom.js"
+    },
+    "./window/angular": {
+      "types": "./dist/Window/angular.d.ts",
+      "import": "./dist/Window/angular.js"
+    },
+    "./window/solid": {
+      "types": "./dist/Window/solid.d.ts",
+      "import": "./dist/Window/solid.js"
+    },
+    "./window/svelte": {
+      "types": "./dist/Window/svelte.d.ts",
+      "import": "./dist/Window/svelte.js"
+    },
+    "./window/vue": {
+      "types": "./dist/Window/vue.d.ts",
+      "import": "./dist/Window/vue.js"
     },
     "./window.css": "./dist/Window/Window.css",
     "./Window/Window.css": "./dist/Window/Window.css",

@@ -1,0 +1,213 @@
+import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { AppBar } from '../AppBar/AppBar';
+import { mountAppBar } from '../AppBar/dom';
+import { Avatar } from '../Avatar/Avatar';
+import { mountAvatar } from '../Avatar/dom';
+import { Counter } from '../Counter/Counter';
+import { mountCounter } from '../Counter/dom';
+import { mountFrame } from '../Frame/dom';
+import { Frame } from '../Frame/Frame';
+import { mountGroupBox } from '../GroupBox/dom';
+import { GroupBox } from '../GroupBox/GroupBox.standalone';
+import { mountHandle } from '../Handle/dom';
+import { Handle } from '../Handle/Handle';
+import { mountHourglass } from '../Hourglass/dom';
+import { Hourglass } from '../Hourglass/Hourglass';
+import { mountMonitor } from '../Monitor/dom';
+import { Monitor } from '../Monitor/Monitor';
+import { mountProgressBar } from '../ProgressBar/dom';
+import { ProgressBar } from '../ProgressBar/ProgressBar';
+import { mountScrollView } from '../ScrollView/dom';
+import { ScrollView } from '../ScrollView/ScrollView';
+import { mountSeparator } from '../Separator/dom';
+import { Separator } from '../Separator/Separator';
+import { mountToolbar } from '../Toolbar/dom';
+import { Toolbar } from '../Toolbar/Toolbar';
+import {
+  mountWindow,
+  mountWindowContent,
+  mountWindowHeader
+} from '../Window/dom';
+import { Window, WindowContent, WindowHeader } from '../Window/Window';
+
+function compare(
+  view: ReactElement,
+  mount: (host: HTMLElement) => { destroy: () => void }
+) {
+  const host = document.createElement('div');
+  const control = mount(host);
+  const { container, unmount } = render(view);
+  expect(host.firstElementChild?.isEqualNode(container.firstElementChild)).toBe(
+    true
+  );
+  control.destroy();
+  expect(host).toBeEmptyDOMElement();
+  unmount();
+}
+
+describe('native layout markup', () => {
+  it('matches React containers and their default elements', () => {
+    expect.assertions(12);
+    compare(<AppBar position='sticky'>Tools</AppBar>, host =>
+      mountAppBar(host, { position: 'sticky', children: 'Tools' })
+    );
+    compare(
+      <Frame variant='field' shadow>
+        Ready
+      </Frame>,
+      host =>
+        mountFrame(host, { variant: 'field', shadow: true, children: 'Ready' })
+    );
+    compare(<Toolbar noPadding>Settings</Toolbar>, host =>
+      mountToolbar(host, { noPadding: true, children: 'Settings' })
+    );
+    compare(
+      <GroupBox label={0} variant='flat' aria-disabled='true'>
+        Body
+      </GroupBox>,
+      host =>
+        mountGroupBox(host, {
+          label: 0,
+          variant: 'flat',
+          'aria-disabled': true,
+          children: 'Body'
+        })
+    );
+    compare(
+      <Monitor backgroundStyles={{ backgroundColor: 'red' }}>Ready</Monitor>,
+      host =>
+        mountMonitor(host, {
+          backgroundStyles: { backgroundColor: 'red' },
+          children: 'Ready'
+        })
+    );
+    compare(<ScrollView shadow={false}>Notes</ScrollView>, host =>
+      mountScrollView(host, { shadow: false, children: 'Notes' })
+    );
+  });
+
+  it('matches the CSS variables and internal elements for indicators', () => {
+    expect.assertions(12);
+    compare(
+      <Avatar size={40} square>
+        MK
+      </Avatar>,
+      host => mountAvatar(host, { size: 40, square: true, children: 'MK' })
+    );
+    compare(<Handle size={25} />, host => mountHandle(host, { size: 25 }));
+    compare(<Hourglass size='2rem' />, host =>
+      mountHourglass(host, { size: '2rem' })
+    );
+    compare(<Separator orientation='vertical' size='2rem' />, host =>
+      mountSeparator(host, { orientation: 'vertical', size: '2rem' })
+    );
+    compare(<Counter size='sm' value={-8} />, host =>
+      mountCounter(host, { size: 'sm', value: -8 })
+    );
+    compare(
+      <ProgressBar value={45} variant='tile' aria-label='Copying' />,
+      host =>
+        mountProgressBar(host, {
+          value: 45,
+          variant: 'tile',
+          ariaLabel: 'Copying'
+        })
+    );
+  });
+
+  it('matches window markup with and without separate parts', () => {
+    expect.assertions(8);
+    compare(
+      <Window resizable shadow={false}>
+        Body
+      </Window>,
+      host =>
+        mountWindow(host, { resizable: true, shadow: false, children: 'Body' })
+    );
+    compare(<WindowHeader active={false}>Files</WindowHeader>, host =>
+      mountWindowHeader(host, { active: false, children: 'Files' })
+    );
+    compare(<WindowContent>Body</WindowContent>, host =>
+      mountWindowContent(host, { children: 'Body' })
+    );
+    compare(
+      <Window>
+        <WindowHeader>Files</WindowHeader>
+        <WindowContent>Body</WindowContent>
+      </Window>,
+      host => mountWindow(host, { header: 'Files', children: 'Body' })
+    );
+  });
+});
+
+describe('native layout updates', () => {
+  const form = document.createElement('form');
+  afterEach(() => {
+    form.remove();
+    form.replaceChildren();
+  });
+  it('preserves a focused child across legend changes and honors disabled fieldsets', () => {
+    document.body.append(form);
+    const child = document.createElement('input');
+    child.name = 'message';
+    child.value = 'Draft';
+    const group = mountGroupBox(form, { children: child });
+    child.focus();
+    group.update({ label: 'Settings', children: child });
+    expect(child).toHaveFocus();
+    group.update({ children: child, 'aria-disabled': true });
+    expect(child).toHaveFocus();
+    expect(new FormData(form).get('message')).toBe('Draft');
+    group.update({ children: child, disabled: true });
+    expect(new FormData(form).has('message')).toBe(false);
+    group.update({ children: child, disabled: true, as: 'section' });
+    expect(form.firstElementChild).not.toHaveAttribute('disabled');
+    expect(new FormData(form).get('message')).toBe('Draft');
+    group.destroy();
+  });
+
+  it('updates and clears the progress text, width and accessible value together', () => {
+    const control = mountProgressBar(form, { value: 115 });
+    const bar = form.firstElementChild;
+    expect(bar).toHaveAttribute('aria-valuenow', '100');
+    expect(bar).toHaveTextContent('100%');
+    control.update({ value: -20, hideValue: true });
+    expect(bar).toHaveTextContent('');
+    expect(bar).toHaveAttribute('aria-valuenow', '0');
+    control.update({ value: NaN });
+    expect(bar).not.toHaveAttribute('aria-valuenow');
+    expect(
+      form
+        .querySelector<HTMLElement>('.kit95-progress-bar')
+        ?.style.getPropertyValue('--kit95-progress-value')
+    ).toBe('0%');
+    control.destroy();
+  });
+
+  it('replaces an image with initials and removes old attributes and size', () => {
+    const avatar = mountAvatar(form, {
+      src: 'cat.png',
+      alt: 'Cat',
+      size: 42,
+      square: true
+    });
+    expect(form.querySelector('img')).toHaveAccessibleName('Cat');
+    avatar.update({ children: ['D', 'K'] });
+    expect(form).toHaveTextContent('DK');
+    expect(form.querySelector('img')).toBeNull();
+    expect(form.firstElementChild).not.toHaveAttribute('style');
+    expect(form.firstElementChild).not.toHaveAttribute('data-square');
+    avatar.destroy();
+  });
+
+  it('shrinks the digit count and keeps seven segments on numeric digits only', () => {
+    const counter = mountCounter(form, { value: 1234 });
+    counter.update({ value: -1, minLength: 3 });
+    expect(form).toHaveTextContent('-01');
+    expect(form.querySelectorAll('i')).toHaveLength(14);
+    counter.destroy();
+  });
+});
