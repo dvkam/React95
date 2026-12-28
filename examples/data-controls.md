@@ -69,7 +69,7 @@ The picker sets `browseFocusRef.current` to its file input and clears the ref on
 
 The picker clears its native input after each choice so the user can pick the same file again. Read the files in `onPick`. A form reset clears local rejections. To manage errors in your app, pass `rejections` and remove an entry by ID in `onDismissRejection`.
 
-Pass a new `items` array for each update. Replace changed transfer records so the queue can compare phases and announce each result once. You can reuse the remaining records or supply a fresh snapshot from your service. In React, keep `onAction` and `onSelectItem` stable when possible. A new handler makes every row update.
+Pass a new `items` array for each update. Replace changed transfer records so the queue can compare phases and announce each result once. You can reuse the remaining records or supply a fresh snapshot from your service. React uses the latest `onAction` and `onSelectItem` callbacks even when it skips unchanged rows. You can pass inline functions.
 
 Your app starts uploads and reports progress through the [transfer queue](transfers). The queue groups completion and failure announcements. Set `announceInternally: false` on either control if your app already announces those events.
 
@@ -197,6 +197,6 @@ Run the following command against the same builds used for tables and trees.
 node scripts/measure-data-controls.mjs --transfers ../kit95-apps .
 ```
 
-The script mounts 100 and 1,000 uploads in the DOM and React renderers. It advances one file with focus on its Cancel button and checks the progress value after every update. `Fresh` creates a new record for every file. `Shared` replaces only the changed file. Both use stable callbacks. React commits synchronously for this comparison.
+The script mounts 100 and 1,000 uploads in the DOM and React renderers. It advances one file with focus on its Cancel button and checks the progress value after every update. `Fresh` creates a new record for every file. `Shared` replaces only the changed file. Both keep the same callback. `FreshInline` replaces every record and the callback on each edit. The script clicks Cancel after each series to check which handler receives the action.
 
-Each renderer gets eight mounts and 48 edits per size and snapshot type. The script counts mutations on a separate edit. In Chromium 156, a fresh snapshot of 1,000 files produced 12 DOM mutations in the DOM adapter, down from 8,005.
+Each renderer gets eight mounts per size and 48 edits per snapshot type. React commits synchronously. Times include layout unless the key ends with `Call`. The script counts mutations on a separate edit.

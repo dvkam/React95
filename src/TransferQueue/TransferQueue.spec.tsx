@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, startTransition, Suspense, use } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
@@ -86,6 +86,115 @@ describe('TransferQueue', () => {
     expect(
       screen.getByRole('button', { name: 'Cancel ' + second.name })
     ).toHaveFocus();
+  });
+
+  it('uses the committed callbacks when a ref clicks a reordered row', () => {
+    const old = vi.fn();
+    const onAction = vi.fn();
+    const onSelectItem = vi.fn();
+    const { rerender, unmount } = render(
+      <TransferQueue
+        items={[first, second]}
+        onAction={old}
+        onSelectItem={old}
+      />
+    );
+    const cancel = screen.getByRole('button', {
+      name: 'Cancel ' + second.name
+    });
+    const name = screen.getByText(second.name);
+    rerender(
+      <TransferQueue
+        items={[second, first]}
+        onAction={onAction}
+        onSelectItem={onSelectItem}
+        ref={node => {
+          if (!node) return;
+          cancel.click();
+          name.click();
+        }}
+      />
+    );
+    expect(onAction).toHaveBeenCalledWith(second.id, 'cancel');
+    expect(onSelectItem).toHaveBeenCalledWith(second.id);
+    expect(old).not.toHaveBeenCalled();
+    unmount();
+    cancel.click();
+    name.click();
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onSelectItem).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the previous callback while a replacement render suspends', async () => {
+    const current = vi.fn();
+    const next = vi.fn();
+    const pending = new Promise<never>(() => {});
+    const Wait = vi.fn(function Wait() {
+      return use(pending);
+    });
+    const view = (loading: boolean) => (
+      <Suspense fallback='Loading'>
+        <TransferQueue items={[first]} onAction={loading ? next : current} />
+        {loading && <Wait />}
+      </Suspense>
+    );
+    const { rerender } = render(view(false));
+    await act(() => {
+      startTransition(() => rerender(view(true)));
+      return Promise.resolve();
+    });
+    expect(Wait).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel proof.pdf' }));
+    expect(current).toHaveBeenCalledWith(first.id, 'cancel');
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('ignores plain file names, progress text and clicks stopped in capture', () => {
+    const onAction = vi.fn();
+    const onSelectItem = vi.fn();
+    const { rerender } = render(
+      <TransferQueue
+        items={[first]}
+        onAction={onAction}
+        onSelectItem={onSelectItem}
+      />
+    );
+    const name = screen.getByRole('button', { name: first.name });
+    name.focus();
+    rerender(<TransferQueue items={[first]} onAction={onAction} />);
+    expect(name).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText(first.name));
+    fireEvent.click(screen.getByText('30%'));
+    rerender(
+      <div onClickCapture={event => event.stopPropagation()}>
+        <TransferQueue items={[first]} onAction={onAction} />
+      </div>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel proof.pdf' }));
+    expect(onAction).not.toHaveBeenCalled();
+    expect(onSelectItem).not.toHaveBeenCalled();
+  });
+
+  it('renders only the meter cells needed for each progress value', () => {
+    const view = (item: TransferItem) => (
+      <TransferQueue items={[item]} onAction={vi.fn()} />
+    );
+    const { container, rerender } = render(view(first));
+    const meter = container.querySelector('.kit95-transfer-queue__meter');
+    expect(meter).toHaveAttribute('aria-hidden', 'true');
+    const cells = () =>
+      Array.from(meter?.children ?? [], cell =>
+        cell.hasAttribute('data-filled')
+      );
+    expect(cells()).toEqual([true, true]);
+    rerender(view({ ...first, phase: 'sending-unknown' }));
+    expect(cells()).toEqual([false, false, true, true, true]);
+    expect(screen.getByRole('progressbar')).not.toHaveAttribute('value');
+    rerender(view({ ...first, phase: 'processing' }));
+    expect(cells()).toEqual(Array(8).fill(true));
+    rerender(view({ ...first, sent: 0 }));
+    expect(cells()).toEqual([]);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '0');
   });
 
   it('refreshes labels, selection, progress, pause capability and failure details', () => {

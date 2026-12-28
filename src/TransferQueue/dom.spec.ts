@@ -63,6 +63,26 @@ it('changes only the advancing row when an upload service supplies fresh objects
   expect(remove).not.toBeInTheDocument();
 });
 
+it('reuses filled meter cells and clears them for a retry', () => {
+  const host = document.createElement('div');
+  const onAction = vi.fn();
+  const view = mountTransferQueue(host, { items: [first], onAction });
+  onTestFinished(() => view.destroy());
+  const meter = host.querySelector('.kit95-transfer-queue__meter');
+  const update = (item: TransferItem) =>
+    view.update({ items: [item], onAction });
+  expect(meter?.childElementCount).toBe(4);
+  const start = meter?.firstElementChild;
+  update({ ...first, phase: 'sending-unknown' });
+  expect(meter?.querySelectorAll('[data-filled]')).toHaveLength(3);
+  expect(start).not.toHaveAttribute('data-filled');
+  update({ ...first, phase: 'complete' });
+  expect(meter?.firstElementChild).toBe(start);
+  expect(meter?.querySelectorAll('[data-filled]')).toHaveLength(8);
+  update({ ...first, sent: 0, attemptId: 2 });
+  expect(meter).toBeEmptyDOMElement();
+});
+
 it('sees a changed action even when the caller edits the same array', () => {
   const host = document.createElement('div');
   const actions: ('cancel' | 'remove')[] = ['cancel'];

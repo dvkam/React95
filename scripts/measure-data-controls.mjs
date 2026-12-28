@@ -35,7 +35,8 @@ async function sample({ table, tree, select, queue, size }) {
     const updateTime = performance.now() - start;
     if (!host.offsetHeight) throw new Error('Missing layout');
     (samples[key] ??= []).push(performance.now() - start);
-    if (key.endsWith('Update')) (samples[key + 'Call'] ??= []).push(updateTime);
+    if (key.endsWith('Update') || (queue && key.endsWith('Mount')))
+      (samples[key + 'Call'] ??= []).push(updateTime);
     return result;
   }
 
@@ -66,7 +67,15 @@ async function sample({ table, tree, select, queue, size }) {
         sent: 50,
         total: 100
       }));
-      const onAction = () => {};
+      const received = [];
+      function makeHandler() {
+        const handle = (id, action) => {
+          if (id === String(middle) && action === 'cancel')
+            received.push(handle);
+        };
+        return handle;
+      }
+      let onAction = makeHandler();
       const control = time(renderer + 'Mount', () =>
         mount(host, { items, onAction })
       );
@@ -75,11 +84,12 @@ async function sample({ table, tree, select, queue, size }) {
       button.focus({ preventScroll: true });
       const progress = row.querySelector('progress');
       const update = () => control.update({ items, onAction });
-      for (const snapshot of ['Fresh', 'Shared']) {
+      for (const snapshot of ['Fresh', 'Shared', 'FreshInline']) {
         const key = renderer + snapshot;
         function advance() {
+          if (snapshot === 'FreshInline') onAction = makeHandler();
           items =
-            snapshot === 'Fresh'
+            snapshot !== 'Shared'
               ? items.map(item => ({ ...item }))
               : items.slice();
           const file = items[middle];
@@ -98,6 +108,9 @@ async function sample({ table, tree, select, queue, size }) {
         }
         advance();
         countMutations(key + 'Mutations', update);
+        button.click();
+        if (received.pop() !== onAction || received.length)
+          throw new Error('Cancel missed the current file or callback');
       }
       control.destroy();
       await new Promise(requestAnimationFrame);
