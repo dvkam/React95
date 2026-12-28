@@ -1,5 +1,5 @@
 import { vueControl } from '../common/adapters/vue';
-import { mountSelect, mountSelectNative } from './dom';
+import { mountSelect, mountSelectNative, type SelectOptions } from './dom';
 
 export type {
   SelectOptions,
@@ -7,9 +7,13 @@ export type {
   SelectNativeOption,
   SelectNativeOptions,
   SelectOption,
+  SelectValue,
   SelectRef
 } from './dom';
-export const Select = /* @__PURE__ */ vueControl('Select', mountSelect);
+export const Select = /* @__PURE__ */ vueControl<SelectOptions>(
+  'Select',
+  mountSelect
+);
 
 export const SelectNative = /* @__PURE__ */ vueControl(
   'SelectNative',

@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  memo,
   useCallback,
   useId,
   useImperativeHandle,
@@ -47,6 +48,7 @@ function SelectInnerOption<T>({
   activateOptionIndex,
   active,
   comboId,
+  formatOption,
   index,
   option,
   selected,
@@ -55,6 +57,7 @@ function SelectInnerOption<T>({
   activateOptionIndex: (optionIndex: number) => void;
   active: boolean;
   comboId: string | undefined;
+  formatOption: SelectProps<T>['formatOption'];
   index: number;
   option: SelectOption<T>;
   selected: boolean;
@@ -72,23 +75,33 @@ function SelectInnerOption<T>({
   );
 
   const id = useId();
+  const label = option.label ?? String(option.value);
 
   return (
     <div
       className='kit95-select__option'
       data-active={active ? '' : undefined}
+      aria-label={formatOption ? label : undefined}
+      aria-disabled={option.disabled || undefined}
       aria-selected={selected ? 'true' : undefined}
       data-value={option.value}
       id={comboId ?? id}
-      onMouseEnter={handleOnMouseEnter}
+      onMouseDown={
+        option.disabled ? event => event.preventDefault() : undefined
+      }
+      onMouseEnter={option.disabled ? undefined : handleOnMouseEnter}
       ref={handleSetRef}
       role='option'
       tabIndex={active && !comboId ? 0 : -1}
     >
-      {option.label}
+      {formatOption ? formatOption(option) : label}
     </div>
   );
 }
+
+const Option = /* @__PURE__ */ memo(
+  SelectInnerOption
+) as typeof SelectInnerOption;
 
 export function createSelect(Frame: typeof SelectFrame) {
   function SelectInner<T>(
@@ -101,6 +114,7 @@ export function createSelect(Frame: typeof SelectFrame) {
       disabled = false,
       form,
       formatDisplay,
+      formatOption,
       inputProps,
       labelId,
       menuMaxHeight,
@@ -128,7 +142,8 @@ export function createSelect(Frame: typeof SelectFrame) {
     const Field = (as ?? 'div') as React.ElementType;
     const combobox = role === 'combobox';
     const options = useSelectOptions(optionsProp);
-    const resetValue = defaultValue ?? options[0]?.value;
+    const resetValue =
+      defaultValue ?? options.find(option => !option.disabled)?.value;
     const [value, setValue] = useControlledOrUncontrolled({
       defaultValue: resetValue,
       onChange,
@@ -195,15 +210,18 @@ export function createSelect(Frame: typeof SelectFrame) {
       [submittedValue]
     );
 
+    const label = selectedOption
+      ? (selectedOption.label ?? String(selectedOption.value))
+      : '';
     const displayLabel = useMemo(
       () =>
-        !selectedOption
-          ? ''
-          : typeof formatDisplay === 'function'
-            ? formatDisplay(selectedOption)
-            : selectedOption.label,
-      [formatDisplay, selectedOption]
+        selectedOption && formatDisplay ? formatDisplay(selectedOption) : label,
+      [formatDisplay, label, selectedOption]
     );
+    const menuLabel =
+      typeof displayLabel === 'string' || typeof displayLabel === 'number'
+        ? String(displayLabel)
+        : label;
     const tabIndex = isEnabled ? 0 : undefined;
 
     const dropdownMenuStyle = useMemo(
@@ -218,32 +236,36 @@ export function createSelect(Frame: typeof SelectFrame) {
 
     const optionsContent = useMemo(
       () =>
-        options.map((option, index) => {
-          const key = `${String(value ?? '')}-${index}`;
-          const active = index === activeIndex;
-          const selected = option === selectedOption;
-          return (
-            <SelectInnerOption
-              activateOptionIndex={handleActivateOptionIndex}
-              active={active}
-              comboId={combobox ? dropdownMenuId + '-' + index : undefined}
-              index={index}
-              key={key}
-              option={option}
-              selected={selected}
-              setRef={handleSetOptionRef}
-            />
-          );
-        }),
+        open
+          ? options.map((option, index) => {
+              const key = `${String(option.value)}-${index}`;
+              const active = index === activeIndex;
+              const selected = option === selectedOption;
+              return (
+                <Option
+                  activateOptionIndex={handleActivateOptionIndex}
+                  active={active}
+                  comboId={combobox ? dropdownMenuId + '-' + index : undefined}
+                  formatOption={formatOption}
+                  index={index}
+                  key={key}
+                  option={option}
+                  selected={selected}
+                  setRef={handleSetOptionRef}
+                />
+              );
+            })
+          : null,
       [
         activeIndex,
         combobox,
         dropdownMenuId,
+        formatOption,
         handleActivateOptionIndex,
         handleSetOptionRef,
+        open,
         options,
-        selectedOption,
-        value
+        selectedOption
       ]
     );
 
@@ -267,6 +289,8 @@ export function createSelect(Frame: typeof SelectFrame) {
         />
         <Field
           className='kit95-select__trigger'
+          type={as === 'button' ? 'button' : undefined}
+          disabled={as === 'button' ? !isEnabled : undefined}
           aria-disabled={inputDisabled || readOnly}
           aria-controls={open ? dropdownMenuId : undefined}
           aria-expanded={open}
@@ -288,7 +312,7 @@ export function createSelect(Frame: typeof SelectFrame) {
           tabIndex={tabIndex}
           {...otherProps}
           onClick={
-            combobox && isEnabled
+            isEnabled
               ? (event: React.MouseEvent<HTMLDivElement>) => {
                   otherProps.onClick?.(event);
                   if (!event.defaultPrevented && !event.detail)
@@ -305,8 +329,7 @@ export function createSelect(Frame: typeof SelectFrame) {
           <div
             className='kit95-select__menu'
             aria-label={
-              ariaLabel ??
-              (ariaLabelledBy || labelId ? undefined : displayLabel)
+              ariaLabel ?? (ariaLabelledBy || labelId ? undefined : menuLabel)
             }
             aria-labelledby={ariaLabelledBy ?? labelId}
             id={dropdownMenuId}

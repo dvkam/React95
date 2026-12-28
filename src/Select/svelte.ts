@@ -4,6 +4,7 @@ import {
   mountSelect,
   mountSelectNative,
   type SelectOptions,
+  type SelectValue,
   type SelectNativeOptions
 } from './dom';
 
@@ -13,10 +14,13 @@ export type {
   SelectNativeOption,
   SelectNativeOptions,
   SelectOption,
+  SelectValue,
   SelectRef
 } from './dom';
 
-export function attachSelect(options: () => SelectOptions) {
+export function attachSelect<T extends SelectValue = SelectValue>(
+  options: () => SelectOptions<T>
+) {
   return fromAction(mountSelect, options);
 }
 

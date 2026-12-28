@@ -52,6 +52,36 @@ describe('Select state without a framework or DOM', () => {
     expect(moveSelectIndex('selected', 4, 3, 2)).toBe(2);
   });
 
+  it('keeps disabled rows out of navigation, hover, and typeahead', () => {
+    const choices = [
+      { value: 0, disabled: true },
+      { value: 1 },
+      { value: 2, label: 'Blue', disabled: true },
+      { value: 3, label: 'Black' },
+      { value: 4, disabled: true }
+    ];
+    expect(getSelectState(choices, 0, choices[2])).toMatchObject({
+      selectedIndex: 0,
+      activeIndex: 1
+    });
+    expect(moveSelectIndex('first', choices, 3, 0)).toBe(1);
+    expect(moveSelectIndex('last', choices, 1, 0)).toBe(3);
+    expect(moveSelectIndex('next', choices, 1, 0)).toBe(3);
+    expect(moveSelectIndex('next', choices, 3, 0)).toBe(3);
+    expect(moveSelectIndex('previous', choices, 3, 0)).toBe(1);
+    expect(moveSelectIndex('previous', choices, 1, 0)).toBe(1);
+    expect(moveSelectIndex(2, choices, 1, 0)).toBe(1);
+    expect(searchSelectOptions(choices, '', 'b', 0).index).toBe(3);
+    expect(searchSelectOptions(choices, '', '1', 0).index).toBe(1);
+    expect(getSelectKeyAction({ key: '1' }, true)).toEqual({
+      type: 'search',
+      letter: '1'
+    });
+    const disabled = choices.map(option => ({ ...option, disabled: true }));
+    expect(getSelectState(disabled, 1).activeIndex).toBe(-1);
+    expect(moveSelectIndex('last', disabled, 1, 0)).toBe(-1);
+  });
+
   it('interprets navigation, composition and modified keys', () => {
     expect(getSelectKeyAction({ key: 'ArrowDown' }, false)).toEqual({
       type: 'open'

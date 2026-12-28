@@ -29,7 +29,7 @@ export type SelectVariants = 'default' | 'flat';
 
 export type SelectFormatDisplayCallback<T> = (
   option: SelectOption<T>
-) => string;
+) => React.ReactNode;
 
 export type SelectCommonProps<T> = {
   'aria-label'?: string;
@@ -45,7 +45,7 @@ export type SelectCommonProps<T> = {
       fromEvent: Event | React.SyntheticEvent;
     }
   ) => void;
-  options?: (SelectOption<T> | null | undefined)[];
+  options?: readonly (SelectOption<T> | null | undefined)[];
   readOnly?: boolean;
   shadow?: boolean;
   style?: React.CSSProperties;
@@ -56,6 +56,7 @@ export type SelectCommonProps<T> = {
 
 export type SelectInnerProps<T> = {
   formatDisplay?: SelectFormatDisplayCallback<T>;
+  formatOption?: SelectFormatDisplayCallback<T>;
   inputProps?: React.HTMLAttributes<HTMLInputElement> & HTMLDataAttributes;
   /** @deprecated Use `aria-labelledby` instead */
   labelId?: string;

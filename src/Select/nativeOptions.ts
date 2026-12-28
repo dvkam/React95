@@ -1,8 +1,6 @@
 import type { SelectOption } from './core';
 
-export type SelectNativeOption = SelectOption<string> & {
-  disabled?: boolean;
-};
+export type SelectNativeOption = SelectOption<string>;
 
 type Options<T> = readonly (T | null | undefined)[];
 

@@ -155,7 +155,7 @@ export const useSelectState = <T>({
       if (activeEl !== targetOptionEl) {
         focusOption(computedActiveIndex);
       }
-    } else if (lostFocusToDocument) {
+    } else if (activeEl !== dropdownEl) {
       dropdownEl.focus();
     }
   });
@@ -165,7 +165,7 @@ export const useSelectState = <T>({
     (move: SelectMove, { scroll }: { scroll?: boolean } = {}) => {
       const index = moveSelectIndex(
         move,
-        options.length,
+        options,
         activeIndexRef.current,
         selectedIndexRef.current
       );
@@ -263,7 +263,7 @@ export const useSelectState = <T>({
       }
 
       const option = options[optionIndex];
-      if (!option) {
+      if (!option || option.disabled) {
         return;
       }
 
@@ -326,34 +326,46 @@ export const useSelectState = <T>({
   const handleTriggerPress = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
       const trigger = event.currentTarget;
-      if (event.button !== 0 || selectRef.current !== trigger) return;
+      if (event.type === 'mousedown') onMouseDown?.(event);
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        selectRef.current !== trigger ||
+        inputRef.current?.matches(':disabled')
+      )
+        return;
       flushReset();
       event.preventDefault();
       trigger.focus();
       if (selectRef.current !== trigger) return;
       toggleDropdown({ fromEvent: event });
-      if (event.type === 'mousedown' && selectRef.current === trigger)
-        onMouseDown?.(event);
     },
-    [flushReset, onMouseDown, selectRef, toggleDropdown]
+    [flushReset, inputRef, onMouseDown, selectRef, toggleDropdown]
   );
 
   const handleOptionClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
+      if (event.defaultPrevented || inputRef.current?.matches(':disabled'))
+        return;
       flushReset();
       const index = optionElementsRef.current.findIndex(option =>
         option?.contains(event.target as Node)
       );
-      if (index < 0) return;
+      if (index < 0 || options[index]?.disabled) return;
       selectOptionIndex(index, { fromEvent: event });
       closeDropdown({ focusSelect: true, fromEvent: event });
     },
-    [closeDropdown, flushReset, selectOptionIndex]
+    [closeDropdown, flushReset, inputRef, options, selectOptionIndex]
   );
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.nativeEvent.isComposing) return;
+      if (
+        event.defaultPrevented ||
+        event.nativeEvent.isComposing ||
+        inputRef.current?.matches(':disabled')
+      )
+        return;
       flushReset();
       const action = getSelectKeyAction(event, open, combobox);
       if (!action) return;
@@ -397,6 +409,7 @@ export const useSelectState = <T>({
       closeDropdown,
       combobox,
       flushReset,
+      inputRef,
       open,
       openDropdown,
       searchFromTyping,
@@ -407,10 +420,10 @@ export const useSelectState = <T>({
   // KeyDown handler for the select button
   const handleButtonKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      handleKeyDown(event);
       onKeyDown?.(event);
+      if (selectRef.current === event.currentTarget) handleKeyDown(event);
     },
-    [handleKeyDown, onKeyDown]
+    [handleKeyDown, onKeyDown, selectRef]
   );
 
   // Activate handler when MouseEntering an option
