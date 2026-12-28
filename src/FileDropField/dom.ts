@@ -1,15 +1,18 @@
 import { createControlElements, setText } from '../common/controlElements';
 import {
+  activeControls,
   createRefBinding,
   frame,
   type ElementRef,
   type NativeStyle
 } from '../common/elementProps';
 import { generatedId } from '../common/generatedId';
+import { rememberControl, type HydrateOptions } from '../common/hydration';
 import { observeReset } from '../common/observeReset';
 import {
   attachFileDropField,
   getFileHint,
+  validateFiles,
   type FilePickResult,
   type FileRejection,
   type FileValidationOptions
@@ -21,26 +24,38 @@ export type {
   FileValidationOptions
 } from './core';
 
-export type FileDropFieldOptions = FileValidationOptions & {
-  className?: string;
-  style?: NativeStyle;
-  ref?: ElementRef<HTMLInputElement>;
-  label?: string;
-  hint?: string;
-  disabled?: boolean;
-  onPick: (result: FilePickResult) => void;
-  rejections?: readonly FileRejection[];
-  onDismissRejection?: (id: string) => void;
-  announceInternally?: boolean;
-};
+export type FileDropFieldOptions = FileValidationOptions &
+  HydrateOptions & {
+    className?: string;
+    style?: NativeStyle;
+    ref?: ElementRef<HTMLInputElement>;
+    label?: string;
+    hint?: string;
+    disabled?: boolean;
+    onPick: (result: FilePickResult) => void;
+    rejections?: readonly FileRejection[];
+    onDismissRejection?: (id: string) => void;
+    announceInternally?: boolean;
+  };
 
-export function mountFileDropField(
-  host: HTMLElement,
-  options: FileDropFieldOptions
-) {
-  const { el } = createControlElements(host.ownerDocument);
+function readPicker(root: HTMLDivElement) {
+  const label = root.querySelector<HTMLLabelElement>(':scope > label');
+  const well = root.querySelector<HTMLDivElement>(
+    ':scope > .kit95-file-drop-field__well'
+  );
+  const copy = well?.querySelector('.kit95-file-drop-field__copy');
+  const prompt = copy?.querySelector('strong');
+  const hint = copy?.querySelector('span');
+  const input = well?.querySelector<HTMLInputElement>(
+    '.kit95-file-drop-field__picker > input[type=file]'
+  );
+  if (well && label && prompt && hint && input && label.htmlFor === input.id)
+    return { root, label, well, prompt, hint, input };
+  return;
+}
+
+function createPicker(el: ReturnType<typeof createControlElements>['el']) {
   const id = generatedId('file-drop');
-  const bindRef = createRefBinding<HTMLInputElement>();
   const root = el('div');
   const label = el('label');
   label.id = id + '-label';
@@ -65,6 +80,32 @@ export function mountFileDropField(
   inner.append(copy, picker);
   well.append(inner);
   root.append(label, well);
+  return { root, label, well, prompt, hint, input };
+}
+
+export function mountFileDropField(
+  host: HTMLElement,
+  options: FileDropFieldOptions
+) {
+  const { el } = createControlElements(host.ownerDocument);
+  const bindRef = createRefBinding<HTMLInputElement>();
+  const server = options.hydrate
+    ? host.querySelector<HTMLDivElement>(':scope > div.kit95-file-drop-field')
+    : null;
+  const claimed =
+    server && !activeControls.has(server) ? readPicker(server) : undefined;
+  const { root, label, well, prompt, hint, input } =
+    claimed ?? createPicker(el);
+  const restore = claimed && Object.values(claimed).map(rememberControl);
+  activeControls.add(root);
+  if (claimed) {
+    // Keep the original feedback for release. The active binding owns its
+    // own status and dismiss buttons.
+    for (const node of root.querySelectorAll(
+      ':scope > ul, :scope > [role=status]'
+    ))
+      node.remove();
+  }
   const list = el('ul');
   list.setAttribute('aria-label', 'Rejected files');
   const status = el('div');
@@ -178,12 +219,27 @@ export function mountFileDropField(
     } else if (!status.parentNode) root.append(status);
   }
 
+  let pending = Boolean(claimed && input.files?.length);
   function update(next: FileDropFieldOptions) {
     renderOptions(next);
     if (!destroyed && current === next) bindRef(next.ref, input);
+    if (!pending || destroyed || input.matches(':disabled')) return;
+    pending = false;
+    // Finish mounting before invoking application code. A form reset or
+    // another pick can clear the live FileList before delivery.
+    queueMicrotask(() => {
+      if (destroyed || !input.files?.length) return;
+      if (input.matches(':disabled')) {
+        pending = true;
+        return;
+      }
+      const files = Array.from(input.files);
+      input.value = '';
+      picked(validateFiles(files, current));
+    });
   }
 
-  host.append(root);
+  if (!claimed) host.append(root);
   update(options);
   return {
     input,
@@ -196,7 +252,9 @@ export function mountFileDropField(
       reset?.destroy();
       for (const { dismiss } of rows.values()) dismiss.onclick = null;
       rows.clear();
-      root.remove();
+      activeControls.delete(root);
+      if (restore) restore.forEach(undo => undo());
+      else root.remove();
     }
   };
 }

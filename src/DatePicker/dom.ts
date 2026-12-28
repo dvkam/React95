@@ -229,6 +229,30 @@ export function mountDatePicker(
     if (version === revision) bind(next.ref, root);
   }
   renderMonth();
+  if ('hydrate' in options && options.hydrate) {
+    // The year is editable before the calendar has a controller. Apply a
+    // completed edit only when the client starts on the same calendar day.
+    const previous = host.firstElementChild;
+    const yearField =
+      previous?.querySelector<HTMLInputElement>('input[type=number]');
+    if (
+      previous?.classList.contains('kit95-date-picker') &&
+      previous
+        .querySelector('[data-day][tabindex="0"]')
+        ?.getAttribute('aria-label') === selected?.getAttribute('aria-label') &&
+      yearField &&
+      yearField.value !== yearField.defaultValue
+    ) {
+      if (yearField.matches(':focus')) {
+        const input =
+          fields.querySelector<HTMLInputElement>('input[type=number]');
+        if (input) input.value = yearField.value;
+      } else
+        choose(
+          changeDatePickerMonth(date, yearField.valueAsNumber, date.month)
+        );
+    }
+  }
   view.append(grid);
   update(options);
   return {

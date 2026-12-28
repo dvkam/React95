@@ -70,7 +70,9 @@ export function mountTokenField(
   let field: Field;
   let composing = false;
   // The controller supplies the signal option to every listener.
-  const events = new AbortController();
+  const Controller =
+    element.ownerDocument.defaultView?.AbortController ?? AbortController;
+  const events = new Controller();
   let mountedRoot: HTMLElement | null = root;
   const readRoot = () => mountedRoot;
 

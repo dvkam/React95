@@ -233,7 +233,9 @@ export function createMenuController(
     }
   }
 
-  const observer = new MutationObserver(sync);
+  const Observer =
+    root.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
+  const observer = new Observer(sync);
   observer.observe(root, {
     subtree: true,
     childList: true,

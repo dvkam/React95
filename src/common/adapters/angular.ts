@@ -40,12 +40,17 @@ export function angularControl<Options>(mount: MountControl<Options>) {
 export function angularEventControl<
   Key extends string,
   Options extends Partial<Record<Key, (...args: never[]) => void>>
->(mount: MountControl<Options>, event: Key) {
+>(
+  mount: MountControl<Options>,
+  event: Key | ((current: Options) => Key | undefined)
+) {
   function bind(current: Options, refresh: () => void) {
+    const key = typeof event === 'function' ? event(current) : event;
+    if (key === undefined) return current;
     return {
       ...current,
-      [event](...args: never[]) {
-        current[event]?.(...args);
+      [key](...args: never[]) {
+        current[key]?.(...args);
         refresh();
       }
     };

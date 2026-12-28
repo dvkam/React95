@@ -1,5 +1,7 @@
 import { fireEvent, within } from '@testing-library/react';
 
+import { hydrateControl } from '../hydrate';
+import { renderControl } from '../server';
 import { mountFileDropField } from './dom';
 
 it('keeps the picker and drag depth across updates and validates with the latest settings', () => {
@@ -135,4 +137,73 @@ it('retains a new rejection picked between an accepted and a canceled reset', as
   expect(ui.queryByText('first.pdf: Locked')).toBeNull();
   expect(ui.getByText('second.pdf: Locked')).toBeVisible();
   expect(ui.getByRole('status')).toHaveTextContent(/rejected/i);
+});
+
+it('validates pre-attachment file picks once and retains the original input', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  onTestFinished(() => host.remove());
+  const onPick = vi.fn();
+  const options = { onPick, accept: ['.pdf'] };
+  host.innerHTML = renderControl(document, mountFileDropField, options);
+  const input = host.querySelector('input');
+  if (!input) throw new Error('Missing file input.');
+  const report = new File(['report'], 'report.pdf');
+  const notes = new File(['notes'], 'notes.txt');
+  fireEvent.change(input, { target: { files: [report, notes] } });
+  input.focus();
+  const control = hydrateControl(host, mountFileDropField, options);
+  expect(onPick).not.toHaveBeenCalled();
+  expect(input).toHaveFocus();
+  expect(host.querySelector('input')).toBe(input);
+  await Promise.resolve();
+  expect(onPick).toHaveBeenCalledExactlyOnceWith({
+    accepted: [report],
+    rejected: [expect.objectContaining({ name: 'notes.txt' })],
+    summary: 'One file added. One rejected.'
+  });
+  const ui = within(host);
+  expect(ui.getByRole('status')).toHaveTextContent('One rejected.');
+  expect(ui.getByRole('button', { name: 'Dismiss notes.txt' })).toBeVisible();
+  control.destroy();
+  expect(input).toHaveFocus();
+  expect(ui.queryByRole('button')).toBeNull();
+  expect(ui.getByRole('status')).toBeEmptyDOMElement();
+});
+
+it('does not deliver an early file pick after teardown', async () => {
+  const host = document.createElement('div');
+  const onPick = vi.fn();
+  host.innerHTML = renderControl(document, mountFileDropField, { onPick });
+  const input = host.querySelector('input');
+  if (!input) throw new Error('Missing file input.');
+  fireEvent.change(input, {
+    target: { files: [new File(['draft'], 'draft.txt')] }
+  });
+  hydrateControl(host, mountFileDropField, { onPick }).destroy();
+  await Promise.resolve();
+  expect(onPick).not.toHaveBeenCalled();
+});
+
+it('delivers a pending pick when the app enables the picker again', async () => {
+  const host = document.createElement('div');
+  const options = { onPick: vi.fn(), label: 'Files' };
+  const html = renderControl(document, mountFileDropField, options);
+  host.innerHTML = html;
+  const input = host.querySelector('input');
+  if (!input) throw new Error('Missing file input.');
+  fireEvent.change(input, {
+    target: { files: [new File(['draft'], 'draft.txt')] }
+  });
+  const clear = vi.spyOn(input, 'value', 'set');
+  const control = hydrateControl(host, mountFileDropField, options);
+  control.update({ ...options, disabled: true, label: 'Wait' });
+  await Promise.resolve();
+  expect(clear).not.toHaveBeenCalled();
+  expect(options.onPick).not.toHaveBeenCalled();
+  control.update(options);
+  await Promise.resolve();
+  expect(clear).toHaveBeenCalledWith('');
+  expect(options.onPick).toHaveBeenCalledOnce();
+  control.destroy();
+  expect(host.innerHTML).toBe(html);
 });

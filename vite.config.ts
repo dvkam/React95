@@ -78,6 +78,12 @@ export default defineConfig({
       entry: {
         index: resolve(rootDir, 'src/index.ts'),
         react: resolve(rootDir, 'src/react.ts'),
+        server: resolve(rootDir, 'src/server.ts'),
+        hydrate: resolve(rootDir, 'src/hydrate.ts'),
+        'hydrate/angular': resolve(rootDir, 'src/hydrate/angular.ts'),
+        'hydrate/solid': resolve(rootDir, 'src/hydrate/solid.ts'),
+        'hydrate/svelte': resolve(rootDir, 'src/hydrate/svelte.ts'),
+        'hydrate/vue': resolve(rootDir, 'src/hydrate/vue.ts'),
         'fields/server': resolve(rootDir, 'src/fields/server.ts'),
         controls: resolve(rootDir, 'src/controls.css'),
         'Button/Button.css': buttonCss,

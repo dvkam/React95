@@ -46,6 +46,30 @@
       "types": "./dist/react.d.ts",
       "import": "./dist/react.js"
     },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./hydrate": {
+      "types": "./dist/hydrate.d.ts",
+      "import": "./dist/hydrate.js"
+    },
+    "./hydrate/angular": {
+      "types": "./dist/hydrate/angular.d.ts",
+      "import": "./dist/hydrate/angular.js"
+    },
+    "./hydrate/solid": {
+      "types": "./dist/hydrate/solid.d.ts",
+      "import": "./dist/hydrate/solid.js"
+    },
+    "./hydrate/svelte": {
+      "types": "./dist/hydrate/svelte.d.ts",
+      "import": "./dist/hydrate/svelte.js"
+    },
+    "./hydrate/vue": {
+      "types": "./dist/hydrate/vue.d.ts",
+      "import": "./dist/hydrate/vue.js"
+    },
     "./fields/server": {
       "types": "./dist/fields/server.d.ts",
       "import": "./dist/fields/server.js"

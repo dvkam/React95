@@ -71,7 +71,7 @@ export function field(props: Field) {
     form: props.form,
     autocomplete: props.autoComplete,
     disabled: props.disabled,
-    readonly: props.readOnly ?? props.disabled,
+    readonly: props.readOnly,
     required: props.required
   };
 }

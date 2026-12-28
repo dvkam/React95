@@ -22,7 +22,7 @@
   outline: none;
 }
 
-.kit95-tree-item:where(:not([aria-expanded])) {
+.kit95-tree-item:where(:not([aria-expanded], :has(> .kit95-tree-details))) {
   padding-inline-start: 13px;
 }
 
@@ -78,6 +78,14 @@
 
 .kit95-tree-summary {
   padding-inline-start: 18px;
+}
+
+.kit95-tree-summary:where(:focus-visible) {
+  outline: 2px dotted;
+}
+
+.kit95-tree-item > span.kit95-tree-title {
+  cursor: default;
 }
 
 .kit95-tree-summary::-webkit-details-marker {
@@ -158,7 +166,9 @@
   text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
 }
 
-.kit95-tree-item:where([aria-selected='true']:not([aria-disabled='true'])) {
+.kit95-tree-item:where(
+  :is([aria-selected='true'], [aria-current='true']):not([aria-disabled='true'])
+) {
   --kit95-tree-mark: '';
   --kit95-tree-selection: var(--kit95-hover-background, #060084);
   --kit95-tree-color: var(--kit95-material-text-invert, #fefefe);
@@ -174,7 +184,11 @@
     --kit95-tree-adjust: auto;
   }
 
-  .kit95-tree-item:where([aria-selected='true']:not([aria-disabled='true'])) {
+  .kit95-tree-item:where(
+    :is([aria-selected='true'], [aria-current='true']):not(
+      [aria-disabled='true']
+    )
+  ) {
     --kit95-tree-selection: Highlight;
     --kit95-tree-color: HighlightText;
     --kit95-tree-focus: HighlightText;

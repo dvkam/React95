@@ -33,7 +33,8 @@ export function connectSlider(
   if (!range) throw new Error('Slider requires a range input');
   const input = range;
   const doc = root.ownerDocument;
-  const listeners = new AbortController();
+  const Controller = doc.defaultView?.AbortController ?? AbortController;
+  const listeners = new Controller();
   const { signal } = listeners;
   let drag: AbortController | undefined;
   let current = options;
@@ -120,7 +121,7 @@ export function connectSlider(
   // Keep a single active drag and ignore all other fingers until it ends.
   function begin(point: MouseEvent | Touch) {
     if (drag || disabled()) return;
-    const active = new AbortController();
+    const active = new Controller();
     drag = active;
     const config = { signal: active.signal };
     input.focus({ preventScroll: true });
