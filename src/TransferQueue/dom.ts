@@ -129,7 +129,9 @@ export function mountTransferQueue(
     const row = el('li');
     const select = el('button');
     select.type = 'button';
-    select.onclick = () => current.onSelectItem?.(id);
+    select.onclick = () => {
+      if (!select.matches(':disabled')) current.onSelectItem?.(id);
+    };
     select.dataset['name'] = '';
     const check = el('span');
     check.setAttribute('aria-hidden', 'true');
@@ -210,7 +212,10 @@ export function mountTransferQueue(
           button = el('button', '', labels[action]);
           button.type = 'button';
           button.dataset['action'] = action;
-          button.onclick = () => current.onAction(id, action);
+          button.onclick = () => {
+            if (button && !button.matches(':disabled'))
+              current.onAction(id, action);
+          };
           buttons.set(action, button);
         }
         button.setAttribute('aria-label', labels[action] + ' ' + item.name);

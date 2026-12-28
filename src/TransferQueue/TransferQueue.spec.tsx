@@ -7,6 +7,7 @@ import { injectStyle } from '../../test/injectStyle';
 import themes from '../common/themes';
 import { themesToCss } from '../common/themes/css';
 import { FileDropField, TransferQueue as RootQueue } from '../index';
+import { mountTransferQueue } from './dom';
 import { TransferQueue, type TransferItem } from './TransferQueue';
 
 import transferQueueCss from './TransferQueue.css?raw';
@@ -174,6 +175,42 @@ describe('TransferQueue', () => {
     expect(onAction).not.toHaveBeenCalled();
     expect(onSelectItem).not.toHaveBeenCalled();
   });
+
+  it.each(['React', 'DOM'])(
+    'ignores clicks inside a disabled fieldset in %s',
+    renderer => {
+      const fieldset = document.createElement('fieldset');
+      document.body.append(fieldset);
+      const props = {
+        items: [first],
+        onAction: vi.fn(),
+        onSelectItem: vi.fn()
+      };
+      const view =
+        renderer === 'React'
+          ? render(<TransferQueue {...props} />, { container: fieldset })
+          : mountTransferQueue(fieldset, props);
+      onTestFinished(() => {
+        if ('unmount' in view) view.unmount();
+        else view.destroy();
+        fieldset.remove();
+      });
+      const name = screen.getByText(first.name);
+      const cancel = screen.getByRole('button', {
+        name: 'Cancel ' + first.name
+      });
+      fieldset.disabled = true;
+      name.click();
+      fireEvent.click(cancel);
+      expect(props.onAction).not.toHaveBeenCalled();
+      expect(props.onSelectItem).not.toHaveBeenCalled();
+      fieldset.disabled = false;
+      name.click();
+      cancel.click();
+      expect(props.onAction).toHaveBeenCalledWith(first.id, 'cancel');
+      expect(props.onSelectItem).toHaveBeenCalledWith(first.id);
+    }
+  );
 
   it('renders only the meter cells needed for each progress value', () => {
     const view = (item: TransferItem) => (

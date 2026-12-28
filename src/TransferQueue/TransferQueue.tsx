@@ -215,7 +215,7 @@ export const TransferQueue = forwardRef<HTMLDivElement, TransferQueueProps>(
     const listEvents: HTMLAttributes<HTMLUListElement> = {
       onClick(event) {
         const button = (event.target as Element).closest('button');
-        if (!button) return;
+        if (!button || button.matches(':disabled')) return;
         const item = snapshots[rowIndex(event.currentTarget, button)];
         if (!item) return;
         if (button.hasAttribute('data-name')) onSelectItem?.(item.id);

@@ -113,6 +113,8 @@
 }
 
 .kit95-transfer-queue .kit95-transfer-queue__progress {
+  /* Keep the absolute progress element in this row during layout. */
+  position: relative;
   display: flex;
   gap: 8px;
   align-items: center;
