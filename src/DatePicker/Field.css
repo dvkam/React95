@@ -1,0 +1,21 @@
+@import '../ScrollView/ScrollView.css';
+
+.kit95-date-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+
+.kit95-date-field .kit95-scrollview {
+  display: block;
+  background: var(--kit95-canvas, #fff);
+}
+
+.kit95-date-field input[type='date'] {
+  font: inherit;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: var(--kit95-canvas-text, #0a0a0a);
+}

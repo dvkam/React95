@@ -10,6 +10,7 @@ export const offlineSamples = {
   Checkbox: { label: 'Print in color', defaultChecked: true },
   ColorInput: { ariaLabel: 'Ink color', defaultValue: '#008080', name: 'ink' },
   Counter: { value: 42, size: 'lg' },
+  DatePicker: { label: 'Print date', name: 'date', defaultValue: '1995-08-24' },
   Frame: {
     variant: 'field',
     children: 'Ready to print',
@@ -127,6 +128,7 @@ function sample(name, app) {
   if (
     Object.hasOwn(offlineSamples, name) &&
     name !== 'Anchor' &&
+    name !== 'DatePicker' &&
     name !== 'Tabs' &&
     !(react && name === 'Table')
   ) {

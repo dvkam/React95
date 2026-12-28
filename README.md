@@ -338,6 +338,8 @@ For a lighter calendar, import `DatePickerWithNativeMonth` from the same entry. 
 
 The live previews use the native month list. Import `mountDatePickerWithNativeMonth` for HTML, `connectDatePickerWithNativeMonth` for Angular, `createDatePickerWithNativeMonth` for Solid or `attachDatePickerWithNativeMonth` for Svelte. Vue and React export `DatePickerWithNativeMonth`. Both versions accept the same date and callbacks.
 
+For a form that works without JavaScript, [render a native date field](examples/fields.md#render-a-date-field). You can add the Windows 95 calendar later. The same input keeps its name, value and validation rules.
+
 `kit95/date-picker/core` exports the calendar helpers without React. The `DatePickerDate` type uses months 1 through 12. `getDatePickerWeeks` returns six weeks of day numbers with `null` in cells outside the month.
 
 ### Select menus

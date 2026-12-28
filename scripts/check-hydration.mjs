@@ -181,6 +181,7 @@ function fixtureSource() {
       return ['original', 'highContrast'].map(theme =>
         h('section', { key: theme, 'data-kit95-theme': theme },
           h(ChoiceEvents),h(ControlledChoices),
+          h('div',{'data-native-calendar':''},h(DatePickerWithNativeMonth,{date:'1995-08-24'})),
           fixtures.map(fixture =>
             h('div', { key: fixture.slug, 'data-family': fixture.slug },
               h(Sample, { fixture })))));
@@ -329,6 +330,11 @@ async function checkPage(page, { html, script }) {
   });
   await page.setContent(html);
   const first = page.locator('section[data-kit95-theme="original"]');
+  // These two months start on Tuesday and have 31 days. The grid can
+  // reflect both edits without adding or removing a single day button.
+  const calendar = first.locator('[data-native-calendar]');
+  await calendar.getByRole('combobox', { name: 'Month' }).selectOption('10');
+  await calendar.getByRole('spinbutton', { name: 'Year' }).fill('2002');
   const ink = first.locator('input[name=accent]');
   const size = first.locator('select[name=size]');
   const sheets = first.getByRole('listbox', { name: 'Sheets' });
@@ -439,6 +445,10 @@ async function checkPage(page, { html, script }) {
     if (document.activeElement !== active)
       throw new Error('Hydration moved focus');
   }, before);
+  assert.equal(
+    await calendar.getByRole('grid').getAttribute('aria-label'),
+    'October 2002'
+  );
   assert.equal(await draft.inputValue(), 'Unsaved draft');
   assert.equal(await quantity.inputValue(), '');
   assert.ok(await quantity.evaluate(input => input.validity.valid));

@@ -189,3 +189,28 @@ export function renderSlider(props: ServerSliderOptions = {}) {
     .join('');
   return `<div${root}><input${input}>${ticks}<span class="kit95-slider-groove"></span><span class="kit95-slider-thumb"></span></div>`;
 }
+
+export type ServerDatePickerOptions = Omit<Field, 'variant'> &
+  Value<string> & {
+    label?: string;
+    min?: string;
+    max?: string;
+    step?: number | 'any';
+  };
+
+// Leave editing, validation and submission with a named native control.
+export function renderDatePicker(props: ServerDatePickerOptions = {}) {
+  const wrapper = attrs({
+    class: classes('kit95-date-picker kit95-date-field', props.className),
+    dir: props.dir
+  });
+  const input = attrs({
+    ...field(props),
+    type: 'date',
+    value: props.value ?? props.defaultValue,
+    min: props.min,
+    max: props.max,
+    step: props.step
+  });
+  return `<div${wrapper}><label>${escape(props.label ?? 'Date')}<span class="kit95-scrollview"><input${input}></span></label></div>`;
+}

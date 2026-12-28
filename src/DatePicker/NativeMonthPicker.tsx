@@ -1,8 +1,10 @@
+import { useNativePreview } from '../common/hooks/useNativePreview';
 import { months, monthSelect, syncMonth } from './calendar';
 import { createDatePicker, type MonthProps } from './DatePickerBase';
 import { parts } from './parts';
 
-function NativeMonth({ value, onChange }: MonthProps) {
+function NativeMonth({ value, onChange, onDraft }: MonthProps) {
+  const hydrating = useNativePreview();
   return (
     <div
       className='kit95-select'
@@ -13,7 +15,9 @@ function NativeMonth({ value, onChange }: MonthProps) {
       <div className='kit95-select__trigger'>
         <select
           ref={node => {
-            if (node) syncMonth(node, value);
+            if (!node) return;
+            if (hydrating) onDraft(Number(node.value));
+            else syncMonth(node, value);
           }}
           aria-label='Month'
           className='kit95-select__native'

@@ -247,7 +247,7 @@ mount(Example, { target: document.querySelector('app-root') });
 // Resolve each component's CSS imports once, using the framework-free install.
 async function styles(root, assets) {
   const input = {};
-  for (const { slug } of catalog) {
+  for (const { slug } of [...catalog, { slug: 'date-field' }]) {
     const file = join(root, slug + '.css');
     const text =
       "@import 'kit95/themes/original.css';\n@import 'kit95/" +

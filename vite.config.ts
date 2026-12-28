@@ -88,6 +88,7 @@ export default defineConfig({
         controls: resolve(rootDir, 'src/controls.css'),
         'Button/Button.css': buttonCss,
         'Button/Default.css': resolve(rootDir, 'src/Button/Default.css'),
+        'DatePicker/Field.css': resolve(rootDir, 'src/DatePicker/Field.css'),
         'Slider/Slider.css': sliderCss,
         'Slider/Track.css': resolve(rootDir, 'src/Slider/Track.css'),
         ...standaloneEntries,

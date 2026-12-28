@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 import { build } from 'vite';
 
+import { checkDate, dateFixture } from './date-enhancement.mjs';
 import { checkTabLinks, tabFixture } from './tabs-enhancement.mjs';
 
 const examples = resolve(process.argv[2], 'examples');
@@ -708,6 +709,7 @@ async function checkNativeTable(browser) {
   }
 }
 
+const calendar = await dateFixture(examples, server);
 const sectionLinks = await tabFixture(examples, server);
 const fixtures = [];
 for (const app of ['html', 'vue', 'solid', 'svelte', 'angular'])
@@ -725,6 +727,11 @@ for (const engine of process.argv.includes('--all-browsers')
       : {}
   );
   try {
+    await checkDate(browser, calendar);
+    console.log(
+      engine,
+      'date submission before and after calendar activation passed'
+    );
     await checkTabLinks(browser, sectionLinks);
     console.log(
       engine,
