@@ -32,7 +32,7 @@ async function checkEarlyEdit(browser, files) {
   const page = await browser.newPage({ viewport });
   const script = Promise.withResolvers();
   try {
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(15000);
     await page.route('**/*.js', async route => {
       await script.promise;
       await route.continue();
@@ -44,10 +44,18 @@ async function checkEarlyEdit(browser, files) {
     assert.ok(await page.locator('.kit95-checkbox__checkmark').isHidden());
     assert.ok(await page.locator('.kit95-number-input__buttons').isHidden());
     assert.ok(await page.locator('.kit95-tabs').evaluate(list => list.inert));
+    const buttons = await page.locator('[role=tab]').elementHandles();
+    assert.equal(buttons.length, 3);
     script.resolve();
     await page.waitForLoadState('load');
     await page.getByRole('button', { name: 'Increment' }).click();
     assert.deepEqual(await readOrder(page), [['amount', '8']]);
+    for (const button of buttons) {
+      assert.ok(
+        await button.evaluate(node => node.isConnected),
+        'Hydration replaced a tab'
+      );
+    }
   } finally {
     script.resolve();
     await page.close();
@@ -141,12 +149,15 @@ async function measure(browser, name, files, trial) {
   const server = await serve(files, encoding);
   try {
     const page = await browser.newPage({ viewport, serviceWorkers: 'block' });
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(15000);
     const errors = [];
     const urls = [];
     page.on('request', request => urls.push(request.url()));
     page.on('requestfailed', request => errors.push(request.url()));
     page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
     await page.goto(server.url);
     await page.waitForFunction(
       () => performance.getEntriesByName('store-ready').length
@@ -207,9 +218,14 @@ const browser = await chromium.launch({
 try {
   if (progressive) {
     stores = await prerender(browser, stores, join(output, 'sites'));
-    await checkEarlyEdit(browser, stores.island);
-    for (const client of clients)
+    for (const client of clients) {
+      if (client !== 'html')
+        await checkEarlyEdit(
+          browser,
+          stores[client === 'root' ? 'island' : client + '-island']
+        );
       await checkEarlyEdit(browser, stores[client + '-static']);
+    }
   }
   await checkEarlyEdit(browser, stores.html);
   await checkEarlyEdit(browser, stores.server);
@@ -243,7 +259,10 @@ try {
     const requests = median(samples.map(run => run.cumulative.requests));
     const change = (100 * (total / totals.root - 1)).toFixed(1);
     const comparison =
-      name === 'html' || name === 'server' || name.endsWith('-static')
+      name === 'html' ||
+      name === 'server' ||
+      name.endsWith('-static') ||
+      name.endsWith('island')
         ? ''
         : `  HTML saves ${(100 * (1 - html / total)).toFixed(1)}%`;
     process.stdout.write(

@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -34,7 +40,16 @@ async function buildServer(root) {
   return import(pathToFileURL(join(root, 'ssr/server.mjs')));
 }
 
-async function bundle(root, archive, name, prepare) {
+function tabIsland(markup) {
+  const page = readFileSync(join(example, 'index.html'), 'utf8');
+  const body = /<main>[\s\S]*?<\/main>/.exec(page)?.[0];
+  const start = body.indexOf('<div class="kit95-tabs"');
+  const end = body.search(/<div\s+class="kit95-tab-body"/);
+  assert.ok(start > 0 && end > start && markup.includes('tablist'));
+  return body.slice(0, start) + markup + body.slice(end);
+}
+
+async function bundle(root, archive, name, prepare, island) {
   const modules = join(root, 'node_modules');
   extractTarGz(archive, join(modules, 'kit95'), { strip: 1 });
   for (const file of ['store.css', 'controls.css', 'order.js']) {
@@ -44,8 +59,11 @@ async function bundle(root, archive, name, prepare) {
   copyFileSync(join(template, 'index.html'), join(root, 'index.html'));
   let server;
   let options;
+  let markup;
   if (name === 'html') {
     copyFileSync(join(example, 'main.js'), join(root, 'main.js'));
+  } else if (island) {
+    ({ options, markup } = await island(root, name));
   } else if (prepare) {
     options = prepare(root, name);
   } else {
@@ -86,6 +104,14 @@ async function bundle(root, archive, name, prepare) {
     const url = asset.fileName === 'index.html' ? '/' : '/' + asset.fileName;
     files.set(url, Buffer.from(data));
   }
+  if (markup) {
+    const html = files.get('/').toString('utf8');
+    assert.ok(html.includes('<main></main>'));
+    files.set(
+      '/',
+      Buffer.from(html.replace('<main></main>', () => tabIsland(markup)))
+    );
+  }
   if (server) {
     // Serve new React markup on each request. Only the client assets are static.
     const html = files.get('/').toString('utf8');
@@ -122,7 +148,8 @@ export async function buildStores(
       }
     }
     if (includeFrameworks) {
-      const { frameworks, prepare } = await import('./frameworks/build.mjs');
+      const { frameworks, prepare, prepareIsland } =
+        await import('./frameworks/build.mjs');
       for (const name of frameworks) {
         stores[name] = await bundle(
           join(work, name),
@@ -130,6 +157,16 @@ export async function buildStores(
           name,
           prepare
         );
+        if (progressive) {
+          const key = name + '-island';
+          stores[key] = await bundle(
+            join(work, key),
+            join(work, archive),
+            name,
+            undefined,
+            prepareIsland
+          );
+        }
       }
     }
     for (const [name, files] of Object.entries(stores)) {

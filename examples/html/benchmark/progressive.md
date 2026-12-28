@@ -25,14 +25,32 @@ Five fresh Chromium 156 contexts per build ran the same order workflow. Gzip and
 | Integration | Minimal client JS gzip | Original gzip | Static gzip | Saved | Original Brotli | Static Brotli |
 | ----------- | ---------------------: | ------------: | ----------: | ----: | --------------: | ------------: |
 | HTML        |                      0 |        25,544 |      10,833 | 57.6% |          24,907 |         9,997 |
-| React       |                 67,580 |        94,766 |      10,924 | 88.5% |          89,642 |        10,085 |
-| Vue         |                 24,162 |        49,657 |      10,804 | 78.2% |          48,468 |         9,970 |
+| React       |                 67,580 |        94,771 |      10,932 | 88.5% |          89,646 |        10,089 |
+| Vue         |                 24,162 |        49,665 |      10,809 | 78.2% |          48,477 |         9,969 |
 | Angular     |                 88,257 |       113,827 |      10,808 | 90.5% |         107,457 |         9,969 |
 | Solid       |                 10,416 |        41,206 |      10,804 | 73.8% |          40,292 |         9,974 |
 | Svelte      |                 10,305 |        43,361 |      10,820 | 75.0% |          42,397 |         9,987 |
 
 The minimal client renders a paragraph with each framework. That column counts compressed JavaScript alone. Compression and shared code make direct subtraction unreliable.
 
-The React server also rendered the complete order page with only its tab strip hydrated. That variant transferred 91,595 gzip bytes, a saving of 3.3%. The existing React server page with native interactions and full fonts used 25,583 bytes. This isolates the cost of retaining React on this route. The static savings include changes to fonts, styles and request count. They apply to the store fixture. The benchmark makes no API calls and excludes build and server CPU.
+## Hydrate only the tab strip
+
+The server renders the tabs with each framework. The browser hydrates those three buttons and leaves the form under native control. HTML already uses native handlers and needs no hydration. These builds keep the full fonts, shared CSS and five requests. The benchmark holds back JavaScript, edits the form and checks that all three original buttons remain connected after startup.
+
+Each change compares total bytes with the same framework's original client. Positive numbers mean more traffic.
+
+| Framework |    Gzip | Change |  Brotli | Change |
+| --------- | ------: | -----: | ------: | -----: |
+| React     |  91,601 |  -3.3% |  86,678 |  -3.3% |
+| Vue       |  51,709 |  +4.1% |  50,447 |  +4.1% |
+| Angular   | 133,705 | +17.5% | 126,035 | +17.3% |
+| Solid     |  45,672 | +10.8% |  44,652 | +10.8% |
+| Svelte    |  43,031 |  -0.8% |  42,079 |  -0.8% |
+
+Hydrating a small region still loads the client runtime. React and Svelte saved less than 4% each. Vue, Angular and Solid transferred more. The React server page with native interactions and full fonts used 25,588 gzip bytes. For a fixed page with these interactions, use the static export. Keep the framework client when the page needs its state or rendering model.
+
+Angular uses `@angular/platform-server` only in this benchmark. Solid emits an inline hydration script that needs permission under the site's content security policy.
+
+The static savings include changes to fonts, styles and request count. They apply to the store fixture. The benchmark makes no API calls and excludes build and server CPU.
 
 The two subsets derived from [MS Sans Serif](https://fontstruct.com/fontstructions/show/1384746) and [MS Sans Serif Bold](https://fontstruct.com/fontstructions/show/1384862) by lou retain the [CC BY-SA 3.0 license](https://creativecommons.org/licenses/by-sa/3.0/).
