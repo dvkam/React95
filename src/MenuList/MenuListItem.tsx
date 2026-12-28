@@ -39,6 +39,7 @@ const MenuListItem = forwardRef<HTMLLIElement, MenuListItemProps>(
       <Component
         {...(isButton ? { type: 'button' } : {})}
         {...props}
+        {...(as === 'a' && blocked ? { href: undefined } : {})}
         ref={ref}
         role={role}
         className={mergeClassName(MENU_LIST_ITEM_CLASS_NAME, className)}
