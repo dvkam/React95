@@ -46,6 +46,14 @@ The Vue, Angular, Solid and Svelte adapters mount the DOM control in the browser
 
 [Build a form](fields.md) with Button, Anchor, TextInput, Checkbox and Radio. Their paths are `button`, `anchor`, `text-input`, `checkbox` and `radio`. Each supports the six imports above. For example, Vue exports `TextInput` from `kit95/text-input/vue` and Angular exports `connectCheckbox` from `kit95/checkbox/angular`.
 
+## Other families
+
+Use the same suffixes for these controls. The examples list the stylesheet and module paths.
+
+- [Pickers and menus](pickers.md) covers Select, MenuList, Tooltip, Slider, DatePicker and ColorInput.
+- [Files, tables and trees](data-controls.md) covers FileDropField, TransferQueue, Table and TreeView.
+- [Layout controls](layout.md) covers AppBar, Avatar, Counter, Frame, GroupBox, Handle, Hourglass, Monitor, ProgressBar, ScrollView, Separator, Toolbar and Window. Import GroupBox from `kit95/groupbox` and ScrollView from `kit95/scrollview` before adding the renderer suffix.
+
 ## Tabs
 
 Load `kit95/tabs.css`. Give each tab a unique string value. Supply text or a separate DOM element for each panel. Kit95 keeps inactive panels mounted so switching tabs preserves unfinished edits.
@@ -177,9 +185,3 @@ node scripts/measure-controls.mjs ../kit95-apps --check --brotli
 Each command measures both controls. It fails if the 95th percentile exceeds 25 ms for either control in any app. This leaves room above the roughly 16 ms observed on a 60 Hz browser and catches the previous 32 ms Angular delay. Each cold run also has a wire limit of the listed body budget plus 3,000 bytes for HTTP headers in both directions. The three requests used about 2,350 bytes of headers in Chromium 156.
 
 Keep the workload fixed when comparing revisions. When adding a control to Artwork, record the change per app before revising [the limits](../scripts/control-budgets.mjs). The [store comparison](html/benchmark/frameworks/README.md) measures the separate 50% reduction goal.
-
-See [pickers and menus](pickers.md) for Select, MenuList, Tooltip, Slider, DatePicker and ColorInput.
-
-See [files, tables and trees](data-controls.md) for FileDropField, TransferQueue, Table and TreeView.
-
-See [layout controls](layout.md) for the remaining families, including Window, GroupBox and ProgressBar.

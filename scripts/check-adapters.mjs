@@ -1,0 +1,235 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
+
+import { build } from 'vite';
+
+import { STANDALONE_CONTROLS } from './standalone-controls.ts';
+
+// Exercise the adapters that share a DOM mount. Artwork checks the other six.
+// React uses its own renderer, covered by check-hydration.mjs.
+const examples = resolve(process.argv[2], 'examples');
+const engines = createRequire(join(examples, 'html/package.json'))(
+  'playwright-core'
+);
+const samples = {
+  Button: { children: 'Save' },
+  Anchor: { href: '#help', children: 'Help' },
+  TextInput: { ariaLabel: 'Title' },
+  Radio: { label: 'Brief' },
+  Checkbox: { label: 'Publish' },
+  Select: { ariaLabel: 'Paper', options: [{ label: 'A4', value: 'a4' }] },
+  MenuList: { ariaLabel: 'File', items: [{ id: 'open', label: 'Open' }] },
+  Tooltip: { trigger: 'Help', text: 'Press F1' },
+  Slider: { ariaLabel: 'Volume', defaultValue: 40 },
+  ColorInput: { ariaLabel: 'Ink' },
+  DatePicker: { date: '2024-02-29' },
+  FileDropField: {},
+  TransferQueue: { items: [] },
+  Table: {
+    ariaLabel: 'Files',
+    columns: [{ key: 'name', label: 'Name' }],
+    rows: [{ name: 'Draft' }]
+  },
+  TreeView: { ariaLabel: 'Files', tree: [{ id: 1, label: 'Files' }] },
+  Avatar: { children: 'MK' },
+  AppBar: { children: 'Tools' },
+  Counter: { value: 42 },
+  Frame: { children: 'Ready' },
+  GroupBox: { label: 'Settings' },
+  Handle: {},
+  Hourglass: {},
+  Monitor: { children: 'Ready' },
+  ProgressBar: { ariaLabel: 'Copying', value: 42 },
+  ScrollView: { children: 'Details' },
+  Separator: {},
+  Toolbar: { children: 'Tools' },
+  Window: { header: 'Notes', children: 'Ready' }
+};
+const paths = new Map(
+  STANDALONE_CONTROLS.map(control => [
+    control.source.split('/')[0],
+    control.slug
+  ])
+);
+
+const manifest = JSON.parse(
+  readFileSync(join(examples, '../package.json'), 'utf8')
+);
+const names = Object.keys(samples).filter(
+  name => manifest.exports['./' + paths.get(name) + '/dom']
+);
+assert.equal(names.length, 28);
+
+function client(app, root) {
+  const prefix = {
+    html: 'mount',
+    vue: '',
+    angular: 'connect',
+    svelte: 'attach',
+    solid: 'create'
+  }[app];
+  const imports = names
+    .map(
+      name =>
+        `import {${prefix}${name} as use${name}} from 'kit95/${paths.get(name)}/${app === 'html' ? 'dom' : app}';`
+    )
+    .join('\n');
+  const controls = names.map(name => 'use' + name).join(',');
+  const common = `
+    import 'kit95/themes/original.css';
+    import 'kit95/controls.css';
+    const samples = ${JSON.stringify(Object.fromEntries(names.map(name => [name, samples[name]])))};
+    const names = Object.keys(samples);
+    function options(name, state) {
+      return {...samples[name], className: state, onPick() {}, onAction() {}};
+    }
+    const host = document.querySelector('main');
+    const bindings = [${controls}];
+    function append() { return host.appendChild(document.createElement('div')); }
+  `;
+  let code;
+  switch (app) {
+    case 'html':
+      code = `
+        const instances = bindings.map((mount,i)=>mount(append(),options(names[i],'before')));
+        window.update = ()=>instances.forEach((c,i)=>c.update(options(names[i],'after')));
+        window.dispose = ()=>instances.forEach(c=>c.destroy());`;
+      break;
+    case 'vue':
+      code = `
+        import {createApp,h,ref} from 'vue';
+        const state = ref('before');
+        const app = createApp({render:()=>bindings.map((c,i)=>h(c,{options:options(names[i],state.value)}))});
+        app.mount(host);
+        window.update = ()=>state.value='after';
+        window.dispose = ()=>app.unmount();`;
+      break;
+    case 'solid':
+      code = `
+        import {createRoot,createSignal} from 'solid-js';
+        const [state,set] = createSignal('before');
+        createRoot(dispose=>{
+          bindings.forEach((create,i)=>create(()=>options(names[i],state()))(append()));
+          window.dispose = dispose;
+        });
+        window.update = ()=>set('after');`;
+      break;
+    case 'svelte':
+      writeFileSync(
+        join(root, 'Fixtures.svelte'),
+        `<script>
+        ${imports}
+        ${common}
+        let state = $state('before');
+        window.update = ()=>state='after';
+        </script>
+        ${names.map(n => `<div {@attach use${n}(()=>options('${n}',state))}></div>`).join('\n')}`
+      );
+      return `import {mount,unmount} from 'svelte';
+        import Fixtures from './Fixtures.svelte';
+        const app = mount(Fixtures,{target:document.querySelector('main')});
+        window.dispose = ()=>unmount(app);`;
+    case 'angular':
+      code = `
+        import '@angular/compiler';
+        import {Component,ElementRef,signal} from '@angular/core';
+        import {bootstrapApplication} from '@angular/platform-browser';
+        const state = signal('before');
+        class Fixture {
+          constructor() {
+            bindings.forEach((connect,i)=>{
+              const element = new ElementRef(append());
+              connect(signal(element),()=>options(names[i],state()));
+            });
+          }
+        }
+        Component({selector:'main',template:''})(Fixture);
+        const app = await bootstrapApplication(Fixture);
+        window.update = ()=>state.set('after');
+        window.dispose = ()=>app.destroy();`;
+      break;
+  }
+  return imports + '\n' + common + '\n' + code;
+}
+
+async function check(browser, app) {
+  const directory = join(examples, app);
+  const root = mkdtempSync(join(directory, 'adapter-test-'));
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.setDefaultTimeout(10000);
+  try {
+    writeFileSync(
+      join(root, 'index.html'),
+      '<!doctype html><link rel="icon" href="data:,"><main></main><script type="module" src="./client.js"></script>'
+    );
+    writeFileSync(join(root, 'client.js'), client(app, root));
+    await build({
+      root,
+      configFile: app === 'svelte' ? join(directory, 'vite.config.ts') : false,
+      logLevel: 'error',
+      build: { target: 'es2026' }
+    });
+    await page.route('**/*', route => {
+      const { pathname } = new URL(route.request().url());
+      return route.fulfill({
+        path: join(root, 'dist', pathname === '/' ? 'index.html' : pathname)
+      });
+    });
+    await page.goto('http://example.test/');
+    await page.waitForFunction(
+      count => document.querySelectorAll('.before').length === count,
+      names.length
+    );
+    const input = page.getByRole('textbox', { name: 'Title' });
+    await input.fill('draft');
+    await page.evaluate(() => window.update());
+    await page.waitForFunction(
+      count => document.querySelectorAll('.after').length === count,
+      names.length
+    );
+    assert.equal(await input.inputValue(), 'draft');
+    assert.ok(await input.evaluate(field => field === document.activeElement));
+    await page.evaluate(() => window.dispose());
+    await page.waitForFunction(() => !document.querySelector('.after'));
+    assert.deepEqual(errors, []);
+    process.stdout.write(
+      app + ' mounted, updated and disposed ' + names.length + ' controls\n'
+    );
+  } catch (error) {
+    throw new Error(
+      app +
+        ' adapter check failed. ' +
+        errors.join('\n') +
+        '\n' +
+        (await page.locator('main').evaluate(el => el.innerHTML.slice(0, 350))),
+      { cause: error }
+    );
+  } finally {
+    await page.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const browsers = process.argv.includes('--all-browsers')
+  ? ['chromium', 'firefox', 'webkit']
+  : ['chromium'];
+for (const name of browsers) {
+  const browser = await engines[name].launch(
+    name === 'chromium'
+      ? process.env.CHROMIUM_PATH
+        ? { executablePath: process.env.CHROMIUM_PATH }
+        : { channel: 'chrome' }
+      : {}
+  );
+  try {
+    process.stdout.write(name + ' ' + browser.version() + '\n');
+    for (const app of ['html', 'vue', 'solid', 'svelte', 'angular'])
+      await check(browser, app);
+  } finally {
+    await browser.close();
+  }
+}

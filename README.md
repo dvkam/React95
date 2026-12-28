@@ -2,7 +2,7 @@
 
 Kit95 is a Windows 95 component library with 34 control families and 59 themes. Kit95 supplies the design as static CSS. Load a theme and the stylesheets for the controls you use. Each framework uses the same styles.
 
-Use [Tabs, NumberInput, FilterBar, VersionCompare, TokenField and PresenceGroup](./examples/controls.md) in plain HTML, React, Vue, Angular, Svelte or Solid. See [which controls render their own markup](./ARCHITECTURE.md#what-ships-today).
+Use [all 34 families](./examples/controls.md) in plain JavaScript or TypeScript, React, Vue, Angular, Svelte and Solid. See [how each integration renders](./ARCHITECTURE.md#what-ships-today).
 
 Run `pnpm run playground` for interactive examples, code snippets and a theme picker. Run `pnpm start` for Storybook. The [example apps](./examples/README.md) install the same package your app will use.
 
@@ -30,7 +30,7 @@ If you used an earlier build of this fork, replace the local `react95` dependenc
 
 ### Choose a renderer
 
-Use `kit95/<control>/dom` for a plain JavaScript mount where available. For example, [mount a FilterBar](./examples/controls.md#start-with-plain-html) with `kit95/filter-bar/dom`. The same guide shows the Vue, Angular, Solid, Svelte and React imports.
+Use `kit95/<control>/dom` for a plain JavaScript mount. For example, [mount a FilterBar](./examples/controls.md#start-with-plain-html) with `kit95/filter-bar/dom`. The same guide shows the Vue, Angular, Solid, Svelte and React imports.
 
 The package root, `kit95/react` and `kit95/<control>` are React entry points. Other frameworks can use their own entry points without installing React. Imports ending in `/core` provide lower-level helpers for applications that supply their own markup.
 

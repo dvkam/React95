@@ -38,8 +38,12 @@ function captureDraft(root) {
   field.form.addEventListener(
     'reset',
     event => {
-      queueMicrotask(() => {
+      const afterReset = () => {
         if (!event.defaultPrevented && !signal.aborted) save();
+      };
+      queueMicrotask(() => {
+        if (event.eventPhase) setTimeout(afterReset, 0);
+        else afterReset();
       });
     },
     { signal }

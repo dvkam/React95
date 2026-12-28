@@ -31,3 +31,21 @@ Refresh switches between a local roster of three people and an empty roster. The
 Under Print settings, press Right Arrow on General. Focus skips the disabled Print tab and lands on Paper. Tab moves to its panel. Hide and show the controls to check that Paper stays selected.
 
 Copies starts at 2. Up Arrow steps to 4. The maximum is 5, so another step stays at 4. Enter 3 to check step validation, then clear the field to check required validation. Reset restores 2 immediately, including in form data.
+
+## Release checks
+
+Build a fresh tarball and keep the installed examples. Run these commands from the repository root. The browser scripts use Playwright Core from the isolated HTML app. Install its Firefox and WebKit builds and their Linux dependencies before the cross-browser checks.
+
+```sh
+pnpm run build
+pnpm run verify:package --examples ../kit95-apps
+pnpm --dir ../kit95-apps/examples/html exec playwright-core install firefox webkit
+node scripts/check-adapters.mjs ../kit95-apps --all-browsers
+node scripts/check-hydration.mjs ../kit95-apps --all-browsers
+node scripts/check-interactions.mjs ../kit95-apps
+node scripts/check-accessibility.mjs ../kit95-apps
+```
+
+Set `CHROMIUM_PATH` to an installed Chromium executable. The adapter check mounts, updates and removes the 28 families outside Artwork in all five non-React integrations. It checks an edited field retains focus and text. The [React hydration check](hydration.md) renders all 34 families twice and checks the existing nodes, IDs and edits after hydration.
+
+The interaction check exercises the fifteen new form, picker and data controls using the unbundled DOM entries. It simulates color events and file drops. Files stay in memory. The Artwork check covers keyboard navigation, focus, accessible names, narrow widths, RTL and forced colors in all six apps. Manual screen reader and native picker testing remains separate.
