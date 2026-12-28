@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "benchmark": "node benchmark/measure.mjs",
     "typecheck": "tsc --ignoreConfig --noEmit --target es2026 --module preserve --allowJs --checkJs --strict main.js order.js controls/main.ts --types vite/client",
-    "build:controls": "vite build controls --outDir ../dist/controls --emptyOutDir --target es2026"
+    "build:controls": "vite build controls --outDir ../dist/controls --emptyOutDir --config ../shared/vite.config.ts"
   },
   "dependencies": {
     "kit95": "file:../.."

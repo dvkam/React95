@@ -1,9 +1,9 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 
+import shared from '../shared/vite.config';
+
 export default defineConfig({
-  plugins: [svelte()],
-  build: {
-    target: 'es2026'
-  }
+  ...shared,
+  plugins: [svelte()]
 });
