@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 import { build } from 'vite';
 
+import { runChecks } from './run-checks.mjs';
 import { STANDALONE_CONTROLS } from './standalone-controls.ts';
 
 // Exercise the adapters that share a DOM mount. Artwork checks the other six.
@@ -418,25 +419,28 @@ async function checkData(page) {
   );
 }
 
-async function check(browser, app) {
+// Build once per app so all engines exercise identical output.
+async function compile(app, root) {
   const directory = join(examples, app);
-  const root = mkdtempSync(join(directory, 'adapter-test-'));
+  writeFileSync(
+    join(root, 'index.html'),
+    '<!doctype html><link rel="icon" href="data:,"><form id="print"></form><main></main><script type="module" src="./client.js"></script>'
+  );
+  writeFileSync(join(root, 'client.js'), client(app, root));
+  await build({
+    root,
+    configFile: app === 'svelte' ? join(directory, 'vite.config.ts') : false,
+    logLevel: 'error',
+    build: { target: 'es2026' }
+  });
+}
+
+async function check(browser, app, root) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.setDefaultTimeout(10000);
   try {
-    writeFileSync(
-      join(root, 'index.html'),
-      '<!doctype html><link rel="icon" href="data:,"><form id="print"></form><main></main><script type="module" src="./client.js"></script>'
-    );
-    writeFileSync(join(root, 'client.js'), client(app, root));
-    await build({
-      root,
-      configFile: app === 'svelte' ? join(directory, 'vite.config.ts') : false,
-      logLevel: 'error',
-      build: { target: 'es2026' }
-    });
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url());
       return route.fulfill({
@@ -545,13 +549,21 @@ async function check(browser, app) {
     );
   } finally {
     await page.close();
-    rmSync(root, { recursive: true, force: true });
   }
 }
 
 const browsers = process.argv.includes('--all-browsers')
   ? ['chromium', 'firefox', 'webkit']
   : ['chromium'];
+using scratch = new DisposableStack();
+const roots = new Map();
+for (const app of ['html', 'vue', 'solid', 'svelte', 'angular']) {
+  const root = scratch.use(
+    mkdtempDisposableSync(join(examples, app, 'adapter-test-'))
+  ).path;
+  await compile(app, root);
+  roots.set(app, root);
+}
 for (const name of browsers) {
   const browser = await engines[name].launch(
     name === 'chromium'
@@ -562,8 +574,7 @@ for (const name of browsers) {
   );
   try {
     process.stdout.write(name + ' ' + browser.version() + '\n');
-    for (const app of ['html', 'vue', 'solid', 'svelte', 'angular'])
-      await check(browser, app);
+    await runChecks(roots, ([app, root]) => check(browser, app, root));
   } finally {
     await browser.close();
   }

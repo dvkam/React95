@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -70,19 +70,15 @@ function findWindowsCommand(command, env = process.env) {
   return null;
 }
 
-function execWindowsBatch(batchPath, args, options = {}) {
+function execWindowsBatch(run, batchPath, args, options) {
   const comspec = process.env.ComSpec || 'cmd.exe';
-  return execFileSync(
-    comspec,
-    ['/d', '/s', '/c', formatCmdCommand(batchPath, args)],
-    {
-      ...options,
-      windowsVerbatimArguments: true
-    }
-  );
+  return run(comspec, ['/d', '/s', '/c', formatCmdCommand(batchPath, args)], {
+    ...options,
+    windowsVerbatimArguments: true
+  });
 }
 
-export function runPackageManager(command, args, options = {}) {
+function executeManager(run, command, args, options) {
   if (command === 'pnpm') {
     const npmExecPath = process.env.npm_execpath;
     if (
@@ -92,12 +88,12 @@ export function runPackageManager(command, args, options = {}) {
     ) {
       const ext = extname(npmExecPath).toLowerCase();
       if (ext === '.js' || ext === '.cjs' || ext === '.mjs') {
-        return execNodeCli(npmExecPath, args, options);
+        return run(process.execPath, [npmExecPath, ...args], options);
       }
       if (process.platform === 'win32' && (ext === '.cmd' || ext === '.bat')) {
-        return execWindowsBatch(npmExecPath, args, options);
+        return execWindowsBatch(run, npmExecPath, args, options);
       }
-      return execFileSync(npmExecPath, args, options);
+      return run(npmExecPath, args, options);
     }
   }
 
@@ -116,7 +112,7 @@ export function runPackageManager(command, args, options = {}) {
             'npm-cli.js'
           );
     if (existsSync(npmCliPath)) {
-      return execNodeCli(npmCliPath, args, options);
+      return run(process.execPath, [npmCliPath, ...args], options);
     }
   }
 
@@ -125,14 +121,45 @@ export function runPackageManager(command, args, options = {}) {
     if (resolved) {
       const ext = extname(resolved).toLowerCase();
       if (ext === '.cmd' || ext === '.bat') {
-        return execWindowsBatch(resolved, args, options);
+        return execWindowsBatch(run, resolved, args, options);
       }
-      return execFileSync(resolved, args, options);
+      return run(resolved, args, options);
     }
-    return execWindowsBatch(command, args, options);
+    return execWindowsBatch(run, command, args, options);
   }
 
-  return execFileSync(command, args, options);
+  return run(command, args, options);
+}
+
+export function runPackageManager(command, args, options = {}) {
+  return executeManager(execFileSync, command, args, options);
+}
+
+export function runPackageManagerAsync(command, args, options = {}) {
+  return executeManager(
+    (file, argv, opts) =>
+      new Promise((resolve, reject) => {
+        const child = spawn(file, argv, { stdio: 'inherit', ...opts });
+        child.once('error', reject);
+        child.once('close', (code, signal) => {
+          if (code === 0) resolve();
+          else
+            reject(
+              new Error(
+                [command, ...args].join(' ') +
+                  ' failed in ' +
+                  opts.cwd +
+                  ' (' +
+                  (signal ?? code) +
+                  ')'
+              )
+            );
+        });
+      }),
+    command,
+    args,
+    options
+  );
 }
 
 export function linkDirectory(targetDir, linkPath) {
