@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kit95 | Quick reference</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color: #111;
+        background: #008080;
+        font:
+          16px/1.35 Tahoma,
+          Arial,
+          sans-serif;
+        --raised:
+          inset 1px 1px white, inset -1px -1px #111, inset 2px 2px #dfdfdf,
+          inset -2px -2px #808080;
+        --inset:
+          inset 1px 1px #808080, inset -1px -1px white, inset 2px 2px #111,
+          inset -2px -2px #dfdfdf;
+      }
+      body {
+        margin: 0;
+        padding: clamp(4px, 2.5vw, 36px);
+        min-height: 100vh;
+        display: grid;
+        align-content: center;
+      }
+      main,
+      button,
+      .action {
+        background: silver;
+        box-shadow: var(--raised);
+        border: 0;
+      }
+      main {
+        width: min(1220px, 100%);
+        min-width: 0;
+        margin: auto;
+        padding: 5px;
+      }
+      h1 {
+        font-size: 1rem;
+        margin: 0;
+        padding: 5px;
+        color: white;
+        background: navy;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      h1 svg {
+        flex: none;
+      }
+      h1 span {
+        margin-left: auto;
+        font-weight: 400;
+        font-size: 14px;
+      }
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h2 {
+        font-size: 1.55rem;
+        color: navy;
+      }
+      #mode {
+        color: #111;
+        font-size: 1rem;
+      }
+      button,
+      .action,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      .action {
+        cursor: pointer;
+        min-height: 36px;
+        padding: 7px 14px;
+        text-decoration: none;
+        text-align: center;
+      }
+      button:active,
+      .action:active {
+        box-shadow: var(--inset);
+      }
+      select {
+        background: white;
+        border: 2px solid #444;
+        border-top-color: black;
+        padding: 4px;
+        max-width: 100%;
+      }
+      input {
+        width: 18px;
+        height: 18px;
+        accent-color: navy;
+      }
+      a {
+        color: navy;
+      }
+      :focus-visible {
+        outline: 2px dotted #111;
+        outline-offset: 2px;
+      }
+      .bar,
+      .strip,
+      .draw,
+      .field,
+      .strip label {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .bar {
+        padding: 9px 5px 11px;
+        border-bottom: 1px solid #808080;
+        box-shadow: 0 1px white;
+        gap: 12px;
+      }
+      .bar label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .bar a:first-of-type {
+        margin-left: auto;
+      }
+      .draw {
+        display: grid;
+        grid-template-columns: 212px minmax(0, 1fr);
+        align-items: stretch;
+        padding: 12px 6px;
+        gap: 14px;
+      }
+      aside,
+      .box {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        gap: 6px;
+      }
+      aside select {
+        width: 100%;
+        height: 100%;
+        min-height: 400px;
+        border: 0;
+        box-shadow: var(--inset);
+      }
+      option {
+        padding: 5px 8px;
+      }
+      option:checked {
+        background: navy;
+        color: white;
+      }
+      .intro {
+        display: grid;
+        gap: 16px;
+        background: white;
+        box-shadow: var(--inset);
+        padding: clamp(16px, 4vw, 48px);
+        align-content: center;
+      }
+      .intro p {
+        max-width: 55ch;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin: 6px 0;
+      }
+      .cards button {
+        text-align: left;
+        padding: 16px;
+        min-height: 140px;
+        display: grid;
+        align-content: start;
+        gap: 6px;
+        overflow-wrap: anywhere;
+      }
+      .cards b {
+        color: navy;
+      }
+      .cards svg {
+        height: 42px;
+        width: 62px;
+        margin-bottom: 6px;
+      }
+      .stage {
+        display: grid;
+        gap: 14px;
+        min-width: 0;
+        grid-template-columns: 1fr 1fr;
+      }
+      .strip {
+        min-height: 38px;
+        justify-content: space-between;
+      }
+      iframe,
+      textarea {
+        width: 100%;
+        min-width: 0;
+        flex: 1;
+        background: white;
+        border: 0;
+        box-shadow: var(--inset);
+        padding: 3px;
+        min-height: 385px;
+      }
+      textarea {
+        resize: vertical;
+        font:
+          14px/1.5 Consolas,
+          monospace;
+        padding: 12px;
+        color: #0b2058;
+        tab-size: 2;
+      }
+      footer {
+        display: flex;
+        align-items: stretch;
+        flex-wrap: wrap;
+        gap: 3px;
+      }
+      footer > * {
+        padding: 5px 9px;
+        border: 1px solid;
+        border-color: #808080 white white #808080;
+        font-size: 0.92rem;
+      }
+      output {
+        flex: 1 1 200px;
+        overflow-wrap: anywhere;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      small {
+        font-size: 0.875rem;
+      }
+      @media (min-width: 981px) {
+        .draw {
+          min-height: clamp(470px, 67vh, 740px);
+        }
+      }
+      @media (max-width: 980px) {
+        .draw {
+          grid-template-columns: 166px minmax(0, 1fr);
+        }
+        .stage,
+        .cards {
+          grid-template-columns: 1fr;
+        }
+        .cards button {
+          min-height: 0;
+          grid-template-columns: 66px 1fr;
+          align-items: center;
+        }
+        .cards svg {
+          grid-row: span 2;
+        }
+        iframe,
+        textarea {
+          min-height: 300px;
+        }
+        aside select {
+          max-height: 70vh;
+        }
+        .bar a {
+          margin: 0;
+        }
+      }
+      @media (max-width: 670px) {
+        body {
+          display: block;
+        }
+        .draw {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .bar {
+          gap: 6px 15px;
+        }
+        .bar a {
+          font-size: 0.94rem;
+        }
+        aside select {
+          min-height: 36px;
+          padding: 7px;
+          border: 1px solid;
+        }
+        h1 span {
+          display: none;
+        }
+        .intro {
+          gap: 12px;
+        }
+        .cards button {
+          grid-template-columns: 1fr;
+          padding: 12px;
+        }
+        .cards svg {
+          display: none;
+        }
+        .bar label {
+          flex-wrap: wrap;
+        }
+        iframe {
+          min-height: 340px;
+        }
+      }
+      @media (forced-colors: active) {
+        button,
+        iframe,
+        .action,
+        select,
+        textarea,
+        main {
+          border: 2px solid ButtonText;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>
+        <svg aria-hidden="true" width="21" height="19" viewBox="0 0 21 19">
+          <path fill="#fff" d="M1 1h18v16H1z" />
+          <path fill="#00a0a0" d="M3 3h7v4H3zM3 9h7v6H3z" />
+          <path fill="#444" d="M12 3h5v2h-5zM12 7h5v2h-5zM12 11h5v2h-5z" /></svg
+        >Kit95 | Quick reference<span>%%count%% components</span>
+      </h1>
+      <noscript
+        ><h2>Single-file examples</h2>
+        <p>These controls work with JavaScript off.</p>
+        <ul>
+          %%fallback%%
+        </ul></noscript
+      >
+      <section id="shell" hidden>
+        <div class="bar">
+          <label
+            >Adapter
+            <select id="app">
+              <option>HTML</option>
+              <option>React</option>
+              <option>Vue</option>
+              <option>Angular</option>
+              <option>Solid</option>
+              <option>Svelte</option>
+            </select></label
+          >
+          <label
+            ><input type="checkbox" id="prefer" checked /> Prefer static
+            HTML</label
+          >
+          <a href="./">Full playground</a
+          ><a href="ticket.html" download="Print-ticket.html"
+            >Save print ticket</a
+          >
+        </div>
+        <div class="draw">
+          <aside>
+            <label for="adapter-demo"><b>Component</b></label
+            ><select size="15" id="adapter-demo">
+              <option value="">All components</option>
+              %%options%%
+            </select>
+          </aside>
+          <div id="home" class="intro">
+            <h2>Choose a component</h2>
+            <p>
+              Inspect a working example and copy its source. Use the list or
+              start with one of these tasks.
+            </p>
+            <div class="cards">
+              <button data-start="slider">
+                <svg aria-hidden="true" viewBox="0 0 62 42">
+                  <path
+                    fill="#333"
+                    d="M0 16h62v4H0zM1 28h2v8H1zM15 28h2v4h-2zM30 28h2v4h-2zM45 28h2v4h-2zM59 28h2v8h-2z"
+                  />
+                  <path
+                    stroke="#111"
+                    fill="#eee"
+                    d="M32 6h12v17l-6 6-6-6z"
+                  /></svg
+                ><b>Slider</b>Set the volume
+              </button>
+              <button data-start="date-picker">
+                <svg aria-hidden="true" viewBox="0 0 62 42">
+                  <path fill="#fff" stroke="#111" d="M7 4h48v36H7z" />
+                  <path fill="navy" d="M8 5h46v9H8zM28 19h8v8h-8z" />
+                  <path
+                    stroke="#888"
+                    stroke-width="4"
+                    stroke-dasharray="6 4"
+                    d="M11 23h12M41 23h12M11 33h42"
+                  /></svg
+                ><b>DatePicker</b>Pick a day
+              </button>
+              <button data-start="tree-view">
+                <svg aria-hidden="true" viewBox="0 0 62 42">
+                  <path
+                    fill="none"
+                    stroke="#111"
+                    stroke-dasharray="2 2"
+                    d="M7 12v18h26M16 8h29"
+                  />
+                  <path fill="#fff" stroke="#111" d="M1 2h13v13H1zM4 8h7" />
+                  <path
+                    fill="#ffda54"
+                    stroke="#111"
+                    d="M26 21h11l4 4h18v15H26z"
+                  /></svg
+                ><b>TreeView</b>Browse files
+              </button>
+            </div>
+            <p>
+              %%static%% examples work without scripts. Clear
+              <b>Prefer static HTML</b> to see the selected adapter for every
+              component.
+            </p>
+          </div>
+          <div id="stage" class="stage" hidden>
+            <section class="box">
+              <div class="strip">
+                <h2 id="mode">Preview</h2>
+                <a id="open" class="action" target="_blank" rel="noopener"
+                  >Open in new tab</a
+                >
+              </div>
+              <div id="screen" class="box" style="flex: 1"></div>
+              <div class="strip">
+                <button id="restart">Reset example</button
+                ><a id="download" download>Download HTML</a>
+              </div>
+            </section>
+            <section class="box">
+              <div class="strip">
+                <label for="file"><b>Source</b></label
+                ><select id="file">
+                  <option>Code</option>
+                  <option>CSS</option></select
+                ><button id="copy">Copy file</button>
+              </div>
+              <textarea
+                id="source"
+                readonly
+                spellcheck="false"
+                aria-label="Source code"
+              ></textarea>
+              <small id="foot"></small>
+            </section>
+          </div>
+        </div>
+        <footer>
+          <output id="message">Ready</output>
+          <div class="pg-adapter-sizes" hidden>
+            gzip <strong></strong> B &nbsp; Brotli <strong></strong> B
+          </div>
+        </footer>
+      </section>
+    </main>
+    <script>
+      const $ = id => document.getElementById(id);
+      const picker = $('adapter-demo'),
+        app = $('app'),
+        prefer = $('prefer'),
+        sizes = document.querySelector('.pg-adapter-sizes');
+      const media = matchMedia('(max-width:670px)');
+      function resize() {
+        picker.size = media.matches ? 1 : 15;
+      }
+      resize();
+      media.addEventListener('change', resize);
+      const note = text => ($('message').textContent = text);
+      const format = n => Number(n).toLocaleString('en-US');
+      function showSizes(data) {
+        const nums = sizes.querySelectorAll('strong');
+        nums[0].textContent = format(data.gzip);
+        nums[1].textContent = format(data.br);
+        sizes.hidden = false;
+      }
+      let revision = 0,
+        stylePath = '',
+        codePath = '',
+        current = '';
+      async function show() {
+        const stamp = ++revision;
+        const slug = picker.value,
+          title = picker.selectedOptions[0].textContent,
+          adapter = app.value,
+          base = adapter.toLowerCase(),
+          data = picker.selectedOptions[0].dataset;
+        const live = 'catalog/' + base + '/',
+          eligible = !!data.gzip,
+          offline = prefer.checked && eligible;
+        const mode = offline ? 'Static HTML' : adapter;
+        const file = 'catalog/offline/' + slug + '.html';
+        $('stage').hidden = !slug;
+        $('home').hidden = !!slug;
+        $('screen').replaceChildren();
+        sizes.hidden = true;
+        $('file').selectedIndex = 0;
+        $('file').hidden = offline;
+        $('copy').disabled = true;
+        $('source').value = '';
+        if (!slug) {
+          note('Ready');
+          return;
+        }
+        if (location.protocol === 'file:') {
+          note(
+            'Open this folder through a local HTTP server. See the playground guide.'
+          );
+          return;
+        }
+        $('mode').textContent = mode + ' preview';
+        $('open').href = offline ? file : live + slug + '.html';
+        $('download').hidden = !eligible;
+        $('download').href = file;
+        $('download').download = slug + '.html';
+        $('foot').textContent = offline
+          ? 'The size includes the complete HTML file and its styles.'
+          : 'The size includes JavaScript and CSS before caching. The HTML and source viewer are separate.';
+        const ext =
+          base === 'angular' ? 'ts' : base === 'svelte' ? 'svelte' : 'js';
+        codePath = offline ? file : live + 'source/' + title + '.' + ext;
+        stylePath = 'catalog/styles/' + slug + '.css';
+        current = title + ' | ' + mode;
+        const iframe = document.createElement('iframe');
+        iframe.title = mode + ' ' + title;
+        note('Opening ' + title);
+        if (!offline) {
+          iframe.onload = () => {
+            if (
+              stamp === revision &&
+              iframe.contentDocument?.documentElement.dataset.gzip
+            )
+              showSizes(iframe.contentDocument.documentElement.dataset);
+          };
+          iframe.src = $('open').href;
+          $('screen').append(iframe);
+        }
+        const html = await load(codePath, offline, stamp);
+        if (offline && stamp === revision && html) {
+          iframe.sandbox = 'allow-same-origin';
+          iframe.srcdoc = html.replace(
+            '<head>',
+            '<head><base href="about:srcdoc">'
+          );
+          $('screen').append(iframe);
+          showSizes(data);
+        }
+      }
+      async function load(path, html, stamp) {
+        const source = $('source');
+        source.setAttribute('aria-label', 'Source for ' + path);
+        source.value = '';
+        $('copy').disabled = true;
+        try {
+          const res = await fetch(path + (html ? '' : '.txt'));
+          if (!res.ok) throw Error('Source unavailable');
+          const code = await res.text();
+          if (
+            stamp !== revision ||
+            path !== ($('file').selectedIndex ? stylePath : codePath)
+          )
+            return;
+          source.value = code;
+          $('copy').disabled = false;
+          note(current);
+          return code;
+        } catch {
+          if (
+            stamp === revision &&
+            path === ($('file').selectedIndex ? stylePath : codePath)
+          )
+            note('Could not read the file. Try Reset example.');
+        }
+      }
+      function navigate() {
+        const path =
+          '#' +
+          app.value +
+          '/' +
+          (prefer.checked ? 'static' : 'live') +
+          '/' +
+          picker.value;
+        if (location.hash !== path) location.hash = path;
+        else show();
+      }
+      function restore() {
+        const [name, mode, slug] = location.hash.slice(1).split('/');
+        app.value = name || 'HTML';
+        if (app.selectedIndex < 0) app.selectedIndex = 0;
+        prefer.checked = mode !== 'live';
+        picker.value = slug || '';
+        if (picker.selectedIndex < 0) picker.selectedIndex = 0;
+        show();
+      }
+      for (const el of [app, picker, prefer]) el.onchange = navigate;
+      $('file').onchange = () =>
+        load($('file').selectedIndex ? stylePath : codePath, false, revision);
+      $('restart').onclick = show;
+      $('copy').onclick = async () => {
+        const code = $('source'),
+          stamp = revision,
+          value = code.value;
+        try {
+          await navigator.clipboard.writeText(value);
+          if (stamp === revision && code.value === value)
+            note('Copied ' + current);
+        } catch {
+          if (stamp !== revision || code.value !== value) return;
+          code.select();
+          note('Press Control+C or Command+C to copy.');
+        }
+      };
+      for (const button of document.querySelectorAll('[data-start]'))
+        button.onclick = () => {
+          picker.value = button.dataset.start;
+          picker.focus();
+          navigate();
+        };
+      addEventListener('hashchange', restore);
+      $('shell').hidden = false;
+      restore();
+    </script>
+  </body>
+</html>

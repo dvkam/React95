@@ -107,17 +107,43 @@ try {
 } finally {
   dom.window.close();
 }
+const entries = catalog.map(sample => {
+  if (!sample.offline) return sample;
+  const path = 'catalog/offline/' + sample.slug + '.html';
+  return { ...sample, offline: preview('./' + path, [assets.get(path)]) };
+});
+const offline = entries.filter(entry => entry.offline);
+const reference = readFileSync(
+  join(import.meta.dirname, '../playground/reference.html'),
+  'utf8'
+)
+  .replace('%%count%%', String(entries.length))
+  .replace('%%static%%', String(offline.length))
+  .replace(
+    '%%fallback%%',
+    offline
+      .map(
+        ({ name, offline }) => `<li><a href="${offline.url}">${name}</a></li>`
+      )
+      .join('')
+  )
+  .replace(
+    '%%options%%',
+    entries
+      .map(({ name, slug, offline }) => {
+        const sizes = offline
+          ? ` data-gzip="${offline.gzip}" data-br="${offline.br}"`
+          : '';
+        return `<option value="${slug}"${sizes}>${name}</option>`;
+      })
+      .join('')
+  );
+assets.set('reference.html', reference);
 await build({
   configFile: join(import.meta.dirname, '../playground/vite.config.mjs'),
   define: {
     __KIT95_ADAPTERS__: JSON.stringify(pages),
-    __KIT95_CATALOG__: JSON.stringify(
-      catalog.map(sample => {
-        if (!sample.offline) return sample;
-        const path = 'catalog/offline/' + sample.slug + '.html';
-        return { ...sample, offline: preview('./' + path, [assets.get(path)]) };
-      })
-    )
+    __KIT95_CATALOG__: JSON.stringify(entries)
   },
   plugins: [
     {

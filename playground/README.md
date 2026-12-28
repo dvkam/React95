@@ -82,6 +82,14 @@ To reuse a component, put `<app-root></app-root><output></output>` in a page wit
 
 Choose **Print ticket** to try eleven Kit95 controls without client JavaScript. **Download HTML** saves the original form with its styles. Open that file to fill it in and print it offline. Preview edits and theme changes stay in the playground. See [the build steps](../examples/html/README.md#print-a-ticket-without-javascript) to change the template.
 
+### Quick reference preview
+
+Open `/reference.html` on the packed playground server. The first request loads the chooser, its script and its styles in one file. It skips the Artwork app and theme picker. Choose a control to load its example and source. **Full playground** opens the workbench.
+
+Try `/reference.html#Vue/live/date-picker` to share a live example. Back and Forward restore the adapter, preview mode and component. Reset starts the current example again. Edits stay in the preview until you leave it.
+
+The page starts with **Prefer static HTML** checked. With scripts disabled, it lists links to the standalone files. Live sizes count compressed scripts and styles before caching. Static sizes count the entire compressed file.
+
 ### Open an example without JavaScript
 
 Check **Prefer static HTML** before choosing an example. For 24 controls, the preview and source viewer share one HTML file with inline CSS. The header reads **Static HTML preview**. **Reset example** restores the original values. Clear the checkbox to compare the live adapters again. The playground remembers your last framework.

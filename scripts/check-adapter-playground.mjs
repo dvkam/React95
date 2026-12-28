@@ -118,6 +118,76 @@ async function checkDownloads(page, origin) {
   }
 }
 
+async function checkReference(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 720 } });
+  const errors = [];
+  const paths = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => paths.push(new URL(request.url()).pathname));
+  page.setDefaultTimeout(7500);
+  const target = new URL('/reference.html', url).href;
+  try {
+    await page.goto(target);
+    assert.deepEqual(paths, ['/reference.html']);
+    assert.equal(
+      await page.locator('#adapter-demo option').count(),
+      catalog.length + 1
+    );
+    await page.getByRole('button', { name: /Slider/ }).click();
+    const slider = page.frameLocator('iframe').getByRole('slider');
+    await slider.press('ArrowRight');
+    assert.equal(await slider.inputValue(), '45');
+    assert.deepEqual(paths.slice(1), ['/catalog/offline/slider.html']);
+    await page.getByRole('button', { name: 'Reset example' }).click();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('iframe')
+          ?.contentDocument?.querySelector('input')?.value === '40'
+    );
+    await page.locator('#app').selectOption({ label: 'Angular' });
+    await page.waitForURL(/Angular\/static\/slider/);
+    await page.locator('#adapter-demo').selectOption('date-picker');
+    const calendar = page
+      .frameLocator('iframe[title="Angular DatePicker"]')
+      .locator('.kit95-date-picker')
+      .first();
+    await calendar.waitFor();
+    await page.locator('#file').selectOption({ label: 'CSS' });
+    await page.waitForFunction(
+      text => document.querySelector('textarea').value === text,
+      files
+        .get('/catalog/styles/date-picker.css.txt')
+        .toString()
+        .replaceAll('\r\n', '\n')
+    );
+    assert.ok(
+      await page
+        .locator('html')
+        .evaluate(node => node.scrollWidth <= node.clientWidth)
+    );
+    await page.goBack();
+    await slider.waitFor();
+    await page.goForward();
+    await calendar.waitFor();
+    await page.reload();
+    await calendar.waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+  const offline = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await offline.goto(target);
+    assert.equal(
+      await offline.getByRole('link').count(),
+      catalog.filter(sample => sample.offline).length
+    );
+  } finally {
+    await offline.close();
+  }
+}
+
 async function check(browser) {
   const server = await serve(files, 'gzip');
   const page = await browser.newPage({
@@ -494,6 +564,7 @@ async function check(browser) {
       );
     }
     await example.selectOption('artwork');
+    await checkReference(browser, server.url);
     await frame.getByRole('tab', { name: 'General' }).waitFor();
     assert.deepEqual(errors, []);
     console.log(
