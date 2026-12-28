@@ -5,9 +5,18 @@ import {
   SelectNative,
   Tab,
   TabBody,
-  Tabs
+  Tabs,
+  themeToCssVariables
 } from 'kit95';
-import { useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react';
+
+import { getThemeByKey, type ThemeKey } from '../themes';
 
 const apps = [
   { id: 'html', name: 'HTML', files: ['controls/main.ts'] },
@@ -150,7 +159,28 @@ function Source({
   );
 }
 
-function AppPanel({ app, demo }: { app: App; demo: Demo | undefined }) {
+function AppPanel({
+  app,
+  demo,
+  themeKey
+}: {
+  app: App;
+  demo: Demo | undefined;
+  themeKey: ThemeKey;
+}) {
+  const iframe = useRef<HTMLIFrameElement>(null);
+  // A new URL would remount the app and discard edits. The packed previews
+  // share this page's origin and already include the control styles.
+  const applyTheme = useCallback(() => {
+    const root = iframe.current?.contentDocument?.documentElement;
+    if (!root) return;
+    const theme = getThemeByKey(themeKey);
+    root.dataset['kit95Theme'] = theme.name;
+    for (const [name, color] of Object.entries(themeToCssVariables(theme))) {
+      root.style.setProperty(name, color);
+    }
+  }, [themeKey]);
+  useLayoutEffect(applyTheme, [applyTheme]);
   const ext =
     app.id === 'svelte' ? 'svelte' : app.id === 'angular' ? 'ts' : 'js';
   const base = 'catalog/' + app.id + '/';
@@ -182,7 +212,7 @@ function AppPanel({ app, demo }: { app: App; demo: Demo | undefined }) {
               rel='noreferrer'
               href={url}
             >
-              Open in new tab
+              {themeKey === 'original' ? 'Open in new tab' : 'Open original'}
             </a>
             <Button size='sm' onClick={() => setRevision(n => n + 1)}>
               Restart app
@@ -190,11 +220,20 @@ function AppPanel({ app, demo }: { app: App; demo: Demo | undefined }) {
           </div>
           <Frame variant='field' className='pg-adapter-screen'>
             <iframe
+              ref={iframe}
+              onLoad={applyTheme}
               key={revision}
               title={`${app.name} ${demo?.name ?? 'Artwork'}`}
               src={url}
             />
           </Frame>
+          {themeKey !== 'original' && (
+            <p className='pg-adapter-note'>
+              To use this theme in your app, replace{' '}
+              <code>kit95/themes/original.css</code> with{' '}
+              <code>kit95/themes/{themeKey}.css</code>.
+            </p>
+          )}
           {demo ? (
             <p className='pg-adapter-note'>
               Use the CSS file with the example. The page has a themed{' '}
@@ -252,7 +291,7 @@ function AppPanel({ app, demo }: { app: App; demo: Demo | undefined }) {
   );
 }
 
-export default function AdaptersView() {
+export default function AdaptersView({ themeKey }: { themeKey: ThemeKey }) {
   const [active, setActive] = useState<App['id']>('html');
   const [sample, setSample] = useState('artwork');
   const current = catalog.find(item => item.slug === sample);
@@ -294,7 +333,12 @@ export default function AdaptersView() {
           hidden={active !== app.id}
         >
           {active === app.id && (
-            <AppPanel key={sample} app={app} demo={current} />
+            <AppPanel
+              key={sample}
+              app={app}
+              demo={current}
+              themeKey={themeKey}
+            />
           )}
         </TabBody>
       ))}

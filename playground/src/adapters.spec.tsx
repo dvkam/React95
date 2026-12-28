@@ -4,7 +4,7 @@ import AdaptersView from './views/AdaptersView';
 
 describe('framework examples', () => {
   it('switches with the keyboard and only shows the active integration', async () => {
-    render(<AdaptersView />);
+    render(<AdaptersView themeKey='original' />);
     const html = screen.getByRole('tab', { name: 'HTML' });
     html.focus();
     expect(screen.getAllByRole('tab')).toHaveLength(6);
@@ -19,7 +19,7 @@ describe('framework examples', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
     try {
-      render(<AdaptersView />);
+      render(<AdaptersView themeKey='original' />);
       const select = screen.getByRole('combobox', { name: 'Example file' });
       select.focus();
       fireEvent.change(select, { target: { value: 'shared/people.ts' } });

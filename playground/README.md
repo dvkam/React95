@@ -42,6 +42,8 @@ The first two rows show medians of five runs each at 1366 by 850 and 320 by 700 
 
 ## Compare framework adapters
 
+Choose a theme in the toolbar to restyle the running example. The embedded app keeps its selected tab and form edits. You can try every shipped theme without loading another stylesheet. Opening the example in its own tab uses the original theme, just like the unmodified source. The preview shows the stylesheet import to change in your app.
+
 Open **Adapters** or press Ctrl+K and search for a framework. The regular playground loads the selected source file on demand. Pick a file to see the entry point, page markup, shared data or styles. Copy file copies the complete source. If the browser denies clipboard access, the source stays selected for manual copying.
 
 To include live previews, run these commands from the repository root. Start with a new directory for the installed examples.

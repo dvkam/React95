@@ -41,6 +41,19 @@ async function check(browser) {
     await open.waitFor();
     assert.deepEqual(previewRequests(), []);
     await open.click();
+    const theme = page.getByRole('combobox', { name: 'Select theme' });
+    const themeKeys = await theme
+      .locator('option')
+      .evaluateAll(nodes => nodes.map(n => n.value));
+    const exported = readdirSync(join(examples, '../dist/themes'))
+      .filter(file => file !== 'all.css' && file.endsWith('.css'))
+      .map(file => file.slice(0, -4));
+    assert.deepEqual(themeKeys.toSorted(), exported.toSorted());
+    const material = root =>
+      root.evaluate(element =>
+        getComputedStyle(element).getPropertyValue('--kit95-material').trim()
+      );
+    const currentMaterial = () => material(page.locator('.pg-theme').first());
     await selected('HTML').focus();
     for (const name of ['HTML', 'React', 'Vue', 'Angular', 'Solid', 'Svelte']) {
       if (name !== 'HTML') await page.keyboard.press('ArrowRight');
@@ -74,6 +87,20 @@ async function check(browser) {
       }
       await frame.getByRole('tab', { name: 'General' }).press('ArrowRight');
       await frame.getByRole('tab', { name: 'Paper', selected: true }).waitFor();
+      const copies = frame.getByRole('spinbutton', { name: 'Copies' });
+      await copies.fill('3');
+      const original = await material(frame.locator('html'));
+      await theme.selectOption('tokyoDark');
+      const changed = await material(frame.locator('html'));
+      assert.notEqual(changed, original);
+      assert.equal(changed, await currentMaterial());
+      assert.equal(await copies.inputValue(), '3');
+      assert.equal(
+        await frame.getByRole('tab', { name: 'Paper', selected: true }).count(),
+        1
+      );
+      await theme.selectOption('original');
+      assert.equal(await material(frame.locator('html')), original);
       await selected(name).focus();
     }
     assert.equal(previewRequests().length, 18);
@@ -98,6 +125,14 @@ async function check(browser) {
       : catalog.filter(({ slug }) =>
           ['button', 'tabs', 'token-field'].includes(slug)
         );
+    const frameworkTabs = page.getByRole('tablist', { name: 'Framework' });
+    assert.ok(
+      await frameworkTabs.evaluate(
+        node => node.scrollWidth <= node.clientWidth
+      ),
+      'Framework tabs scroll horizontally'
+    );
+    await theme.selectOption('highContrast');
     await example.selectOption('button');
     for (const name of ['HTML', 'React', 'Vue', 'Angular', 'Solid', 'Svelte']) {
       const app = name.toLowerCase();
@@ -148,6 +183,16 @@ async function check(browser) {
             .getByRole('button', { name: 'Save draft' })
             .press('Enter');
           await sample.getByText('Draft saved locally.').waitFor();
+          await sample
+            .locator('html[data-kit95-theme="highContrast"]')
+            .waitFor({ state: 'attached' });
+          assert.equal(
+            await material(sample.locator('html')),
+            await currentMaterial()
+          );
+          await theme.selectOption('original');
+          await sample.getByText('Draft saved locally.').waitFor();
+          await theme.selectOption('highContrast');
           await field.selectOption('catalog/styles/button.css');
           await page
             .getByRole('textbox', {
