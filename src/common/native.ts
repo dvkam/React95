@@ -149,6 +149,9 @@ export function setChildren(
   while (node.childNodes.length > items.length) node.lastChild?.remove();
 }
 
+// Hydration never takes over a control already owned by a live mount.
+export const activeControls = new WeakSet<HTMLElement>();
+
 export function mountContainer<Options extends ContainerOptions>(
   host: HTMLElement,
   options: Options,
@@ -159,6 +162,7 @@ export function mountContainer<Options extends ContainerOptions>(
 ): MountedControl<Options> {
   let root =
     claimed?.root ?? host.ownerDocument.createElement(options.as ?? tag);
+  activeControls.add(root);
   const bind = createRefBinding<HTMLElement>();
   let destroyed = false;
   function renderRoot(next: Options) {
@@ -166,6 +170,8 @@ export function mountContainer<Options extends ContainerOptions>(
     if (root.localName !== nextTag) {
       const replacement = host.ownerDocument.createElement(nextTag);
       clearHandlers(root);
+      activeControls.delete(root);
+      activeControls.add(replacement);
       root.replaceWith(replacement);
       root = replacement;
     }
@@ -194,6 +200,7 @@ export function mountContainer<Options extends ContainerOptions>(
       destroyed = true;
       bind();
       clearHandlers(root);
+      activeControls.delete(root);
       if (claimed) claimed.release(root);
       else root.remove();
     }

@@ -169,3 +169,32 @@ it('keeps unrelated hosts, mismatched controls and active mounts intact', () => 
   expect(ui.getAllByRole('textbox')).toHaveLength(3);
   ordinary.destroy();
 });
+
+it('keeps form association when adding callbacks to server fields', () => {
+  const { form } = setup(
+    <>
+      <TextInput name='title' defaultValue='Saved' />
+      <Checkbox name='accept' defaultChecked value='yes' />
+    </>
+  );
+  const text = mountTextInput(form, { hydrate: true });
+  const check = mountCheckbox(form, { hydrate: true });
+  expect([...new FormData(form)]).toEqual([
+    ['title', 'Saved'],
+    ['accept', 'yes']
+  ]);
+  text.destroy();
+  check.destroy();
+});
+
+it('does not adopt a sibling created by another live binding', () => {
+  const { form, ui } = setup(null);
+  const first = mountTextInput(form, { defaultValue: 'First' });
+  const next = mountTextInput(form, { hydrate: true, defaultValue: 'Next' });
+  expect(
+    ui.getAllByRole('textbox').map(field => (field as HTMLInputElement).value)
+  ).toEqual(['First', 'Next']);
+  first.destroy();
+  next.destroy();
+  expect(form).toBeEmptyDOMElement();
+});

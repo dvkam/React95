@@ -34,3 +34,16 @@ export function matchesField(field: Element, options: FieldOptions) {
     (options.form === undefined || field.getAttribute('form') === options.form)
   );
 }
+
+// Hydrating a field with just its callbacks must not remove it from FormData.
+export function fieldIdentity(
+  input?: HTMLInputElement | HTMLTextAreaElement | null
+) {
+  const identity: FieldOptions = {};
+  if (!input) return identity;
+  if (input.name) identity.name = input.name;
+  if (input.id) identity.id = input.id;
+  const form = input.getAttribute('form');
+  if (form !== null) identity.form = form;
+  return identity;
+}

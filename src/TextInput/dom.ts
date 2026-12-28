@@ -1,9 +1,15 @@
 import type { MountedControl } from '../common/adapters/control';
 import { createRefBinding, type ElementRef } from '../common/elementProps';
 import { claimControl } from '../common/hydration';
-import { attribute, clearHandlers, frame } from '../common/native';
+import {
+  activeControls,
+  attribute,
+  clearHandlers,
+  frame
+} from '../common/native';
 import {
   fieldAttributes,
+  fieldIdentity,
   matchesField,
   type FieldOptions
 } from '../common/nativeField';
@@ -66,11 +72,13 @@ export function mountTextInput(
     }
   );
   const root = claimed?.root ?? doc.createElement('div');
-  const existing = root.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-    '.kit95-text-input__field'
-  );
+  activeControls.add(root);
+  const existing = claimed?.root.querySelector<
+    HTMLInputElement | HTMLTextAreaElement
+  >('.kit95-text-input__field');
   if (existing) claimed?.track(existing);
   const fallback = existing?.defaultValue ?? '';
+  const identity = claimed && fieldIdentity(existing);
   let field = createField(tag, existing);
   let current = options;
   let destroyed = false;
@@ -132,7 +140,7 @@ export function mountTextInput(
       detach();
       field = createField(tag);
     }
-    fieldAttributes(field, next);
+    fieldAttributes(field, identity ? { ...identity, ...next } : next);
     field.toggleAttribute('data-multiline', multiline);
     attribute(field, 'type', multiline ? undefined : (next.type ?? 'text'));
     attribute(field, 'rows', multiline ? next.rows : undefined);
@@ -193,14 +201,22 @@ export function mountTextInput(
       destroyed = true;
       detach();
       bindRef();
+      activeControls.delete(root);
       if (claimed && existing) {
         const draft = field.value;
         const focused = field.matches(':focus');
         claimed.release(root);
         if (existing.type !== 'file' && existing.value !== draft)
           existing.value = draft;
-        if (focused && field !== existing)
+        if (focused && field !== existing) {
+          if (field.selectionStart !== null && existing.selectionStart !== null)
+            existing.setSelectionRange(
+              field.selectionStart,
+              field.selectionEnd,
+              field.selectionDirection ?? undefined
+            );
           existing.focus({ preventScroll: true });
+        }
       } else root.remove();
     }
   };

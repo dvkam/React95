@@ -1,0 +1,317 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { build } from 'vite';
+
+const examples = resolve(process.argv[2], 'examples');
+const engines = createRequire(join(examples, 'html/package.json'))(
+  'playwright-core'
+);
+/** @type {[string, Record<string, unknown>][]} */
+const fields = [
+  ['TextInput', { name: 'notes', multiline: true, defaultValue: 'Saved' }],
+  ['TextInput', { name: 'file', type: 'file' }],
+  ['Checkbox', { name: 'publish', label: 'Publish', defaultChecked: true }],
+  [
+    'Radio',
+    { name: 'format', label: 'Brief', value: 'brief', defaultChecked: true }
+  ],
+  ['Radio', { name: 'format', label: 'Full', value: 'full' }],
+  ['Button', { type: 'button', children: 'Save' }],
+  ['Anchor', { href: '#help', children: 'Help' }]
+];
+
+function controls(app) {
+  const prefix = {
+    react: '',
+    html: 'mount',
+    vue: '',
+    solid: 'create',
+    svelte: 'attach',
+    angular: 'connect'
+  }[app];
+  const imports = Array.from(new Set(fields.map(([name]) => name)), name => {
+    const slug = name === 'TextInput' ? 'text-input' : name.toLowerCase();
+    const path =
+      app === 'react' ? slug : slug + '/' + (app === 'html' ? 'dom' : app);
+    return `import { ${prefix}${name} as ${name} } from 'kit95/${path}';`;
+  });
+  return (
+    imports.join('\n') +
+    `
+    const controls=[${fields.map(([name]) => name).join(',')}];
+    const fields=${JSON.stringify(fields)};
+  `
+  );
+}
+
+async function server(app, source) {
+  const root = mkdtempSync(join(examples, app, 'server-'));
+  try {
+    const path = join(root, 'render.mjs');
+    writeFileSync(path, source);
+    return (await import(pathToFileURL(path).href)).html;
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const reactHTML = await server(
+  'react',
+  controls('react') +
+    `
+  import { createElement as h } from 'react';
+  import { renderToString } from 'react-dom/server';
+  export const html = renderToString(h('form',null,...controls.map((control,i)=>
+    h('div',null,h(control,fields[i][1])))));
+`
+);
+
+// Vue owns the hosts and renders the same static slot on the server and client.
+const vueApp =
+  controls('vue') +
+  `
+  import {createSSRApp,h} from 'vue';
+  function fallback([name,p]) {
+    if(name==='Button')return h('button',{class:'kit95-button',type:p.type},p.children);
+    if(name==='Anchor')return h('a',{class:'kit95-anchor',href:p.href},p.children);
+    if(name==='TextInput')return h('div',{class:'kit95-text-input kit95-scrollview'},[
+      h(p.multiline?'textarea':'input',{name:p.name,class:'kit95-text-input__field',type:p.type},p.defaultValue)
+    ]);
+    const type=name.toLowerCase();
+    const prefix=type==='radio'?'kit95-switch':'kit95-checkbox';
+    return h('label',{class:prefix+' kit95-'+type},[
+      h('input',{type,name:p.name,value:p.value,checked:p.defaultChecked,class:prefix+'__input'}),
+      h('span',{class:'kit95-'+type+'__box',role:'presentation'}),
+      h('span',{class:prefix+'__label'},p.label)
+    ]);
+  }
+  const app=createSSRApp({render:()=>h('form',null,controls.map((control,i)=>
+    h(control,{options:options(i)},{default:()=>fallback(fields[i])})))});
+`;
+const vueHTML = await server(
+  'vue',
+  vueApp +
+    `
+  import {renderToString} from 'vue/server-renderer';
+  function options(i){return {...fields[i][1],hydrate:true};}
+  export const html=await renderToString(app);
+`
+);
+
+function client(app, root) {
+  const common =
+    (app === 'vue' ? vueApp : controls(app)) +
+    `
+    const hosts=document.querySelector('form').children;
+    window.refs=controls.map(()=>null);
+    window.edits=0;
+    window.actions=0;
+    function options(i) {
+      return {...fields[i][1],hydrate:true,
+        ref(node){window.refs[i]=node;},
+        onInput(){window.edits++;},
+        onClick(event){if (i>=5) {event.preventDefault(); window.actions++;}}
+      };
+    }
+  `;
+  if (app === 'vue')
+    return (
+      common +
+      `
+    app.mount('main');
+    window.dispose=()=>app.unmount();
+  `
+    );
+  if (app === 'html')
+    return (
+      common +
+      `
+    const mounts=controls.map((mount,i)=>mount(hosts[i],options(i)));
+    window.dispose=()=>mounts.forEach(control=>control.destroy());
+  `
+    );
+  if (app === 'solid')
+    return (
+      common +
+      `
+    import {createRoot} from 'solid-js';
+    createRoot(dispose=>{
+      controls.forEach((create,i)=>create(()=>options(i))(hosts[i]));
+      window.dispose=dispose;
+    });
+  `
+    );
+  if (app === 'angular')
+    return (
+      common +
+      `
+    import '@angular/compiler';
+    import {Component,ElementRef,signal} from '@angular/core';
+    import {bootstrapApplication} from '@angular/platform-browser';
+    class Fixture {
+      constructor(){
+        controls.forEach((connect,i)=>connect(signal(new ElementRef(hosts[i])),()=>options(i)));
+      }
+    }
+    Component({selector:'aside',template:''})(Fixture);
+    const app=await bootstrapApplication(Fixture);
+    window.dispose=()=>app.destroy();
+  `
+    );
+  writeFileSync(
+    join(root, 'Fixture.svelte'),
+    `<script>
+    ${common}
+    import {onMount} from 'svelte';
+    onMount(()=>controls.forEach((attach,i)=>attach(()=>options(i))(hosts[i])));
+  </script>`
+  );
+  return `
+    import {mount,unmount} from 'svelte';
+    import Fixture from './Fixture.svelte';
+    const app=mount(Fixture,{target:document.querySelector('aside')});
+    window.dispose=()=>unmount(app);
+  `;
+}
+
+async function fixture(app) {
+  const directory = join(examples, app);
+  const root = mkdtempSync(join(directory, 'enhance-'));
+  try {
+    const entry = join(root, 'client.mjs');
+    writeFileSync(entry, client(app, root));
+    const [{ output }] = await build({
+      root,
+      logLevel: 'error',
+      define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+      configFile: app === 'svelte' ? join(directory, 'vite.config.ts') : false,
+      build: { target: 'es2026', write: false, lib: { entry, formats: ['es'] } }
+    });
+    const asset = output.find(item => item.type === 'chunk' && item.isEntry);
+    assert.ok(asset);
+    return {
+      app,
+      html: app === 'vue' ? vueHTML : reactHTML,
+      script: asset.code
+    };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+async function check(browser, { app, html, script }) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.setDefaultTimeout(5000);
+  try {
+    await page.setContent(
+      '<!doctype html><main>' + html + '</main><aside></aside>'
+    );
+    const notes = page.locator('textarea');
+    await page.locator('[type="file"]').setInputFiles({
+      name: 'proof.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Draft')
+    });
+    await page.getByRole('checkbox').uncheck();
+    await page.getByRole('radio', { name: 'Full' }).check();
+    await notes.fill('Draft in progress');
+    await notes.evaluate(field => {
+      field.setSelectionRange(2, 7, 'backward');
+      window.original = [
+        ...field.form.querySelectorAll('textarea,input,button,a')
+      ];
+    });
+    await page.addScriptTag({ type: 'module', content: script });
+    await page.waitForFunction(
+      () => window.dispose && window.refs.every(Boolean)
+    );
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const [input] = window.original;
+        const data = new FormData(input.form);
+        return [
+          window.original.every(
+            (node, i) => node === window.refs[i] && node.isConnected
+          ),
+          input === document.activeElement,
+          input.selectionStart,
+          input.selectionEnd,
+          input.selectionDirection,
+          data.getAll('notes'),
+          data.get('file').name,
+          data.has('publish'),
+          data.getAll('format'),
+          window.edits
+        ];
+      }),
+      [
+        true,
+        true,
+        2,
+        7,
+        'backward',
+        ['Draft in progress'],
+        'proof.txt',
+        false,
+        ['full'],
+        0
+      ]
+    );
+    await notes.fill('Another draft');
+    assert.equal(await page.evaluate(() => window.edits), 1);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('link').click();
+    assert.equal(await page.evaluate(() => window.actions), 2);
+    await notes.evaluate(field => field.form.reset());
+    assert.equal(await notes.inputValue(), 'Saved');
+    assert.ok(await page.getByRole('checkbox').isChecked());
+    assert.ok(await page.getByRole('radio', { name: 'Brief' }).isChecked());
+    await page.evaluate(() => window.dispose());
+    assert.ok(
+      await page.evaluate(() => window.refs.every(node => node === null))
+    );
+    if (app !== 'vue') {
+      await notes.fill('Native again');
+      assert.equal(await page.evaluate(() => window.edits), 1);
+    }
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    throw new Error(app + ' enhancement failed ' + errors.join('\n'), {
+      cause: error
+    });
+  } finally {
+    await page.close();
+  }
+}
+
+const fixtures = [];
+for (const app of ['html', 'vue', 'solid', 'svelte', 'angular'])
+  fixtures.push(await fixture(app));
+for (const engine of process.argv.includes('--all-browsers')
+  ? ['chromium', 'firefox', 'webkit']
+  : ['chromium']) {
+  const browser = await engines[engine].launch(
+    engine === 'chromium'
+      ? process.env.CHROMIUM_PATH
+        ? { executablePath: process.env.CHROMIUM_PATH }
+        : { channel: 'chrome' }
+      : {}
+  );
+  try {
+    for (const sample of fixtures) {
+      await check(browser, sample);
+      console.log(engine, sample.app, 'enhanced five native controls');
+    }
+  } finally {
+    await browser.close();
+  }
+}
