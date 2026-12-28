@@ -18,6 +18,7 @@ import {
   type SelectOption
 } from './core';
 import { createSelectFrame, type SelectFieldOptions } from './domShared';
+import { observeSelectFieldsets } from './fieldset';
 import { revealOption, selectOptions } from './options';
 
 export { mountSelectNative, type SelectNativeOptions } from './domNative';
@@ -94,7 +95,8 @@ export function mountSelect<T extends SelectValue = SelectValue>(
   let lastKey = 0;
   let destroyed = false;
   let revision = 0;
-  const enabled = () => !current.readOnly && !input.matches(':disabled');
+  const isDisabled = () => input.matches(':disabled');
+  const enabled = () => !current.readOnly && !isDisabled();
   const combobox = () => current.role === 'combobox';
   const open = () => menu.parentNode === root;
 
@@ -366,25 +368,20 @@ export function mountSelect<T extends SelectValue = SelectValue>(
   };
 
   function syncDisabled() {
-    const disabled = input.matches(':disabled');
+    const disabled = isDisabled();
+    const interactive = !disabled && !current.readOnly;
     root.toggleAttribute('data-disabled', disabled);
     arrow.toggleAttribute('data-disabled', disabled);
-    attribute(trigger, 'tabindex', enabled() ? (current.tabIndex ?? 0) : -1);
-    trigger.setAttribute('aria-disabled', String(!enabled()));
+    const tabIndex = current.tabIndex ?? (current.readOnly ? -1 : 0);
+    attribute(trigger, 'tabindex', disabled ? undefined : tabIndex);
+    trigger.setAttribute('aria-disabled', String(!interactive));
     if (trigger.localName === 'button')
-      trigger.toggleAttribute('disabled', !enabled());
-    if (!enabled() || current.open === false)
-      close(undefined, enabled() && menu.matches(':focus-within'));
+      trigger.toggleAttribute('disabled', !interactive);
+    if (!interactive || current.open === false)
+      close(undefined, interactive && menu.matches(':focus-within'));
     else if (current.open && !open()) showMenu(trigger.matches(':focus'));
   }
-  const observer = new MutationObserver(syncDisabled);
-  for (
-    let group = root.closest('fieldset');
-    group;
-    group = group.parentElement?.closest('fieldset') ?? null
-  ) {
-    observer.observe(group, { attributeFilter: ['disabled'] });
-  }
+  const stopObserving = observeSelectFieldsets(input, syncDisabled);
   function clearTrigger() {
     clearHandlers(trigger);
     trigger.onmousedown = null;
@@ -416,10 +413,12 @@ export function mountSelect<T extends SelectValue = SelectValue>(
     );
     reflectOpen();
     trigger.onmousedown = event => {
+      if (isDisabled()) return;
       current.onMouseDown?.(event);
       if (!destroyed && trigger === event.currentTarget) toggle(event);
     };
     trigger.onclick = event => {
+      if (isDisabled()) return;
       current.onClick?.(event);
       if (!destroyed && !event.defaultPrevented && !event.detail) toggle(event);
     };
@@ -470,7 +469,7 @@ export function mountSelect<T extends SelectValue = SelectValue>(
       if (destroyed) return;
       destroyed = true;
       revision++;
-      observer.disconnect();
+      stopObserving?.();
       reset.destroy();
       root.removeEventListener('focusout', blur);
       clearTrigger();
