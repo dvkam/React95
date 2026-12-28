@@ -1,0 +1,11 @@
+@import 'kit95/themes/original.css';
+@import 'kit95/token-field.css';
+
+main {
+  max-width: 32rem;
+  margin: 2rem auto;
+  padding: 0 12px;
+}
+app-root {
+  display: block;
+}

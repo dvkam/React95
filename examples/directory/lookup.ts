@@ -1,0 +1,101 @@
+import type { PersonRef } from 'kit95/token-field/dom';
+
+import { matches } from './matches';
+import { reuseResults, waitForPause } from './strategy';
+
+export type Page = { people: PersonRef[]; complete: boolean };
+
+type Result = {
+  suggestions: readonly PersonRef[];
+  busy: boolean;
+  error?: string;
+};
+
+export async function fetchPeople(
+  term: string,
+  signal: AbortSignal
+): Promise<Page> {
+  const response = await fetch(
+    '/people?' + new URLSearchParams({ q: term }).toString(),
+    {
+      signal
+    }
+  );
+  if (!response.ok) throw new Error('Search failed');
+  return response.json();
+}
+
+// Scope the cache to a single field and directory. Clear it on account changes.
+export function createLookup(
+  receive: (result: Result) => void,
+  request = fetchPeople
+) {
+  const pages = new Map<string, { page: Page; expires: number }>();
+  let timer: ReturnType<typeof setTimeout>;
+  let active: AbortController | undefined;
+  let disposed = false;
+
+  function cancel() {
+    clearTimeout(timer);
+    active?.abort();
+    active = undefined;
+  }
+
+  function search(query: string) {
+    if (disposed) return;
+    cancel();
+    const term = query.trim().toLowerCase();
+    if (!term) {
+      receive({ suggestions: [], busy: false });
+      return;
+    }
+    if (reuseResults) {
+      const now = Date.now();
+      for (const [key, { page, expires }] of pages) {
+        if (now >= expires) pages.delete(key);
+        // Narrow only a complete result. A later page could contain the best match.
+        else if (term === key || (page.complete && term.startsWith(key))) {
+          receive({
+            suggestions: page.people.filter(person => matches(person, term)),
+            busy: false
+          });
+          return;
+        }
+      }
+    }
+    const controller = new AbortController();
+    active = controller;
+    async function load() {
+      let page: Page;
+      try {
+        page = await request(term, controller.signal);
+      } catch {
+        if (!controller.signal.aborted)
+          receive({ error: 'Try again.', busy: false, suggestions: [] });
+        return;
+      }
+      if (controller.signal.aborted) return;
+      if (reuseResults) {
+        const oldest = pages.keys().next();
+        if (pages.size === 8 && !oldest.done) pages.delete(oldest.value);
+        pages.set(term, { page, expires: Date.now() + 30000 });
+      }
+      receive({ suggestions: page.people, busy: false });
+    }
+    receive({ suggestions: [], busy: true });
+    if (controller.signal.aborted) return;
+    if (waitForPause)
+      timer = setTimeout(() => {
+        void load();
+      }, 100);
+    else void load();
+  }
+  return {
+    search,
+    destroy() {
+      disposed = true;
+      cancel();
+      pages.clear();
+    }
+  };
+}
