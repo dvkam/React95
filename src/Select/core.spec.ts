@@ -106,6 +106,12 @@ describe('Select state without a framework or DOM', () => {
       getSelectKeyAction({ key: 'Enter', isComposing: true }, true)
     ).toBeUndefined();
     expect(
+      getSelectKeyAction({ code: 'KeyA', keyCode: 229 }, true)
+    ).toBeUndefined();
+    expect(
+      getSelectKeyAction({ key: 'Enter', keyCode: 229 }, false, true)
+    ).toBeUndefined();
+    expect(
       getSelectKeyAction({ key: 'ü', code: 'BracketLeft' }, false)
     ).toEqual({ type: 'search', letter: 'ü' });
   });

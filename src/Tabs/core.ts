@@ -1,3 +1,4 @@
+import { isComposing, type CompositionKey } from '../common/isComposing';
 import {
   getTabControlAttributes,
   isTabDisabled,
@@ -43,7 +44,8 @@ export type TabKeyEvent = Pick<
   | 'metaKey'
   | 'defaultPrevented'
   | 'preventDefault'
->;
+> &
+  CompositionKey;
 
 export type TabDescriptor<T = unknown> = {
   readonly value: T;
@@ -509,6 +511,7 @@ export function handleTabKeyDown(event: TabKeyEvent): HTMLElement | undefined {
   const { key, target } = event;
   if (
     !keyboardKeys.includes(key) ||
+    isComposing(event) ||
     event.defaultPrevented ||
     event.altKey ||
     event.ctrlKey ||

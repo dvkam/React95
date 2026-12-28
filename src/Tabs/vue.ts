@@ -21,6 +21,7 @@ import {
   type VNode
 } from 'vue';
 
+import { isComposing } from '../common/isComposing';
 import {
   TAB_BODY_CLASS_NAME,
   createTabsState,
@@ -224,6 +225,7 @@ function isElementTabDisabled(el: HTMLElement): boolean {
 
 function handleNonNativeTabActivation(event: KeyboardEvent): boolean {
   if (
+    isComposing(event) ||
     event.defaultPrevented ||
     event.altKey ||
     event.ctrlKey ||

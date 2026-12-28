@@ -171,6 +171,27 @@ describe('Select adapters', () => {
     control.destroy();
   });
 
+  it('ignores composition on the trigger and the open menu', () => {
+    const { form, ui } = setup();
+    const control = mountSelect(form, { options: [a, b], name: 'letter' });
+    const trigger = ui.getByRole('button');
+    trigger.focus();
+    expect(fireEvent.keyDown(trigger, { key: 'Enter', keyCode: 229 })).toBe(
+      true
+    );
+    expect(
+      fireEvent.keyDown(trigger, { key: 'ArrowDown', isComposing: true })
+    ).toBe(true);
+    expect(ui.queryByRole('listbox')).toBeNull();
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const menu = ui.getByRole('listbox');
+    fireEvent.keyDown(menu, { key: 'End' });
+    expect(fireEvent.keyDown(menu, { key: 'Enter', keyCode: 229 })).toBe(true);
+    expect(menu).toBeVisible();
+    expect(new FormData(form).get('letter')).toBe('a');
+    control.destroy();
+  });
+
   it('keeps the menu under host control and forwards focus and keyboard callbacks', () => {
     const { form, ui } = setup();
     const onOpen = vi.fn();

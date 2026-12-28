@@ -74,6 +74,13 @@ describe('mountTabs', () => {
     expect(onChange).not.toHaveBeenCalled();
     const first = selected();
     first.focus();
+    expect(fireEvent.keyDown(first, { key: 'End', isComposing: true })).toBe(
+      true
+    );
+    expect(fireEvent.keyDown(first, { key: 'ArrowDown', keyCode: 229 })).toBe(
+      true
+    );
+    expect(first).toHaveFocus();
     expect(fireEvent.keyDown(first, { key: 'End', ctrlKey: true })).toBe(true);
     expect(fireEvent.keyDown(first, { key: 'ArrowRight' })).toBe(false);
     expect(selected()).toBe(tab('Sound'));

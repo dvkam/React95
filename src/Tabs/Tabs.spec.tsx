@@ -7,6 +7,26 @@ import { handleTabKeyDown } from './keyboard';
 import { Tab, TabBody, Tabs } from './Tabs';
 
 describe('<Tabs />', () => {
+  it('leaves candidate selection to the input method and forwards the keys', () => {
+    const onChange = vi.fn();
+    const onKeyDown = vi.fn();
+    const { getByRole } = render(
+      <Tabs value='draft' onChange={onChange} onKeyDown={onKeyDown}>
+        <Tab value='draft'>Draft</Tab>
+        <Tab value='review'>Review</Tab>
+      </Tabs>
+    );
+    const draft = getByRole('tab', { name: 'Draft' });
+    draft.focus();
+    expect(
+      fireEvent.keyDown(draft, { key: 'ArrowRight', isComposing: true })
+    ).toBe(true);
+    expect(fireEvent.keyDown(draft, { key: 'End', keyCode: 229 })).toBe(true);
+    expect(draft).toHaveFocus();
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('keeps refs, classes and accessible relationships without a provider', () => {
     const list = createRef<HTMLDivElement>();
     const tab = createRef<HTMLButtonElement>();

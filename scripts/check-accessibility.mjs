@@ -31,6 +31,24 @@ async function checkReference(source, name, target) {
   assert.equal(await source.getAttribute(name), id);
 }
 
+async function checkComposition(target, key) {
+  const keys = await target.evaluate(
+    (node, key) =>
+      [{ isComposing: true }, { keyCode: 229 }].map(init =>
+        node.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key,
+            bubbles: true,
+            cancelable: true,
+            ...init
+          })
+        )
+      ),
+    key
+  );
+  assert.deepEqual(keys, [true, true], 'A control consumed a composition key');
+}
+
 async function checkArtwork(page, rtl) {
   const role = (type, name) => page.getByRole(type, { name, exact: true });
   const button = name => role('button', name);
@@ -117,6 +135,8 @@ async function checkArtwork(page, rtl) {
   assert.ok(await settings.getByRole('tab', { name: 'Print' }).isDisabled());
   const tab = name => settings.getByRole('tab', { name, selected: true });
   await move(tab('General'));
+  await checkComposition(tab('General'), rtl ? 'ArrowLeft' : 'ArrowRight');
+  assert.ok(await tab('General').evaluate(node => node.matches(':focus')));
   await move(tab('Paper'), rtl ? 'ArrowLeft' : 'ArrowRight');
   const panel = role('tabpanel', 'Paper');
   await move(panel);
@@ -128,6 +148,8 @@ async function checkArtwork(page, rtl) {
 
   const copies = role('spinbutton', 'Copies');
   await move(copies);
+  await checkComposition(copies, 'ArrowUp');
+  assert.equal(await copies.inputValue(), '2');
   await move(copies, 'ArrowUp');
   assert.equal(await copies.inputValue(), '4');
   assert.equal(

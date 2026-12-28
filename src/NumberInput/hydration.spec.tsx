@@ -73,6 +73,7 @@ it('keeps an edited React input, validation, labels and reset default without re
   expect(onChange).not.toHaveBeenCalled();
   expect(ref).toHaveBeenCalledExactlyOnceWith(input);
   expect(new FormData(form).getAll('amount')).toEqual(['4.00']);
+  expect(fireEvent.keyDown(input, { key: 'ArrowUp', keyCode: 229 })).toBe(true);
   fireEvent.keyDown(input, { key: 'ArrowUp', isComposing: true });
   expect(input.value).toBe('4.00');
   up.click();

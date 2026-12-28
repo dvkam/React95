@@ -743,6 +743,19 @@ describe('Vue Tabs adapter (kit95/tabs/vue)', () => {
     expect(tabs.filter(tab => tab.tabIndex === 0)).toEqual([firstTab]);
     expect(firstTab).toHaveAttribute('aria-selected', 'false');
 
+    for (const init of [
+      { key: 'Enter', isComposing: true },
+      { key: ' ', keyCode: 229 }
+    ]) {
+      const composing = new KeyboardEvent('keydown', {
+        ...init,
+        bubbles: true,
+        cancelable: true
+      });
+      expect(firstTab.dispatchEvent(composing)).toBe(true);
+    }
+    expect(onDivUpdate).not.toHaveBeenCalled();
+
     // Enter selects the first enabled div tab with exactly one update.
     firstTab.focus();
     const enterEvent = new KeyboardEvent('keydown', {
