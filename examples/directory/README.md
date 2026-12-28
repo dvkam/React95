@@ -1,6 +1,6 @@
 # Search a remote directory
 
-Choose a reviewer by name, team and email. Two people share the name Sam Lee. The [directory client](lookup.ts) updates the search text immediately and waits 100 ms before sending a query. It cancels old work, ignores late responses and offers Retry if the request fails.
+Choose a reviewer by name, team and email. Two people share the name Sam Lee. The [directory client](lookup.ts) updates the search text immediately and waits 100 ms before sending a query. It cancels work that can no longer answer the query and offers Retry if the request fails.
 
 The application owns the requests. TokenField displays the current options, handles keyboard selection and reports edits. Each adapter connects the same [field state](field.ts) to its own host.
 
@@ -16,6 +16,8 @@ The application owns the requests. TokenField displays the current options, hand
 ## When a result is safe to reuse
 
 The [local server](people.mjs) returns the first five matches in directory order. A page includes `complete: true` only if it contains every match. A repeated query can reuse any fresh page. A longer query can narrow a complete page because the client and server use the same [substring match](matches.ts) and order. The first page for "s" omits Sofia Webb, so typing "sofia" still needs a request.
+
+If you type "sa" and then "sam" while the first request is in flight, its response can still help. A complete "sa" page that arrives during the next 100 ms pause supplies the matches for "sam". An incomplete page or an error leaves the "sam" request scheduled. Once that request starts, the client cancels the old one. Clearing the field, deleting letters or switching to a different name cancels the old request immediately.
 
 Use this approach only with a server that makes those guarantees. Search ranking, permissions or fuzzy matching can change the answer. Keep results private to one field and user. This example keeps up to eight pages for 30 seconds in memory. Destroy the field and its directory when switching accounts. Check access again before inviting someone.
 
