@@ -338,6 +338,31 @@ async function checkNative(browser, css) {
   }
 }
 
+async function checkNumericDraft(browser, { script }) {
+  const page = await browser.newPage();
+  try {
+    await page.setContent('<main>' + nativeHTML + '</main>');
+    const copies = page.locator('[name=copies]');
+    await copies.fill('1');
+    await copies.press('e');
+    assert.ok(await copies.evaluate(input => input.validity.badInput));
+    await page.addScriptTag({ type: 'module', content: script });
+    await page.waitForFunction(
+      () => window.dispose && window.refs.every(Boolean)
+    );
+    assert.ok(
+      await copies.evaluate(
+        input => input === document.activeElement && input.validity.badInput
+      )
+    );
+    await page.keyboard.press('1');
+    assert.equal(await copies.evaluate(input => input.valueAsNumber), 10);
+    await page.evaluate(() => window.dispose());
+  } finally {
+    await page.close();
+  }
+}
+
 async function check(browser, { app, html, script, css }) {
   const page = await browser.newPage();
   const errors = [];
@@ -515,6 +540,8 @@ for (const engine of process.argv.includes('--all-browsers')
       'native range, swatch and reset passed without JavaScript'
     );
     for (const sample of fixtures) {
+      if (sample.app === 'vue' && engine === 'chromium')
+        await checkNumericDraft(browser, sample);
       await check(browser, { ...sample, css });
       await check(browser, { ...sample, css, html: nativeHTML });
       console.log(
