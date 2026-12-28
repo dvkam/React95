@@ -1,98 +1,212 @@
-import { createControlElements, setText } from '../common/controlElements';
-import { mergeClassName } from '../common/layout';
+import { createRefBinding } from '../common/elementProps';
+import {
+  attribute,
+  clearHandlers,
+  frame,
+  mountContainer,
+  nativeAttributes,
+  setChildren,
+  type ContainerOptions,
+  type Content
+} from '../common/native';
+import { linkAttributes, type LinkOptions } from '../common/nativeLink';
 import { createMenuController } from './core';
 
-export type MenuListItemOptions = {
+export type MenuListItemProps = ContainerOptions &
+  LinkOptions & {
+    disabled?: boolean;
+    primary?: boolean;
+    square?: boolean;
+    size?: 'sm' | 'md' | 'lg';
+  };
+export type MenuListItemOptions = Omit<MenuListItemProps, 'children'> & {
   id: string;
-  label: string;
-  disabled?: boolean;
-  primary?: boolean;
-  square?: boolean;
-  size?: 'sm' | 'md' | 'lg';
+  label: Content | readonly Content[];
 };
-export type MenuListOptions = {
-  items: readonly MenuListItemOptions[];
-  ariaLabel: string;
+export type MenuListOptions = ContainerOptions & {
+  items?: readonly MenuListItemOptions[];
   inline?: boolean;
   fullWidth?: boolean;
   shadow?: boolean;
-  dir?: 'rtl' | 'ltr';
-  className?: string;
+  manageFocus?: boolean;
   onSelect?: (id: string, event: MouseEvent) => void;
 };
 
-export function mountMenuList(host: HTMLElement, options: MenuListOptions) {
-  const { el } = createControlElements(host.ownerDocument);
-  const list = el('ul');
-  const nodes = new Map<string, HTMLLIElement>();
-  let current = options;
+function renderItem(element: HTMLElement, options: MenuListItemProps) {
+  const item = element;
+  const disabled =
+    Boolean(options.disabled) || item.getAttribute('aria-disabled') === 'true';
+  item.role = options.role ?? 'menuitem';
+  if (item.localName === 'button') item.setAttribute('type', 'button');
+  if (item.localName === 'a') linkAttributes(item, options, disabled);
+  item.setAttribute('aria-disabled', String(disabled));
+  item.toggleAttribute('data-primary', Boolean(options.primary));
+  item.toggleAttribute('data-square', Boolean(options.square));
+  item.dataset['size'] = options.size ?? 'lg';
+  if (disabled) {
+    item.tabIndex = -1;
+    item.onclick = event => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+  }
+  setChildren(item, options.children);
+}
+
+export function mountMenuListItem(
+  host: HTMLElement,
+  options: MenuListItemProps = {}
+) {
+  return mountContainer(host, options, 'li', 'kit95-menu-item', renderItem);
+}
+
+export function mountMenuList(
+  host: HTMLElement,
+  options: MenuListOptions = {}
+) {
+  const nodes = new Map<string, HTMLElement>();
+  const refs = new Map<
+    string,
+    ReturnType<typeof createRefBinding<HTMLElement>>
+  >();
+  let list: HTMLElement;
   let controller: ReturnType<typeof createMenuController> | undefined;
   let destroyed = false;
+  let revision = 0;
 
-  function update(next: MenuListOptions) {
-    if (destroyed) return;
-    const ids = new Set(next.items.map(item => item.id));
-    if (ids.size !== next.items.length)
+  function validate(next: MenuListOptions) {
+    const items = next.items ?? [];
+    const ids = new Set(items.map(item => item.id));
+    if (ids.size !== items.length)
       throw new Error('MenuList requires unique item IDs.');
-    const focused = list.querySelector<HTMLElement>(':focus');
-    current = next;
-    list.className = mergeClassName('kit95-menu-list', next.className);
-    list.role = next.inline ? 'menubar' : 'menu';
-    list.setAttribute('aria-label', next.ariaLabel);
-    list.setAttribute(
-      'aria-orientation',
-      next.inline ? 'horizontal' : 'vertical'
-    );
-    list.toggleAttribute('data-inline', Boolean(next.inline));
-    list.toggleAttribute('data-full-width', Boolean(next.fullWidth));
-    list.toggleAttribute('data-shadow', Boolean(next.shadow));
-    if (next.dir) list.dir = next.dir;
-    else list.removeAttribute('dir');
+    return ids;
+  }
+  let ids = validate(options);
 
+  function renderItems(root: HTMLElement, next: MenuListOptions) {
     for (const [id, node] of nodes) {
       if (ids.has(id)) continue;
-      node.onclick = null;
-      node.remove();
+      clearHandlers(node);
       nodes.delete(id);
     }
-    next.items.forEach(
-      ({ id, label, disabled, primary, square, size }, index) => {
-        let node = nodes.get(id);
-        if (!node) {
-          node = el('li', 'kit95-menu-item');
-          node.role = 'menuitem';
-          node.onclick = event => current.onSelect?.(id, event);
-          nodes.set(id, node);
-        }
-        setText(node, label);
-        node.setAttribute('aria-disabled', String(Boolean(disabled)));
-        node.toggleAttribute('data-primary', Boolean(primary));
-        node.toggleAttribute('data-square', Boolean(square));
-        node.dataset['size'] = size ?? 'lg';
-        const before = list.children.item(index);
-        if (before !== node) list.insertBefore(node, before);
+    if (!next.items) {
+      setChildren(root, next.children);
+      return;
+    }
+    const children = next.items.map(({ id, label, ...props }) => {
+      const tag = props.as ?? 'li';
+      const previous = nodes.get(id);
+      let node = previous;
+      if (!node || node.localName !== tag) {
+        if (previous) clearHandlers(previous);
+        node = host.ownerDocument.createElement(tag);
+        nodes.set(id, node);
       }
+      frame(node, 'kit95-menu-item', props);
+      nativeAttributes(node, {
+        ...props,
+        onClick(event) {
+          props.onClick?.(event);
+          if (!destroyed && !event.defaultPrevented && nodes.get(id) === node)
+            next.onSelect?.(id, event);
+        }
+      });
+      renderItem(node, { ...props, children: label });
+      return node;
+    });
+    setChildren(root, children);
+  }
+
+  function render(element: HTMLElement, next: MenuListOptions) {
+    const root = element;
+    const role = next.role ?? 'menu';
+    const managed =
+      next.manageFocus !== false && (role === 'menu' || role === 'menubar');
+    if (!managed || list !== root) {
+      controller?.destroy();
+      controller = undefined;
+    }
+    list = root;
+    root.role = role;
+    attribute(
+      root,
+      'aria-orientation',
+      next['aria-orientation'] ?? (next.inline ? 'horizontal' : undefined)
     );
-    controller ??= createMenuController(list);
-    if (focused) {
-      if (list.contains(focused) && !focused.matches('[aria-disabled="true"]'))
-        focused.focus();
-      else controller.focusFirst();
+    root.toggleAttribute('data-inline', Boolean(next.inline));
+    root.toggleAttribute('data-full-width', Boolean(next.fullWidth));
+    root.toggleAttribute('data-shadow', Boolean(next.shadow));
+    root.onkeydown = event => {
+      next.onKeyDown?.(event);
+      if (!event.defaultPrevented) controller?.handleKeyDown(event);
+    };
+    renderItems(root, next);
+    if (managed) {
+      if (controller) controller.sync();
+      else controller = createMenuController(root, { listenForKeys: false });
     }
   }
-  update(options);
-  host.append(list);
+
+  function bindItems(next: MenuListOptions, version: number) {
+    for (const [id, bind] of refs) {
+      if (nodes.has(id)) continue;
+      refs.delete(id);
+      bind();
+      if (version !== revision) return;
+    }
+    for (const { id, ref } of next.items ?? []) {
+      if (!ref && !refs.has(id)) continue;
+      const bind = refs.get(id) ?? createRefBinding<HTMLElement>();
+      refs.set(id, bind);
+      bind(ref, nodes.get(id));
+      if (version !== revision) return;
+    }
+  }
+
+  const control = mountContainer(
+    host,
+    options,
+    'ul',
+    'kit95-menu-list',
+    render
+  );
+  bindItems(options, revision);
   return {
-    update,
+    update(next: MenuListOptions) {
+      if (destroyed) return;
+      ids = validate(next);
+      const version = ++revision;
+      const focused = list.querySelector<HTMLElement>(':focus');
+      const focusedId =
+        focused &&
+        Array.from(nodes).find(([, node]) => node.contains(focused))?.[0];
+      control.update(next);
+      if (version !== revision) return;
+      if (focused && controller) {
+        const blocked =
+          '[aria-disabled="true"],[hidden],[inert],[aria-hidden="true"]';
+        if (!list.contains(focused) || focused.closest(blocked)) {
+          const replacement =
+            focusedId == null ? undefined : nodes.get(focusedId);
+          if (replacement && !replacement.matches(blocked)) replacement.focus();
+          else controller.focusFirst();
+        }
+      }
+      if (version === revision) bindItems(next, version);
+    },
     focusFirst() {
       controller?.focusFirst();
     },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
+      revision++;
       controller?.destroy();
-      for (const node of nodes.values()) node.onclick = null;
+      for (const node of nodes.values()) clearHandlers(node);
       nodes.clear();
-      list.remove();
+      for (const bind of refs.values()) bind();
+      refs.clear();
+      control.destroy();
     }
   };
 }

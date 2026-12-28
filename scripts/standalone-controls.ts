@@ -52,7 +52,14 @@ export type StandaloneControl = {
   readonly smokeCheck?: StandaloneSmokeCheck;
 };
 
+const adapterParts: Record<string, readonly string[]> = {
+  Window: ['Header', 'Content'],
+  Select: ['Native'],
+  MenuList: ['Item']
+};
+
 function controlAdapters(slug: string, name: string): StandaloneExtraEntry[] {
+  const parts = adapterParts[name] ?? [];
   return [
     { framework: 'dom', binding: 'mount' + name },
     { framework: 'angular', binding: 'connect' + name },
@@ -63,12 +70,7 @@ function controlAdapters(slug: string, name: string): StandaloneExtraEntry[] {
     exportPath: `./${slug}/${framework}`,
     source: `${name}/${framework}.ts`,
     frameworkNeutral: framework === 'dom',
-    namedExports:
-      name === 'Window'
-        ? [binding, binding + 'Header', binding + 'Content']
-        : name === 'Select'
-          ? [binding, binding + 'Native']
-          : [binding]
+    namedExports: [binding, ...parts.map(part => binding + part)]
   }));
 }
 
