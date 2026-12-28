@@ -165,7 +165,7 @@ const density = renderSlider({
 
 Wrap each result in its own host inside the form. The browser submits the native values even when JavaScript stays off. Use string values for select options, a six-digit hex color for the swatch and pixel counts for `width` and `size`. Invalid colors throw a `TypeError`. The select uses the first matching option and falls back to the first option when no value matches.
 
-The slider stores the step and mark values for the client. Before activation its native range accepts any value between the endpoints. Activation adds snapping, select locking for `readOnly`, and live updates to the swatch and slider thumb.
+Until activation, the browser draws the live swatch and slider thumb. The native range accepts any value between its endpoints. Activation adds the Windows 95 styling, snapping to steps or marks, and select locking for `readOnly`. Pass custom slider value text through the client options and update it when the value changes. Removing the adapter restores the native previews.
 
 ## Keep edits made before JavaScript loads
 

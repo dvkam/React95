@@ -137,3 +137,12 @@
   margin-left: 6px;
   filter: var(--kit95-color-input-shadow, none);
 }
+
+/* Before activation the browser paints the current swatch, including edits. */
+.kit95-color-input__input[data-kit95-native-preview] {
+  opacity: 1;
+}
+
+.kit95-color-input__input[data-kit95-native-preview] ~ * {
+  visibility: hidden;
+}
