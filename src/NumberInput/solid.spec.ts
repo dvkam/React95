@@ -511,6 +511,52 @@ describe('NumberInput Solid adapter (kit95/number-input/solid)', () => {
     }
   });
 
+  it.each([true, false])(
+    'resets a field inserted after the ref microtask, controlled=%s',
+    async controlled => {
+      const form = document.body.appendChild(document.createElement('form'));
+      const other = document.body.appendChild(document.createElement('form'));
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.name = 'qty';
+      const { result: adapter, dispose } = mountInRoot(() =>
+        createNumberInput(controlled ? { value: 2 } : { defaultValue: 2 })
+      );
+      onTestFinished(() => {
+        dispose();
+        form.remove();
+        other.remove();
+      });
+      const props = adapter.getInputProps();
+      input.value = props.value;
+      props.ref(input);
+      input.addEventListener('input', props.onInput);
+      await Promise.resolve();
+      form.append(input);
+      input.value = '4';
+      input.dispatchEvent(new Event('input'));
+      flush();
+      const settle = async () => {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        flush();
+      };
+      other.reset();
+      await settle();
+      expect(input).toHaveValue(4);
+      form.addEventListener('reset', e => e.preventDefault(), { once: true });
+      form.reset();
+      await settle();
+      expect(input).toHaveValue(4);
+      form.reset();
+      const formData = new FormData(form);
+      form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
+      expect(formData.get('qty')).toBe('2');
+      await settle();
+      expect(input).toHaveValue(2);
+      expect(adapter.value()).toBe(2);
+    }
+  );
+
   it('detaches form reset listener on owner cleanup', async () => {
     const form = document.createElement('form');
     document.body.appendChild(form);
