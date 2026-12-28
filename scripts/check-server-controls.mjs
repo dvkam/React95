@@ -23,6 +23,21 @@ const overrides = {
   tooltip: { trigger: 'Save' }
 };
 
+export const serverSamples = STANDALONE_CONTROLS.map(
+  ({ slug, smokeCheck, extraEntries }) => {
+    const entry = extraEntries.find(e => e.exportPath === './' + slug + '/dom');
+    const name =
+      slug === 'number-input' ? 'mountNumberInput' : entry.namedExports[0];
+    const { props, children } = smokeCheck;
+    const options = {
+      ...props,
+      ...(children !== undefined && { children }),
+      ...overrides[slug]
+    };
+    return { slug, name, options };
+  }
+);
+
 // The consumer supplies all Kit95 imports. jsdom is a test dependency.
 export async function checkServerControls(load) {
   const { renderControl } = await load('server');
@@ -32,15 +47,9 @@ export async function checkServerControls(load) {
   try {
     const host = client.window.document.createElement('div');
     client.window.document.body.append(host);
-    for (const { slug, smokeCheck, extraEntries } of STANDALONE_CONTROLS) {
-      const entry = extraEntries.find(
-        e => e.exportPath === './' + slug + '/dom'
-      );
-      const name =
-        slug === 'number-input' ? 'mountNumberInput' : entry.namedExports[0];
+    for (const [index, { slug, name, options }] of serverSamples.entries()) {
       const { [name]: mount } = await load(slug + '/dom');
-      const { props, children, expectedHtml } = smokeCheck;
-      const options = { ...props, children, ...overrides[slug] };
+      const { expectedHtml } = STANDALONE_CONTROLS[index].smokeCheck;
       const html = renderControl(server.window.document, mount, options);
       host.innerHTML = html;
       const root = host.firstElementChild;
