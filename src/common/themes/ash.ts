@@ -23,9 +23,8 @@ const theme: Theme = {
   flatLight: 'rgb(96, 96, 96)',
   focusSecondary: 'rgb(175, 175, 175)',
   headerBackground: 'linear-gradient(to right, rgb(0, 0, 0), rgb(0, 0, 0))',
-  headerNotActiveBackground:
-    'linear-gradient(to right, rgb(63, 63, 63), rgb(0, 0, 0))',
-  headerNotActiveText: 'rgb(128, 128, 128)',
+  headerNotActiveBackground: 'linear-gradient(to right, #2c2c2c, #000000)',
+  headerNotActiveText: '#959595',
   headerText: 'rgb(255, 255, 255)',
   hoverBackground: 'rgb(0, 0, 0)',
   material: 'rgb(96, 96, 96)',

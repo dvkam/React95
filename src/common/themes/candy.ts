@@ -21,17 +21,17 @@ const theme: Theme = {
   flatLight: '#d8d8d8',
   focusSecondary: '#fefe03',
   headerBackground: '#87255B',
-  headerNotActiveBackground: '#a08796',
-  headerNotActiveText: '#EBD2BE',
+  headerNotActiveBackground: '#7d6a76',
+  headerNotActiveText: '#fbf6f1',
   headerText: '#EFF1F3',
-  hoverBackground: '#256EFF',
+  hoverBackground: '#1e5ad1',
   material: '#E5A4CB',
   materialDark: '#9a9e9c',
   materialText: '#000000',
   materialTextDisabled: '#d1579e',
   materialTextDisabledShadow: '#EFF1F3',
   materialTextInvert: '#EFF1F3',
-  progress: '#256EFF',
+  progress: '#1e5ad1',
   tooltip: '#fefbcc'
 };
 

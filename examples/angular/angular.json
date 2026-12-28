@@ -29,6 +29,18 @@
               "extractLicenses": false,
               "sourceMap": true
             },
+            "editor": {
+              "browser": "editor/client.ts",
+              "index": "editor/index.html",
+              "outputPath": "dist/editor",
+              "tsConfig": "editor/tsconfig.json",
+              "styles": ["editor/style.css"],
+              "optimization": {
+                "styles": {
+                  "inlineCritical": false
+                }
+              }
+            },
             "controls": {
               "browser": "src/controls.ts",
               "index": "controls/index.html",

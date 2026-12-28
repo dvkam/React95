@@ -80,9 +80,9 @@ describe('<WindowHeader />', () => {
       ) as HTMLDivElement;
 
       expect(windowHeader).toHaveAttribute('data-active', 'false');
-      expect(getComputedStyle(windowHeader).color).toBe('rgb(198, 198, 198)');
+      expect(getComputedStyle(windowHeader).color).toBe('rgb(228, 228, 228)');
       expect(getComputedStyle(windowHeader).backgroundColor).toBe(
-        'rgb(127, 120, 127)'
+        'rgb(104, 98, 104)'
       );
     });
   });

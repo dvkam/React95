@@ -106,6 +106,72 @@ For controlled selection, pass `value` and return the new value from `onChange` 
 
 The existing `kit95/tabs/svelte` helpers still work without the Svelte runtime. Use the attachment entry with Svelte 5.32 or later.
 
+### Server-rendered sections
+
+Use `kit95/tabs/server` to link sections on a page. Give each section a stable ID that is unique across the document. The server escapes labels and panel text. Every section stays visible and searchable without JavaScript.
+
+```js
+import { renderTabs } from 'kit95/tabs/server';
+
+const html = renderTabs({
+  ariaLabel: 'Print settings',
+  items: [
+    { panelId: 'tray', label: ['Tray ', 1], panel: 'Print both sides.' },
+    { panelId: 'paper', label: 'Paper', panel: 'A4, portrait orientation.' }
+  ]
+});
+```
+
+For a form, call `renderTabLinks` and write the sections yourself. Each link gets the section ID followed by `-tab` unless you pass an explicit `id`. Match `aria-labelledby` to the link ID.
+
+```js
+import { renderTabLinks } from 'kit95/tabs/server';
+
+const links = renderTabLinks({
+  ariaLabel: 'Print settings',
+  items: [
+    { panelId: 'tray', label: ['Tray ', 1] },
+    { panelId: 'paper', label: 'Paper' }
+  ]
+});
+
+const html = `<form id="settings" action="/print">
+  ${links}
+  <section id="tray" class="kit95-tab-body" aria-labelledby="tray-tab">
+    <label>Copies <input name="copies" value="2" required></label>
+  </section>
+  <section id="paper" class="kit95-tab-body" aria-labelledby="paper-tab">
+    <label>Size <input name="size" required></label>
+  </section>
+  <button type="submit">Print</button>
+</form>`;
+```
+
+To switch to keyboard tabs, load `kit95/tabs.css` and your theme, then pass the parent of the navigation list and its sections to `enhanceTabs`. Run this after the browser has parsed the sections.
+
+```js
+import { enhanceTabs } from 'kit95/tabs/enhance';
+
+const settings = document.getElementById('settings');
+let tabs = enhanceTabs(settings);
+```
+
+A fragment can link to a section or to a field inside it. Switching tabs updates the address so Back and Forward can revisit a section.
+
+When you reorder links, save the visible section's ID before disconnecting. Pass it as `initialPanelId` when you reconnect. The controller checks the focused tab or field first, then the requested section ID, then the address fragment. If none match, it opens the first section. Reconnecting keeps the address and browser history intact.
+
+```js
+const initialPanelId = settings.querySelector(
+  ':scope > [role="tabpanel"]:not([hidden])'
+)?.id;
+tabs.destroy();
+const row = settings.querySelector('.kit95-tab-row');
+row.prepend(row.lastElementChild);
+tabs = enhanceTabs(settings, { initialPanelId });
+```
+
+Hidden fields still submit with the form. If a required field is empty, the controller opens the section with the first invalid field so the browser can focus it. Call `tabs.destroy()` to restore the links and show all sections. The inputs keep their current values.
+
 ## NumberInput
 
 Put a host inside a form and give the field a visible label. This example uses `<label for="copies">Copies</label><div id="quantity"></div>`.
