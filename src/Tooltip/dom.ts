@@ -1,25 +1,34 @@
 import { createControlElements, setText } from '../common/controlElements';
-import { mergeClassName } from '../common/layout';
+import { createRefBinding, type ElementRef } from '../common/elementProps';
+import {
+  clearHandlers,
+  frame,
+  nativeAttributes,
+  type NativeOptions
+} from '../common/native';
 import {
   createTooltipController,
-  type TooltipOptions as ControllerOptions
+  type TooltipOptions as ControllerOptions,
+  type TooltipTriggerCallbacks
 } from './core';
 
-export type TooltipOptions = ControllerOptions & {
-  trigger: string | HTMLElement;
-  text: string;
-  id?: string;
-  className?: string;
-};
+export type TooltipOptions = ControllerOptions &
+  TooltipTriggerCallbacks &
+  Omit<NativeOptions, 'hidden'> & {
+    trigger: string | HTMLElement;
+    text: string;
+    as?: keyof HTMLElementTagNameMap;
+    ref?: ElementRef<HTMLElement>;
+  };
 
 let nextId = 0;
 
 export function mountTooltip(host: HTMLElement, options: TooltipOptions) {
   const { el } = createControlElements(host.ownerDocument);
   const wrapper = el('div', 'kit95-tooltip-trigger');
-  const tip = el('span');
+  let tip = el(options.as ?? 'span');
+  const bind = createRefBinding<HTMLElement>();
   const generated = 'kit95-tooltip-' + ++nextId;
-  tip.role = 'tooltip';
   tip.hidden = true;
   wrapper.append(tip);
   const label = el('span');
@@ -30,6 +39,7 @@ export function mountTooltip(host: HTMLElement, options: TooltipOptions) {
 
   function update(next: TooltipOptions) {
     if (destroyed) return;
+    const tag = next.as ?? 'span';
     const replace =
       !controller ||
       (current.trigger !== next.trigger &&
@@ -37,6 +47,7 @@ export function mountTooltip(host: HTMLElement, options: TooltipOptions) {
           typeof next.trigger !== 'string'));
     if (
       replace ||
+      tip.localName !== tag ||
       current.id !== next.id ||
       current.position !== next.position ||
       current.disableFocusListener !== next.disableFocusListener ||
@@ -47,9 +58,19 @@ export function mountTooltip(host: HTMLElement, options: TooltipOptions) {
       controller?.destroy();
       controller = undefined;
     }
+    if (tip.localName !== tag) {
+      const previous = tip;
+      clearHandlers(previous);
+      tip = el(tag);
+      tip.hidden = true;
+      previous.replaceWith(tip);
+    }
     current = next;
+    const { onFocus: _focus, onBlur: _blur, ...attrs } = next;
+    nativeAttributes(tip, { ...attrs, hidden: tip.hasAttribute('hidden') });
     tip.id = next.id || generated;
-    tip.className = mergeClassName('kit95-tooltip', next.className);
+    tip.role = 'tooltip';
+    frame(tip, 'kit95-tooltip', next);
     setText(tip, next.text);
     const { trigger } = next;
     if (replace) {
@@ -68,9 +89,15 @@ export function mountTooltip(host: HTMLElement, options: TooltipOptions) {
     if (typeof trigger === 'string') setText(label, trigger);
     controller ??= createTooltipController(wrapper, tip, {
       ...next,
+      onMouseEnter: event => current.onMouseEnter?.(event),
+      onMouseLeave: event => current.onMouseLeave?.(event),
+      onFocus: event => current.onFocus?.(event),
+      onBlur: event => current.onBlur?.(event),
       onOpen: event => current.onOpen?.(event),
       onClose: event => current.onClose?.(event)
     });
+    controller.position();
+    bind(next.ref, tip);
   }
   host.append(wrapper);
   update(options);
@@ -80,6 +107,8 @@ export function mountTooltip(host: HTMLElement, options: TooltipOptions) {
       if (destroyed) return;
       destroyed = true;
       controller?.destroy();
+      clearHandlers(tip);
+      bind();
       restore?.();
       wrapper.remove();
     }
