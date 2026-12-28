@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { connectFilterBar } from 'kit95/filter-bar/angular';
-import { connectNumberInput } from 'kit95/number-input/angular';
+import { connectClientNumberInput } from 'kit95/number-input/angular';
 import { connectPresenceGroup } from 'kit95/presence-group/angular';
 import { connectTabs } from 'kit95/tabs/angular';
 import { connectTokenField } from 'kit95/token-field/angular';
@@ -63,7 +63,7 @@ class Artwork {
     const query = signal('');
     const tab = signal('general');
 
-    connectNumberInput(host('quantity'), () => copies);
+    connectClientNumberInput(host('quantity'), () => copies);
     connectTabs(host('settings'), () =>
       printSettings(tab(), next => tab.set(next))
     );

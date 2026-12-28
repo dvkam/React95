@@ -1,5 +1,5 @@
 import { mountFilterBar } from 'kit95/filter-bar/dom';
-import { mountNumberInput } from 'kit95/number-input/dom';
+import { mountClientNumberInput } from 'kit95/number-input/dom';
 import { mountPresenceGroup } from 'kit95/presence-group/dom';
 import { mountTabs } from 'kit95/tabs/dom';
 import { mountTokenField } from 'kit95/token-field/dom';
@@ -52,7 +52,7 @@ function showControls() {
   );
   const tokens = mountTokenField(element('tokens'), tokenOptions());
 
-  const quantity = mountNumberInput(element('quantity'), copies);
+  const quantity = mountClientNumberInput(element('quantity'), copies);
   const settings = mountTabs(
     element('settings'),
     printSettings(tab, selectTab)

@@ -38,7 +38,7 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
-import { mountNumberInput } from './dom';
+import { mountClientNumberInput, mountNumberInput } from './dom';
 import { observeNumberInputResetReads } from './resetRead';
 import { numberInputStepKey } from './step';
 
@@ -657,6 +657,10 @@ export {
   type NumberInputVariant
 };
 
-export type { NumberInputOptions } from './dom';
+export type { ClientNumberInputOptions, NumberInputOptions } from './dom';
 export const createNumberInputRef =
   /* @__PURE__ */ solidControl(mountNumberInput);
+
+export const createClientNumberInputRef = /* @__PURE__ */ solidControl(
+  mountClientNumberInput
+);
