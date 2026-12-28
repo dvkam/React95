@@ -1,5 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { createRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { injectStyle } from '../../test/injectStyle';
@@ -116,6 +117,28 @@ describe('<NumberInput />', () => {
     incrementButton.click();
     expect(handleChange).toHaveBeenCalledTimes(1);
     expect(handleChange).toHaveBeenCalledWith(1);
+  });
+
+  it('keeps a controlled update that the form accepts during input', () => {
+    const onChange = vi.fn();
+    function Form() {
+      const [value, setValue] = useState(2);
+      return (
+        <form
+          onInput={event => {
+            const field = event.target;
+            if (field instanceof HTMLInputElement)
+              flushSync(() => setValue(field.valueAsNumber));
+          }}
+        >
+          <NumberInput value={value} onChange={onChange} />
+        </form>
+      );
+    }
+    const view = render(<Form />);
+    fireEvent.click(view.getByRole('button', { name: 'Increment' }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(3);
+    expect(view.getByRole('spinbutton')).toHaveValue(3);
   });
 
   it('keeps form submission and FormData intact when stepping inside a form', () => {

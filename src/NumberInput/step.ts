@@ -118,3 +118,27 @@ export function stepNumberInputElement(
     }
   }
 }
+
+// React and Vue receive our events on the same field as ordinary edits.
+// Mark each event so an edit inside a form listener still reaches the app.
+const stepEvents = /* @__PURE__ */ new WeakSet<Event>();
+
+export function isNumberInputStepEvent(event: Event) {
+  return stepEvents.has(event);
+}
+
+export function notifyNumberInputStep(
+  input: HTMLInputElement,
+  previous: string
+) {
+  if (input.value === previous) return;
+  for (const type of ['input', 'change']) {
+    const event = new Event(type, {
+      bubbles: true,
+      composed: type === 'input'
+    });
+    stepEvents.add(event);
+    input.dispatchEvent(event);
+    stepEvents.delete(event);
+  }
+}

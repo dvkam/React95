@@ -185,9 +185,13 @@ The `ref` option in plain JavaScript, Angular, Solid and Svelte receives the num
 
 With `defaultValue`, the browser owns the live value. A reset returns to the default. Use `name` for submission and `form` to associate an external form by ID. The native input checks required, range and step constraints. Use `step: 'any'` to accept arbitrary decimals and disable stepping.
 
+In all six Artwork examples, a step button that changes the value sends a bubbling `input` event and then a bubbling `change` event. Both events come from the number field. The form can read the proposed value with `new FormData(form)`.
+
+React calls `onChange` and Vue emits `update:modelValue` and `change` after the native events. A controlled parent can accept, replace or decline the proposed value. At a limit, the React and Vue components still report the step and skip both native events.
+
 Choose the mount that matches who owns the value. All three functions come from `kit95/number-input/dom`.
 
-- Use `mountNativeNumberInput` in an empty host when the form owns the value. It renders the Kit95 field and step buttons. Read the value on submit or pass `onInput(value, event)` to follow edits. Clearing the field reports `NaN`. A step that changes the value dispatches bubbling `input` and `change` events. The browser handles reset, including cancellation.
+- Use `mountNativeNumberInput` in an empty host when the form owns the value. It renders the Kit95 field and step buttons. Read the value on submit or pass `onInput(value, event)` to follow edits. Clearing the field reports `NaN`. The browser handles reset, including cancellation.
 - Use `mountClientNumberInput` in an empty host for a controlled `value` or an `onChange` callback. This callback reports steps and commits when focus leaves the control. For a controlled field, call `quantity.update(options)` with the accepted value.
 - Use `mountNumberInput` with `hydrate: true` to reuse a server field. Pass `defaultValue` to preserve an early edit or `value` to apply the app's value.
 

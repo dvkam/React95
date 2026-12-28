@@ -40,7 +40,12 @@ import {
   type NumberInputStepDirection,
   type NumberInputVariant
 } from './core';
-import { setNumberInputDefault, numberInputStepKey } from './step';
+import {
+  setNumberInputDefault,
+  numberInputStepKey,
+  notifyNumberInputStep,
+  isNumberInputStepEvent
+} from './step';
 
 export {
   NUMBER_INPUT_CLASS_NAME,
@@ -508,8 +513,10 @@ export const NumberInput = defineComponent({
         invalidatePendingReset();
       }
       pendingBlurCommit = false;
-      const nextValue = stepNumberInputElement(inputEl, direction, 1, {
-        commit: !isControlled.value
+      const field = inputEl;
+      const previous = field.value;
+      const nextValue = stepNumberInputElement(field, direction, 1, {
+        commit: true
       });
       if (nextValue === undefined) {
         return undefined;
@@ -518,6 +525,14 @@ export const NumberInput = defineComponent({
       if (!isControlled.value) {
         internalValue.value = nextValue;
       }
+      notifyNumberInputStep(field, previous);
+      if (inputEl !== field || isUnmounted) return;
+      if (
+        !flushCompletedResetIfNeeded() &&
+        isControlled.value &&
+        field.valueAsNumber === nextValue
+      )
+        field.value = previous;
       emit('update:modelValue', nextValue);
       emit('change', nextValue, event);
       return nextValue;
@@ -600,6 +615,7 @@ export const NumberInput = defineComponent({
 
       const handleInput = (event: Event) => {
         invokeAttrListener(attrOnInput, event);
+        if (isNumberInputStepEvent(event)) return;
         if (props.disabled || props.readOnly) {
           return;
         }
@@ -772,7 +788,7 @@ export const NumberInput = defineComponent({
                   'data-testid': 'increment',
                   onBlur: handleButtonBlur,
                   onClick: (event: MouseEvent) => {
-                    performStep('up', event);
+                    if (!event.defaultPrevented) performStep('up', event);
                   }
                 },
                 [
@@ -791,7 +807,7 @@ export const NumberInput = defineComponent({
                   'data-testid': 'decrement',
                   onBlur: handleButtonBlur,
                   onClick: (event: MouseEvent) => {
-                    performStep('down', event);
+                    if (!event.defaultPrevented) performStep('down', event);
                   }
                 },
                 [

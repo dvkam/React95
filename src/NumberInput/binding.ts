@@ -5,6 +5,7 @@ import type {
 import { reconcileNumberInputEntry } from './formData';
 import {
   formatNumberInputValue,
+  notifyNumberInputStep,
   parseNumberInputValue,
   stepNumberInputElement,
   type NumberInputStepDirection
@@ -129,17 +130,17 @@ export function bindNumberInput(
     }
     hasValueOrEdited = hasValue;
     sync();
-    notifyStep(input, previousValue);
+    notifyNumberInputStep(input, previousValue);
     options.onChange?.(nextValue, event);
     return nextValue;
   };
 
   const onIncrementClick = (event: MouseEvent) => {
-    performStep('up', 1, event);
+    if (!event.defaultPrevented) performStep('up', 1, event);
   };
 
   const onDecrementClick = (event: MouseEvent) => {
-    performStep('down', 1, event);
+    if (!event.defaultPrevented) performStep('down', 1, event);
   };
 
   const onInputBlur = (event: FocusEvent) => {
@@ -333,13 +334,6 @@ export function bindNumberInput(
   };
 }
 
-function notifyStep(input: HTMLInputElement, previousValue: string) {
-  if (input.value !== previousValue) {
-    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-}
-
 type FieldBinding = Pick<
   NumberInputController,
   'stepUp' | 'stepDown' | 'sync' | 'destroy'
@@ -359,7 +353,7 @@ export function bindNativeNumberInput(
     const next = stepNumberInputElement(input, direction, 1, { commit: true });
     if (next !== undefined) {
       sync();
-      notifyStep(input, previous);
+      notifyNumberInputStep(input, previous);
     }
     return next;
   }

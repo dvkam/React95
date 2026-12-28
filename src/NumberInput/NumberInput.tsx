@@ -11,6 +11,7 @@ import type {
   ElementType,
   FocusEvent,
   KeyboardEvent,
+  MouseEvent,
   SyntheticEvent
 } from 'react';
 
@@ -28,6 +29,8 @@ import {
   NUMBER_INPUT_DEFAULT_DECREMENT_LABEL,
   NUMBER_INPUT_DEFAULT_INCREMENT_LABEL,
   numberInputStepKey,
+  notifyNumberInputStep,
+  isNumberInputStepEvent,
   setNumberInputDefault,
   parseNumberInputValue,
   stepNumberInputElement,
@@ -140,6 +143,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
 
     const handleInputChange = useCallback(
       (e: SyntheticEvent<HTMLInputElement>) => {
+        if (isNumberInputStepEvent(e.nativeEvent)) return;
         pendingExit.current = undefined;
         cancelPendingResetRef.current();
         const newValue = parseNumberInputValue(e.currentTarget.value);
@@ -178,7 +182,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           return;
         }
 
-        const nextValue = stepNumberInputElement(input, direction);
+        const previous = input.value;
+        const nextValue = stepNumberInputElement(input, direction, 1, {
+          commit: true
+        });
         if (nextValue === undefined) {
           return;
         }
@@ -186,9 +193,19 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         controlledEdit.current = false;
         setDraftFor(undefined);
         setValueState(nextValue);
+        notifyNumberInputStep(input, previous);
+        if (inputRef.current !== input) return;
+        // A form listener can reset the field or commit a new prop.
+        if (
+          !flushPendingResetRef.current() &&
+          isControlled &&
+          Object.is(latestControlledValueRef.current, value) &&
+          input.valueAsNumber === nextValue
+        )
+          input.value = previous;
         onChange?.(nextValue);
       },
-      [onChange, setValueState]
+      [isControlled, onChange, setValueState, value]
     );
 
     // Blur is a discrete event. It can run ahead of an update the parent
@@ -252,13 +269,19 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       [leaveControl]
     );
 
-    const stepUp = useCallback(() => {
-      handleStep('up');
-    }, [handleStep]);
+    const stepUp = useCallback(
+      (event: MouseEvent) => {
+        if (!event.defaultPrevented) handleStep('up');
+      },
+      [handleStep]
+    );
 
-    const stepDown = useCallback(() => {
-      handleStep('down');
-    }, [handleStep]);
+    const stepDown = useCallback(
+      (event: MouseEvent) => {
+        if (!event.defaultPrevented) handleStep('down');
+      },
+      [handleStep]
+    );
 
     const handleInputKeyDown = useCallback(
       (e: KeyboardEvent<HTMLInputElement>) => {
