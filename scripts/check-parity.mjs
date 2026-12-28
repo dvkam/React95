@@ -288,6 +288,22 @@ async function compare(browser, app, root, reference) {
             ])
         );
       assert.deepEqual(overflow, [], label + ' horizontal overflow');
+      const meter = await page
+        .locator('.kit95-progress-bar__value')
+        .evaluate(track => {
+          const fill = getComputedStyle(track, '::after');
+          return {
+            width: parseFloat(fill.width),
+            track: track.getBoundingClientRect().width,
+            clip: fill.clipPath,
+            color: getComputedStyle(track).backgroundColor,
+            label: fill.color
+          };
+        });
+      assert.equal(meter.color, meter.label, label + ' tile track');
+      // The grid stays full width while the visible part grows.
+      assert.ok(Math.abs(meter.width - meter.track) < 1, label + ' tile width');
+      assert.match(meter.clip, /^inset\([^)]*55%/, label + ' tile clip at 45%');
       const margins = await page
         .locator('.kit95-date-picker')
         .evaluate(root => {
