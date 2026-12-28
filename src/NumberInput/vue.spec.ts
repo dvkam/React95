@@ -74,6 +74,33 @@ async function flushMacrotask(): Promise<void> {
 }
 
 describe('Vue NumberInput adapter (kit95/number-input/vue)', () => {
+  it('routes inputRef to the native field and respects an explicit style width', async () => {
+    const first = vi.fn();
+    const second = { current: null as HTMLInputElement | null };
+    const changed = ref(false);
+    const { container, unmount } = mountVue(
+      defineComponent({
+        render() {
+          return h(NumberInput, {
+            inputRef: changed.value ? second : first,
+            style: { width: '50%' },
+            ...(changed.value ? { width: 120 } : {})
+          });
+        }
+      })
+    );
+    const input = requireInput(container, 'input');
+    expect(first).toHaveBeenCalledExactlyOnceWith(input);
+    expect(container.firstElementChild).toHaveStyle({ width: '50%' });
+    changed.value = true;
+    await nextTick();
+    expect(first).toHaveBeenLastCalledWith(null);
+    expect(second.current).toBe(input);
+    expect(container.firstElementChild).toHaveStyle({ width: '120px' });
+    unmount();
+    expect(second.current).toBeNull();
+  });
+
   it('forwards native validation and external form ownership to the field', async () => {
     const { container, unmount } = mountVue(
       defineComponent({

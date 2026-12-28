@@ -412,7 +412,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         data-variant={variant}
         style={{
           ...style,
-          width: width !== undefined ? getSize(width) : 'auto'
+          width: width !== undefined ? getSize(width) : (style?.width ?? 'auto')
         }}
         {...otherProps}
       >

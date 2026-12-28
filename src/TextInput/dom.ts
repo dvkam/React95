@@ -1,5 +1,5 @@
 import type { MountedControl } from '../common/adapters/control';
-import { createRefBinding, type ElementRef } from '../common/elementRef';
+import { createRefBinding, type ElementRef } from '../common/elementProps';
 import { attribute, clearHandlers, frame } from '../common/native';
 import { fieldAttributes, type FieldOptions } from '../common/nativeField';
 

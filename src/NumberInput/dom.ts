@@ -1,5 +1,11 @@
 import type { MountedControl } from '../common/adapters/control';
-import { createControlElements } from '../common/controlElements';
+import {
+  attribute,
+  createRefBinding,
+  frame,
+  type ElementRef,
+  type NativeStyle
+} from '../common/elementProps';
 import { bindNumberInput, createNumberInputState, formatSize } from './binding';
 import type { NumberInputStateOptions } from './core';
 import {
@@ -11,6 +17,10 @@ import {
 } from './step';
 
 export type NumberInputOptions = Omit<NumberInputStateOptions, 'stepBase'> & {
+  readonly as?: keyof HTMLElementTagNameMap;
+  readonly className?: string;
+  readonly style?: NativeStyle;
+  readonly ref?: ElementRef<HTMLInputElement>;
   readonly defaultValue?: number | undefined;
   readonly form?: string | undefined;
   readonly required?: boolean | undefined;
@@ -24,19 +34,13 @@ export type NumberInputOptions = Omit<NumberInputStateOptions, 'stepBase'> & {
   readonly onChange?: ((value: number, event?: Event) => void) | undefined;
 };
 
-function attribute(node: HTMLElement, name: string, value?: string | number) {
-  if (value === undefined) node.removeAttribute(name);
-  else if (node.getAttribute(name) !== String(value)) {
-    node.setAttribute(name, String(value));
-  }
-}
-
 export function mountNumberInput(
   host: HTMLElement,
   options: NumberInputOptions = {}
 ): MountedControl<NumberInputOptions> {
-  const { el } = createControlElements(host.ownerDocument);
-  const root = el('div');
+  const el = host.ownerDocument.createElement.bind(host.ownerDocument);
+  const bind = createRefBinding<HTMLInputElement>();
+  let root = el(options.as ?? 'div');
   const field = el('div');
   const input = el('input');
   input.type = 'number';
@@ -61,6 +65,7 @@ export function mountNumberInput(
   let controller: ReturnType<typeof bindNumberInput> | undefined;
   let form: HTMLFormElement | null = null;
   let destroyed = false;
+  let moving = false;
   let steppingKey: KeyboardEvent | undefined;
 
   function sync() {
@@ -73,7 +78,7 @@ export function mountNumberInput(
   }
 
   function commit(value: number, event?: Event) {
-    if (destroyed || current.readOnly || current.disabled) return;
+    if (destroyed || moving || current.readOnly || current.disabled) return;
     if (!input.validity.badInput)
       current.onChange?.(value, event ?? steppingKey);
     // A controlled parent can accept, transform or decline the edit.
@@ -120,9 +125,26 @@ export function mountNumberInput(
 
     const state = createNumberInputState(next);
     const styled = next.styled ?? true;
-    root.className = styled ? classes.root : '';
+    const tag = next.as ?? 'div';
+    if (root.localName !== tag) {
+      const replacement = el(tag);
+      const focused = root.querySelector<HTMLElement>(':focus');
+      // Removing a focused input in Chromium fires blur and would commit the draft.
+      moving = true;
+      root.before(replacement);
+      if (typeof replacement.moveBefore === 'function') {
+        replacement.moveBefore(field, null);
+        replacement.moveBefore(buttons, null);
+      } else replacement.append(field, buttons);
+      root.remove();
+      root = replacement;
+      moving = false;
+      if (focused && !focused.matches(':focus'))
+        focused.focus({ preventScroll: true });
+    }
+    frame(root, styled ? classes.root : '', next);
     root.dataset['variant'] = state.variant;
-    root.style.width = next.width !== undefined ? formatSize(next.width) : '';
+    if (next.width !== undefined) root.style.width = formatSize(next.width);
     attribute(root, 'dir', next.dir);
     field.className = styled ? classes.field : '';
     input.className = styled ? classes.input : '';
@@ -169,16 +191,18 @@ export function mountNumberInput(
         sync
       );
     }
+    bind(next.ref, input);
   }
 
-  update(options);
   input.addEventListener('keydown', keydown);
   input.addEventListener('input', edit);
+  update(options);
   return {
     update,
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      bind();
       controller?.destroy();
       controller = undefined;
       input.removeEventListener('keydown', keydown);
