@@ -6,14 +6,24 @@ Kit95 supplies the Windows 95 design. An app chooses a theme, loads the control 
 
 Each of the 34 families ships with static CSS and six [renderer entry points](./examples/controls.md). The package root still exports React. Other integrations load only their own framework and the Kit95 code they import.
 
-| Integration                     | Rendering and ownership                                                                                                                                                 |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| React                           | React owns the markup. The packed hydration test renders every family on the server and attaches React in the browser. See [multiline drafts](./examples/hydration.md). |
-| Plain JavaScript and TypeScript | Each DOM mount creates and owns its nodes. The application supplies a host and calls `update` and `destroy`.                                                            |
-| Vue                             | Vue renders Tabs and NumberInput directly. The other components own a host and mount the DOM control on the client.                                                     |
-| Angular, Solid and Svelte       | The adapter mounts the control when the host is ready. It applies options and disposes listeners with the host.                                                         |
+| Integration               | Who owns the markup                                                                                 | How to start with HTML                                                                                                                                         |
+| ------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React                     | React renders every family.                                                                         | Render the same tree on the server and call `hydrateRoot`. See [multiline drafts](./examples/hydration.md).                                                    |
+| JavaScript and TypeScript | Each DOM mount owns its control. The caller owns the host and calls `update` and `destroy`.         | Pass `hydrate: true` to a supported control to keep the existing field.                                                                                        |
+| Vue                       | Vue renders Tabs and NumberInput directly. The other components mount into a host.                  | For NumberInput, use matching props and `hydrate`. For the other supported fields, put the markup in the default slot and pass `hydrate: true` in the options. |
+| Angular, Solid and Svelte | The adapter mounts when the host is ready. It applies options and disposes listeners with the host. | Put the matching field in the host and pass `hydrate: true`.                                                                                                   |
 
-The browser adapters share behavior and styles. Their options differ from React props, particularly for children, controlled fields and callbacks. Pass DOM nodes or text to layout mounts. Keep framework-owned children outside those nodes. A client mount needs JavaScript to create content. For a fixed page with editable fields before the client starts, see the [static store export](./examples/html/benchmark/progressive.md).
+### Choose how much JavaScript to send
+
+- **A form or link.** Start with [server-rendered fields](./examples/fields.md#render-fields-on-the-server). The browser can navigate, validate, submit and reset the form without a framework. Check incoming values on the server.
+- **A mostly static page with one interactive area.** Give the control its own host. Load its adapter when the page needs it. The [directory](./examples/directory#a-page-that-works-without-a-framework-runtime) supports ordinary form submissions and adds search suggestions when the client starts. The [store export](./examples/html/benchmark/progressive.md) uses a small script for a fixed tab strip and step buttons.
+- **An application with shared state.** Use the [framework adapter](./examples/controls.md#choose-an-adapter) to connect updates, handlers and cleanup to the application. In the [Artwork example](./examples/README.md#artwork-controls), changing a filter updates the files, and switching tabs keeps the print draft.
+
+The `kit95/fields/server` entry generates styled markup for Button, Anchor, TextInput, Checkbox, Radio, SelectNative, ColorInput, Slider and NumberInput. The other browser mounts create their own nodes. A gallery sample for every framework demonstrates client coverage. Server rendering support depends on the control and who owns its markup.
+
+Before the client attaches, native browser behavior applies. A slider accepts intermediate values. The client adds snapping to steps or marks. JavaScript enforces read-only selection and wires the custom number steppers. Use `defaultValue` and `defaultChecked` for editable drafts. Explicit controlled values win when the adapter starts.
+
+Give each control one owner. Pass DOM nodes or text to layout mounts. Keep framework-owned children outside those nodes. Choose the [packed playground](./playground/README.md#compare-framework-adapters) to compare examples across all six integrations. The options differ from React props, especially for children, controlled fields and callbacks.
 
 ## Adding an interactive control
 

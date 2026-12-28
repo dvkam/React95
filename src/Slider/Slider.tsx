@@ -1,6 +1,7 @@
 import { forwardRef, useLayoutEffect, useMemo, useRef } from 'react';
 
 import useForkRef from '../common/hooks/useForkRef';
+import { useNativePreview } from '../common/hooks/useNativePreview';
 import { mergeClassName, sizeStyle } from '../common/layout';
 import type { CommonStyledProps } from '../types';
 import {
@@ -60,6 +61,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
     ref
   ) => {
     const Component = as as React.ElementType;
+    const native = useNativePreview();
     const scale = useMemo(
       () => createSliderScale({ min, max, step, marks, orientation }),
       [min, max, step, marks, orientation]
@@ -109,6 +111,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
       >
         <input
           className='kit95-slider-input'
+          data-kit95-native-preview={native ? '' : undefined}
           type='range'
           min={scale.min}
           max={scale.max}
@@ -120,12 +123,12 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
           aria-label={label}
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
-          aria-valuetext={valueText}
+          aria-valuetext={native ? undefined : valueText}
           aria-disabled={disabled || undefined}
           aria-orientation={orientation}
           aria-valuemax={scale.max}
           aria-valuemin={scale.min}
-          aria-valuenow={initial}
+          aria-valuenow={native ? undefined : initial}
         />
         {scale.marks.map((mark, index) => (
           <span

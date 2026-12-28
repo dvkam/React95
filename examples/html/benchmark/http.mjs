@@ -5,6 +5,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 const types = {
   '.html': 'text/html',
+  '.txt': 'text/plain; charset=utf-8',
   '': 'text/html',
   '.css': 'text/css',
   '.js': 'text/javascript',

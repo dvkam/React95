@@ -22,7 +22,32 @@ const fields = [
   ['Radio', { name: 'format', label: 'Full', value: 'full' }],
   ['Button', { type: 'button', children: 'Save' }],
   ['Anchor', { href: '#help', children: 'Help' }],
-  ['TextInput', { name: 'subject', defaultValue: 'Initial' }]
+  ['TextInput', { name: 'subject', defaultValue: 'Initial' }],
+  [
+    'SelectNative',
+    {
+      name: 'size',
+      defaultValue: 's',
+      options: [
+        { value: 's', label: 'Small' },
+        { value: 'm', label: 'Medium' },
+        { value: 'm', label: 'Second medium' }
+      ]
+    }
+  ],
+  ['ColorInput', { name: 'ink', defaultValue: '#112233' }],
+  ['Slider', { name: 'level', min: 10, max: 90, step: 5, defaultValue: 20 }],
+  [
+    'NumberInput',
+    {
+      name: 'copies',
+      'aria-label': 'Copies',
+      min: 2,
+      max: 20,
+      step: 2,
+      defaultValue: 4
+    }
+  ]
 ];
 
 function controls(app) {
@@ -35,7 +60,16 @@ function controls(app) {
     angular: 'connect'
   }[app];
   const imports = Array.from(new Set(fields.map(([name]) => name)), name => {
-    const slug = name === 'TextInput' ? 'text-input' : name.toLowerCase();
+    const slug =
+      name === 'SelectNative'
+        ? 'select'
+        : name
+            .replace(/[a-z][A-Z]/g, match => match[0] + '-' + match[1])
+            .toLowerCase();
+    if (name === 'NumberInput' && app === 'solid')
+      return "import { createNumberInputRef as NumberInput } from 'kit95/number-input/solid';";
+    if (name === 'NumberInput' && app === 'svelte')
+      return "import { attachNumberInput as NumberInput } from 'kit95/number-input/svelte/attachment';";
     const path =
       app === 'react' ? slug : slug + '/' + (app === 'html' ? 'dom' : app);
     return `import { ${prefix}${name} as ${name} } from 'kit95/${path}';`;
@@ -94,6 +128,24 @@ const vueApp =
       p.multiline ? h('textarea',{name:p.name,class:'kit95-text-input__field'},p.defaultValue)
         : h('input',{name:p.name,class:'kit95-text-input__field',type:p.type??'text',value:p.name==='subject'?subject.value:p.defaultValue})
     ]);
+    if(name==='SelectNative')return h('div',{class:'kit95-select','data-native':''},[
+      h('div',{class:'kit95-select__trigger'},[
+        h('select',{name:p.name,class:'kit95-select__native'},p.options.map(option=>
+          h('option',{value:option.value,selected:option.value===p.defaultValue},option.label))),
+        h('div',{class:'kit95-button kit95-select__button'},[h('span',{class:'kit95-select__icon'})])
+      ])
+    ]);
+    if(name==='ColorInput')return h('div',{class:'kit95-button kit95-color-input'},[
+      h('input',{type:'color',class:'kit95-color-input__input',name:p.name,value:p.defaultValue}),
+      h('div',{class:'kit95-color-input__preview'}),
+      h('div',{class:'kit95-separator'}),
+      h('span',{class:'kit95-color-input__chevron'})
+    ]);
+    if(name==='Slider')return h('div',{class:'kit95-slider','data-step':p.step},[
+      h('input',{type:'range',class:'kit95-slider-input',name:p.name,min:p.min,max:p.max,step:'any',value:p.defaultValue}),
+      h('span',{class:'kit95-slider-groove'}),
+      h('span',{class:'kit95-slider-thumb'})
+    ]);
     const type=name.toLowerCase();
     const prefix=type==='radio'?'kit95-switch':'kit95-checkbox';
     return h('label',{class:prefix+' kit95-'+type},[
@@ -102,8 +154,12 @@ const vueApp =
       h('span',{class:prefix+'__label'},p.label)
     ]);
   }
-  const app=createSSRApp({render:()=>h('form',null,controls.map((control,i)=>
-    h(control,{options:options(i)},{default:()=>fallback(fields[i])})))});
+  const app=createSSRApp({render:()=>h('form',null,controls.map((control,i)=>{
+    const props=options(i);
+    if(control===NumberInput)
+      return h('div',null,[h(control,{...fields[i][1],hydrate:true,inputRef:props.ref,onChange:props.onChange})]);
+    return h(control,{options:props},{default:()=>fallback(fields[i])});
+  }))});
 `;
 const vueHTML = await server(
   'vue',
@@ -123,10 +179,12 @@ function client(app, root) {
     window.refs=controls.map(()=>null);
     window.edits=0;
     window.actions=0;
+    window.steps=[];
     function options(i) {
       return {hydrate:true,
         ref(node){window.refs[i]=node;},
-        onInput(){window.edits++;},
+        onInput(){if(fields[i][0]==='TextInput')window.edits++;},
+        onChange(value){if(fields[i][0]==='NumberInput')window.steps.push(value);},
         onClick(event){if (i===5||i===6) {event.preventDefault(); window.actions++;}}
       };
     }
@@ -198,7 +256,11 @@ async function fixture(app) {
   const root = mkdtempSync(join(directory, 'enhance-'));
   try {
     const entry = join(root, 'client.mjs');
-    writeFileSync(entry, client(app, root));
+    const styles =
+      app === 'html'
+        ? "import 'kit95/color-input.css'; import 'kit95/slider.css'; import 'kit95/number-input.css';"
+        : '';
+    writeFileSync(entry, styles + client(app, root));
     const [{ output }] = await build({
       root,
       logLevel: 'error',
@@ -211,14 +273,97 @@ async function fixture(app) {
     return {
       app,
       html: app === 'vue' ? vueHTML : reactHTML,
-      script: asset.code
+      script: asset.code,
+      css: output.find(
+        item => item.type === 'asset' && item.fileName.endsWith('.css')
+      )?.source
     };
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 }
 
-async function check(browser, { app, html, script }) {
+async function previews(page, native) {
+  const values = await page.evaluate(() =>
+    ['input[type=color]', 'input[type=range]'].map(selector => {
+      const field = document.querySelector(selector);
+      const styled = field.parentElement.querySelector(
+        '.kit95-color-input__preview,.kit95-slider-thumb'
+      );
+      return [
+        getComputedStyle(field).opacity,
+        getComputedStyle(styled).visibility
+      ];
+    })
+  );
+  for (const pair of values)
+    assert.deepEqual(pair, native ? ['1', 'hidden'] : ['0', 'visible']);
+}
+
+async function checkNative(browser, css) {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.setContent(
+      '<!doctype html><style>' +
+        css +
+        '</style>' +
+        nativeHTML.replace(
+          '</form>',
+          '<button type="reset">Reset</button></form>'
+        )
+    );
+    const range = page.locator('[name=level]');
+    const ink = page.locator('[name=ink]');
+    await previews(page, true);
+    assert.equal(await range.getAttribute('aria-valuenow'), null);
+    await range.press('ArrowRight');
+    assert.ok(Number(await range.inputValue()) > 20);
+    await range.press('End');
+    assert.equal(await range.inputValue(), '90');
+    await ink.fill('#445566');
+    assert.equal(await ink.inputValue(), '#445566');
+    const copies = page.getByRole('spinbutton', { name: 'Copies' });
+    assert.equal(
+      await page.locator('[data-number-input-action]:disabled').count(),
+      2
+    );
+    await copies.fill('6');
+    assert.equal(await copies.inputValue(), '6');
+    await page.getByRole('button', { name: 'Reset' }).click();
+    assert.equal(await range.inputValue(), '20');
+    assert.equal(await copies.inputValue(), '4');
+    assert.equal(await ink.inputValue(), '#112233');
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkNumericDraft(browser, { script }) {
+  const page = await browser.newPage();
+  try {
+    await page.setContent('<main>' + nativeHTML + '</main>');
+    const copies = page.locator('[name=copies]');
+    await copies.fill('1');
+    await copies.press('e');
+    assert.ok(await copies.evaluate(input => input.validity.badInput));
+    await page.addScriptTag({ type: 'module', content: script });
+    await page.waitForFunction(
+      () => window.dispose && window.refs.every(Boolean)
+    );
+    assert.ok(
+      await copies.evaluate(
+        input => input === document.activeElement && input.validity.badInput
+      )
+    );
+    await page.keyboard.press('1');
+    assert.equal(await copies.evaluate(input => input.valueAsNumber), 10);
+    await page.evaluate(() => window.dispose());
+  } finally {
+    await page.close();
+  }
+}
+
+async function check(browser, { app, html, script, css }) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -228,7 +373,11 @@ async function check(browser, { app, html, script }) {
   page.setDefaultTimeout(5000);
   try {
     await page.setContent(
-      '<!doctype html><main>' + html + '</main><aside></aside>'
+      '<!doctype html><style>' +
+        css +
+        '</style><main>' +
+        html +
+        '</main><aside></aside>'
     );
     const notes = page.locator('textarea');
     await page.locator('[type="file"]').setInputFiles({
@@ -239,13 +388,23 @@ async function check(browser, { app, html, script }) {
     await page.getByRole('checkbox').uncheck();
     await page.getByRole('radio', { name: 'Full' }).check();
     const subject = page.locator('[name=subject]');
+    const size = page.locator('select');
+    const ink = page.locator('[type=color]');
+    const level = page.locator('[type=range]');
     await subject.fill('Earlier edit');
     await subject.evaluate(node => node.setSelectionRange(1, 5, 'backward'));
+    await size.selectOption({ index: 2 });
+    await ink.fill('#445566');
+    await level.fill('35');
+    const copies = page.getByRole('spinbutton', { name: 'Copies' });
+    await copies.fill('8');
     await notes.fill('Draft in progress');
     await notes.evaluate(field => {
       field.setSelectionRange(2, 7, 'backward');
       window.original = [
-        ...field.form.querySelectorAll('textarea,input,button,a')
+        ...field.form.querySelectorAll(
+          'textarea,input,button:not([data-number-input-action]),a,select'
+        )
       ];
     });
     await page.addScriptTag({ type: 'module', content: script });
@@ -258,7 +417,10 @@ async function check(browser, { app, html, script }) {
         const data = new FormData(input.form);
         return [
           window.original.every(
-            (node, i) => node === window.refs[i] && node.isConnected
+            (node, i) =>
+              node.isConnected &&
+              (node.type === 'range' ? node.parentElement : node) ===
+                window.refs[i]
           ),
           input === document.activeElement,
           input.selectionStart,
@@ -271,6 +433,12 @@ async function check(browser, { app, html, script }) {
           data.getAll('subject'),
           input.form.elements.namedItem('subject').selectionStart,
           input.form.elements.namedItem('subject').selectionEnd,
+          data.getAll('size'),
+          input.form.querySelector('select').selectedIndex,
+          data.getAll('ink'),
+          data.getAll('level'),
+          data.getAll('copies'),
+          window.steps,
           window.edits
         ];
       }),
@@ -287,17 +455,37 @@ async function check(browser, { app, html, script }) {
         ['Earlier edit'],
         1,
         5,
+        ['m'],
+        2,
+        ['#445566'],
+        ['35'],
+        ['8'],
+        [],
         0
       ]
     );
+    await previews(page, false);
+    await level.press('ArrowRight');
+    assert.equal(await level.inputValue(), '40');
     await notes.fill('Another draft');
     assert.equal(await page.evaluate(() => window.edits), 1);
     await page.getByRole('button', { name: 'Save' }).click();
     await page.getByRole('link').click();
     assert.equal(await page.evaluate(() => window.actions), 2);
+    assert.equal(
+      await page.locator('[data-number-input-action]:enabled').count(),
+      2
+    );
+    await page.getByRole('button', { name: 'Increment' }).click();
+    assert.equal(await copies.inputValue(), '10');
+    assert.deepEqual(await page.evaluate(() => window.steps), [10]);
     await notes.evaluate(field => field.form.reset());
     assert.equal(await notes.inputValue(), 'Saved');
     assert.equal(await subject.inputValue(), 'Initial');
+    assert.equal(await size.inputValue(), 's');
+    assert.equal(await ink.inputValue(), '#112233');
+    assert.equal(await level.inputValue(), '20');
+    assert.equal(await copies.inputValue(), '4');
     assert.ok(await page.getByRole('checkbox').isChecked());
     assert.ok(await page.getByRole('radio', { name: 'Brief' }).isChecked());
     await page.evaluate(() => window.dispose());
@@ -305,6 +493,13 @@ async function check(browser, { app, html, script }) {
       await page.evaluate(() => window.refs.every(node => node === null))
     );
     if (app !== 'vue') {
+      if (html === nativeHTML) {
+        await previews(page, true);
+        assert.equal(
+          await page.locator('[data-number-input-action]:disabled').count(),
+          2
+        );
+      }
       await notes.fill('Native again');
       assert.equal(await page.evaluate(() => window.edits), 1);
     }
@@ -326,6 +521,8 @@ async function check(browser, { app, html, script }) {
 const fixtures = [];
 for (const app of ['html', 'vue', 'solid', 'svelte', 'angular'])
   fixtures.push(await fixture(app));
+const css = fixtures[0].css;
+assert.ok(css);
 for (const engine of process.argv.includes('--all-browsers')
   ? ['chromium', 'firefox', 'webkit']
   : ['chromium']) {
@@ -337,13 +534,20 @@ for (const engine of process.argv.includes('--all-browsers')
       : {}
   );
   try {
+    await checkNative(browser, css);
+    console.log(
+      engine,
+      'native range, swatch and reset passed without JavaScript'
+    );
     for (const sample of fixtures) {
-      await check(browser, sample);
-      await check(browser, { ...sample, html: nativeHTML });
+      if (sample.app === 'vue' && engine === 'chromium')
+        await checkNumericDraft(browser, sample);
+      await check(browser, { ...sample, css });
+      await check(browser, { ...sample, css, html: nativeHTML });
       console.log(
         engine,
         sample.app,
-        'enhanced five controls from both HTML sources'
+        'enhanced nine controls from both HTML sources'
       );
     }
   } finally {

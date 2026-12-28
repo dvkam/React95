@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { join, resolve, sep } from 'node:path';
 
 import { serve } from '../examples/html/benchmark/http.mjs';
+import { catalog } from './catalog-examples.mjs';
 
 assert.ok(
   process.argv[2],
@@ -16,7 +17,7 @@ const engines = createRequire(join(examples, 'html/package.json'))(
 const root = join(import.meta.dirname, '../playground-dist');
 const files = new Map([['/', readFileSync(join(root, 'index.html'))]]);
 for (const name of readdirSync(root, { recursive: true })) {
-  if (/\.(css|js|woff2|html)$/.test(name))
+  if (/\.(css|js|woff2|html|txt)$/.test(name))
     files.set('/' + name.split(sep).join('/'), readFileSync(join(root, name)));
 }
 
@@ -84,6 +85,105 @@ async function check(browser) {
         .locator('.pg-main')
         .evaluate(node => node.scrollWidth <= node.clientWidth)
     );
+    assert.equal(
+      server.requests.filter(r => r.url.startsWith('/catalog/')).length,
+      0
+    );
+    const example = page.getByRole('combobox', { name: 'Component example' });
+    assert.equal(await example.locator('option').count(), catalog.length + 1);
+    if (process.argv.includes('--catalog'))
+      await page.setViewportSize({ width: 1366, height: 900 });
+    const subset = process.argv.includes('--catalog')
+      ? catalog
+      : catalog.filter(({ slug }) =>
+          ['button', 'tabs', 'token-field'].includes(slug)
+        );
+    await example.selectOption('button');
+    for (const name of ['HTML', 'React', 'Vue', 'Angular', 'Solid', 'Svelte']) {
+      const app = name.toLowerCase();
+      await page.getByRole('tab', { name, exact: true }).click();
+      for (const entry of subset) {
+        await example.selectOption(entry.slug);
+        const sample = page.frameLocator(
+          'iframe[title="' + name + ' ' + entry.name + '"]'
+        );
+        const mount = sample.locator('app-root [class*="kit95-"]').first();
+        await mount.waitFor({ state: 'attached' });
+        const styles = await mount.evaluate(node =>
+          Array.from(
+            node.ownerDocument.styleSheets,
+            sheet => sheet.href && new URL(sheet.href).pathname
+          ).filter(Boolean)
+        );
+        assert.deepEqual(styles, ['/catalog/styles/' + entry.slug + '.css']);
+        const path = await field.inputValue();
+        assert.ok(
+          path.startsWith('catalog/' + app + '/source/' + entry.name + '.'),
+          path
+        );
+        const text = page.getByRole('textbox', { name: 'Source for ' + path });
+        await page
+          .getByRole('button', { name: 'Copy file' })
+          .and(page.locator(':enabled'))
+          .waitFor();
+        const code = await text.inputValue();
+        assert.equal(
+          code,
+          readFileSync(join(root, path + '.txt'), 'utf8').replaceAll(
+            '\r\n',
+            '\n'
+          )
+        );
+        assert.ok(code.includes('kit95/' + entry.slug + '/'));
+        assert.ok(
+          await mount.evaluate(
+            node =>
+              node.ownerDocument.documentElement.scrollWidth <=
+              node.ownerDocument.documentElement.clientWidth
+          ),
+          name + ' ' + entry.slug + ' overflow'
+        );
+        if (entry.slug === 'button') {
+          await sample
+            .getByRole('button', { name: 'Save draft' })
+            .press('Enter');
+          await sample.getByText('Draft saved locally.').waitFor();
+          await field.selectOption('catalog/styles/button.css');
+          await page
+            .getByRole('textbox', {
+              name: 'Source for catalog/styles/button.css'
+            })
+            .waitFor();
+          await page
+            .getByRole('button', { name: 'Copy file' })
+            .and(page.locator(':enabled'))
+            .waitFor();
+        }
+        if (entry.slug === 'tabs') {
+          await sample
+            .getByRole('tab', { name: 'General' })
+            .press('ArrowRight');
+          await sample
+            .getByRole('tab', { name: 'Paper', selected: true })
+            .waitFor();
+        }
+        if (entry.slug === 'token-field') {
+          await sample.getByRole('combobox').fill('Ada');
+          await sample.getByRole('option', { name: /Ada/ }).click();
+          await sample
+            .getByRole('button', { name: 'Remove Ada Perez' })
+            .waitFor();
+        }
+      }
+      console.log(
+        browser.browserType().name(),
+        app,
+        subset.length,
+        'component previews and sources'
+      );
+    }
+    await example.selectOption('artwork');
+    await frame.getByRole('tab', { name: 'General' }).waitFor();
     assert.deepEqual(errors, []);
     console.log(
       browser.browserType().name(),

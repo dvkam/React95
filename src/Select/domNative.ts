@@ -7,7 +7,8 @@ import {
   clearHandlers,
   nativeAttributes
 } from '../common/native';
-import { claimPicker, observeReset } from '../common/pickerFields';
+import { observeReset } from '../common/observeReset';
+import { claimPicker } from '../common/pickerFields';
 import type { SelectOption } from './core';
 import { createSelectFrame, type SelectFieldOptions } from './domShared';
 import { keyedOptions, selectOptions } from './options';
