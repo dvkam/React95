@@ -82,7 +82,8 @@ export function renderNumberInput(props: ServerNumberInputOptions = {}) {
   function button(direction: 'up' | 'down') {
     const attributes = attrs({
       ...getNumberInputButtonAttributes(state, direction, styled),
-      'data-testid': direction === 'up' ? 'increment' : 'decrement'
+      'data-testid': direction === 'up' ? 'increment' : 'decrement',
+      disabled: true
     });
     const icon =
       number.icon +
