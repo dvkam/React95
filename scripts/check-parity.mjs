@@ -51,7 +51,7 @@ function client(app, root) {
     const host = document.querySelector('main');
     const families = ${JSON.stringify(families)};
     const views = [${families.map(f => 'use' + f.component).join(',')}];
-    import {options, sample, tabs} from './parity-samples.mjs';
+    import {options, sample, sortFiles, tabs} from './parity-samples.mjs';
     function append(family) {
       const slot = host.appendChild(document.createElement('section'));
       slot.dataset.family = family.slug;
@@ -65,6 +65,7 @@ function client(app, root) {
       import {createElement as h} from 'react';
       import {createRoot} from 'react-dom/client';
       import {MenuListItem} from 'kit95/menu-list/react';
+      import {nextTableSort} from 'kit95/table/core';
       import {TableHead,TableBody,TableRow,TableHeadCell,TableDataCell} from 'kit95/table/react';
       import {Tab,TabBody} from 'kit95/tabs/react';
       function render(family,i) {
@@ -73,7 +74,10 @@ function client(app, root) {
         switch(component) {
           case 'MenuList': return h(view,props,h(MenuListItem,null,'Open'),h(MenuListItem,null,'Save'));
           case 'Table': return h(view,props,
-            h(TableHead,null,h(TableRow,null,h(TableHeadCell,null,'Name'))),
+            h(TableHead,null,h(TableRow,null,h(TableHeadCell,{
+              sort:'asc',
+              onSort:()=>sortFiles(nextTableSort('name',{column:'name',direction:'asc'}))
+            },'Name'))),
             h(TableBody,null,h(TableRow,null,h(TableDataCell,null,'Letter.txt'))));
           case 'Tabs': return [
             h(view,{key:'tabs',value:'general','aria-label':'Settings'},tabs.map(t=>h(Tab,{key:t.value,value:t.value,id:t.value,'aria-controls':t.value+'-panel'},t.label))),
@@ -145,9 +149,9 @@ async function compile(app, root) {
   );
   writeFileSync(
     join(root, 'index.html'),
-    `<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
+    `<!doctype html><html lang="en"><meta charset="utf-8"><title>Kit95 gallery</title><link rel="icon" href="data:,">
   <style>body{margin:0}section[data-family]{display:flow-root;position:relative;padding:8px}</style>
-  <main data-kit95-theme="original"></main><script type="module" src="./client.js"></script>`
+  <header><h1>Kit95 gallery</h1></header><main data-kit95-theme="original"></main><script type="module" src="./client.js"></script>`
   );
   writeFileSync(join(root, 'client.js'), client(app, root));
   await build({

@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
 
 import { checkAssets, checkRequests, timeKey } from './control-budgets.mjs';
-import { extractTarGz, runPackageManager } from './portable.mjs';
+import { extractTarGz, runPackageManagerAsync } from './portable.mjs';
+import { runChecks } from './run-checks.mjs';
 
 const examples = {
   html: [],
@@ -426,7 +427,10 @@ export async function verifyExamples(archive, directory) {
     join(directory, 'examples/shared'),
     { recursive: true }
   );
-  for (const [name, peers] of Object.entries(examples)) {
+  // Start the Angular compiler early so smaller apps can finish alongside it.
+  const order = Object.keys(examples).reverse();
+  await runChecks(order, async name => {
+    const peers = examples[name];
     console.log(`Checking packed ${name} example`);
     const cwd = join(directory, 'examples', name);
     cpSync(join(import.meta.dirname, '..', 'examples', name), cwd, {
@@ -434,14 +438,13 @@ export async function verifyExamples(archive, directory) {
       filter: file =>
         !['.angular', 'node_modules', 'dist'].includes(basename(file))
     });
-    const run = (...args) =>
-      runPackageManager('pnpm', args, { cwd, stdio: 'inherit' });
-    run('install', '--frozen-lockfile');
+    const run = (...args) => runPackageManagerAsync('pnpm', args, { cwd });
+    await run('install', '--frozen-lockfile');
     checkPeers(cwd, peers);
-    run('run', 'typecheck');
-    run('run', 'build');
-    run('run', 'build:controls');
-  }
+    await run('run', 'typecheck');
+    await run('run', 'build');
+    await run('run', 'build:controls');
+  });
 
   const require = createRequire(join(directory, 'examples/html/package.json'));
   const { chromium } = require('playwright-core');

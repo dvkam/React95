@@ -56,4 +56,10 @@ pnpm run preview:playground
 
 The build puts six independent production apps under `playground-dist/adapters/`. Serve `playground-dist` as the site root. Only the selected tab loads its app. Switch tabs with Left or Right Arrow, or press Home or End. Switching apps starts a new session. Use **Open in new tab** to compare two apps side by side.
 
-The numbers below each preview count its HTML, CSS and JavaScript response bodies at gzip and Brotli level 6. They include the framework runtime. The host playground, code viewer and HTTP headers are separate. A regular `pnpm run build:playground` replaces this build with the source viewer.
+The Example menu lists the full Artwork app and 34 individual controls. Choose a control, then switch tabs to keep the example and change frameworks. The preview loads the selected component and its CSS. The file menu shows the source used to compile that preview and the corresponding stylesheet.
+
+To reuse a component, put `<app-root></app-root><output></output>` in a page with `data-kit95-theme="original"` on the HTML element. Load the stylesheet and run the example with the matching framework. Svelte examples export a component that you mount inside the host. The menu, save button, transfer queue and file picker simulate local actions.
+
+The default preview check exercises the full app, Button, Tabs and TokenField in each framework. Add `--all-browsers --catalog` to check every example, source file and stylesheet in Chromium, Firefox and WebKit.
+
+The numbers below each Artwork preview count its HTML, CSS and JavaScript response bodies at gzip and Brotli level 6. They include the framework runtime. The host playground, code viewer and HTTP headers are separate. A regular `pnpm run build:playground` replaces this build with the source viewer.

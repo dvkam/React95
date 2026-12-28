@@ -588,9 +588,8 @@ export function App() {
                     <div>
                       <h1>Framework adapters</h1>
                       <p>
-                        Compare the same Artwork app in six integrations. Each
-                        uses the original theme and the same files, people and
-                        print settings.
+                        Switch frameworks to compare working examples and their
+                        source. Each preview uses the original theme.
                       </p>
                     </div>
                   </div>
