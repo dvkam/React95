@@ -1,0 +1,56 @@
+const noop = () => {};
+const image =
+  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="100"/%3E';
+export const tabs = [
+  { value: 'general', label: 'General', panel: 'Settings' },
+  { value: 'paper', label: 'Paper', panel: 'Print' }
+];
+export function options({ component, props = {}, children }) {
+  switch (component) {
+    case 'FileDropField':
+      return { onPick: noop };
+    case 'FilterBar':
+      return { ...props, onRemove: noop, onClear: noop };
+    case 'MenuList':
+      return {
+        ...props,
+        items: [
+          { id: 'open', label: 'Open' },
+          { id: 'save', label: 'Save' }
+        ]
+      };
+    case 'Select':
+      return { ...props, options: [{ label: 'March', value: '3' }] };
+    case 'Table':
+      return {
+        ...props,
+        columns: [{ key: 'name', label: 'Name' }],
+        rows: [{ name: 'Letter.txt' }]
+      };
+    case 'Tabs':
+      return { ariaLabel: 'Settings', value: 'general', items: tabs };
+    case 'TokenField':
+      return { ...props, onQueryChange: noop, onChange: noop };
+    case 'Tooltip':
+      return { ...props, trigger: children };
+    case 'TransferQueue':
+      return {
+        onAction: noop,
+        items: [{ id: 'a', name: 'Letter.txt', attemptId: 1, phase: 'queued' }]
+      };
+    case 'VersionCompare':
+      return {
+        ...props,
+        onRevealChange: noop,
+        before: { ...props.before, src: image },
+        after: { ...props.after, src: image }
+      };
+    default:
+      return { ...props, children };
+  }
+}
+export function sample(family) {
+  const props = options(family);
+  if ('aria-label' in props) props.ariaLabel = props['aria-label'];
+  return props;
+}

@@ -29,4 +29,6 @@ Exercise the same interaction in plain HTML, React, Vue, Angular, Solid and Svel
 
 Run `pnpm run build` and `pnpm run verify:package --examples`. The verifier renders each React family from the tarball, checks framework-independent JavaScript and declarations without framework peers, and exercises the installed examples in Chromium.
 
+Run the [gallery comparison](./examples/README.md#release-checks) on a packed build to catch differences across the six integrations. Compare an interaction separately when it changes the control's state. A matching screenshot can still hide a difference in a menu's role, a lost draft or an old event listener.
+
 [Measure transfers](./examples/controls.md#measure-the-six-example-apps) against the previous build of the same app. Keep the content and interaction fixed. Report initial and cumulative bytes separately. Measure a real API independently when the example uses one.
