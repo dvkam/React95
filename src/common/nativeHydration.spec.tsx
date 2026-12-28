@@ -66,6 +66,33 @@ it('keeps an edited textarea, its selection and its original reset default acros
   next.destroy();
 });
 
+it.each([true, false])(
+  'clears an invalid number draft only when hydration supplies a value, controlled %s',
+  controlled => {
+    const { form, ui } = setup(<TextInput type='number' defaultValue='' />);
+    const field = ui.getByRole<HTMLInputElement>('spinbutton');
+    // A lone minus sign is an invalid draft with an empty value in browsers.
+    Object.defineProperty(field, 'validity', { value: { badInput: true } });
+    const write = vi.spyOn(field, 'value', 'set');
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const options = {
+      hydrate: true,
+      ...(controlled ? { value: '' } : { defaultValue: '' }),
+      onInput,
+      onChange
+    };
+    const control = mountTextInput(form, options);
+    expect(write.mock.calls).toEqual(controlled ? [['']] : []);
+    write.mockClear();
+    control.update(options);
+    expect(write).not.toHaveBeenCalled();
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    control.destroy();
+  }
+);
+
 it('respects checked edits to a checkbox and a radio group in either mount order', () => {
   const { form, ui } = setup(
     <>

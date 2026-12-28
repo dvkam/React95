@@ -23,6 +23,7 @@ const fields = [
   ['Button', { type: 'button', children: 'Save' }],
   ['Anchor', { href: '#help', children: 'Help' }],
   ['TextInput', { name: 'subject', defaultValue: 'Initial' }],
+  ['TextInput', { name: 'fixed-quantity', type: 'number', value: '' }],
   [
     'SelectNative',
     {
@@ -210,12 +211,14 @@ function client(app, root) {
     const hosts=document.querySelector('form').children;
     window.refs=controls.map(()=>null);
     window.edits=0;
+    window.textCommits=[];
     window.actions=0;
     window.steps=[];
     window.choices=[];
     function options(i) {
       const [name,props]=fields[i];
       return {hydrate:true,...(props.multiple && {multiple:true}),
+        ...(props.name==='fixed-quantity' && {value:props.value}),
         ref(node){window.refs[i]=node;},
         onInput(value,event){
           if(name==='TextInput')window.edits++;
@@ -223,6 +226,7 @@ function client(app, root) {
         },
         onChange(value,event){
           if(name==='NumberInput')window.steps.push(value);
+          if(props.name==='notes')window.textCommits.push(value);
           if(props.multiple)window.choices.push([event.type,value.map(option=>option.value)]);
         },
         onClick(event){if (i===5||i===6) {event.preventDefault(); window.actions++;}}
@@ -451,6 +455,9 @@ async function check(browser, { app, html, script, css }) {
     });
     await page.getByRole('checkbox').uncheck();
     await page.getByRole('radio', { name: 'Full' }).check();
+    const quantity = page.locator('[name=fixed-quantity]');
+    await quantity.press('-');
+    assert.ok(await quantity.evaluate(input => input.validity.badInput));
     const subject = page.locator('[name=subject]');
     const size = page.locator('[name=size]');
     const paper = page.getByRole('listbox', { name: 'Paper' });
@@ -530,6 +537,8 @@ async function check(browser, { app, html, script, css }) {
         0
       ]
     );
+    assert.equal(await quantity.inputValue(), '');
+    assert.ok(await quantity.evaluate(input => input.validity.valid));
     await previews(page, false);
     assert.deepEqual(await paper.evaluate(submitted), ['a4', 'a5']);
     assert.deepEqual(await page.evaluate(() => window.choices), []);
@@ -543,8 +552,16 @@ async function check(browser, { app, html, script, css }) {
     ]);
     await level.press('ArrowRight');
     assert.equal(await level.inputValue(), '40');
+    const priorCommits = await page.evaluate(() => window.textCommits);
     await notes.fill('Another draft');
     assert.equal(await page.evaluate(() => window.edits), 1);
+    assert.deepEqual(
+      await page.evaluate(() => window.textCommits),
+      priorCommits
+    );
+    await notes.blur();
+    const commits = [...priorCommits, 'Another draft'];
+    assert.deepEqual(await page.evaluate(() => window.textCommits), commits);
     await page.getByRole('button', { name: 'Save' }).click();
     await page.getByRole('link').click();
     assert.equal(await page.evaluate(() => window.actions), 2);
@@ -557,6 +574,7 @@ async function check(browser, { app, html, script, css }) {
     assert.deepEqual(await page.evaluate(() => window.steps), [10]);
     await notes.evaluate(field => field.form.reset());
     assert.equal(await notes.inputValue(), 'Saved');
+    assert.deepEqual(await page.evaluate(() => window.textCommits), commits);
     assert.equal(await subject.inputValue(), 'Initial');
     assert.equal(await size.inputValue(), 's');
     assert.deepEqual(await paper.evaluate(submitted), ['letter', 'a5']);
@@ -578,7 +596,9 @@ async function check(browser, { app, html, script, css }) {
         );
       }
       await notes.fill('Native again');
+      await notes.blur();
       assert.equal(await page.evaluate(() => window.edits), 1);
+      assert.deepEqual(await page.evaluate(() => window.textCommits), commits);
     }
     assert.deepEqual(errors, []);
   } catch (error) {

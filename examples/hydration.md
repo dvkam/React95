@@ -101,5 +101,6 @@ attaches. They then step from the edited value. Reset returns the field
 to its original default.
 
 For a controlled TextInput or NumberInput, React restores `value` on
-attachment without calling `onChange`. To prevent edits while the page
+attachment without calling `onChange`. An empty `value` clears an incomplete
+number such as a lone minus sign. To prevent edits while the page
 loads, use `readOnly`. The field still submits its value.

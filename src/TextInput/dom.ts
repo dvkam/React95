@@ -82,7 +82,13 @@ export function mountTextInput(
   const existing = claimed?.root.querySelector<
     HTMLInputElement | HTMLTextAreaElement
   >('.kit95-text-input__field');
-  if (existing) claimed?.track(existing);
+  if (existing) {
+    claimed?.track(existing);
+    // A partial number and a controlled empty field both read as ''.
+    // Clear the invalid draft at hydration so it cannot block submission.
+    if (options.value !== undefined && existing.validity.badInput)
+      existing.value = String(options.value);
+  }
   const fallback = existing?.defaultValue ?? '';
   const defaults = claimed &&
     existing && { ...claimed.appearance, ...nativeDefaults(existing) };
