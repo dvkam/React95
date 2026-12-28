@@ -74,12 +74,16 @@ function setTouchStart(
   } else touchStarts.delete(node);
 }
 
-export function nativeAttributes(node: HTMLElement, options: NativeOptions) {
+export function nativeAttributes(
+  node: HTMLElement,
+  options: NativeOptions,
+  role = options.role
+) {
   const target = node;
   attribute(node, 'id', options.id);
   attribute(node, 'accesskey', options.accessKey);
   node.toggleAttribute('autofocus', Boolean(options.autoFocus));
-  attribute(node, 'role', options.role);
+  attribute(node, 'role', role);
   attribute(node, 'title', options.title);
   attribute(node, 'tabindex', options.tabIndex);
   attribute(node, 'dir', options.dir);

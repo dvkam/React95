@@ -19,6 +19,33 @@ const tree = [
   { id: 4, label: 'Pictures' }
 ];
 
+it('keeps the tree role in place while a focused branch changes state', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const options = { tree, ariaLabel: 'Project', defaultExpanded: [1] };
+  Object.defineProperty(options, 'title', { value: 'Browse files' });
+  const view = mountTreeView(host, options);
+  const root = within(host).getByRole('tree');
+  expect(root).toHaveAttribute('title', 'Browse files');
+  const files = within(root).getByRole('treeitem', { name: 'Files' });
+  files.focus();
+  const observer = new MutationObserver(() => {});
+  observer.observe(root, { attributeFilter: ['role'] });
+
+  fireEvent.keyDown(files, { key: 'ArrowLeft' });
+  expect(files).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.keyDown(files, { key: 'ArrowRight' });
+  expect(files).toHaveAttribute('aria-expanded', 'true');
+  view.update({ ...options, role: 'list' });
+  expect(root).toHaveRole('tree');
+  expect(files).toHaveFocus();
+  const changes = observer.takeRecords();
+  observer.disconnect();
+  view.destroy();
+  host.remove();
+  expect(changes).toHaveLength(0);
+});
+
 it('names each branch after its disclosure and skips icon text during typeahead', () => {
   const host = document.createElement('div');
   document.body.append(host);
