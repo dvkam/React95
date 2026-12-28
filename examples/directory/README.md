@@ -60,3 +60,50 @@ The initial page includes the framework runtime. These are the gzip totals for t
 | Svelte      |    37,222 B |       22,850 B |        24,688 B |
 
 The 50% goal for the whole visit holds only for HTML at the faster typing speed. Measure your own endpoint with representative query lengths and cache hit rates.
+
+## A page that works without a framework runtime
+
+A standalone search page can serve the same HTML regardless of the framework on the rest of the site. Try the [native form](form.mjs) with the packed examples from the earlier steps.
+
+```sh
+node scripts/serve-directory.mjs ../kit95-apps
+```
+
+Open the loopback address in the terminal. The server renders a styled TextInput and Button. With scripts disabled, enter a name and press Search. Choose Add beside a name and email. Repeat to add another person. Remove works on the selected list.
+
+The [optional script](enhance.ts) adds the same TokenField as the HTML example. It leaves the native form alone if someone has already focused it or typed a query. Result pages stay native. Append an app name such as `angular` to the command to run the interactive adapter instead.
+
+The demo sends queries and selected fixture IDs in GET requests. It keeps no server session and sends no invitations. URLs can appear in history and logs. For a private directory, use authenticated requests, keep sensitive selections out of URLs and check access on the server.
+
+### Measure the whole visit
+
+```sh
+node scripts/check-directory-form.mjs ../kit95-apps
+node scripts/measure-directory.mjs ../kit95-apps --progressive --check --output=visits.json
+```
+
+The first command checks the native workflow, keyboard selection and a draft typed before the script ran in Chromium, Firefox and WebKit. The second runs the same JavaScript search workflow as the six clients. It measures the shared page once per speed and codec and compares it with each client. The Vite builds in this comparison omit the module preload polyfill for ES2026 browsers.
+
+The shared page inlines its built styles and script. This saves two asset requests on a cold visit. A site with repeat visitors may benefit from cached assets instead. Sites with a Content Security Policy can allow the fixed script and style by hash or serve separate files.
+
+Chromium 156 on Linux used the packed build at `ece46a7`. One request fetched the page, including the optional script, even with JavaScript disabled. These totals include every subsequent search in the **enhanced** workflow. A native form submission loads a new document and has a different cost.
+
+| Interval | Codec  |    Sent | Received | Whole visit |
+| -------- | ------ | ------: | -------: | ----------: |
+| 45 ms    | gzip   | 1,643 B |  8,592 B |    10,235 B |
+| 155 ms   | gzip   | 2,635 B |  9,438 B |    12,073 B |
+| 45 ms    | Brotli | 1,643 B |  8,031 B |     9,674 B |
+| 155 ms   | Brotli | 2,635 B |  8,823 B |    11,458 B |
+
+Here is how much the shared page saved against each application across those four runs. The last column isolates what changes when the app already reuses search results.
+
+| Compared with | Every input | Pause only | Pause and reuse |
+| ------------- | ----------: | ---------: | --------------: |
+| HTML          |  52.3–60.2% | 23.1–52.9% |        5.6–6.9% |
+| React         |  86.8–88.9% | 86.8–87.2% |      84.6–86.8% |
+| Angular       |  79.1–82.7% | 77.6–79.5% |      73.2–76.8% |
+| Vue           |  75.7–79.9% | 72.8–76.2% |      67.5–71.7% |
+| Solid         |  64.1–70.3% | 52.8–64.8% |      42.9–48.1% |
+| Svelte        |  67.3–73.0% | 58.9–68.0% |      50.5–55.8% |
+
+With `--progressive --check`, the shared page must use at most half the whole-visit bytes of each **every-input** client. The HTML comparison saved most of its bytes through fewer API requests. Against optimized HTML, inlining saved about 700 bytes on the wire. The extra form markup increased received bytes slightly. Fewer request headers accounted for the net saving.

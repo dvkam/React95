@@ -271,7 +271,10 @@ Destroying a control created by the adapter removes it.
 Solid directives, Svelte attachments and Angular connections accept the
 same option on hosts containing this markup. In Vue, put the static
 server markup in the component's default slot. After mount, update the
-control through its options.
+control through its options. Vue reapplies the slot's input value during
+hydration. The adapter saves any draft, selection and files before that
+step and restores them before applying controlled options. For file
+inputs, omit the `value` binding.
 
 ```vue
 <TextInput

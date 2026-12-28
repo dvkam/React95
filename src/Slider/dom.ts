@@ -42,8 +42,10 @@ function sliderDefaults(
   frame: SliderOptions
 ): SliderOptions {
   const step = root.dataset['step'] ?? input.step;
+  const { '--kit95-slider-size': size, ...style } = frame.style ?? {};
   const settings: SliderOptions = {
     ...frame,
+    style,
     min: Number(input.min || 0),
     max: Number(input.max || 100),
     step: step === 'null' ? null : Number(step) || 1,
@@ -52,7 +54,8 @@ function sliderDefaults(
     defaultValue: Number(input.defaultValue || input.min || 0),
     disabled: input.disabled
   };
-  if (input.id) settings.id = input.id;
+  if (size !== undefined) settings.size = size;
+  if (input.id || root.id) settings.id = input.id || root.id;
   if (input.name) settings.name = input.name;
   if (input.hasAttribute('tabindex')) settings.tabIndex = input.tabIndex;
   const form = input.getAttribute('form');
@@ -96,11 +99,14 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
       return node.querySelector<HTMLInputElement>(
         ':scope > input[type="range"].kit95-slider-input'
       );
-    }
+    },
+    true
   );
   let root = claimed?.root ?? el(options.as ?? 'div');
   activeControls.add(root);
   const input = claimed?.field ?? el('input', 'kit95-slider-input');
+  // React puts the id on the frame. The standalone renderer labels the input.
+  const frameId = Boolean(claimed && root.id && !input.id);
   const groove =
     claimed?.root.querySelector<HTMLElement>(':scope > .kit95-slider-groove') ??
     el('span', 'kit95-slider-groove');
@@ -160,7 +166,7 @@ export function mountSlider(host: HTMLElement, options: SliderOptions = {}) {
     );
     frame(root, SLIDER_CLASS_NAME, next);
     updateField(root, input, next);
-    attribute(input, 'id', id);
+    attribute(frameId ? root : input, 'id', id);
     attribute(input, 'tabindex', tabIndex);
     attribute(input, 'aria-label', label ?? ariaLabel);
     attribute(input, 'aria-labelledby', labelledBy ?? ariaLabelledBy);

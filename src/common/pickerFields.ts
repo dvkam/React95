@@ -18,12 +18,17 @@ export function claimPicker<
   options: PickerFieldOptions & HydrateOptions,
   tag: K,
   base: string,
-  find: (root: HTMLElementTagNameMap[K]) => T | null
+  find: (root: HTMLElementTagNameMap[K]) => T | null,
+  allowFrameId = false
 ) {
   const match: { field: T | null } = { field: null };
   const control = claimControl(host, options, tag, base, root => {
     const field = find(root);
-    if (!field || !matchesField(field, options)) return false;
+    if (
+      !field ||
+      !matchesField(field, options, allowFrameId && !field.id ? root : field)
+    )
+      return false;
     match.field = field;
     return true;
   });
