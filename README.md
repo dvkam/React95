@@ -777,12 +777,12 @@ Tab enters the tree once. Up and Down move between enabled items. Right opens a 
 
 The selected label now stays highlighted when focus moves. A dotted outline marks the focused label. Click, Enter or Space selects an item and toggles it if it has children. If a parent closes the focused branch, focus returns to the nearest visible ancestor.
 
-For plain HTML, load the same stylesheets and use the controller with native disclosures and buttons.
+For plain HTML, load the same stylesheets and use the controller with native disclosures and buttons. Give each disclosure the same name as its visible summary. The branch takes its name from the disclosure. Child items keep their own names when the branch opens.
 
 ```html
 <ul class="kit95-tree-view" id="files" role="tree" aria-label="Files">
-  <li class="kit95-tree-item" role="treeitem" aria-label="Mail">
-    <details class="kit95-tree-details" open>
+  <li class="kit95-tree-item" role="treeitem" aria-expanded="true">
+    <details class="kit95-tree-details" aria-label="Mail" open>
       <summary class="kit95-tree-summary">
         <span class="kit95-tree-title">
           <span class="kit95-tree-icon" aria-hidden="true"></span>

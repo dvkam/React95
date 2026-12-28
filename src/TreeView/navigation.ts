@@ -188,6 +188,9 @@ export function bindTreeNavigation(root: HTMLElement) {
           candidate => {
             const name =
               candidate.getAttribute('aria-label') ??
+              candidate
+                .querySelector(':scope > details')
+                ?.getAttribute('aria-label') ??
               triggerFor(candidate)?.textContent;
             return name?.trim().toLocaleLowerCase().startsWith(query);
           }

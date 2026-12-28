@@ -133,14 +133,18 @@ function TreeInner<T>(
           key={key}
           className='kit95-tree-item'
           role='treeitem'
-          aria-label={item.label}
+          aria-label={branch ? undefined : item.label}
           aria-expanded={branch ? isOpen : undefined}
           aria-selected={choice === item.id}
           aria-disabled={inactive || undefined}
           tabIndex={item === tabStop ? 0 : -1}
         >
           {branch ? (
-            <details className='kit95-tree-details' open={isOpen}>
+            <details
+              className='kit95-tree-details'
+              open={isOpen}
+              aria-label={item.label}
+            >
               <summary
                 className='kit95-tree-summary'
                 tabIndex={-1}

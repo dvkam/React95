@@ -396,7 +396,10 @@ async function checkPage(page, { html, script }) {
     .filter({ hasText: 'Paper' })
     .waitFor();
   await first.getByRole('treeitem', { name: 'Letter.txt' }).press('ArrowLeft');
-  await first.locator('[role="treeitem"][aria-label="Files"]:focus').waitFor();
+  await first
+    .getByRole('treeitem', { name: 'Files', exact: true })
+    .and(page.locator(':focus'))
+    .waitFor();
   await page.evaluate(() => window.root.unmount());
   assert.equal(await page.locator('#root *').count(), 0);
   assert.deepEqual(await page.evaluate(() => window.issues), []);
