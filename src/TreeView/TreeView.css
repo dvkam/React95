@@ -14,6 +14,7 @@
 .kit95-tree-item {
   /* Do not pass an ancestor's selection or focus to its children. */
   --kit95-tree-selection: transparent;
+  --kit95-tree-mark: none;
   --kit95-tree-color: currentColor;
   --kit95-tree-outline: none;
   --kit95-tree-focus: var(--kit95-material-text, #0a0a0a);
@@ -125,9 +126,12 @@
 }
 
 .kit95-tree-text {
+  position: relative;
   display: inline-block;
   line-height: 1;
   padding: 4px;
+  padding-inline-start: 8px;
+  margin-inline-start: -4px;
   margin-block: -2px;
   overflow-wrap: anywhere;
   color: var(--kit95-tree-color);
@@ -135,6 +139,15 @@
   outline: var(--kit95-tree-outline);
   /* Keep the dots on the selected row's fill, independent of the host. */
   outline-offset: -2px;
+}
+
+/* The solid mark stays on the selection when keyboard focus moves. */
+.kit95-tree-text::before {
+  content: var(--kit95-tree-mark);
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 3px;
+  border-inline-start: 2px solid currentColor;
 }
 
 .kit95-tree-title:where([data-disabled]),
@@ -146,6 +159,7 @@
 }
 
 .kit95-tree-item:where([aria-selected='true']:not([aria-disabled='true'])) {
+  --kit95-tree-mark: '';
   --kit95-tree-selection: var(--kit95-hover-background, #060084);
   --kit95-tree-color: var(--kit95-material-text-invert, #fefefe);
   --kit95-tree-focus: var(--kit95-focus-secondary, #fefe03);

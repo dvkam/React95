@@ -270,6 +270,19 @@
   cursor: default;
 }
 
+.kit95-select__option:where([aria-selected='true']) {
+  position: relative;
+}
+
+/* The dotted ring can move to another option before the user commits. */
+.kit95-select__option:where([aria-selected='true'])::before {
+  content: '';
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: 3px;
+  border-inline-start: 2px solid currentColor;
+}
+
 .kit95-select__option:where(:focus) {
   outline: none;
 }
