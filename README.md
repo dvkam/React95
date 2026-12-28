@@ -4,7 +4,11 @@ Kit95 is a Windows 95 component library with 34 control families and 59 themes. 
 
 Use [all 34 families](./examples/controls.md) in plain JavaScript or TypeScript, React, Vue, Angular, Svelte and Solid. See [how each integration renders](./ARCHITECTURE.md#what-ships-today).
 
-Run `pnpm run playground` for interactive examples, code snippets and a theme picker. Run `pnpm start` for Storybook. The [example apps](./examples/README.md) install the same package your app will use.
+Run `pnpm run playground` for interactive examples, code snippets and a theme picker. Build the [packed playground](./playground/README.md#compare-framework-adapters) to try all 34 families in each integration and copy the source for each example.
+
+For pages that work with links and forms, start with [styled HTML](./examples/fields.md#render-fields-on-the-server). The [directory example](./examples/directory/) adds TokenField search suggestions when JavaScript loads. See [how to choose a rendering approach](./ARCHITECTURE.md#choose-how-much-javascript-to-send).
+
+Run `pnpm start` for Storybook. The [example apps](./examples/README.md) install the same package your app will use.
 
 Kit95 is a fork of [React95](https://github.com/react95-io/React95), originally created by [Artur Bień](https://github.com/arturbien) and its contributors. [CI](https://github.com/dvkam/React95/actions/workflows/ci.yml)
 
