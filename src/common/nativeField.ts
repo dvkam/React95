@@ -26,9 +26,13 @@ export function fieldAttributes(
   input.required = Boolean(next.required);
 }
 
-export function matchesField(field: Element, options: FieldOptions) {
+export function matchesField(
+  field: Element,
+  options: FieldOptions,
+  identity = field
+) {
   return (
-    (options.id === undefined || field.id === options.id) &&
+    (options.id === undefined || identity.id === options.id) &&
     (options.name === undefined ||
       field.getAttribute('name') === options.name) &&
     (options.form === undefined || field.getAttribute('form') === options.form)

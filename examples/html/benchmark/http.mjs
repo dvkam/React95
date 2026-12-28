@@ -28,21 +28,23 @@ export async function serve(files, encoding, api) {
     assets.set(
       url,
       typeof contents === 'function'
-        ? () => compress(contents())
+        ? path => compress(contents(path))
         : compress(contents)
     );
   }
 
   const server = createServer((request, response) => {
     const { method, url } = request;
-    const asset = assets.get(url);
+    const rootForm =
+      url.startsWith('/?') && typeof assets.get('/') === 'function';
+    const asset = assets.get(rootForm ? '/' : url);
     const json =
       asset === undefined && method === 'GET' ? api?.(url) : undefined;
     const body =
       json !== undefined
         ? compress(json)
         : typeof asset === 'function'
-          ? asset()
+          ? asset(url)
           : asset;
     requests.push({ method, url, [encoding]: body?.length });
     if (method !== 'GET' || !body) {
@@ -54,7 +56,9 @@ export async function serve(files, encoding, api) {
       'Content-Encoding': encoding,
       'Content-Length': body.length,
       'Content-Type':
-        json !== undefined ? 'application/json' : types[extname(url)]
+        json !== undefined
+          ? 'application/json'
+          : types[extname(rootForm ? '/' : url)]
     });
     response.end(body);
   });

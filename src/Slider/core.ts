@@ -88,6 +88,7 @@ export function createSliderController(
     if (
       disabled() ||
       event.defaultPrevented ||
+      event.isComposing ||
       event.altKey ||
       event.ctrlKey ||
       event.metaKey
