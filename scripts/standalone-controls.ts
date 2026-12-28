@@ -197,7 +197,11 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     cssMarkers: ['.kit95-color-input', '.kit95-color-input__preview'],
     smokeCheck: {
       component: 'ColorInput',
-      props: { defaultValue: '#135790', name: 'accent' },
+      props: {
+        'aria-label': 'Accent color',
+        defaultValue: '#135790',
+        name: 'accent'
+      },
       expectedHtml: [
         'kit95-color-input',
         'type="color"',
@@ -513,7 +517,7 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     cssMarkers: ['.kit95-number-input', '.kit95-number-input__field'],
     smokeCheck: {
       component: 'NumberInput',
-      props: { defaultValue: 3, width: 130 },
+      props: { 'aria-label': 'Copies', defaultValue: 3, width: 130 },
       expectedHtml: [
         'kit95-number-input',
         'aria-label="Increment"',
@@ -680,7 +684,12 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     cssMarkers: ['.kit95-slider', '.kit95-slider-thumb'],
     smokeCheck: {
       component: 'Slider',
-      props: { defaultValue: 25, size: 120, name: 'volume' },
+      props: {
+        'aria-label': 'Volume',
+        defaultValue: 25,
+        size: 120,
+        name: 'volume'
+      },
       expectedHtml: [
         'class="kit95-slider"',
         '--kit95-slider-size:120px',
@@ -831,7 +840,12 @@ export const STANDALONE_CONTROLS: readonly StandaloneControl[] = [
     cssMarkers: ['.kit95-text-input', '.kit95-text-input__field'],
     smokeCheck: {
       component: 'TextInput',
-      props: { multiline: true, rows: 3, defaultValue: 'Notes' },
+      props: {
+        'aria-label': 'Comments',
+        multiline: true,
+        rows: 3,
+        defaultValue: 'Notes'
+      },
       expectedHtml: ['kit95-text-input', '<textarea', 'rows="3"', 'Notes']
     }
   },

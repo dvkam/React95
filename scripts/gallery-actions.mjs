@@ -11,7 +11,10 @@ export async function checkActions(page, rtl) {
   await role('button', 'button').press('Space');
   await page.locator('main[data-pressed=true]').waitFor();
 
-  const text = role('text-input', 'textbox');
+  const text = family('text-input').getByRole('textbox', { name: 'Comments' });
+  await family('number-input')
+    .getByRole('spinbutton', { name: 'Copies' })
+    .waitFor();
   assert.equal(await text.inputValue(), 'Notes');
   await text.press('End');
   await text.press('Enter');
@@ -47,13 +50,13 @@ export async function checkActions(page, rtl) {
   await page.keyboard.press('o');
   await focus(items.first());
 
-  const slider = role('slider', 'slider');
+  const slider = family('slider').getByRole('slider', { name: 'Volume' });
   await slider.press(rtl ? 'ArrowLeft' : 'ArrowRight');
   assert.equal(await slider.inputValue(), '26');
   await slider.press('Home');
   assert.equal(await slider.inputValue(), '0');
 
-  const color = family('color-input').locator('input[type=color]');
+  const color = family('color-input').getByLabel('Accent color');
   await color.evaluate(input => {
     Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
@@ -76,6 +79,57 @@ export async function checkActions(page, rtl) {
   await focus(day('Friday, August 25, 1995'));
   await page.keyboard.press('PageDown');
   await focus(day('Monday, September 25, 1995'));
+
+  const picker = family('file-drop-field');
+  const input = picker.locator('input[type=file]');
+  const letter = {
+    name: 'Letter.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Hello')
+  };
+  await input.setInputFiles([
+    letter,
+    { ...letter, name: 'Wrong.csv', mimeType: 'text/csv' }
+  ]);
+  const events = async name =>
+    JSON.parse(await page.locator('main').getAttribute('data-' + name));
+  const firstPick = { accepted: ['Letter.txt'], rejected: ['Wrong.csv'] };
+  assert.deepEqual(await events('files'), [firstPick]);
+  assert.equal(await input.inputValue(), '');
+  await picker
+    .getByRole('button', { name: 'Dismiss Wrong.csv' })
+    .press('Enter');
+  await focus(input);
+  await picker.locator('.kit95-file-drop-field__well').evaluate(well => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(
+      new File(['Hello'], 'Drop.txt', { type: 'text/plain' })
+    );
+    for (const type of ['dragenter', 'dragover', 'drop']) {
+      well.dispatchEvent(
+        new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer })
+      );
+    }
+  });
+  assert.deepEqual(await events('files'), [
+    firstPick,
+    { accepted: ['Drop.txt'], rejected: [] }
+  ]);
+  const remove = family('transfer-queue').getByRole('button', {
+    name: 'Remove Letter.txt'
+  });
+  await remove.press('Space');
+  assert.deepEqual(await events('transfer'), [{ id: 'a', action: 'remove' }]);
+  await focus(remove);
+
+  const heading = role('table', 'columnheader');
+  assert.equal(await heading.getAttribute('aria-sort'), 'ascending');
+  const sort = heading.getByRole('button', { name: 'Name' });
+  await sort.press('Enter');
+  assert.deepEqual(await events('sort'), [
+    { column: 'name', direction: 'desc' }
+  ]);
+  await focus(sort);
 
   const tree = role('tree-view', 'treeitem');
   const files = tree.first();
