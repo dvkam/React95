@@ -34,6 +34,8 @@ export function createLookup(
   let timer: ReturnType<typeof setTimeout>;
   let active: AbortController | undefined;
   let disposed = false;
+  let latest = '';
+  let revision = 0;
 
   function cancel() {
     clearTimeout(timer);
@@ -41,10 +43,29 @@ export function createLookup(
     active = undefined;
   }
 
+  function publish(term: string, page: Page) {
+    // Narrow only a complete result. A later page could contain the best match.
+    if (term !== latest && (!page.complete || !latest.startsWith(term)))
+      return false;
+    cancel();
+    receive({
+      suggestions:
+        term === latest
+          ? page.people
+          : page.people.filter(person => matches(person, latest)),
+      busy: false
+    });
+    return true;
+  }
+
   function search(query: string) {
     if (disposed) return;
-    cancel();
+    const version = ++revision;
     const term = query.trim().toLowerCase();
+    // Give a pending prefix one more typing pause to answer the new query.
+    if (reuseResults && term.startsWith(latest)) clearTimeout(timer);
+    else cancel();
+    latest = term;
     if (!term) {
       receive({ suggestions: [], busy: false });
       return;
@@ -53,37 +74,35 @@ export function createLookup(
       const now = Date.now();
       for (const [key, { page, expires }] of pages) {
         if (now >= expires) pages.delete(key);
-        // Narrow only a complete result. A later page could contain the best match.
-        else if (term === key || (page.complete && term.startsWith(key))) {
-          receive({
-            suggestions: page.people.filter(person => matches(person, term)),
-            busy: false
-          });
-          return;
-        }
+        else if (publish(key, page)) return;
       }
     }
-    const controller = new AbortController();
-    active = controller;
     async function load() {
+      active?.abort();
+      const controller = new AbortController();
+      active = controller;
       let page: Page;
       try {
         page = await request(term, controller.signal);
       } catch {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted && term === latest) {
+          active = undefined;
+          clearTimeout(timer);
           receive({ error: 'Try again.', busy: false, suggestions: [] });
+        }
         return;
       }
       if (controller.signal.aborted) return;
+      active = undefined;
       if (reuseResults) {
         const oldest = pages.keys().next();
         if (pages.size === 8 && !oldest.done) pages.delete(oldest.value);
         pages.set(term, { page, expires: Date.now() + 30000 });
-      }
-      receive({ suggestions: page.people, busy: false });
+        publish(term, page);
+      } else receive({ suggestions: page.people, busy: false });
     }
     receive({ suggestions: [], busy: true });
-    if (controller.signal.aborted) return;
+    if (version !== revision) return;
     if (waitForPause)
       timer = setTimeout(() => {
         void load();
@@ -94,6 +113,8 @@ export function createLookup(
     search,
     destroy() {
       disposed = true;
+      revision++;
+      latest = '';
       cancel();
       pages.clear();
     }

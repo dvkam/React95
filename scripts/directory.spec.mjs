@@ -35,6 +35,100 @@ describe('directory suggestions', () => {
     });
   });
 
+  async function pendingQuery(term) {
+    const first = Promise.withResolvers();
+    const request = vi.fn(people).mockReturnValueOnce(first.promise);
+    const receive = vi.fn();
+    const lookup = createLookup(receive, request);
+    lookup.search(term);
+    await flush();
+    return {
+      first,
+      request,
+      receive,
+      lookup,
+      signal: request.mock.calls[0][1]
+    };
+  }
+
+  it.each(['sam lee', 'sam xyz', ' SA '])(
+    'uses a complete pending prefix to answer "%s" before its next request',
+    async query => {
+      const { first, request, receive, lookup, signal } =
+        await pendingQuery('sa');
+      lookup.search(query);
+      expect(signal.aborted).toBe(false);
+      first.resolve(people('sa'));
+      await vi.advanceTimersByTimeAsync(1);
+      expect(receive).toHaveBeenLastCalledWith({
+        busy: false,
+        suggestions: people(query.trim().toLowerCase()).people
+      });
+      await flush();
+      expect(request).toHaveBeenCalledOnce();
+    }
+  );
+
+  it.each(['incomplete', 'failed'])(
+    'keeps the next search scheduled after a pending prefix is %s',
+    async outcome => {
+      const { first, request, receive, lookup } = await pendingQuery('s');
+      lookup.search('sofia');
+      if (outcome === 'failed') first.reject(new Error('offline'));
+      else first.resolve(people('s'));
+      await vi.advanceTimersByTimeAsync(99);
+      expect(receive).toHaveBeenCalledTimes(2);
+      expect(receive).toHaveBeenLastCalledWith({ busy: true, suggestions: [] });
+      await vi.advanceTimersByTimeAsync(1);
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(receive).toHaveBeenLastCalledWith({
+        busy: false,
+        suggestions: people('sofia').people
+      });
+    }
+  );
+
+  it.each(['sam', ''])(
+    'aborts a narrower search when the user returns to "%s"',
+    async query => {
+      const { first, request, receive, lookup, signal } =
+        await pendingQuery('sam lee');
+      lookup.search(query);
+      expect(signal.aborted).toBe(true);
+      first.resolve(people('sam lee'));
+      await flush();
+      expect(receive).toHaveBeenLastCalledWith({
+        busy: false,
+        suggestions: query ? people(query).people : []
+      });
+      expect(request).toHaveBeenCalledTimes(query ? 2 : 1);
+      expect(receive).toHaveBeenCalledTimes(query ? 3 : 2);
+    }
+  );
+
+  it('aborts the prefix as soon as the longer search starts', async () => {
+    const { first, receive, lookup, signal } = await pendingQuery('sa');
+    lookup.search('sam');
+    expect(signal.aborted).toBe(false);
+    await flush();
+    expect(signal.aborted).toBe(true);
+    first.resolve(people('sa'));
+    await flush();
+    expect(receive).toHaveBeenLastCalledWith({
+      busy: false,
+      suggestions: people('sam').people
+    });
+  });
+
+  it('schedules one request if the busy callback repeats the search', async () => {
+    const request = vi.fn(people);
+    const receive = vi.fn().mockImplementationOnce(() => lookup.search('Sam'));
+    const lookup = createLookup(receive, request);
+    lookup.search('sam');
+    await flush();
+    expect(request).toHaveBeenCalledOnce();
+  });
+
   it('asks the server when a match may be beyond the first page', async () => {
     const request = vi.fn(people);
     const receive = vi.fn();
