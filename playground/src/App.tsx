@@ -19,6 +19,11 @@ import {
   useState
 } from 'react';
 
+import {
+  Accessibility,
+  PreviewPreferences,
+  useAccessibility
+} from './components/Accessibility';
 import { CommandPalette } from './components/CommandPalette';
 import { focusMainFallback } from './components/focus';
 import {
@@ -49,6 +54,8 @@ import { CatalogView } from './views/CatalogView';
 import { DocsView } from './views/DocsView';
 import { ThemesView } from './views/ThemesView';
 import { WorkbenchView } from './views/WorkbenchView';
+
+import focusCss from './focus.css?inline';
 
 const AdaptersView = lazy(async () => {
   try {
@@ -113,7 +120,8 @@ export function App() {
   const [workbenchZoom200, setWorkbenchZoom200] = useState(false);
   const [workbenchResetKey, setWorkbenchResetKey] = useState(0);
   const [sidebarFilter, setSidebarFilter] = useState('');
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const access = useAccessibility();
+  const { settings, reduceMotion } = access;
   const [status, setStatusText] = useState<PlaygroundStatus>(
     'Ready. Press Ctrl+K to open Run / Command.'
   );
@@ -130,8 +138,10 @@ export function App() {
   const focusWorkbench = useRef(false);
 
   const statusText = typeof status === 'string' ? status : status.text;
-  const announcedByQueue =
-    typeof status !== 'string' && status.kind === 'outcome';
+  const silentStatus =
+    typeof status === 'string'
+      ? settings.quietStatus
+      : status.kind === 'outcome';
 
   const activeTheme = useMemo(() => getThemeByKey(themeKey), [themeKey]);
   const activeThemeLabel = useMemo(
@@ -167,15 +177,6 @@ export function App() {
   }, [activeView]);
 
   useEffect(() => {
-    document.documentElement.dataset['reducedMotion'] = reducedMotion
-      ? 'true'
-      : 'false';
-    return () => {
-      delete document.documentElement.dataset['reducedMotion'];
-    };
-  }, [reducedMotion]);
-
-  useEffect(() => {
     const id = window.setInterval(
       () => setClock(formatClock(new Date())),
       30000
@@ -185,7 +186,13 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.keyCode === 229 ||
+        (e.target instanceof Element && e.target.closest('.pg-access'))
+      )
+        return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (modal?.kind === 'alert') {
@@ -229,9 +236,12 @@ export function App() {
       const copy = ALERT_MESSAGES[kind];
       setAlerts(prev => [...prev.slice(-2), { id, kind, ...copy }]);
       setStatusText(`Tray alert sent (${kind}).`);
-      window.setTimeout(() => handleDismissAlert(id), 5000);
+      window.setTimeout(
+        () => handleDismissAlert(id),
+        settings.longAlerts ? 30000 : 5000
+      );
     },
-    [handleDismissAlert]
+    [handleDismissAlert, settings.longAlerts]
   );
 
   const openCommandPalette = useCallback(
@@ -262,7 +272,6 @@ export function App() {
     setWorkbenchRtl(false);
     setWorkbenchZoom200(false);
     setWorkbenchResetKey(k => k + 1);
-    setReducedMotion(false);
     setSidebarFilter('');
     setAlerts([]);
     setModal(null);
@@ -352,15 +361,12 @@ export function App() {
 
   return (
     <PlaygroundTheme theme={activeTheme}>
-      <div
-        className='pg-desktop'
-        data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      >
-        <Window
-          className='pg-app-window'
-          role='application'
-          aria-label='Kit95 component playground'
-        >
+      {settings.strongFocus && <style>{focusCss}</style>}
+      <Button className='pg-skip' onClick={() => mainRef.current?.focus()}>
+        Skip to main content
+      </Button>
+      <div className='pg-desktop'>
+        <Window className='pg-app-window'>
           <WindowHeader className='pg-window-header'>
             <div className='pg-window-title'>
               <svg
@@ -389,6 +395,17 @@ export function App() {
             <div className='pg-window-actions'>
               <Button
                 size='sm'
+                className='pg-access-button'
+                aria-haspopup='dialog'
+                onClick={event => {
+                  event.currentTarget.focus();
+                  access.dialog.current?.showModal();
+                }}
+              >
+                Accessibility
+              </Button>
+              <Button
+                size='sm'
                 square
                 aria-label='Reset playground state'
                 title='Reset playground state'
@@ -401,7 +418,7 @@ export function App() {
 
           <div
             className='pg-menubar'
-            role='menubar'
+            role='navigation'
             aria-label='Playground menu'
           >
             <div className='pg-menubar-items'>
@@ -477,7 +494,7 @@ export function App() {
 
           <div
             className='pg-toolbar-row'
-            role='toolbar'
+            role='group'
             aria-label='Playground quick controls'
           >
             <div className='pg-toolbar-group'>
@@ -533,22 +550,6 @@ export function App() {
                     <option value={themeKey}>{activeThemeLabel}</option>
                   )}
               </select>
-              <Button
-                size='sm'
-                className='pg-hide-sm'
-                active={reducedMotion}
-                aria-pressed={reducedMotion}
-                onClick={() => {
-                  setReducedMotion(v => !v);
-                  setStatusText(
-                    reducedMotion
-                      ? 'Standard motion restored.'
-                      : 'Reduced motion enabled.'
-                  );
-                }}
-              >
-                Reduced motion
-              </Button>
             </div>
           </div>
 
@@ -599,7 +600,15 @@ export function App() {
                     </div>
                   </div>
                   <Suspense fallback={<p role='status'>Loading adapters...</p>}>
-                    <AdaptersView themeKey={themeKey} />
+                    <PreviewPreferences.Provider
+                      value={{
+                        startAtExample: settings.startAtExample,
+                        strongFocus: settings.strongFocus,
+                        reduceMotion
+                      }}
+                    >
+                      <AdaptersView themeKey={themeKey} />
+                    </PreviewPreferences.Provider>
                   </Suspense>
                 </>
               )}
@@ -672,9 +681,9 @@ export function App() {
               style={{ padding: '2px 8px' }}
             >
               <span role='status' aria-live='polite'>
-                {announcedByQueue ? null : statusText}
+                {silentStatus ? null : statusText}
               </span>
-              {announcedByQueue ? statusText : null}
+              {silentStatus ? statusText : null}
             </Frame>
             <Frame
               variant='status'
@@ -688,12 +697,13 @@ export function App() {
               className='pg-tabular pg-hide-sm'
               style={{ padding: '2px 8px' }}
             >
-              Motion: {reducedMotion ? 'reduced' : 'standard'}
+              Motion: {reduceMotion ? 'reduced' : 'standard'}
             </Frame>
           </div>
         </Window>
       </div>
 
+      <Accessibility {...access} />
       <AppBar
         position='fixed'
         className='pg-taskbar'
@@ -765,7 +775,7 @@ export function App() {
         isActive={activeOverlay === 'cmdk'}
         theme={activeTheme}
         activeThemeKey={themeKey}
-        reducedMotion={reducedMotion}
+        reducedMotion={settings.reduceMotion}
         workbenchRtl={workbenchRtl}
         workbenchZoom200={workbenchZoom200}
         workbenchStress={workbenchStress}
@@ -786,10 +796,14 @@ export function App() {
         onFireAlert={handleFireAlert}
         onOpenInspector={() => setDrawer({ open: true, mode: 'inspector' })}
         onToggleReducedMotion={() => {
-          const next = !reducedMotion;
-          setReducedMotion(next);
+          const next = !settings.reduceMotion;
+          access.update({ reduceMotion: next });
           setStatusText(
-            next ? 'Reduced motion enabled.' : 'Standard motion restored.'
+            next
+              ? 'Reduced motion enabled.'
+              : access.systemMotion
+                ? 'System settings still reduce motion.'
+                : 'Standard motion restored.'
           );
         }}
         onToggleRtl={() => {

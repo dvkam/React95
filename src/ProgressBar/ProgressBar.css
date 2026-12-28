@@ -56,7 +56,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .kit95-progress-bar:where(:not([data-variant='tile']))
+  .kit95-progress-bar:where(
+      :not([data-variant='tile'], [data-kit95-reduced-motion] *)
+    )
     .kit95-progress-bar__value::after {
     transition: clip-path 0.4s linear;
   }
