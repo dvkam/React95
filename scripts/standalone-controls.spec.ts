@@ -151,6 +151,7 @@ const SHIPPED_SUBPATHS: readonly string[] = [
   './dist/Slider/Slider.css',
   './table',
   './table/core',
+  './table/server',
   './table.css',
   './Table/Table.css',
   './dist/Table/Table.css',

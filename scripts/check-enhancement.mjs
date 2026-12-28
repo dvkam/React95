@@ -595,6 +595,61 @@ async function check(browser, { app, html, script, css }) {
   }
 }
 
+const sortKey = 'Name + "A&B" β';
+const reportHTML = await server(
+  'html',
+  `
+  import { renderTable } from 'kit95/table/server';
+  const column = ${JSON.stringify(sortKey)};
+  function report(caption) {
+    return renderTable({
+      caption,
+      columns: [{ key: column, label: 'Name' }, { key: 'id', label: 'ID', sortable: false }],
+      rows: [{ [column]: 'Report', id: 1 }],
+      sort: { column, direction: 'asc' },
+      sortButton(next) {
+        return { form: 'files', name: 'sort', value: JSON.stringify(next) };
+      }
+    });
+  }
+  export const html = '<form id="files" action="/order"><input type="hidden" name="folder" value="inbox"></form>'
+    + report('Files') + '<fieldset disabled>' + report('Locked') + '</fieldset>';
+`
+);
+
+async function checkNativeTable(browser) {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.route('https://kit95.test/**', route =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><meta charset="utf-8">' + reportHTML
+      })
+    );
+    await page.goto('https://kit95.test/');
+    const files = page.getByRole('table', { name: 'Files' });
+    const locked = page.getByRole('table', { name: 'Locked' });
+    assert.ok(await locked.getByRole('button').isDisabled());
+    assert.equal(await files.getByRole('button').count(), 1);
+    const heading = files.getByRole('columnheader', { name: 'Name' });
+    assert.equal(await heading.getAttribute('aria-sort'), 'ascending');
+    await Promise.all([
+      page.waitForURL(url => url.pathname === '/order'),
+      heading.getByRole('button').press('Enter')
+    ]);
+    const params = new URL(page.url()).searchParams;
+    assert.deepEqual(
+      [...params],
+      [
+        ['folder', 'inbox'],
+        ['sort', JSON.stringify({ column: sortKey, direction: 'desc' })]
+      ]
+    );
+  } finally {
+    await page.close();
+  }
+}
+
 const fixtures = [];
 for (const app of ['html', 'vue', 'solid', 'svelte', 'angular'])
   fixtures.push(await fixture(app));
@@ -611,6 +666,11 @@ for (const engine of process.argv.includes('--all-browsers')
       : {}
   );
   try {
+    await checkNativeTable(browser);
+    console.log(
+      engine,
+      'table submitted the next sort order without JavaScript'
+    );
     await checkNative(browser, css);
     console.log(
       engine,

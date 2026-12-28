@@ -1185,9 +1185,13 @@ assert.ok(bytes <= 6300, 'NumberInput DOM exceeds 6,300 gzip bytes');
     stdio: 'inherit'
   });
 
-  const serverImport = "import * as fields from 'kit95/fields/server';";
+  const serverImport = [
+    "import * as fields from 'kit95/fields/server';",
+    "import { renderTable } from 'kit95/table/server';"
+  ].join('\n');
   const frameworkNeutralImports = [serverImport];
   const frameworkNeutralAssertions = [
+    "assert.match(renderTable({ caption: 'A & B', bodies: [] }), /A &amp; B/);",
     "assert.match(fields.renderButton({ children: 'A & B' }), /A &amp; B/);",
     "assert.match(fields.renderAnchor({ href: '#help' }), /kit95-anchor/);",
     'assert.match(fields.renderTextInput({ multiline: true }), /<textarea/);',
