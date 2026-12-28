@@ -8,7 +8,7 @@
     "typecheck": "tsc --ignoreConfig --noEmit --target es2026 --module preserve --jsx react-jsx --strict --skipLibCheck false --types vite/client main.tsx controls/main.tsx",
     "dev": "vite",
     "preview": "vite preview",
-    "build:controls": "vite build controls --outDir ../dist/controls --emptyOutDir --target es2026"
+    "build:controls": "vite build controls --outDir ../dist/controls --emptyOutDir --config ../shared/vite.config.ts"
   },
   "dependencies": {
     "kit95": "file:../..",

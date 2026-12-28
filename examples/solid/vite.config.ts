@@ -1,9 +1,9 @@
 import solid from '@solidjs/vite-plugin';
 import { defineConfig } from 'vite';
 
+import shared from '../shared/vite.config';
+
 export default defineConfig({
-  plugins: [solid()],
-  build: {
-    target: 'es2026'
-  }
+  ...shared,
+  plugins: [solid()]
 });
