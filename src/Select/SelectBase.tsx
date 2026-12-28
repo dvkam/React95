@@ -54,7 +54,7 @@ function SelectInnerOption<T>({
   selected,
   setRef
 }: {
-  activateOptionIndex: (optionIndex: number) => void;
+  activateOptionIndex: (optionIndex: number, option: SelectOption<T>) => void;
   active: boolean;
   comboId: string | undefined;
   formatOption: SelectProps<T>['formatOption'];
@@ -64,8 +64,8 @@ function SelectInnerOption<T>({
   setRef: (ref: HTMLDivElement | null, optionIndex: number) => void;
 }) {
   const handleOnMouseEnter = useCallback(() => {
-    activateOptionIndex(index);
-  }, [activateOptionIndex, index]);
+    activateOptionIndex(index, option);
+  }, [activateOptionIndex, index, option]);
 
   const handleSetRef = useCallback(
     (ref: HTMLDivElement | null) => {

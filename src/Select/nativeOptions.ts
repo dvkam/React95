@@ -65,5 +65,5 @@ export function nativeOptions(items: Items = []) {
     const match = choices.findIndex(option => option.value === value);
     return match < 0 ? first : match;
   }
-  return { choices, rows, single };
+  return { choices, rows, single, grouped: groups.size > 0 };
 }

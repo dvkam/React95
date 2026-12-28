@@ -434,12 +434,14 @@ export const useSelectState = <T>({
     [handleKeyDown, onKeyDown, selectRef]
   );
 
-  // Activate handler when MouseEntering an option
+  // The row already has its option. Keep the handler stable when a
+  // parent changes one row and reuses the rest.
   const handleActivateOptionIndex = useCallback(
-    (index: number) => {
-      activateOption(index);
+    (index: number, option: SelectOption<T>) => {
+      activeIndexRef.current = index;
+      setActiveOption(option);
     },
-    [activateOption]
+    []
   );
 
   // Blur handler for the select button

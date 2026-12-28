@@ -176,13 +176,16 @@ const quality: SelectOptions<number> = {
   ariaLabel: 'Print quality',
   name: 'dpi',
   options: [
-    { value: 150, label: 'Draft' },
-    { value: 300, label: 'Normal' },
-    { value: 600, label: 'Fine', disabled: true }
+    { value: 150, label: 'Draft (150 dpi)' },
+    { value: 300, label: 'Normal (300 dpi)' },
+    { value: 600, label: 'Fine (600 dpi) unavailable', disabled: true }
   ],
   formatOption(option) {
     const row = document.createElement('span');
-    row.append(option.label + ' (' + option.value + ' dpi)');
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '▧ ';
+    row.append(icon, option.label ?? String(option.value));
     return row;
   },
   formatDisplay: option => option.value + ' dpi',
@@ -194,7 +197,9 @@ const quality: SelectOptions<number> = {
 mountSelect(document.getElementById('print')!, quality);
 ```
 
-`formatOption` draws each menu row. `formatDisplay` draws the selected value. Return text, a number or a separate DOM node for each position. In React, return JSX. Keep controls and links out of the option. Include its label in the visible text. The menu uses that label for its accessible name and keyboard search. If there is no label, the menu uses the value.
+`formatOption` draws each menu row. `formatDisplay` draws the selected value. Return text, a number or a separate DOM node for each position. In React, return JSX. Keep controls and links out of the option.
+
+Put the entire visible name of each option in `label`, including units or availability. A formatted option uses this text for its accessible name and keyboard search. Without a label it uses the value. The formatter can style this text and add decorative icons with `aria-hidden="true"`.
 
 Without a value or default, Select starts on the first enabled option. Pointer, arrow keys and typeahead skip disabled options. An explicit `value` or `defaultValue` still displays and submits that value. Use SelectNative when disabled options must be absent from the submitted form.
 

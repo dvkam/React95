@@ -46,7 +46,10 @@ function setup(
         {...(block && { onMouseDown: cancel, onKeyDown: cancel })}
         {...(format && {
           formatOption: (option: Rate) => (
-            <strong data-index='0'>Rate {option.value}</strong>
+            <strong data-index='0'>
+              <span aria-hidden='true'>Rate {option.value}</span>
+              {option.label ?? option.value}
+            </strong>
           ),
           formatDisplay: (option: Rate) => (
             <code>{option.label ?? option.value}</code>
@@ -64,7 +67,10 @@ function setup(
         formatOption(option: Rate) {
           const label = document.createElement('strong');
           label.dataset['index'] = '0';
-          label.textContent = 'Rate ' + option.value;
+          const icon = document.createElement('span');
+          icon.setAttribute('aria-hidden', 'true');
+          icon.textContent = 'Rate ' + option.value;
+          label.append(icon, option.label ?? String(option.value));
           return label;
         },
         formatDisplay(option: Rate) {
@@ -229,6 +235,20 @@ describe.each(['React', 'DOM'] as const)('%s custom options', renderer => {
     key('Enter');
     expect(changes).not.toHaveBeenCalled();
     expect(read()).toBeNull();
+  });
+
+  it('keeps units and availability in a formatted option name', () => {
+    const options = [
+      { value: 150, label: 'Draft (150 dpi)' },
+      { value: 600, label: 'Fine (600 dpi) unavailable', disabled: true }
+    ];
+    const { ui, key } = setup(renderer, { options });
+    key('Enter');
+    for (const { label } of options) {
+      const row = ui.getByRole('option', { name: label });
+      expect(row).toHaveTextContent(label);
+      expect(row.querySelector('[aria-hidden]')).toBeInTheDocument();
+    }
   });
 
   it('allows the consumer to cancel keyboard and pointer opening', () => {

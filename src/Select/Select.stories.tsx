@@ -202,19 +202,16 @@ export function PrintQuality() {
         name='dpi'
         width={240}
         options={[
-          { value: 150, label: 'Draft' },
-          { value: 300, label: 'Normal' },
-          { value: 600, label: 'Fine', disabled: true }
+          { value: 150, label: 'Draft (150 dpi)' },
+          { value: 300, label: 'Normal (300 dpi)' },
+          { value: 600, label: 'Fine (600 dpi) unavailable', disabled: true }
         ]}
         value={dpi}
-        formatDisplay={({ label, value }) => (
+        formatDisplay={({ label }) => <strong>{label}</strong>}
+        formatOption={({ label }) => (
           <span>
-            <strong>{label}</strong> ({value} dpi)
-          </span>
-        )}
-        formatOption={({ label, value, disabled }) => (
-          <span>
-            {label} ({value} dpi){disabled && ' unavailable'}
+            <span aria-hidden='true'>▧ </span>
+            {label}
           </span>
         )}
         onChange={({ value }) => setDpi(value)}
