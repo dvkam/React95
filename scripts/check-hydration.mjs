@@ -83,6 +83,7 @@ function fixtureSource() {
     const fixtures = ${JSON.stringify(families)};
     const components = { ${controls.join(', ')} };
     const noop = () => {};
+    const blocked = () => { throw new Error('Read-only picker accepted an edit'); };
     const image = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="100"/%3E';
 
     function Sample({ fixture }) {
@@ -107,8 +108,17 @@ function fixtureSource() {
           return h(FileDropField, { onPick: noop });
         case 'FilterBar':
           return h(FilterBar, { ...props, onRemove: noop, onClear: noop });
+        case 'ColorInput':
+          return h('form', null, h(ColorInput, {
+            ...props, readOnly: true, onChange: blocked, onInput: blocked
+          }));
         case 'Select':
-          return h(Select, { ...props, options: [{ value: '3', label: 'March' }] });
+          return h('form', null,
+            h(Select, { ...props, options: [{ value: '3', label: 'March' }] }),
+            h(SelectNative, {
+              'aria-label':'Size', name:'size', defaultValue:'s', readOnly:true, onChange:blocked,
+              options:[{value:'s',label:'Small'},{value:'m',label:'Medium'},{value:'m',label:'Alternate'}]
+            }));
         case 'TextInput':
           return h('form', null,
             h(TextInput, { defaultValue: 'Title' }),
@@ -203,6 +213,33 @@ async function checkPage(page, { html, script }) {
   });
   await page.setContent(html);
   const first = page.locator('section[data-kit95-theme="original"]');
+  const ink = first.locator('input[name=accent]');
+  const size = first.locator('select[name=size]');
+  const level = first.locator('input[name=volume]');
+  const previews = () =>
+    first.evaluate(section =>
+      ['input[name=accent]', 'input[name=volume]'].map(selector => {
+        const input = section.querySelector(selector);
+        const styled = input.parentElement.querySelector(
+          '.kit95-color-input__preview,.kit95-slider-thumb'
+        );
+        return [
+          getComputedStyle(input).opacity,
+          getComputedStyle(styled).visibility
+        ];
+      })
+    );
+  assert.deepEqual(await previews(), [
+    ['1', 'hidden'],
+    ['1', 'hidden']
+  ]);
+  assert.equal(await level.getAttribute('aria-valuenow'), null);
+  await level.fill('35');
+  await ink.evaluate(node => {
+    const field = node;
+    field.value = '#445566';
+  });
+  await size.selectOption({ index: 2 });
   const draft = first.locator('[data-family="text-input"] input');
   await draft.fill('Unsaved draft');
   const notes = first.locator('textarea[name="notes"]');
@@ -252,6 +289,12 @@ async function checkPage(page, { html, script }) {
       throw new Error('Hydration moved focus');
   }, before);
   assert.equal(await draft.inputValue(), 'Unsaved draft');
+  assert.deepEqual(await previews(), [
+    ['0', 'visible'],
+    ['0', 'visible']
+  ]);
+  assert.equal(await level.inputValue(), '35');
+  assert.equal(await level.getAttribute('aria-valuenow'), '35');
   assert.deepEqual(
     await notes.evaluate(field => [
       field.value,
@@ -262,6 +305,33 @@ async function checkPage(page, { html, script }) {
     ]),
     [edited, 2, 7, original, edited]
   );
+  const attempt = async () => {
+    await ink.evaluate(input => {
+      // Use the browser setter so React can observe the native edit.
+      const property = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value'
+      );
+      property.set.call(input, '#123456');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await size.selectOption({ index: 1 });
+  };
+  const color = () =>
+    ink.evaluate(node => [
+      new FormData(node.form).get(node.name),
+      node.nextElementSibling.style.backgroundColor
+    ]);
+  assert.deepEqual(await color(), ['#445566', 'rgb(68, 85, 102)']);
+  await attempt();
+  assert.deepEqual(await color(), ['#445566', 'rgb(68, 85, 102)']);
+  assert.equal(await size.evaluate(node => node.selectedIndex), 2);
+  await ink.evaluate(node => node.form.reset());
+  await size.evaluate(node => node.form.reset());
+  await attempt();
+  assert.deepEqual(await color(), ['#135790', 'rgb(19, 87, 144)']);
+  assert.equal(await size.evaluate(node => node.selectedIndex), 0);
   await notes.evaluate(field => field.form.reset());
   assert.equal(await notes.inputValue(), original);
   await notes.fill('After hydration');

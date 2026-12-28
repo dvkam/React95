@@ -7,7 +7,7 @@ import {
   nativeAttributes,
   type NativeOptions
 } from '../common/native';
-import { observeReset } from '../common/pickerFields';
+import { observeReset } from '../common/observeReset';
 import { getSize } from '../common/utils';
 import {
   getSelectKeyAction,

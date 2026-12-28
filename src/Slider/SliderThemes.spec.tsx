@@ -78,6 +78,8 @@ describe('themed Slider', () => {
     );
     expect(html).not.toContain('<style');
     expect(html).toContain('--kit95-slider-position:50%');
-    expect(html).toContain('aria-valuenow="0.5"');
+    expect(html).toContain('value="0.5"');
+    expect(html).toContain('data-kit95-native-preview');
+    expect(html).not.toContain('aria-valuenow');
   });
 });
