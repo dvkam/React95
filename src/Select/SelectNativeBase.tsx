@@ -1,6 +1,7 @@
 import { forwardRef, useLayoutEffect, useMemo, useRef } from 'react';
 
 import useForkRef from '../common/hooks/useForkRef';
+import { keyedOptions } from './options';
 import type { SelectNativeProps } from './Select.types';
 import { DropdownButton, type SelectFrame } from './SelectFrame';
 import { useSelectOptions } from './useSelectOptions';
@@ -25,20 +26,15 @@ export function createSelectNative(Frame: typeof SelectFrame) {
       ref
     ) => {
       const options = useSelectOptions(optionsProp);
-      // Keep native option nodes across inserts and moves. Equal values
-      // get a stable ordinal within that value instead of a list index.
-      const optionNodes = useMemo(() => {
-        const occurrences = new Map<string, number>();
-        return options.map(option => {
-          const count = occurrences.get(option.value) ?? 0;
-          occurrences.set(option.value, count + 1);
-          return (
-            <option key={`${count}-${option.value}`} value={option.value}>
+      const optionNodes = useMemo(
+        () =>
+          keyedOptions(options).map(({ key, option }) => (
+            <option key={key} value={option.value}>
               {option.label ?? option.value}
             </option>
-          );
-        });
-      }, [options]);
+          )),
+        [options]
+      );
 
       const selectRef = useRef<HTMLSelectElement>(null);
       const mergedRef = useForkRef(selectRef, ref);

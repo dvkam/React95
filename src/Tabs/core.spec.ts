@@ -20,7 +20,7 @@ function requireEl(parent: ParentNode, selector: string): HTMLElement {
   return el;
 }
 
-describe('Tabs headless core', () => {
+describe('Tabs behavior', () => {
   describe('createTabsState', () => {
     it('chunks items into logical rows, moves selected row to bottom, and sets roving tabIndex', () => {
       const items = [
@@ -152,6 +152,17 @@ describe('Tabs headless core', () => {
   });
 
   describe('resolveNextTab', () => {
+    it('matches values when restored state has separate copies of the tabs', () => {
+      const state = createTabsState({
+        items: [{ value: 'a' }, { value: 'b' }, { value: 'c' }],
+        rows: 2,
+        value: 'a'
+      });
+      const restored = { ...state, tabs: structuredClone(state.tabs) };
+      expect(resolveNextTab(restored, 'a', 'ArrowRight')?.value).toBe('b');
+      expect(resolveNextTab(restored, 'b', 'ArrowDown')?.value).toBe('c');
+    });
+
     it('navigates across logical rows, RTL direction, and skips disabled tabs', () => {
       const state = createTabsState({
         items: [

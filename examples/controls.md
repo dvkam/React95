@@ -73,6 +73,8 @@ const tabs = mountTabs(document.getElementById('settings'), {
 });
 ```
 
+For HTML, Angular, Solid and Svelte, pass `ref`, `className` and `style` for the tab list. Each item takes a text or element `label`, an optional `title`, `className` and `panelClassName`. Use `href` for a link tab. Disabled links lose their destination. Call `event.preventDefault()` in the item's `onClick(value, event)` to cancel selection and navigation, or in the list's `onKeyDown(event)` to handle a shortcut yourself.
+
 For controlled selection, pass `value` and return the new value from `onChange` through `tabs.update(options)`. Call `tabs.destroy()` when removing the host. Left and Right Arrow skip disabled tabs. Home and End select the first and last available tabs.
 
 | App     | Import                                           | Example                                                  |

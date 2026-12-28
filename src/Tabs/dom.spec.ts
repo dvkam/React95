@@ -225,6 +225,101 @@ describe('mountTabs', () => {
     expect(selected()).toBe(tab('Display'));
   });
 
+  it('keeps the panel draft and focus when a linked label becomes a button', () => {
+    const input = document.createElement('input');
+    const label = document.createElement('span');
+    label.textContent = 'Sound';
+    const item = {
+      ...sound,
+      panel: input,
+      label,
+      title: 'Volume',
+      className: 'speaker',
+      panelClassName: 'levels'
+    };
+    const ref = { current: null };
+    const { selected, panel, update, destroy, view } = mount({
+      ...settings,
+      ref,
+      className: 'tools',
+      style: { width: 240 },
+      items: [general, { ...item, href: '#sound' }]
+    });
+    const list = view.getByRole('tablist');
+    expect(ref.current).toBe(list);
+    expect(list).toHaveClass('tools', 'kit95-tabs');
+    expect(list.style.width).toBe('240px');
+    label.click();
+    expect(selected()).toHaveAttribute('href', '#sound');
+    expect(selected()).toHaveClass('speaker', 'kit95-tab');
+    expect(selected()).toHaveAttribute('title', 'Volume');
+    expect(panel()).toHaveClass('levels', 'kit95-tab-body');
+    input.focus();
+    input.value = '007';
+    update({ ...settings, items: [general, item] });
+    expect(ref.current).toBeNull();
+    expect(list.style.width).toBe('');
+    expect(selected().tagName).toBe('BUTTON');
+    expect(selected()).toContainElement(label);
+    expect(input).toHaveFocus();
+    expect(input.value).toBe('007');
+    const callback = vi.fn();
+    update({ ...settings, ref: callback });
+    expect(callback).toHaveBeenCalledWith(list);
+    destroy();
+    expect(callback).toHaveBeenLastCalledWith(null);
+  });
+
+  it('lets callers cancel navigation and skips disabled links', () => {
+    const onClick = vi.fn((_value: string, event: MouseEvent) =>
+      event.preventDefault()
+    );
+    const onChange = vi.fn();
+    const onKeyDown = vi.fn((event: KeyboardEvent) => event.preventDefault());
+    const items = [
+      general,
+      { ...sound, href: '#sound', onClick },
+      { ...display, href: '#display', disabled: true, onClick }
+    ];
+    const { tab, selected, update } = mount({
+      ...settings,
+      items,
+      onChange,
+      onKeyDown
+    });
+    fireEvent.keyDown(selected(), { key: 'End' });
+    expect(onKeyDown).toHaveBeenCalledOnce();
+    expect(onClick).not.toHaveBeenCalled();
+    expect(tab('Display')).not.toHaveAttribute('href');
+    expect(tab('Display')).toHaveAttribute('aria-disabled', 'true');
+    tab('Display').click();
+    expect(onClick).not.toHaveBeenCalled();
+    tab('Sound').click();
+    expect(onClick).toHaveBeenCalledWith('sound', expect.any(MouseEvent));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(selected()).toHaveTextContent('General');
+    update({
+      ...settings,
+      items: [general, { ...sound, href: '#sound' }],
+      onChange
+    });
+    fireEvent.keyDown(tab('Sound'), { key: ' ' });
+    expect(selected()).toHaveTextContent('Sound');
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it('stops selection if an item handler destroys the mount', () => {
+    const onChange = vi.fn();
+    const { tab, destroy, update } = mount();
+    update({
+      ...settings,
+      items: [general, { ...sound, onClick: destroy }],
+      onChange
+    });
+    tab('Sound').click();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('disconnects listeners and removes only owned nodes across remounts', () => {
     const onChange = vi.fn();
     const { host, update, destroy, tab } = mount({ ...settings, onChange });

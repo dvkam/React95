@@ -66,7 +66,9 @@ function controlAdapters(slug: string, name: string): StandaloneExtraEntry[] {
     namedExports:
       name === 'Window'
         ? [binding, binding + 'Header', binding + 'Content']
-        : [binding]
+        : name === 'Select'
+          ? [binding, binding + 'Native']
+          : [binding]
   }));
 }
 

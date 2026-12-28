@@ -27,7 +27,8 @@ const controls = [
   'TransferQueue',
   'Table',
   'TreeView',
-  'NumberInput'
+  'NumberInput',
+  'Tabs'
 ];
 const styles = [entries['./themes/*.css'].replace('*', 'original')];
 const modules = {};
@@ -212,6 +213,18 @@ async function mount(paths) {
     number.update({ ...quantity, as: 'section', style: { width: 140 } });
     return field === ref.current && field === document.activeElement;
   };
+  const label = document.createElement('span');
+  label.textContent = 'Notes';
+  const panel = document.createElement('input');
+  panel.setAttribute('aria-label', 'Memo');
+  const main = { value: 'main', label: 'Main', panel: 'Main settings' };
+  const notes = { value: 'notes', label, panel };
+  const ariaLabel = 'Settings';
+  const tabs = add('Tabs', {
+    ariaLabel,
+    items: [main, { ...notes, href: '#notes' }]
+  });
+  window.unlinkTab = () => tabs.update({ ariaLabel, items: [main, notes] });
   window.dispose = () => {
     unsubscribe();
     for (const control of controls) control.destroy();
@@ -495,6 +508,22 @@ async function check(browser, rtl) {
       'The transfer queue overflows the viewport'
     );
     await checkData(page, rtl);
+    const main = page.getByRole('tab', { name: 'Main' });
+    const notes = page.getByRole('tab', { name: 'Notes' });
+    const memo = page.getByRole('textbox', { name: 'Memo' });
+    await main.press(rtl ? 'ArrowLeft' : 'ArrowRight');
+    await focused(notes);
+    await page.waitForURL('**/#notes');
+    await memo.fill('unfinished');
+    await page.evaluate(() => window.unlinkTab());
+    await focused(memo);
+    assert.equal(await notes.getAttribute('type'), 'button');
+    assert.equal(await memo.inputValue(), 'unfinished');
+    await notes.press('Home');
+    await focused(main);
+    await notes.locator('span').click();
+    assert.equal(await memo.inputValue(), 'unfinished');
+    assert.ok(await memo.isVisible());
     const pages = page.getByRole('spinbutton', { name: 'Pages' });
     await pages.fill('7');
     await page.evaluate(() => {
