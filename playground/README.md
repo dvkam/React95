@@ -70,6 +70,8 @@ The Example menu lists the full Artwork app and 34 individual controls. Choose a
 
 To reuse a component, put `<app-root></app-root><output></output>` in a page with `data-kit95-theme="original"` on the HTML element. Load the stylesheet and run the example with the matching framework. Svelte examples export a component that you mount inside the host. The menu, save button, transfer queue and file picker simulate local actions.
 
+Choose **Print ticket** to try eleven Kit95 controls without client JavaScript. **Download HTML** saves the original form with its styles. Open that file to fill it in and print it offline. Preview edits and theme changes stay in the playground. See [the build steps](../examples/html/README.md#print-a-ticket-without-javascript) to change the template.
+
 The default preview check exercises the full app, Button, Tabs and TokenField in each framework. Add `--all-browsers --catalog` to check every example, source file and stylesheet in Chromium, Firefox and WebKit.
 
 The numbers below each Artwork preview count its HTML, CSS and JavaScript response bodies at gzip and Brotli level 6. They include the framework runtime. The host playground, code viewer and HTTP headers are separate. A regular `pnpm run build:playground` replaces this build with the source viewer.

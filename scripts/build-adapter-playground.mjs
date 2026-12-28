@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 import { build } from 'vite';
@@ -14,7 +15,29 @@ assert.ok(
 );
 const examples = resolve(process.argv[2], 'examples');
 const assets = new Map();
-const pages = {};
+function preview(url, bodies) {
+  return {
+    url,
+    gzip: bodies.reduce(
+      (size, body) => size + gzipSync(body, { level: 6 }).length,
+      0
+    ),
+    br: bodies.reduce(
+      (size, body) =>
+        size +
+        brotliCompressSync(body, {
+          params: { [constants.BROTLI_PARAM_QUALITY]: 6 }
+        }).length,
+      0
+    )
+  };
+}
+const { ticket } = await import(
+  pathToFileURL(join(examples, 'html/ticket.mjs')).href
+);
+const printPage = await ticket();
+assets.set('ticket.html', printPage);
+const pages = { ticket: preview('./ticket.html', [printPage]) };
 for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
   await buildCatalog(examples, app, assets);
   const dist = join(
@@ -41,21 +64,7 @@ for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
     3,
     app + ' needs one HTML, stylesheet and script'
   );
-  pages[app] = {
-    url: './' + prefix + 'index.html',
-    gzip: bodies.reduce(
-      (size, body) => size + gzipSync(body, { level: 6 }).length,
-      0
-    ),
-    br: bodies.reduce(
-      (size, body) =>
-        size +
-        brotliCompressSync(body, {
-          params: { [constants.BROTLI_PARAM_QUALITY]: 6 }
-        }).length,
-      0
-    )
-  };
+  pages[app] = preview('./' + prefix + 'index.html', bodies);
 }
 await build({
   configFile: join(import.meta.dirname, '../playground/vite.config.mjs'),

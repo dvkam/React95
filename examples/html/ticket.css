@@ -1,0 +1,115 @@
+@import 'kit95/themes/original.css';
+@import 'kit95/window.css';
+@import 'kit95/button.css';
+@import 'kit95/anchor.css';
+@import 'kit95/text-input.css';
+@import 'kit95/checkbox.css';
+@import 'kit95/radio.css';
+@import 'kit95/number-input.css';
+@import 'kit95/color-input.css';
+@import 'kit95/slider.css';
+@import 'kit95/select.css';
+@import 'kit95/tabs.css';
+@import 'kit95/table.css';
+
+body {
+  margin: 0;
+  padding: clamp(4px, 2vw, 24px);
+  background: var(--kit95-desktop-background);
+  font:
+    1rem/1.35 Arial,
+    sans-serif;
+}
+
+main.kit95-window {
+  display: block;
+  max-width: 32rem;
+  margin: auto;
+}
+
+h1,
+h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+h2 {
+  margin-bottom: 0.5rem;
+}
+p {
+  margin: 0.75rem;
+}
+label[for] {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.kit95-tab {
+  color: inherit;
+}
+.kit95-tab-body {
+  padding: 0.8rem;
+  scroll-margin-block: 0.5rem;
+}
+.kit95-tab-body:target {
+  outline: 2px dotted currentColor;
+  outline-offset: -6px;
+}
+.kit95-table-frame,
+fieldset {
+  margin: 12px 0 0;
+}
+fieldset {
+  margin-bottom: 12px;
+  min-width: 0;
+}
+.row,
+footer {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+footer {
+  justify-content: space-between;
+  padding: 0.65rem;
+}
+.kit95-number-input__buttons {
+  display: none;
+}
+.kit95-number-input__input {
+  appearance: auto;
+}
+.kit95-number-input__input::-webkit-inner-spin-button {
+  appearance: auto;
+}
+@media print {
+  body,
+  main.kit95-window {
+    background: white;
+    color: black;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
+  nav,
+  p,
+  footer {
+    display: none;
+  }
+  h1.kit95-window-header {
+    color: black;
+    background: white;
+  }
+  .kit95-tab-body {
+    break-inside: avoid;
+  }
+  .kit95-tab-body:target {
+    outline: none;
+  }
+  input {
+    print-color-adjust: exact;
+  }
+}
+
+.kit95-slider-input {
+  accent-color: var(--kit95-hover-background);
+}
