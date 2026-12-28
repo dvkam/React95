@@ -133,7 +133,7 @@ export function TokenField({
           onCompositionEnd={() => {
             composing.current = false;
           }}
-          onChange={event => field.change(event.target.value)}
+          onChange={event => field.change(event.target.value, root.current)}
           onKeyDown={event =>
             field.keyDown(event, composing.current, root.current)
           }

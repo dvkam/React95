@@ -69,8 +69,9 @@ export function mountTokenField(
   let state: FieldState = { open: false };
   let field: Field;
   let composing = false;
-  let destroyed = false;
-  const mounted = () => !destroyed;
+  // The controller supplies the signal option to every listener.
+  const events = new AbortController();
+  const mounted = () => !events.signal.aborted;
 
   const tokens = keyedRows<Field['tokens'][number]>(
     list,
@@ -139,7 +140,7 @@ export function mountTokenField(
   function render() {
     if (!mounted()) return;
     const previous = input.getAttribute('aria-activedescendant');
-    field = getField(current, state, setState, id);
+    field = getField(current, state, setState, id, mounted);
     if (state.active && !field.activeId) state = { open: state.open };
     attribute(input, 'id', field.inputId);
     attribute(label, 'for', field.inputId);
@@ -189,59 +190,79 @@ export function mountTokenField(
     if (mounted()) bind(current.inputRef, input);
   }
 
-  input.onfocus = () => field.open();
-  input.onblur = () => field.close();
-  input.oninput = () => field.change(input.value);
-  input.onkeydown = event => field.keyDown(event, composing, root);
-  const start = () => {
-    composing = true;
-  };
-  const end = () => {
-    composing = false;
-  };
-  input.addEventListener('compositionstart', start);
-  input.addEventListener('compositionend', end);
-  retry.onclick = () => field.retry(root);
-  well.onmousedown = event => {
-    if (event.target === well) {
-      event.preventDefault();
-      input.focus();
-    }
-  };
-  listbox.onmousedown = event => event.preventDefault();
+  input.addEventListener('focus', () => field.open(), events);
+  input.addEventListener('blur', () => field.close(), events);
+  input.addEventListener(
+    'input',
+    () => field.change(input.value, root),
+    events
+  );
+  input.addEventListener(
+    'keydown',
+    event => field.keyDown(event, composing, root),
+    events
+  );
+  input.addEventListener(
+    'compositionstart',
+    () => {
+      composing = true;
+    },
+    events
+  );
+  input.addEventListener(
+    'compositionend',
+    () => {
+      composing = false;
+    },
+    events
+  );
+  retry.addEventListener('click', () => field.retry(root), events);
+  well.addEventListener(
+    'mousedown',
+    event => {
+      if (event.target === well) {
+        event.preventDefault();
+        input.focus();
+      }
+    },
+    events
+  );
+  listbox.addEventListener(
+    'mousedown',
+    event => event.preventDefault(),
+    events
+  );
   function commit(event: Event) {
     const option = (event.target as Element).closest<HTMLElement>(
       '[role="option"]'
     );
     if (option) field.commit(Number(option.dataset['index']), root);
   }
-  listbox.onclick = commit;
-  listbox.onkeydown = event => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      commit(event);
-    }
-  };
-  list.onclick = event => {
-    const remove = (event.target as Element).closest('button');
-    if (remove) field.remove(Number(remove.dataset['index']), root);
-  };
+  listbox.addEventListener('click', commit, events);
+  listbox.addEventListener(
+    'keydown',
+    event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        commit(event);
+      }
+    },
+    events
+  );
+  list.addEventListener(
+    'click',
+    event => {
+      const remove = (event.target as Element).closest('button');
+      if (remove) field.remove(Number(remove.dataset['index']), root);
+    },
+    events
+  );
   update(options);
 
   return {
     update,
     destroy() {
-      destroyed = true;
-      input.removeEventListener('compositionstart', start);
-      input.removeEventListener('compositionend', end);
-      input.onfocus = input.onblur = input.oninput = input.onkeydown = null;
-      retry.onclick =
-        well.onmousedown =
-        listbox.onmousedown =
-        listbox.onclick =
-        listbox.onkeydown =
-        list.onclick =
-          null;
+      events.abort();
       bind();
       root.remove();
     }

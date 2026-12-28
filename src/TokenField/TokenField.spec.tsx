@@ -33,7 +33,7 @@ function setup(
     onQueryChange,
     ...props
   };
-  const { container, rerender } = render(
+  const { container, rerender, unmount } = render(
     renderer === 'React' ? <TokenField {...options} /> : null
   );
   const control =
@@ -48,7 +48,17 @@ function setup(
   const press = (key: string, repeat = false) =>
     fireEvent.keyDown(input, { key, repeat });
   act(() => input.focus());
-  return { input, view, press, update, onChange, onQueryChange, container };
+  const destroy = () => (control ? control.destroy() : unmount());
+  return {
+    input,
+    view,
+    press,
+    update,
+    onChange,
+    onQueryChange,
+    container,
+    destroy
+  };
 }
 
 describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
@@ -94,6 +104,36 @@ describe.each(['React', 'DOM'] as const)('TokenField in %s', renderer => {
     act(() => button('Retry').focus());
     update({ error: null });
     expect(input).toHaveFocus();
+  });
+
+  it.each(['Retry', 'Remove Ada Perez'])(
+    'stops %s when returning focus unmounts the field',
+    action => {
+      const onRetry = vi.fn();
+      const { input, view, destroy, onChange } = setup(renderer, {
+        value: [ada],
+        error: 'Unavailable',
+        onRetry
+      });
+      const trigger = view.getByRole('button', { name: action });
+      act(() => trigger.focus());
+      input.addEventListener('focus', destroy, { once: true });
+      fireEvent.click(trigger);
+      expect(input).not.toBeInTheDocument();
+      expect(onRetry).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  );
+
+  it('does not clear the query if accepting a person unmounts the field', () => {
+    const { input, press, destroy, onChange, onQueryChange } = setup(renderer, {
+      query: 'Ad'
+    });
+    onChange.mockImplementation(destroy);
+    press('ArrowDown');
+    press('Enter');
+    expect(input).not.toBeInTheDocument();
+    expect(onQueryChange).not.toHaveBeenCalled();
   });
 
   it('only commits an active result, once, and leaves focus on the input', () => {

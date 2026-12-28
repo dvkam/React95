@@ -133,3 +133,56 @@ it('reuses portraits by id and releases handlers when a person leaves', () => {
   expect(image.onerror).toBeNull();
   roster.destroy();
 });
+
+it('keeps the latest disclosure when returning focus triggers another update', () => {
+  const { view, update } = setup('DOM');
+  const more = view.getByRole('button', { name: '1 more' });
+  more.focus();
+  view
+    .getByRole('region')
+    .addEventListener('focus', () => update(options), { once: true });
+  update({ ...options, maxVisible: 3 });
+  expect(more).toBeVisible();
+  expect(more).toHaveTextContent('1 more');
+});
+
+it('disconnects the observer when measuring the roster moves focus and unmounts it', () => {
+  const observers = new Set<object>();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {
+        observers.add(this);
+      }
+      disconnect() {
+        observers.delete(this);
+      }
+    }
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const { container } = render(null);
+  const props = {
+    ...options,
+    people: options.people.slice(0, 1),
+    style: {
+      columnGap: 8,
+      paddingInlineStart: 0,
+      paddingInlineEnd: 0,
+      fontSize: 14
+    }
+  };
+  const roster = mountPresenceGroup(container, props);
+  const view = within(container);
+  const root = view.getByRole('region');
+  let width = 1;
+  Object.defineProperty(root, 'clientWidth', { get: () => width });
+  roster.update(props);
+  view.getByRole('button', { name: '1 person here' }).focus();
+  root.addEventListener('focus', () => roster.destroy(), { once: true });
+  width = 320;
+  roster.update(props);
+  expect(root).not.toBeInTheDocument();
+  expect(observers.size).toBe(0);
+});
