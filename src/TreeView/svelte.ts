@@ -2,8 +2,10 @@ import { fromAction } from 'svelte/attachments';
 
 import { mountTreeView, type TreeViewOptions } from './dom';
 
-export type { TreeViewOptions } from './dom';
+export type { TreeViewItem, TreeViewOptions } from './dom';
 
-export function attachTreeView(options: () => TreeViewOptions) {
-  return fromAction(mountTreeView, options);
+export function attachTreeView<T = string | number>(
+  options: () => TreeViewOptions<T>
+) {
+  return fromAction(mountTreeView<T>, options);
 }

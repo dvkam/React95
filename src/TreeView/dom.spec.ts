@@ -101,3 +101,41 @@ it('reports controlled changes and honors disabled branches and cancelled naviga
   expect(onNodeToggle).toHaveBeenCalledTimes(1);
   host.remove();
 });
+
+it('accepts mixed ID types and updates root attributes without replacing the focused item', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const ref = vi.fn();
+  const onClick = vi.fn();
+  const view = mountTreeView(host, {
+    id: 'destinations',
+    'aria-label': 'Destinations',
+    'data-kit95-theme': 'matrix',
+    style: { maxWidth: '240px' },
+    ref,
+    onClick,
+    tree: [
+      { id: 1, label: 'One' },
+      { id: '1', label: 'Two' }
+    ]
+  });
+  const ui = within(host);
+  const root = ui.getByRole('tree', { name: 'Destinations' });
+  expect(ref).toHaveBeenCalledWith(root);
+  expect(root).toHaveAttribute('id', 'destinations');
+  expect(root).toHaveAttribute('data-kit95-theme', 'matrix');
+  expect(root).toHaveStyle({ 'max-width': '240px' });
+  const one = ui.getByRole('treeitem', { name: 'One' });
+  ui.getByText('One').click();
+  expect(onClick).toHaveBeenCalledOnce();
+  view.update({ tree: [{ id: 1, label: 'One' }], ariaLabel: 'Folder' });
+  expect(one).toHaveFocus();
+  expect(root).not.toHaveAttribute('id');
+  expect(root).not.toHaveAttribute('data-kit95-theme');
+  expect(root).not.toHaveStyle({ 'max-width': '240px' });
+  expect(ref).toHaveBeenLastCalledWith(null);
+  ui.getByText('One').click();
+  expect(onClick).toHaveBeenCalledOnce();
+  view.destroy();
+  host.remove();
+});
