@@ -1,19 +1,29 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import {
+  mkdtempDisposableSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve, sep } from 'node:path';
 
-const tokens = process.argv.includes('--tokens');
-const selects = process.argv.includes('--selects');
-if (tokens && selects) throw new Error('Choose --tokens or --selects');
-const directories = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
+const args = process.argv.slice(2);
+const modes = args.filter(arg => arg.startsWith('--'));
+const [mode] = modes;
+if (
+  modes.length > 1 ||
+  (mode && !['--tokens', '--selects', '--transfers'].includes(mode))
+)
+  throw new Error('Choose --tokens, --selects or --transfers');
+const directories = args.filter(arg => !arg.startsWith('--'));
 if (!directories.length)
   throw new Error('Pass the directory created by verify:package --examples.');
 const examples = resolve(directories[0]);
 const { chromium } = createRequire(
   join(examples, 'examples/html/package.json')
 )('playwright-core');
-async function sample({ table, tree, select, size }) {
+async function sample({ table, tree, select, queue, size }) {
   const host = document.querySelector('main');
   const middle = Math.floor(size / 2);
   const samples = {};
@@ -27,6 +37,72 @@ async function sample({ table, tree, select, size }) {
     (samples[key] ??= []).push(performance.now() - start);
     if (key.endsWith('Update')) (samples[key + 'Call'] ??= []).push(updateTime);
     return result;
+  }
+
+  function countMutations(key, operation) {
+    const observer = new MutationObserver(() => {});
+    observer.observe(host, {
+      attributes: true,
+      subtree: true,
+      childList: true,
+      characterData: true
+    });
+    operation();
+    samples[key] = [observer.takeRecords().length];
+    observer.disconnect();
+  }
+
+  if (queue) {
+    const { mountTransferQueue } = await import(queue);
+    for (const [renderer, mount] of [
+      ['dom', mountTransferQueue],
+      ['react', window.mountReactQueue]
+    ]) {
+      let items = Array.from({ length: size }, (_, i) => ({
+        id: String(i),
+        name: 'File ' + i,
+        attemptId: 1,
+        phase: 'sending',
+        sent: 50,
+        total: 100
+      }));
+      const onAction = () => {};
+      const control = time(renderer + 'Mount', () =>
+        mount(host, { items, onAction })
+      );
+      const row = host.querySelectorAll('li')[middle];
+      const button = row.querySelector('[data-action="cancel"]');
+      button.focus({ preventScroll: true });
+      const progress = row.querySelector('progress');
+      const update = () => control.update({ items, onAction });
+      for (const snapshot of ['Fresh', 'Shared']) {
+        const key = renderer + snapshot;
+        function advance() {
+          items =
+            snapshot === 'Fresh'
+              ? items.map(item => ({ ...item }))
+              : items.slice();
+          const file = items[middle];
+          items[middle] = { ...file, sent: file.sent + 1 };
+        }
+        for (let i = 0; i < 6; i++) {
+          advance();
+          time(key + 'Update', update);
+          if (
+            button !== document.activeElement ||
+            progress.value !== items[middle].sent
+          )
+            throw new Error(
+              'Queue lost the focused action or failed to advance progress'
+            );
+        }
+        advance();
+        countMutations(key + 'Mutations', update);
+      }
+      control.destroy();
+      await new Promise(requestAnimationFrame);
+    }
+    return samples;
   }
 
   if (select) {
@@ -68,16 +144,7 @@ async function sample({ table, tree, select, size }) {
           );
       }
       rename(6);
-      const observer = new MutationObserver(() => {});
-      observer.observe(host, {
-        attributes: true,
-        subtree: true,
-        childList: true,
-        characterData: true
-      });
-      control.update(props);
-      samples[kind + 'Mutations'] = [observer.takeRecords().length];
-      observer.disconnect();
+      countMutations(kind + 'Mutations', () => control.update(props));
       control.destroy();
       await new Promise(requestAnimationFrame);
     }
@@ -224,17 +291,61 @@ async function tokenSample({ token, size }) {
   return { tokenArrow, tokenUpdate, mutations };
 }
 
+// Bundle each renderer against the same production React installation. Force a
+// synchronous commit so update timings include DOM work in both renderers.
+async function installReactQueue(page, path) {
+  const app = join(examples, 'examples/react');
+  const { build } = createRequire(join(app, 'package.json'))('vite');
+  using scratch = mkdtempDisposableSync(join(app, 'queue-'));
+  const entry = join(scratch.path, 'main.js');
+  writeFileSync(
+    entry,
+    `
+    import { createElement } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { flushSync } from 'react-dom';
+    import { TransferQueue } from ${JSON.stringify(path)};
+    window.mountReactQueue = (host, props) => {
+      const root = createRoot(host);
+      const update = options => flushSync(() =>
+        root.render(createElement(TransferQueue, options))
+      );
+      update(props);
+      return { update, destroy() { root.unmount(); } };
+    };
+  `
+  );
+  const [{ output }] = await build({
+    root: scratch.path,
+    configFile: false,
+    logLevel: 'error',
+    resolve: { dedupe: ['react', 'react-dom'] },
+    define: { 'process.env.NODE_ENV': '"production"' },
+    build: {
+      write: false,
+      target: 'es2026',
+      lib: { entry, formats: ['iife'], name: 'Queue' }
+    }
+  });
+  await page.addScriptTag({
+    content: output.find(chunk => chunk.isEntry).code
+  });
+}
+
 async function fixture(browser, directory) {
   const { exports: entries } = JSON.parse(
     readFileSync(join(directory, 'package.json'), 'utf8')
   );
+  const controls = {
+    '--tokens': 'token-field',
+    '--selects': 'select',
+    '--transfers': 'transfer-queue'
+  };
   const styles = [
     entries['./themes/*.css'].replace('*', 'original'),
-    ...(tokens
-      ? [entries['./token-field.css']]
-      : selects
-        ? [entries['./select.css']]
-        : [entries['./table.css'], entries['./tree-view.css']])
+    ...(mode
+      ? [entries['./' + controls[mode] + '.css']]
+      : [entries['./table.css'], entries['./tree-view.css']])
   ];
   const assets = new Map();
   for (const path of readdirSync(join(directory, 'dist'), {
@@ -261,6 +372,11 @@ async function fixture(browser, directory) {
     return path ? route.fulfill({ path }) : route.abort();
   });
   await page.goto(origin);
+  if (mode === '--transfers')
+    await installReactQueue(
+      page,
+      resolve(directory, entries['./transfer-queue/react'].import)
+    );
   assert.equal(
     await page.evaluate(
       () =>
@@ -271,12 +387,17 @@ async function fixture(browser, directory) {
   );
   return async size => {
     await page.bringToFront();
-    if (tokens)
+    if (mode === '--tokens')
       return page.evaluate(tokenSample, {
         token: entries['./token-field/dom'].import,
         size
       });
-    if (selects)
+    if (mode === '--transfers')
+      return page.evaluate(sample, {
+        queue: entries['./transfer-queue/dom'].import,
+        size
+      });
+    if (mode === '--selects')
       return page.evaluate(sample, {
         select: entries['./select/dom'].import,
         size
@@ -302,11 +423,12 @@ try {
   console.log(
     'Chromium',
     browser.version(),
-    tokens
+    mode === '--tokens'
       ? 'median milliseconds including layout, mutations per arrow measured separately'
       : 'median milliseconds including layout (Call ends before the layout read)'
   );
-  for (const size of tokens ? [100, 1000] : [1000, 5000]) {
+  const small = mode === '--tokens' || mode === '--transfers';
+  for (const size of small ? [100, 1000] : [1000, 5000]) {
     const records = runs.map(run => ({ ...run, results: {} }));
     // Alternate which build runs first to distribute warmup and machine load.
     for (let pass = 0; pass < 8; pass++) {

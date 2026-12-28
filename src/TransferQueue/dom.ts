@@ -14,6 +14,7 @@ import {
   type TransferAction,
   type TransferItem
 } from './core';
+import { rowSnapshot, sameTransfer } from './rows';
 
 export type {
   TransferAction,
@@ -81,9 +82,10 @@ function batchStatus(status: HTMLElement) {
       const prior = previous;
       previous = items;
       if (!prior) return;
-      const old = new Map(prior.map(item => [item.id, item]));
+      let old: Map<string, TransferItem> | undefined;
       for (const item of items) {
         if (item.phase !== 'complete' && item.phase !== 'failed') continue;
+        old ??= new Map(prior.map(file => [file.id, file]));
         const last = old.get(item.id);
         if (last?.phase !== item.phase || last.attemptId !== item.attemptId)
           pending.set(item.id, item);
@@ -167,13 +169,13 @@ export function mountTransferQueue(
       const name = current.onSelectItem ? select : plain;
       // Queue snapshots keep unaffected rows when a single upload advances.
       if (
-        item === previous &&
+        sameTransfer(previous, item) &&
         previousPause === current.supportsPause &&
         selected === row.hasAttribute('data-selected') &&
         row.firstChild === name
       )
         return;
-      previous = item;
+      previous = rowSnapshot(item);
       previousPause = current.supportsPause;
       row.dataset['phase'] = item.phase;
       if (selected) row.dataset['selected'] = 'true';
@@ -260,13 +262,14 @@ export function mountTransferQueue(
       record.destroy();
       rows.delete(id);
     }
-    items.forEach((item, index) => {
+    let before = list.firstElementChild;
+    for (const item of items) {
       const record = rows.get(item.id) ?? createRow(item.id);
       rows.set(item.id, record);
       record.render(item);
-      const before = list.children.item(index);
-      if (before !== record.row) list.insertBefore(record.row, before);
-    });
+      if (before === record.row) before = record.row.nextElementSibling;
+      else list.insertBefore(record.row, before);
+    }
     if (next.announceInternally === false) batch.clear();
     else {
       if (!status.parentNode) root.append(status);
