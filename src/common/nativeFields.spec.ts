@@ -39,6 +39,81 @@ describe('native field mounts', () => {
     expect(host).toBeEmptyDOMElement();
   });
 
+  it('shares download and privacy settings between anchors and link buttons', () => {
+    const host = formHost();
+    const options = {
+      as: 'a',
+      href: '/notes',
+      hrefLang: 'en',
+      type: 'text/plain',
+      download: 'notes.txt',
+      referrerPolicy: 'no-referrer'
+    } as const;
+    const anchor = mountAnchor(host, options);
+    const button = mountButton(host, { ...options, disabled: true });
+    const [link, action] = host.querySelectorAll('a');
+    expect(action).not.toHaveAttribute('href');
+    button.update(options);
+    for (const element of [link, action]) {
+      expect(element).toHaveAttribute('href', '/notes');
+      expect(element).toHaveAttribute('hreflang', 'en');
+      expect(element).toHaveAttribute('type', 'text/plain');
+      expect(element).toHaveAttribute('download', 'notes.txt');
+      expect(element).toHaveAttribute('referrerpolicy', 'no-referrer');
+    }
+    anchor.update({ download: true });
+    expect(link).toHaveAttribute('download', '');
+    expect(link).not.toHaveAttribute('referrerpolicy');
+    anchor.destroy();
+    button.destroy();
+  });
+
+  it('updates submit overrides and removes listeners on destroy', () => {
+    const form = formHost();
+    form.id = 'report';
+    const onKeyUp = vi.fn();
+    const onTouchStart = vi.fn();
+    const button = mountButton(document.body, {
+      type: 'submit',
+      name: 'action',
+      value: 'draft',
+      form: form.id,
+      formAction: '/draft',
+      formMethod: 'post',
+      formEncType: 'multipart/form-data',
+      formTarget: '_blank',
+      formNoValidate: true,
+      accessKey: 's',
+      autoFocus: true,
+      onKeyUp,
+      onTouchStart
+    });
+    const submit = document.querySelector('button');
+    if (!submit) throw new Error('Missing button');
+    expect(submit.form).toBe(form);
+    expect(new FormData(form, submit).get('action')).toBe('draft');
+    expect(submit.formNoValidate).toBe(true);
+    expect(submit).toHaveAttribute('formaction', '/draft');
+    expect(submit).toHaveAttribute('formmethod', 'post');
+    expect(submit).toHaveAttribute('formenctype', 'multipart/form-data');
+    expect(submit).toHaveAttribute('formtarget', '_blank');
+    expect(submit).toHaveAttribute('accesskey', 's');
+    expect(submit).toHaveAttribute('autofocus');
+    button.update({ onKeyUp, onTouchStart });
+    expect(submit.form).toBeNull();
+    expect(submit.formNoValidate).toBe(false);
+    expect(submit).not.toHaveAttribute('formaction');
+    expect(submit).not.toHaveAttribute('accesskey');
+    expect(submit).not.toHaveAttribute('autofocus');
+    submit.dispatchEvent(new KeyboardEvent('keyup'));
+    submit.dispatchEvent(new Event('touchstart'));
+    button.destroy();
+    submit.dispatchEvent(new KeyboardEvent('keyup'));
+    submit.dispatchEvent(new Event('touchstart'));
+    expect(onKeyUp).toHaveBeenCalledOnce();
+    expect(onTouchStart).toHaveBeenCalledOnce();
+  });
+
   it('handles button defaults, polymorphic disabled links and teardown', () => {
     const host = formHost();
     const onClick = vi.fn();
@@ -92,6 +167,8 @@ describe('native field mounts', () => {
     const area = host.querySelector('textarea');
     expect(area).toHaveFocus();
     expect(area).toHaveValue('Draft');
+    expect(area?.selectionStart).toBe(1);
+    expect(area?.selectionEnd).toBe(3);
     expect(area).toHaveAttribute('rows', '3');
     input.dispatchEvent(new Event('change'));
     area?.dispatchEvent(new Event('change'));
@@ -101,6 +178,31 @@ describe('native field mounts', () => {
     control.destroy();
     area?.dispatchEvent(new Event('input'));
     expect(onInput).toHaveBeenCalledOnce();
+  });
+
+  it('binds refs to native fields and releases them on replacement or teardown', () => {
+    const form = formHost();
+    const ref = vi.fn((node: HTMLInputElement | HTMLTextAreaElement | null) => {
+      expect(node ? node.form : form).toBe(form);
+    });
+    const text = mountTextInput(form, { ref });
+    const input = form.querySelector('input');
+    text.update({ ref, required: true });
+    text.update({ ref, multiline: true });
+    const area = form.querySelector('textarea');
+    text.destroy();
+    expect(ref.mock.calls).toEqual([[input], [null], [area], [null]]);
+
+    const root = { current: null as HTMLInputElement | null };
+    const checkbox = mountCheckbox(form, { ref: root });
+    expect(root.current).toBe(form.querySelector('input'));
+    checkbox.update({});
+    expect(root.current).toBeNull();
+    checkbox.destroy();
+    const radio = mountRadio(form, { ref: root });
+    expect(root.current).toBe(form.querySelector('input'));
+    radio.destroy();
+    expect(root.current).toBeNull();
   });
 
   it('restores a declined controlled text edit and suppresses disabled callbacks', () => {
@@ -167,5 +269,71 @@ describe('native field mounts', () => {
     first.destroy();
     second.destroy();
     expect(host).toBeEmptyDOMElement();
+  });
+
+  it('restores a declined controlled radio selection in the same form', () => {
+    const form = formHost();
+    const name = 'print "mode"';
+    const onChange = vi.fn();
+    const draft = mountRadio(form, { name, value: 'draft', checked: true });
+    const final = mountRadio(form, {
+      name,
+      value: 'final',
+      checked: false,
+      onChange
+    });
+    const [a, b] = form.querySelectorAll('input');
+    b?.click();
+    expect(onChange).toHaveBeenCalledWith(true, expect.any(Event));
+    expect(a).toBeChecked();
+    expect(b).not.toBeChecked();
+    expect(new FormData(form).get(name)).toBe('draft');
+
+    final.update({
+      name,
+      value: 'final',
+      checked: false,
+      onChange(checked) {
+        draft.update({ name, value: 'draft', checked: !checked });
+        final.update({ name, value: 'final', checked });
+      }
+    });
+    b?.click();
+    expect(new FormData(form).get(name)).toBe('final');
+    draft.destroy();
+    final.destroy();
+  });
+
+  it('updates native validation and clears old handlers on a field replacement', () => {
+    const form = formHost();
+    const onInvalid = vi.fn();
+    const onKeyUp = vi.fn();
+    const control = mountTextInput(form, {
+      type: 'number',
+      name: 'copies',
+      defaultValue: 4,
+      min: 1,
+      max: 5,
+      step: 2,
+      onInvalid,
+      onKeyUp
+    });
+    const input = form.querySelector('input');
+    if (!input) throw new Error('Missing input');
+    expect(input.validity.stepMismatch).toBe(true);
+    expect(form.checkValidity()).toBe(false);
+    expect(onInvalid).toHaveBeenCalledOnce();
+    input.dispatchEvent(new KeyboardEvent('keyup'));
+    expect(onKeyUp).toHaveBeenCalledOnce();
+    control.update({ type: 'number', name: 'copies', defaultValue: 4, max: 3 });
+    expect(input.validity.rangeOverflow).toBe(true);
+    expect(input).not.toHaveAttribute('min');
+    expect(form.checkValidity()).toBe(false);
+    expect(onInvalid).toHaveBeenCalledOnce();
+    control.update({ multiline: true, wrap: 'hard', name: 'copies' });
+    expect(form.querySelector('textarea')).toHaveAttribute('wrap', 'hard');
+    input.dispatchEvent(new KeyboardEvent('keyup'));
+    expect(onKeyUp).toHaveBeenCalledOnce();
+    control.destroy();
   });
 });
