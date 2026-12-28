@@ -33,6 +33,6 @@ Five fresh Chromium 156 contexts per build ran the same order workflow. Gzip and
 
 The minimal client renders a paragraph with each framework. That column counts compressed JavaScript alone. Compression and shared code make direct subtraction unreliable.
 
-The React server also rendered the complete order page with only its tab strip hydrated. That variant transferred 91,586 gzip bytes, a saving of 3.4%. The existing React server page with native interactions and full fonts used 25,583 bytes. This isolates the cost of retaining React on this route. The static savings include changes to fonts, styles and request count. They apply to the store fixture. The benchmark makes no API calls and excludes build and server CPU.
+The React server also rendered the complete order page with only its tab strip hydrated. That variant transferred 91,595 gzip bytes, a saving of 3.3%. The existing React server page with native interactions and full fonts used 25,583 bytes. This isolates the cost of retaining React on this route. The static savings include changes to fonts, styles and request count. They apply to the store fixture. The benchmark makes no API calls and excludes build and server CPU.
 
 The two subsets derived from [MS Sans Serif](https://fontstruct.com/fontstructions/show/1384746) and [MS Sans Serif Bold](https://fontstruct.com/fontstructions/show/1384862) by lou retain the [CC BY-SA 3.0 license](https://creativecommons.org/licenses/by-sa/3.0/).
