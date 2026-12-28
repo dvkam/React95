@@ -321,22 +321,19 @@ export const useSelectState = <T>({
     [activateOption, clearSearchFromTyping, options, selectOptionIndex]
   );
 
-  // MouseDown handler for the select button
-  const handleMouseDown = useCallback(
+  // Assistive clicks can arrive without a preceding mouse down. Either
+  // the click listener or focusing the trigger can unmount this field.
+  const handleTriggerPress = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      // ignore everything but left-click
-      if (event.button !== 0) {
-        return;
-      }
-
+      const trigger = event.currentTarget;
+      if (event.button !== 0 || selectRef.current !== trigger) return;
       flushReset();
-      // hijack the default focus behavior.
       event.preventDefault();
-      selectRef.current?.focus();
-
+      trigger.focus();
+      if (selectRef.current !== trigger) return;
       toggleDropdown({ fromEvent: event });
-
-      onMouseDown?.(event);
+      if (event.type === 'mousedown' && selectRef.current === trigger)
+        onMouseDown?.(event);
     },
     [flushReset, onMouseDown, selectRef, toggleDropdown]
   );
@@ -511,11 +508,10 @@ export const useSelectState = <T>({
       handleDropdownFocus,
       handleDropdownKeyDown: handleKeyDown,
       handleFocus,
-      handleMouseDown,
+      handleTriggerPress,
       handleOptionClick,
       handleSetDropdownRef,
       handleSetOptionRef,
-      toggleDropdown,
       open,
       selectedOption
     }),
@@ -528,11 +524,10 @@ export const useSelectState = <T>({
       handleDropdownFocus,
       handleFocus,
       handleKeyDown,
-      handleMouseDown,
+      handleTriggerPress,
       handleOptionClick,
       handleSetDropdownRef,
       handleSetOptionRef,
-      toggleDropdown,
       open,
       selectedOption
     ]

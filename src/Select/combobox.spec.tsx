@@ -121,3 +121,20 @@ it('scopes option references to each list and removes the active reference when 
   for (const field of fields)
     expect(field).not.toHaveAttribute('aria-activedescendant');
 });
+
+it.each([
+  ['click', 'onClick'],
+  ['click', 'onFocus'],
+  ['mouseDown', 'onFocus']
+] as const)(
+  'stops handling %s if %s unmounts the trigger',
+  (action, callback) => {
+    const onOpen = vi.fn();
+    const props = { ...month, onOpen, [callback]: () => view.unmount() };
+    const view = render(<Select {...props} />);
+    const trigger = view.getByRole('combobox');
+    fireEvent[action](trigger);
+    expect(trigger.isConnected).toBe(false);
+    expect(onOpen).not.toHaveBeenCalled();
+  }
+);

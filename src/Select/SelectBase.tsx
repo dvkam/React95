@@ -151,11 +151,10 @@ export function createSelect(Frame: typeof SelectFrame) {
       handleDropdownFocus,
       handleDropdownKeyDown,
       handleFocus,
-      handleMouseDown,
+      handleTriggerPress,
       handleOptionClick,
       handleSetDropdownRef,
       handleSetOptionRef,
-      toggleDropdown,
       open,
       selectedOption
     } = useSelectState<T>({
@@ -283,7 +282,7 @@ export function createSelect(Frame: typeof SelectFrame) {
           onBlur={handleBlur}
           onFocus={handleFocus}
           onKeyDown={isEnabled ? handleButtonKeyDown : onKeyDown}
-          onMouseDown={isEnabled ? handleMouseDown : onMouseDown}
+          onMouseDown={isEnabled ? handleTriggerPress : onMouseDown}
           ref={selectRef}
           role={role}
           tabIndex={tabIndex}
@@ -292,10 +291,8 @@ export function createSelect(Frame: typeof SelectFrame) {
             combobox && isEnabled
               ? (event: React.MouseEvent<HTMLDivElement>) => {
                   otherProps.onClick?.(event);
-                  if (!event.defaultPrevented && !event.detail) {
-                    event.currentTarget.focus();
-                    toggleDropdown({ fromEvent: event });
-                  }
+                  if (!event.defaultPrevented && !event.detail)
+                    handleTriggerPress(event);
                 }
               : otherProps.onClick
           }
