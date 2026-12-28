@@ -164,3 +164,18 @@ it('honors an explicit menu role and orientation and rejects duplicate items bef
   expect(first).toHaveFocus();
   menu.destroy();
 });
+
+it('releases displaced refs before assigning them to surviving items', () => {
+  const { form, ui } = setup();
+  const ref = { current: null as HTMLElement | null };
+  const open = { id: 'open', label: 'Open' };
+  const save = { id: 'save', label: 'Save' };
+  const menu = mountMenuList(form, { items: [{ ...open, ref }, save] });
+  const button = ui.getByRole('menuitem', { name: 'Save' });
+  button.focus();
+  menu.update({ items: [{ ...save, ref }, open] });
+  expect(ref.current).toBe(button);
+  expect(button).toHaveFocus();
+  menu.destroy();
+  expect(ref.current).toBeNull();
+});

@@ -67,7 +67,10 @@ export function mountMenuList(
   const nodes = new Map<string, HTMLElement>();
   const refs = new Map<
     string,
-    ReturnType<typeof createRefBinding<HTMLElement>>
+    {
+      ref: NonNullable<ContainerOptions['ref']>;
+      bind: ReturnType<typeof createRefBinding<HTMLElement>>;
+    }
   >();
   let list: HTMLElement;
   let controller: ReturnType<typeof createMenuController> | undefined;
@@ -76,16 +79,16 @@ export function mountMenuList(
 
   function validate(next: MenuListOptions) {
     const items = next.items ?? [];
-    const ids = new Set(items.map(item => item.id));
+    const ids = new Map(items.map(item => [item.id, item.ref]));
     if (ids.size !== items.length)
       throw new Error('MenuList requires unique item IDs.');
     return ids;
   }
-  let ids = validate(options);
+  let requested = validate(options);
 
   function renderItems(root: HTMLElement, next: MenuListOptions) {
     for (const [id, node] of nodes) {
-      if (ids.has(id)) continue;
+      if (requested.has(id)) continue;
       clearHandlers(node);
       nodes.delete(id);
     }
@@ -148,16 +151,17 @@ export function mountMenuList(
   }
 
   function bindItems(next: MenuListOptions, version: number) {
-    for (const [id, bind] of refs) {
-      if (nodes.has(id)) continue;
+    // A surviving item can hand its ref to an earlier sibling.
+    for (const [id, { ref, bind }] of refs) {
+      if (requested.get(id) === ref) continue;
       refs.delete(id);
       bind();
       if (version !== revision) return;
     }
     for (const { id, ref } of next.items ?? []) {
-      if (!ref && !refs.has(id)) continue;
-      const bind = refs.get(id) ?? createRefBinding<HTMLElement>();
-      refs.set(id, bind);
+      if (!ref) continue;
+      const bind = refs.get(id)?.bind ?? createRefBinding<HTMLElement>();
+      refs.set(id, { ref, bind });
       bind(ref, nodes.get(id));
       if (version !== revision) return;
     }
@@ -174,7 +178,7 @@ export function mountMenuList(
   return {
     update(next: MenuListOptions) {
       if (destroyed) return;
-      ids = validate(next);
+      requested = validate(next);
       const version = ++revision;
       const focused = list.querySelector<HTMLElement>(':focus');
       const focusedId =
@@ -204,7 +208,7 @@ export function mountMenuList(
       controller?.destroy();
       for (const node of nodes.values()) clearHandlers(node);
       nodes.clear();
-      for (const bind of refs.values()) bind();
+      for (const { bind } of refs.values()) bind();
       refs.clear();
       control.destroy();
     }
