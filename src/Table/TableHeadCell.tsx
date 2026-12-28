@@ -29,6 +29,8 @@ const TableHeadCell = forwardRef<HTMLTableCellElement, TableHeadCellProps>(
     ref
   ) {
     const Component = as as ElementType;
+    const sortClick: React.MouseEventHandler<HTMLButtonElement> | undefined =
+      onSort;
     return (
       <Component
         aria-disabled={disabled}
@@ -39,12 +41,18 @@ const TableHeadCell = forwardRef<HTMLTableCellElement, TableHeadCellProps>(
         {...props}
         className={mergeClassName('kit95-table-heading', className)}
       >
-        {onSort ? (
+        {sortClick ? (
           <button
             type='button'
             className='kit95-table-sort'
             disabled={disabled}
-            onClick={onSort}
+            onClick={event => {
+              if (
+                !event.defaultPrevented &&
+                !event.currentTarget.matches(':disabled')
+              )
+                sortClick(event);
+            }}
           >
             {children}
             <span aria-hidden='true'>
