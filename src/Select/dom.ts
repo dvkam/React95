@@ -110,15 +110,15 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
   function activate(index: number, focus = true) {
     active = choices[index];
     const previous = highlighted;
-    if (previous) {
+    const node = rows[index];
+    if (previous && previous !== node) {
       previous.tabIndex = -1;
       previous.removeAttribute('data-active');
     }
-    const node = rows[index];
     highlighted = node;
     if (node) {
-      node.tabIndex = combobox() ? -1 : 0;
-      node.setAttribute('data-active', '');
+      attribute(node, 'tabindex', combobox() ? -1 : 0);
+      attribute(node, 'data-active', '');
     }
     if (combobox()) {
       attribute(trigger, 'aria-activedescendant', node?.id);
@@ -140,8 +140,8 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
         menu.append(row);
       }
       setText(row, option.label ?? String(option.value));
-      row.dataset['value'] = String(option.value);
-      row.setAttribute('aria-selected', String(index === state.selectedIndex));
+      attribute(row, 'data-value', String(option.value));
+      attribute(row, 'aria-selected', index === state.selectedIndex);
     });
     activate(state.activeIndex, focus);
     for (const row of rows.splice(choices.length)) row.remove();
@@ -313,7 +313,7 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
     const disabled = input.matches(':disabled');
     root.toggleAttribute('data-disabled', disabled);
     arrow.toggleAttribute('data-disabled', disabled);
-    trigger.tabIndex = enabled() ? (current.tabIndex ?? 0) : -1;
+    attribute(trigger, 'tabindex', enabled() ? (current.tabIndex ?? 0) : -1);
     trigger.setAttribute('aria-disabled', String(!enabled()));
     if (!enabled() || current.open === false)
       close(undefined, enabled() && menu.matches(':focus-within'));
@@ -343,7 +343,8 @@ export function mountSelect(host: HTMLElement, options: SelectOptions = {}) {
       trigger.append(content, arrow);
       previous.replaceWith(trigger);
     }
-    nativeAttributes(trigger, next);
+    // Even briefly removing tabindex from a div drops keyboard focus.
+    nativeAttributes(trigger, { ...next, tabIndex: next.tabIndex ?? 0 });
     trigger.className = 'kit95-select__trigger';
     trigger.role = next.role ?? 'button';
     if (tag === 'button') trigger.setAttribute('type', 'button');

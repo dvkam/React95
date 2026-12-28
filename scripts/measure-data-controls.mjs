@@ -4,16 +4,16 @@ import { createRequire } from 'node:module';
 import { join, resolve, sep } from 'node:path';
 
 const tokens = process.argv.includes('--tokens');
-const directories = process.argv.slice(2).filter(arg => arg !== '--tokens');
+const selects = process.argv.includes('--selects');
+if (tokens && selects) throw new Error('Choose --tokens or --selects');
+const directories = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 if (!directories.length)
   throw new Error('Pass the directory created by verify:package --examples.');
 const examples = resolve(directories[0]);
 const { chromium } = createRequire(
   join(examples, 'examples/html/package.json')
 )('playwright-core');
-async function sample({ table, tree, size }) {
-  const { mountTable } = await import(table);
-  const { mountTreeView } = await import(tree);
+async function sample({ table, tree, select, size }) {
   const host = document.querySelector('main');
   const middle = Math.floor(size / 2);
   const samples = {};
@@ -29,6 +29,63 @@ async function sample({ table, tree, size }) {
     return result;
   }
 
+  if (select) {
+    const { mountSelect, mountSelectNative } = await import(select);
+    for (const [kind, mount] of [
+      ['native', mountSelectNative],
+      ['custom', mountSelect]
+    ]) {
+      const options = Array.from({ length: size }, (_, i) => ({
+        value: String(i),
+        label: 'Place ' + i
+      }));
+      const props = {
+        options,
+        defaultValue: String(middle),
+        ariaLabel: 'Location',
+        // Explicit tabindex lets older builds retain focus for comparison.
+        ...(kind === 'custom' && { role: 'combobox', open: true, tabIndex: 0 })
+      };
+      const control = time(kind + 'Mount', () => mount(host, props));
+      const field = host.querySelector('select,[role=combobox]');
+      const row = host.querySelectorAll('option,[role=option]')[middle];
+      field.focus();
+      function rename(index) {
+        options[middle] = { value: String(middle), label: 'Updated ' + index };
+      }
+      for (let i = 0; i < 6; i++) {
+        rename(i);
+        time(kind + 'Update', () => control.update(props));
+        if (
+          row.textContent !== options[middle].label ||
+          document.activeElement !== field ||
+          (kind === 'native'
+            ? field.selectedOptions[0] !== row
+            : field.getAttribute('aria-activedescendant') !== row.id)
+        )
+          throw new Error(
+            kind + ' select lost the active choice, label or focus'
+          );
+      }
+      rename(6);
+      const observer = new MutationObserver(() => {});
+      observer.observe(host, {
+        attributes: true,
+        subtree: true,
+        childList: true,
+        characterData: true
+      });
+      control.update(props);
+      samples[kind + 'Mutations'] = [observer.takeRecords().length];
+      observer.disconnect();
+      control.destroy();
+      await new Promise(requestAnimationFrame);
+    }
+    return samples;
+  }
+
+  const { mountTable } = await import(table);
+  const { mountTreeView } = await import(tree);
   const input = document.createElement('input');
   input.value = 'Draft';
   const columns = ['id', 'name', 'owner', 'size', 'status'].map(key => ({
@@ -175,7 +232,9 @@ async function fixture(browser, directory) {
     entries['./themes/*.css'].replace('*', 'original'),
     ...(tokens
       ? [entries['./token-field.css']]
-      : [entries['./table.css'], entries['./tree-view.css']])
+      : selects
+        ? [entries['./select.css']]
+        : [entries['./table.css'], entries['./tree-view.css']])
   ];
   const assets = new Map();
   for (const path of readdirSync(join(directory, 'dist'), {
@@ -215,6 +274,11 @@ async function fixture(browser, directory) {
     if (tokens)
       return page.evaluate(tokenSample, {
         token: entries['./token-field/dom'].import,
+        size
+      });
+    if (selects)
+      return page.evaluate(sample, {
+        select: entries['./select/dom'].import,
         size
       });
     return page.evaluate(sample, {

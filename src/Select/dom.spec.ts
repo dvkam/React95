@@ -14,6 +14,32 @@ function setup() {
 }
 
 describe('SelectNative adapters', () => {
+  it('reuses moved options when inserting, trimming and clearing the list', () => {
+    const { form, ui } = setup();
+    const choices = Array.from({ length: 60 }, (_, i) => ({
+      value: String(i)
+    }));
+    const control = mountSelectNative(form, { options: choices });
+    const field = ui.getByRole<HTMLSelectElement>('combobox');
+    const before = Array.from(field.options);
+    field.focus();
+    fireEvent.change(field, { target: { selectedIndex: 25 } });
+    const reordered = choices.slice(10, 40).reverse();
+    control.update({ options: [a, ...reordered, b], defaultValue: '33' });
+    expect(field.options).toHaveLength(32);
+    reordered.forEach((choice, index) => {
+      expect(field.options[index + 1]).toBe(before[Number(choice.value)]);
+    });
+    expect(field.selectedOptions[0]).toBe(before[25]);
+    expect(field).toHaveFocus();
+    form.reset();
+    expect(field.selectedOptions[0]).toBe(before[33]);
+    control.update({ options: [] });
+    expect(field.options).toHaveLength(0);
+    expect(field.selectedIndex).toBe(-1);
+    control.destroy();
+  });
+
   it('keeps the edited duplicate across inserts and moves, then resets to the first match', () => {
     const { form, ui } = setup();
     const ref = { current: null as HTMLSelectElement | null };
@@ -116,6 +142,35 @@ describe('SelectNative adapters', () => {
 });
 
 describe('Select adapters', () => {
+  it('updates one option without disturbing its neighbors or the focused combobox', () => {
+    const { form, ui } = setup();
+    const options = { options: [a, b], role: 'combobox', open: true };
+    const control = mountSelect(form, options);
+    const trigger = ui.getByRole('combobox');
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'End' });
+    const beta = ui.getByRole('option', { name: 'Beta' });
+    const watch = new MutationObserver(() => {});
+    watch.observe(beta, {
+      subtree: true,
+      attributes: true,
+      childList: true,
+      characterData: true
+    });
+    control.update({
+      ...options,
+      options: [{ ...a, label: 'Revised' }, { ...b }]
+    });
+    expect(watch.takeRecords()).toHaveLength(0);
+    watch.disconnect();
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-activedescendant', beta.id);
+    expect(ui.getByRole('option', { selected: true })).toHaveTextContent(
+      'Revised'
+    );
+    control.destroy();
+  });
+
   it('keeps the menu under host control and forwards focus and keyboard callbacks', () => {
     const { form, ui } = setup();
     const onOpen = vi.fn();
