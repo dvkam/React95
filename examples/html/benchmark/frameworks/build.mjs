@@ -32,7 +32,7 @@ function withOrderForm(root, source) {
   );
 }
 
-export function prepare(root, name) {
+export function prepare(root, name, shell = false) {
   function copy(file, target = file) {
     copyFileSync(join(fixtures, file), join(root, target));
   }
@@ -48,20 +48,42 @@ export function prepare(root, name) {
 
   switch (name) {
     case 'vue':
-      withOrderForm(root, 'Store.vue');
+      if (shell)
+        writeFileSync(
+          join(root, 'Store.vue'),
+          '<template><p>Store</p></template>'
+        );
+      else withOrderForm(root, 'Store.vue');
       copy('vue.js', 'mount.jsx');
       return { plugins: [vue()] };
     case 'svelte':
-      withOrderForm(root, 'Store.svelte');
+      if (shell) writeFileSync(join(root, 'Store.svelte'), '<p>Store</p>');
+      else withOrderForm(root, 'Store.svelte');
       copy('svelte.js', 'mount.jsx');
       return { plugins: [svelte({ configFile: false })] };
     case 'solid':
-      withOrderForm(root, 'Store.jsx');
+      if (shell)
+        writeFileSync(
+          join(root, 'Store.jsx'),
+          'export function Store(){return <p>Store</p>}'
+        );
+      else withOrderForm(root, 'Store.jsx');
       copy('solid.js', 'mount.jsx');
       return { plugins: [solid()] };
     case 'angular':
-      withOrderForm(root, 'angular.component.html');
-      copy('angular.ts');
+      if (shell) {
+        writeFileSync(
+          join(root, 'angular.ts'),
+          `import { Component } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+@Component({selector: 'main', template: '<p>Store</p>'})
+class Store {}
+export function mountStore() { return bootstrapApplication(Store); }`
+        );
+      } else {
+        withOrderForm(root, 'angular.component.html');
+        copy('angular.ts');
+      }
       copy('tsconfig.angular.json', 'tsconfig.json');
       return compileAngular(root);
     default:
