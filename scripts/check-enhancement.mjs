@@ -235,7 +235,11 @@ async function fixture(app) {
   const root = mkdtempSync(join(directory, 'enhance-'));
   try {
     const entry = join(root, 'client.mjs');
-    writeFileSync(entry, client(app, root));
+    const styles =
+      app === 'html'
+        ? "import 'kit95/color-input.css'; import 'kit95/slider.css';"
+        : '';
+    writeFileSync(entry, styles + client(app, root));
     const [{ output }] = await build({
       root,
       logLevel: 'error',
@@ -248,14 +252,64 @@ async function fixture(app) {
     return {
       app,
       html: app === 'vue' ? vueHTML : reactHTML,
-      script: asset.code
+      script: asset.code,
+      css: output.find(
+        item => item.type === 'asset' && item.fileName.endsWith('.css')
+      )?.source
     };
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 }
 
-async function check(browser, { app, html, script }) {
+async function previews(page, native) {
+  const values = await page.evaluate(() =>
+    ['input[type=color]', 'input[type=range]'].map(selector => {
+      const field = document.querySelector(selector);
+      const styled = field.parentElement.querySelector(
+        '.kit95-color-input__preview,.kit95-slider-thumb'
+      );
+      return [
+        getComputedStyle(field).opacity,
+        getComputedStyle(styled).visibility
+      ];
+    })
+  );
+  for (const pair of values)
+    assert.deepEqual(pair, native ? ['1', 'hidden'] : ['0', 'visible']);
+}
+
+async function checkNative(browser, css) {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.setContent(
+      '<!doctype html><style>' +
+        css +
+        '</style>' +
+        nativeHTML.replace(
+          '</form>',
+          '<button type="reset">Reset</button></form>'
+        )
+    );
+    const range = page.locator('[name=level]');
+    const ink = page.locator('[name=ink]');
+    await previews(page, true);
+    assert.equal(await range.getAttribute('aria-valuenow'), null);
+    await range.press('ArrowRight');
+    assert.ok(Number(await range.inputValue()) > 20);
+    await range.press('End');
+    assert.equal(await range.inputValue(), '90');
+    await ink.fill('#445566');
+    assert.equal(await ink.inputValue(), '#445566');
+    await page.getByRole('button', { name: 'Reset' }).click();
+    assert.equal(await range.inputValue(), '20');
+    assert.equal(await ink.inputValue(), '#112233');
+  } finally {
+    await page.close();
+  }
+}
+
+async function check(browser, { app, html, script, css }) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -265,7 +319,11 @@ async function check(browser, { app, html, script }) {
   page.setDefaultTimeout(5000);
   try {
     await page.setContent(
-      '<!doctype html><main>' + html + '</main><aside></aside>'
+      '<!doctype html><style>' +
+        css +
+        '</style><main>' +
+        html +
+        '</main><aside></aside>'
     );
     const notes = page.locator('textarea');
     await page.locator('[type="file"]').setInputFiles({
@@ -344,6 +402,7 @@ async function check(browser, { app, html, script }) {
         0
       ]
     );
+    await previews(page, false);
     await level.press('ArrowRight');
     assert.equal(await level.inputValue(), '40');
     await notes.fill('Another draft');
@@ -364,6 +423,7 @@ async function check(browser, { app, html, script }) {
       await page.evaluate(() => window.refs.every(node => node === null))
     );
     if (app !== 'vue') {
+      if (html === nativeHTML) await previews(page, true);
       await notes.fill('Native again');
       assert.equal(await page.evaluate(() => window.edits), 1);
     }
@@ -385,6 +445,8 @@ async function check(browser, { app, html, script }) {
 const fixtures = [];
 for (const app of ['html', 'vue', 'solid', 'svelte', 'angular'])
   fixtures.push(await fixture(app));
+const css = fixtures[0].css;
+assert.ok(css);
 for (const engine of process.argv.includes('--all-browsers')
   ? ['chromium', 'firefox', 'webkit']
   : ['chromium']) {
@@ -396,9 +458,14 @@ for (const engine of process.argv.includes('--all-browsers')
       : {}
   );
   try {
+    await checkNative(browser, css);
+    console.log(
+      engine,
+      'native range, swatch and reset passed without JavaScript'
+    );
     for (const sample of fixtures) {
-      await check(browser, sample);
-      await check(browser, { ...sample, html: nativeHTML });
+      await check(browser, { ...sample, css });
+      await check(browser, { ...sample, css, html: nativeHTML });
       console.log(
         engine,
         sample.app,

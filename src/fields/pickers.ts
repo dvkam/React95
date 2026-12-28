@@ -47,8 +47,6 @@ export type ServerSliderOptions = Omit<
     orientation?: 'horizontal' | 'vertical';
     size?: number;
     marks?: boolean | readonly { value: number; label?: string }[];
-    ariaValueText?: string;
-    'aria-valuetext'?: string;
   };
 
 function width(value?: number) {
@@ -155,6 +153,7 @@ export function renderColorInput(props: ServerColorInputOptions = {}) {
   const input = attrs({
     class: classes('kit95-color-input__input', props.className),
     type: 'color',
+    'data-kit95-native-preview': true,
     ...field(props),
     list: props.list,
     value
@@ -186,6 +185,7 @@ export function renderSlider(props: ServerSliderOptions = {}) {
   const input = attrs({
     class: 'kit95-slider-input',
     type: 'range',
+    'data-kit95-native-preview': true,
     ...field(props),
     readonly: undefined,
     min,
@@ -195,8 +195,6 @@ export function renderSlider(props: ServerSliderOptions = {}) {
     'aria-orientation': orientation,
     'aria-valuemin': min,
     'aria-valuemax': max,
-    'aria-valuenow': value,
-    'aria-valuetext': props['aria-valuetext'] ?? props.ariaValueText,
     'aria-disabled': props.disabled ? 'true' : undefined
   });
   const edge = orientation === 'vertical' ? 'bottom' : 'inset-inline-start';

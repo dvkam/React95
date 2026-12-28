@@ -78,7 +78,7 @@ it('keeps option labels, values, names and marks as plain text', () => {
       options: [{ value, label }],
       readOnly: true
     }),
-    renderSlider({ marks: [{ value: 3, label }], ariaValueText: value }),
+    renderSlider({ marks: [{ value: 3, label }], ariaLabel: value }),
     renderColorInput({ id: value, variant: 'flat' })
   );
   expect(form.querySelector('svg,img,.kit95-separator')).toBeNull();
@@ -88,9 +88,7 @@ it('keeps option labels, values, names and marks as plain text', () => {
     'true'
   );
   expect(form.querySelector('.kit95-slider-mark')?.textContent).toBe(label);
-  expect(form.querySelector('input')?.getAttribute('aria-valuetext')).toBe(
-    value
-  );
+  expect(form.querySelector('input')?.getAttribute('aria-label')).toBe(value);
   expect(form.querySelector('input[type=color]')?.id).toBe(value);
 });
 
@@ -137,7 +135,7 @@ it('uses the bounded slider scale and preserves the exact positions of marks', (
   const input = form.querySelector('input');
   if (!input || !root) throw new Error('Missing slider');
   expect(input.value).toBe('5');
-  expect(input.getAttribute('aria-valuenow')).toBe('5');
+  expect(input).not.toHaveAttribute('aria-valuenow');
   expect(input.getAttribute('aria-orientation')).toBe('vertical');
   expect(root.style.getPropertyValue('--kit95-slider-position')).toBe('100%');
   expect(root.style.getPropertyValue('--kit95-slider-size')).toBe('128px');
@@ -195,6 +193,7 @@ it('activates the three native controls in place with callbacks alone', () => {
   expect(form.querySelector('#density')).toBe(range);
   expect(range).toHaveFocus();
   expect(range).toHaveAttribute('aria-valuenow', '60');
+  expect(form.querySelector('[data-kit95-native-preview]')).toBeNull();
   expect(change).not.toHaveBeenCalled();
   range.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
@@ -208,6 +207,9 @@ it('activates the three native controls in place with callbacks alone', () => {
   controls.forEach(control => control.destroy());
   expect(range).toHaveFocus();
   expect(range.value).toBe('70');
+  expect(range).not.toHaveAttribute('aria-valuenow');
+  expect(range).toHaveAttribute('data-kit95-native-preview');
+  expect(color).toHaveAttribute('data-kit95-native-preview');
   form.reset();
   expect(Object.fromEntries(new FormData(form))).toEqual({
     paper: 'A4',
