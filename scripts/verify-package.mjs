@@ -1193,7 +1193,10 @@ assert.ok(bytes <= 6300, 'NumberInput DOM exceeds 6,300 gzip bytes');
     "assert.match(fields.renderAnchor({ href: '#help' }), /kit95-anchor/);",
     'assert.match(fields.renderTextInput({ multiline: true }), /<textarea/);',
     'assert.match(fields.renderCheckbox(), /kit95-checkbox__input/);',
-    'assert.match(fields.renderRadio(), /kit95-switch__input/);'
+    'assert.match(fields.renderRadio(), /kit95-switch__input/);',
+    'assert.match(fields.renderColorInput(), /kit95-color-input__preview/);',
+    'assert.match(fields.renderSelectNative(), /kit95-select__native/);',
+    'assert.match(fields.renderSlider(), /kit95-slider-input/);'
   ];
   for (const control of STANDALONE_CONTROLS) {
     for (const extra of control.extraEntries ?? []) {
