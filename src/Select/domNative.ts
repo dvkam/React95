@@ -32,6 +32,7 @@ export function mountSelectNative(
     );
     return field &&
       !field.multiple &&
+      !field.querySelector(':scope > :not(option)') &&
       field.nextElementSibling?.matches('div.kit95-select__button')
       ? field
       : null;
@@ -50,9 +51,9 @@ export function mountSelectNative(
   let nodes = new Map<string, HTMLOptionElement>();
   const initialOptions = Array.from(select.options, node => ({
     value: node.value,
-    label: node.text
+    label: node.textContent
   }));
-  const defaultOption = Array.from(select.options).find(
+  const defaultOption = Array.from(select.options).findLast(
     node => node.defaultSelected
   );
   const defaults = claimed && {
@@ -112,8 +113,15 @@ export function mountSelectNative(
       select.remove(choices.length);
     nodes = retained;
 
-    const initial = next.value ?? next.defaultValue ?? defaultOption?.value;
-    const match = choices.findIndex(option => option.value === initial);
+    const initial = next.value ?? next.defaultValue;
+    // A native reset selects the last defaultSelected node, even when
+    // several options have the same value.
+    const match =
+      initial === undefined && defaultOption?.parentNode === select
+        ? defaultOption.index
+        : choices.findIndex(
+            option => option.value === (initial ?? defaultOption?.value)
+          );
     resetIndex = choices.length ? Math.max(0, match) : -1;
     locked =
       next.value === undefined && previous?.parentNode === select

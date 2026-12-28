@@ -177,6 +177,16 @@ it('leaves malformed, mismatched and unrelated host children untouched', () => {
       <div className='kit95-select' data-native=''>
         <select aria-label='Mismatched' />
       </div>
+      <div className='kit95-select' data-native=''>
+        <div className='kit95-select__trigger'>
+          <select className='kit95-select__native' aria-label='Grouped'>
+            <optgroup label='Sizes'>
+              <option value='m'>Medium</option>
+            </optgroup>
+          </select>
+          <div className='kit95-select__button' />
+        </div>
+      </div>
       <div className='kit95-slider' />
       <ColorInput name='other' />
     </>
@@ -187,7 +197,65 @@ it('leaves malformed, mismatched and unrelated host children untouched', () => {
     mountSlider(form, { hydrate: true }),
     mountSelectNative(form, { hydrate: true })
   ];
-  expect(form.childElementCount).toBe(6);
+  expect(form.childElementCount).toBe(7);
   controls.forEach(control => control.destroy());
   expect(form.innerHTML).toBe(before);
 });
+
+it('retains the original reset option, width and any pre-load selection', () => {
+  const { form, ui } = setup(
+    <SelectNative width={140} name='size' options={choices} />
+  );
+  const select = ui.getByRole<HTMLSelectElement>('combobox');
+  const root = form.querySelector('.kit95-select');
+  const initial = select.options.item(2);
+  if (!initial) throw new Error('Missing option');
+  initial.defaultSelected = true;
+  select.selectedIndex = 0;
+  const view = mountSelectNative(form, { hydrate: true });
+  expect(root).toHaveStyle({ width: '140px' });
+  expect(select.selectedIndex).toBe(0);
+  view.update({ options: [{ value: 'xs' }, ...choices], width: 230 });
+  expect(root).toHaveStyle({ width: '230px' });
+  form.reset();
+  expect(select.selectedOptions.item(0)).toBe(initial);
+  view.update({ defaultValue: 'm' });
+  form.reset();
+  expect(select.selectedIndex).toBe(1);
+  view.update({});
+  expect(root).toHaveStyle({ width: '140px' });
+  form.reset();
+  expect(select.selectedOptions.item(0)).toBe(initial);
+  view.destroy();
+});
+
+it.each(['root', 'input'])(
+  'matches a slider id on its %s and lets the client override size',
+  placement => {
+    const { form, ui } = setup(
+      <Slider id='print-volume' size={120} defaultValue={5} />
+    );
+    const field = ui.getByRole<HTMLInputElement>('slider');
+    const root = field.parentElement;
+    if (!root) throw new Error('Missing slider frame');
+    const size = () => root.style.getPropertyValue('--kit95-slider-size');
+    if (placement === 'input') {
+      root.removeAttribute('id');
+      field.id = 'print-volume';
+    }
+    const view = mountSlider(form, { hydrate: true, id: 'print-volume' });
+    expect(ui.getByRole('slider')).toBe(field);
+    expect(form.querySelectorAll('#print-volume')).toHaveLength(1);
+    expect(size()).toBe('120px');
+    view.update({ size: 250, id: 'output-level' });
+    expect(form.querySelectorAll('#output-level')).toHaveLength(1);
+    expect(form.querySelector('#print-volume')).toBeNull();
+    expect(size()).toBe('250px');
+    view.update({});
+    expect(form.querySelector('#print-volume')).toBe(
+      placement === 'root' ? root : field
+    );
+    expect(size()).toBe('120px');
+    view.destroy();
+  }
+);
