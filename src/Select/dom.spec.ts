@@ -142,6 +142,47 @@ describe('SelectNative adapters', () => {
 });
 
 describe('Select adapters', () => {
+  it('links only visited combobox options and preserves caller IDs', () => {
+    const { form, ui } = setup();
+    const onChange = vi.fn();
+    const options = {
+      id: 'letters',
+      name: 'letter',
+      options: [a, { value: 'x', label: 'Blocked', disabled: true }, b],
+      value: 'a',
+      open: true,
+      onChange
+    };
+    const control = mountSelect(form, options);
+    onTestFinished(() => control.destroy());
+    const menu = ui.getByRole('listbox');
+    expect(menu.querySelectorAll('[id]')).toHaveLength(0);
+    control.update({ ...options, role: 'combobox' });
+    const trigger = ui.getByRole('combobox');
+    expect(trigger.id).toBe('letters');
+    const active = () =>
+      document.getElementById(
+        trigger.getAttribute('aria-activedescendant') ?? ''
+      );
+    const alpha = ui.getByRole('option', { name: 'Alpha' });
+    const beta = ui.getByRole('option', { name: 'Beta' });
+    const blocked = ui.getByRole('option', { name: 'Blocked' });
+    expect(active()).toBe(alpha);
+    expect(menu.querySelectorAll('[id]')).toHaveLength(1);
+    beta.id = 'last-choice';
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    expect(active()).toBe(beta);
+    expect(beta.id).toBe('last-choice');
+    expect(blocked).not.toHaveAttribute('id');
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.calls[0]?.[0]).toBe(b);
+    expect(new FormData(form).get('letter')).toBe('a');
+    expect(alpha).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(trigger, { key: 'Home' });
+    expect(active()).toBe(alpha);
+  });
+
   it('updates one option without disturbing its neighbors or the focused combobox', () => {
     const { form, ui } = setup();
     const options = { options: [a, b], role: 'combobox', open: true };
