@@ -115,7 +115,6 @@ it('retains a new rejection picked between an accepted and a canceled reset', as
   const options = { onPick: vi.fn(), validate: () => 'Locked' };
   const field = mountFileDropField(host, options);
   form.append(host);
-  field.update(options);
   onTestFinished(() => {
     field.destroy();
     form.remove();

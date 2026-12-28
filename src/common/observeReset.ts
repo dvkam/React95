@@ -1,6 +1,17 @@
+type ResetField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+// A detached host can join its form without a second render. Listen on the
+// document unless a detached form or a shadow root already owns the field.
+export function resetRoot(input: ResetField) {
+  const tree = input.getRootNode();
+  if (input.isConnected || tree.getRootNode({ composed: true }) !== tree)
+    return tree;
+  return input.form ?? input.ownerDocument;
+}
+
 // A second reset or a user edit can arrive before the first timer runs.
 export function observeReset(
-  input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
+  input: ResetField,
   restore: () => void,
   timing?: 'microtask'
 ) {
@@ -22,7 +33,7 @@ export function observeReset(
     if (timing === 'microtask') queueMicrotask(flush);
     timer = setTimeout(flush, 0);
   }
-  const tree = input.getRootNode();
+  const tree = resetRoot(input);
   tree.addEventListener('reset', reset, true);
   return {
     flush,
@@ -47,4 +58,20 @@ export function observeColorReset(
       field.value = field.defaultValue;
     restore(field.value);
   });
+}
+
+// A shadow root clears event.target after dispatch. Capture the form now
+// and wait for the browser to apply the reset or a listener to cancel it.
+export function resetListener(input: HTMLInputElement, restore: () => void) {
+  return (event: Event) => {
+    const form = input.form;
+    if (event.target !== form) return;
+    function apply() {
+      if (!event.defaultPrevented && input.form === form) restore();
+    }
+    queueMicrotask(() => {
+      if (event.eventPhase) setTimeout(apply, 0);
+      else apply();
+    });
+  };
 }
