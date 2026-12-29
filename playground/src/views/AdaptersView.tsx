@@ -28,6 +28,7 @@ const standalone = { id: 'offline', name: 'Static HTML', files: [] } as const;
 type App = (typeof apps)[number] | typeof ticket | typeof standalone;
 type Preview = { url: string; gzip: number; br: number };
 type Demo = { slug: string; name: string; offline?: Preview };
+declare const __KIT_EXPLORER__: boolean;
 declare const __KIT95_CATALOG__: Demo[];
 const catalog =
   typeof __KIT95_CATALOG__ === 'undefined' ? [] : __KIT95_CATALOG__;
@@ -387,6 +388,13 @@ export default function AdaptersView({ themeKey }: { themeKey: ThemeKey }) {
             checked={preferStatic}
             onChange={event => setPreferStatic(event.currentTarget.checked)}
           />
+          {typeof __KIT_EXPLORER__ !== 'undefined' && __KIT_EXPLORER__ && (
+            <a
+              href={`./kits/index.html#${current?.slug ?? 'window'}/${active}/all`}
+            >
+              Compare kits
+            </a>
+          )}
           <label htmlFor='adapter-demo'>Example</label>
           <SelectNative
             id='adapter-demo'

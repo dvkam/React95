@@ -9,6 +9,8 @@ const types = {
   '': 'text/html',
   '.css': 'text/css',
   '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2'
 };
 

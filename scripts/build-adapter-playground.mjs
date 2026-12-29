@@ -10,6 +10,7 @@ import { build } from 'vite';
 import { apps, artworkFiles } from '../playground/src/artwork.ts';
 import { buildCatalog } from './build-catalog.mjs';
 import { catalog, offlineSamples } from './catalog-examples.mjs';
+import { execNodeCli } from './portable.mjs';
 import { buildReact } from './preview-react.mjs';
 
 assert.ok(
@@ -17,6 +18,11 @@ assert.ok(
   'Pass the directory created by verify:package --examples.'
 );
 const examples = resolve(process.argv[2], 'examples');
+const kits = process.argv.slice(3);
+assert.ok(
+  kits.length === 0 || kits.length === 3,
+  'Supply all three extra kit archives or omit them.'
+);
 const assets = new Map();
 function preview(url, bodies) {
   return {
@@ -224,6 +230,7 @@ await build({
   configFile: join(import.meta.dirname, '../playground/vite.config.mjs'),
   build: { target: 'es2026', modulePreload: { polyfill: false } },
   define: {
+    __KIT_EXPLORER__: JSON.stringify(kits.length > 0),
     __KIT95_ADAPTERS__: JSON.stringify(pages),
     __KIT95_CATALOG__: JSON.stringify(entries)
   },
@@ -249,3 +256,10 @@ await build({
     }
   ]
 });
+
+if (kits.length)
+  execNodeCli(
+    join(import.meta.dirname, 'build-explorer.mjs'),
+    [process.argv[2], ...kits],
+    { stdio: 'inherit' }
+  );

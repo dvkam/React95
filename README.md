@@ -1,11 +1,17 @@
-# Kit95
+# Kit95, Kit2000, KitXP and KitVista
 
-Kit95 is a Windows 95 component library with 34 control families and 59 themes. Kit95 supplies the design as static CSS. Load a theme and the stylesheets for the controls you use. Each framework uses the same styles.
-The public repository uses a pnpm workspace. Its private root holds the build tools. [Kit95](./packages/kit95), [Kit2000](./packages/kit2000), [KitXP](./packages/kitxp) and [KitVista](./packages/kitvista) build independently. Use [the shared checks](./internal/contracts) to test them on one page. Run commands at the root unless a guide says otherwise.
+Choose a Windows design and an integration. All four kits ship the same [34 component families](./examples/controls.md) for plain JavaScript and TypeScript, React, Vue, Angular, Solid and Svelte. Each package includes its own styles and optional framework peers. Load a theme and the stylesheets for the controls you use.
 
-Use [all 34 families](./examples/controls.md) in plain JavaScript or TypeScript, React, Vue, Angular, Svelte and Solid. See [how each integration renders](./ARCHITECTURE.md#what-ships-today) and [what the API freeze covers](./docs/kit95-freeze.md).
+| Package                         | Design                                         | Palettes                   |
+| ------------------------------- | ---------------------------------------------- | -------------------------- |
+| [Kit95](./packages/kit95)       | Windows 95                                     | 59                         |
+| [Kit2000](./packages/kit2000)   | Windows 2000                                   | Original and high contrast |
+| [KitXP](./packages/kitxp)       | Windows XP                                     | Original and high contrast |
+| [KitVista](./packages/kitvista) | Windows Vista Basic with optional glass frames | Original and high contrast |
 
-Run `pnpm run playground` for interactive examples, code snippets and a theme picker. Build the [packed playground](./playground/README.md#compare-framework-adapters) to try all 34 families in each integration and copy the source for each example.
+[Build Kit Explorer](./apps/explorer/) to compare the kits side by side. Pick a framework, edit a print form or copy the example files for any component. For the Kit95 workbench, run `pnpm run playground` or build the [packed playground](./playground/README.md#compare-framework-adapters).
+
+This public repository uses a pnpm workspace. The private root holds the build tools. Each kit builds independently. See [how the adapters work](./ARCHITECTURE.md#what-ships-today), [what the Kit95 API freeze covers](./docs/kit95-freeze.md) and [how to test packed kits together](./internal/contracts/). Run commands at the root unless a guide says otherwise.
 
 For pages that work with links and forms, start with [styled HTML](./examples/fields.md#render-fields-on-the-server). The [directory example](./examples/directory/) adds TokenField search suggestions when JavaScript loads. See [how to choose a rendering approach](./ARCHITECTURE.md#choose-how-much-javascript-to-send).
 
@@ -15,7 +21,7 @@ Kit95 is a fork of [React95](https://github.com/react95-io/React95), originally 
 
 ## Getting started
 
-Kit95 is not published to npm. The [react95](https://www.npmjs.com/package/react95) package on npm belongs to the upstream project.
+Use local builds of the four kits until their first npm releases. The [react95](https://www.npmjs.com/package/react95) package on npm belongs to the upstream project.
 
 Build the tarball in the [dvkam/React95](https://github.com/dvkam/React95) checkout with Node 26:
 

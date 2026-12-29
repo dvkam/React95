@@ -1,0 +1,54 @@
+# Kit Explorer
+
+Compare the same control in Kit95, Kit2000, KitXP and KitVista. Each kit has 34 examples in plain HTML and JavaScript, React, Vue, Solid, Svelte and Angular. The examples use the public imports in the four tarballs.
+
+## Build the site
+
+Use Node 26 and pnpm 12 at the workspace root. Choose a new directory outside the checkout for the six example apps. The first install downloads their frameworks.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm run verify:package --examples ../kit-apps
+pnpm --dir packages/kitxp pack --out ../../../kitxp.tgz
+pnpm --dir packages/kit2000 pack --out ../../../kit2000.tgz
+pnpm --dir packages/kitvista pack --out ../../../kitvista.tgz
+pnpm run build:explorer ../kit-apps ../kitxp.tgz ../kit2000.tgz ../kitvista.tgz
+pnpm run preview:playground
+```
+
+Open `/kits/index.html` at the local address Vite prints. The HTML print example runs first. Press Print to see the selected paper size and number of copies. No data leaves the page.
+
+Use the following command in place of `build:explorer` to build the Kit95 [workbench](../../playground/README.md) and Kit Explorer together. It rebuilds `playground-dist`. The Compare kits link in Framework adapters opens the current component and framework.
+
+```sh
+node scripts/build-adapter-playground.mjs ../kit-apps ../kitxp.tgz ../kit2000.tgz ../kitvista.tgz
+```
+
+## Share an example
+
+Pick a component and a framework. The address includes the kit selection and contrast setting. For example, `/kits/index.html#tabs/vue/kitxp/contrast` opens KitXP Tabs in Vue with high contrast. Use Code to copy the module, host HTML and CSS. Svelte also needs the entry that mounts the component. Use the same build tools as the [example app](../../examples/) for your framework.
+
+Press `/` to find a component on desktop. Enter opens the first result. On a narrow screen, use the Component menu. Tab moves through each named preview. Escape closes a dialog. Expand keeps the selected kit's edits. Changing the component or framework starts a new example.
+
+## What loads
+
+Each comparison runs in four separate documents. The browser requests one file with the four examples for the chosen adapter and family. The build groups similar script and CSS sections in blocks of 16,384 JavaScript code units so gzip can reuse text within its 32 KiB history. Each frame assembles its own code. The check compares that code and CSS with the four standalone files.
+
+A direct link to one kit requests only that example, its styles and its framework. The plain JavaScript example has no framework. Framework examples share a cached runtime across families. The comparison page remembers the two most recent sets of examples. Opening Code fetches the source on demand.
+
+The site uses only the examples built from local packages. Serve trusted builds over HTTP. The comparison frames run the generated scripts with the site's origin.
+
+## Check the build
+
+Set `CHROMIUM_PATH` to an installed Chromium executable if needed. Install the matching Playwright Firefox and WebKit browsers for the full check.
+
+```sh
+pnpm run check:explorer ../kit-apps --all-browsers
+pnpm run check:explorer ../kit-apps --measure
+pnpm run check:explorer ../kit-apps --measure --brotli
+```
+
+The first command opens 816 examples per browser and checks the print forms, source viewer, keyboard navigation, history and narrow layout. Add `--quick` for Window, NumberInput, PresenceGroup and DatePicker. The [theme checks](../../docs/packed-styles.md) use the kits on a single page without frame isolation.
+
+The measurement starts a fresh browser context for each integration and view. It opens Window, then DatePicker, then Window again. Run the same command after a change and compare the same route. Each JSON line reports compressed response bytes and the total HTTP bytes sent and received, including headers. These numbers exclude transport overhead. See [measurements and budgets](../../docs/explorer-transfer.md).
