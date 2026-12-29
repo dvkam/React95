@@ -13,3 +13,23 @@ The fixture opens a print dialog. It checks the original frame radius, caption f
 In the keyboard tests, Tab and arrow keys move focus through the tabs, button, text input, number field, steppers and grouped select. The check looks for a computed focus outline on the control or its wrapper. Review its visibility on a real device and repeat the zoom test with the browser's zoom control. The [device checklist](device-checks.md) covers screen readers and physical touch input.
 
 The KitVista check loads the glass stylesheet separately. It checks the opt-in attribute, the browser's transparency preference and the frame after the attribute is removed. When the browser supports glass, the content pane must stay opaque.
+
+## Nested themes
+
+Use a theme container for each kit. Kit95 inherits the font from its parent. When a Kit95 window sits inside an XP or Vista panel, set the font on the inner container. Choose a font available in your application.
+
+```css
+[data-kit95-theme] {
+  font-family: 'MS Sans Serif', Arial, sans-serif;
+}
+```
+
+Check a window, its title and its controls in each outer and inner theme. The check compares a nested control with its standalone styles in both stylesheet orders. It includes the optional glass stylesheet.
+
+```sh
+node scripts/check-nesting.mjs ../kit-apps \\
+  --archive ../kit95.tgz --archive ../kitxp.tgz \\
+  --archive ../kit2000.tgz --archive ../kitvista.tgz --all-browsers
+```
+
+Kit95 has 59 themes. Each of the other three kits has two. The full run checks 4,225 pairs per stylesheet order in each browser. Add `--two-palettes` to check only original and high contrast. Use `--no-font` to reproduce the inheritance issue.

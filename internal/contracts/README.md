@@ -42,3 +42,5 @@ node scripts/check-consumers.mjs ../packs/kit95-0.1.0.tgz ../packs/kitxp-0.1.0.t
 The check creates six temporary consumers per archive. It unpacks only the selected kit and links the framework packages for one consumer at a time. The DOM consumer has no framework. The check fails if the kit can find a sibling kit or an unrelated framework in a parent directory. Use a system temporary directory outside the checkout.
 
 TypeScript checks each consumer in strict NodeNext mode, including the declarations it imports. Node then loads the same ES modules. The catalog supplies the expected component, adapter, server and hydration paths. The check needs no network access. The browser checks cover styles and interaction.
+
+Use the [nested theme check](../../docs/packed-styles.md) for embedded windows and [measure the cost of adding a kit](../../docs/kit-transfer.md) with the same tarballs.
