@@ -44,3 +44,15 @@ The check creates six temporary consumers per archive. It unpacks only the selec
 TypeScript checks each consumer in strict NodeNext mode, including the declarations it imports. Node then loads the same ES modules. The catalog supplies the expected component, adapter, server and hydration paths. The check needs no network access. The browser checks cover styles and interaction.
 
 Use the [nested theme check](../../docs/packed-styles.md) for embedded windows and [measure the cost of adding a kit](../../docs/kit-transfer.md) with the same tarballs.
+
+## Compare standalone and combined styles
+
+Run this from the workspace root with two or more release archives. The first directory supplies the locked Playwright installation. The script unpacks every kit into its own folder under the system temporary directory.
+
+```sh
+node scripts/check-styles.mjs ../kit95-apps ../kit95.tgz ../kitxp.tgz ../kit2000.tgz ../kitvista.tgz --all-browsers
+```
+
+Each browser renders all 34 HTML controls per kit in one document for each palette. The test compares each standalone stylesheet with its own kit's `controls.css`. It then loads the kits together in both orders, first with the aggregate sheets and then with all the individual sheets. It checks layout, computed styles, pseudo-elements, focus, open Select menus and native HTML outside the kits. The Select and ColorInput samples include flat and disabled variants. Each MenuList sits in a separate themed host outside the gallery.
+
+Omit `kit95/reset.css` on mixed pages. This optional reset changes styles across the document, including the line height of other kits.

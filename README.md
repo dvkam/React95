@@ -1,6 +1,6 @@
 # Kit95, Kit2000, KitXP and KitVista
 
-Choose a Windows design and an integration. All four kits ship the same [34 component families](./examples/controls.md) for plain JavaScript and TypeScript, React, Vue, Angular, Solid and Svelte. Each package includes its own styles and optional framework peers. Load a theme and the stylesheets for the controls you use.
+Choose a Windows design and an integration. All four kits ship the same [34 component families](./examples/controls.md) for plain JavaScript and TypeScript, React, Vue, Angular, Solid and Svelte. Each package includes its own styles and optional framework peers. Load a theme and the stylesheets for the controls you use. When you [combine kits on one page](./docs/packed-styles.md#loading-several-kits-on-one-page), leave out the optional global reset.
 
 | Package                         | Design                                         | Palettes                   |
 | ------------------------------- | ---------------------------------------------- | -------------------------- |

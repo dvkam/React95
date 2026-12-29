@@ -1,4 +1,4 @@
-.kit2000-color-input {
+.kit2000-button.kit2000-color-input {
   height: calc(var(--kit2000-control-height) + 2px);
   padding: 0 7px;
   background: var(--kit2000-material, #d4d0c8);
