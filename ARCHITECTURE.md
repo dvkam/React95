@@ -1,10 +1,10 @@
-# How Kit95 controls work
+# How the four kits render controls
 
-Kit95 supplies the Windows 95 design. An app chooses a theme, loads the control stylesheets and provides its data. It should be able to use a control without writing CSS or recreating its keyboard behavior.
+Kit95, Kit2000, KitXP and KitVista each supply a complete Windows design. An app chooses a kit and a theme, loads the control stylesheets and provides its data. The [workspace guide](./docs/kit-workspace.md) explains how the kits share behavior and keep their CSS separate.
 
 ## What ships today
 
-Each of the 34 families ships with static CSS and six [renderer entry points](./examples/controls.md). The package root still exports React. Other integrations load only their own framework and the Kit95 code they import.
+Each of the 34 families ships with static CSS and six [renderer entry points](./examples/controls.md). The package root still exports React. Other integrations load only their own framework and the kit code they import. The examples below use Kit95. Substitute the chosen package name for component, theme and server imports.
 
 [Render all 34 families on the server](./examples/server-controls.md) with `kit95/server` and a document supplied by your app. A browser can use the resulting HTML without a framework. The optional [framework bindings](./examples/server-controls.md#attach-through-a-framework) let the application manage updates and cleanup.
 
@@ -45,7 +45,7 @@ Give each control one owner. Pass DOM nodes or text to layout mounts. Keep frame
 2. Ship the markup and static CSS together as part of the control's public API. Use the same classes and theme variables in every renderer. Import any required base styles from the control stylesheet. Keep the reset separate. JavaScript must work without a CSS loader on the server.
 3. Provide a plain DOM mount for a browser host. Return `update(options)` and `destroy()`. Keep focus and drafts across updates. Release listeners, observers and owned nodes on teardown. The application owns requests, storage and domain decisions.
 4. Keep framework imports in their respective adapters. Reuse the [adapter helpers](./internal/renderers/src/common/adapters) where the DOM owns the contents of a host. For slotted content, forms or server rendering, preserve the framework's ownership of its children. Share the behavior and test the rendered result.
-5. Register exports, styles and a render check in [the inventory](./scripts/standalone-controls.ts). Run `pnpm run sync:exports`. Add a [packed example](./examples/README.md) for each integration. Keep the existing root and React import paths compatible.
+5. Register exports, styles and a render check in [the inventory](./scripts/standalone-controls.ts). Run `pnpm run sync:exports` for Kit95. For each other kit, run `pnpm run build --sync` inside the package and review its export changes. Add a [packed example](./examples/README.md) for each integration. Keep the existing root and React import paths compatible.
 
 ## Proving parity
 
@@ -57,6 +57,6 @@ Run the [gallery comparison](./examples/README.md#release-checks) on a packed bu
 
 [Measure transfers](./examples/controls.md#measure-the-six-example-apps) against the previous build of the same app. Keep the content and interaction fixed. Report initial and cumulative bytes separately. Measure a real API independently when the example uses one.
 
-## Proposals
+## Release checks and proposed controls
 
-The [multi-kit plan](./docs/kit-workspace.md) describes how to share behavior across Windows designs. It includes a package size experiment and a proposed KitXP pilot. The [modern controls notes](./docs/modern-controls.md) explain which interactions to try in the playground before adding public exports.
+Use the [release guide](./docs/releases.md) to pack a kit and validate independent installs. The [modern controls notes](./docs/modern-controls.md) explain which interactions to try in the playground before adding public exports.
