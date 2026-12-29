@@ -6,14 +6,14 @@
   width: auto;
   padding: 4px;
   list-style: none;
-  background: var(--kit95-material, #c6c6c6);
-  color: var(--kit95-material-text, #0a0a0a);
+  background: var(--kit95-material, #c0c0c0);
+  color: var(--kit95-material-text, #000000);
   border: 2px solid var(--kit95-border-light, #dfdfdf);
-  border-right-color: var(--kit95-border-darkest, #0a0a0a);
-  border-bottom-color: var(--kit95-border-darkest, #0a0a0a);
+  border-right-color: var(--kit95-border-darkest, #000000);
+  border-bottom-color: var(--kit95-border-darkest, #000000);
   --kit95-menu-inset:
-    inset 1px 1px 0 1px var(--kit95-border-lightest, #fefefe),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+    inset 1px 1px 0 1px var(--kit95-border-lightest, #ffffff),
+    inset -1px -1px 0 1px var(--kit95-border-dark, #808080);
   box-shadow: var(--kit95-menu-inset);
 }
 
@@ -48,7 +48,7 @@
   justify-content: space-between;
   text-align: center;
   line-height: var(--kit95-item-size);
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-material-text, #000000);
   font-weight: normal;
   cursor: default;
 }
@@ -74,21 +74,21 @@
 
 .kit95-menu-item:where([aria-disabled='true']) {
   pointer-events: none;
-  color: var(--kit95-material-text-disabled, #848584);
-  -webkit-text-fill-color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+  color: var(--kit95-material-text-disabled, #808080);
+  -webkit-text-fill-color: var(--kit95-material-text-disabled, #808080);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 .kit95-menu-item:where(:focus-visible:not([aria-disabled='true'])) {
-  color: var(--kit95-material-text-invert, #fefefe);
-  background: var(--kit95-hover-background, #060084);
+  color: var(--kit95-material-text-invert, #ffffff);
+  background: var(--kit95-hover-background, #000080);
   outline: 1px dotted currentColor;
   outline-offset: -3px;
 }
 
 @media (hover: hover) {
   .kit95-menu-item:where(:hover:not([aria-disabled='true'])) {
-    color: var(--kit95-material-text-invert, #fefefe);
-    background: var(--kit95-hover-background, #060084);
+    color: var(--kit95-material-text-invert, #ffffff);
+    background: var(--kit95-hover-background, #000080);
   }
 }

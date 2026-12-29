@@ -6,7 +6,7 @@
   cursor: pointer;
   user-select: none;
   font-size: 1rem;
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-material-text, #000000);
 }
 
 [role='menuitem'] .kit95-radio {
@@ -16,14 +16,14 @@
 
 [role='menuitem']:hover
   .kit95-radio:where(:not([data-disabled], :has(> input:disabled))) {
-  color: var(--kit95-material-text-invert, #fefefe);
+  color: var(--kit95-material-text-invert, #ffffff);
 }
 
 .kit95-radio:where([data-disabled], :has(> input:disabled)) {
   cursor: auto;
   -webkit-text-fill-color: currentColor;
-  color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+  color: var(--kit95-material-text-disabled, #808080);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 .kit95-radio :where(.kit95-switch__input) {
@@ -44,9 +44,9 @@
   height: 20px;
   margin-right: 0.5rem;
   padding: 2px;
-  border: 2px solid var(--kit95-border-lightest, #fefefe);
-  border-left-color: var(--kit95-border-dark, #848584);
-  border-top-color: var(--kit95-border-dark, #848584);
+  border: 2px solid var(--kit95-border-lightest, #ffffff);
+  border-left-color: var(--kit95-border-dark, #808080);
+  border-top-color: var(--kit95-border-dark, #808080);
   border-radius: 50%;
   background: var(--kit95-canvas, #ffffff);
 }
@@ -57,14 +57,14 @@
   position: absolute;
   inset: 0;
   border: 2px solid var(--kit95-border-light, #dfdfdf);
-  border-left-color: var(--kit95-border-darkest, #0a0a0a);
-  border-top-color: var(--kit95-border-darkest, #0a0a0a);
+  border-left-color: var(--kit95-border-darkest, #000000);
+  border-top-color: var(--kit95-border-darkest, #000000);
   border-radius: 50%;
 }
 
 .kit95-radio .kit95-switch__input:disabled + .kit95-radio__box {
-  --kit95-radio-mark: var(--kit95-checkmark-disabled, #848584);
-  background: var(--kit95-material, #c6c6c6);
+  --kit95-radio-mark: var(--kit95-checkmark-disabled, #808080);
+  background: var(--kit95-material, #c0c0c0);
 }
 
 .kit95-radio:where([data-variant='flat']) .kit95-radio__box {
@@ -92,7 +92,7 @@
   transform: translate(-50%, -50%);
   border-radius: 50%;
   /* A border survives forced colors and printing without background graphics. */
-  border: 3px solid var(--kit95-radio-mark, var(--kit95-checkmark, #0a0a0a));
+  border: 3px solid var(--kit95-radio-mark, var(--kit95-checkmark, #000000));
 }
 
 .kit95-radio :where(.kit95-switch__label) {
@@ -104,5 +104,5 @@
 .kit95-radio .kit95-switch__input:focus ~ .kit95-switch__label,
 .kit95-radio .kit95-switch__input:not(:disabled) ~ .kit95-switch__label:active,
 .kit95-radio .kit95-switch__input:focus-visible + .kit95-radio__box:last-child {
-  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline: 2px dotted var(--kit95-material-text, #000000);
 }

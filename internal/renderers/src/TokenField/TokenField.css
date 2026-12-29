@@ -1,16 +1,16 @@
 @import '../Button/Default.css';
 
 .kit95-token-field {
-  --_shell: var(--kit95-material, #c6c6c6);
-  --_shell-ink: var(--kit95-material-text, #0a0a0a);
+  --_shell: var(--kit95-material, #c0c0c0);
+  --_shell-ink: var(--kit95-material-text, #000000);
   --_well: var(--kit95-canvas, white);
-  --_ink: var(--kit95-canvas-text, #0a0a0a);
-  --_selected: var(--kit95-hover-background, #060084);
-  --_selected-ink: var(--kit95-material-text-invert, #fefefe);
-  --_dark: var(--kit95-border-dark, #848584);
-  --_shadow: var(--kit95-border-darkest, #0a0a0a);
+  --_ink: var(--kit95-canvas-text, #000000);
+  --_selected: var(--kit95-hover-background, #000080);
+  --_selected-ink: var(--kit95-material-text-invert, #ffffff);
+  --_dark: var(--kit95-border-dark, #808080);
+  --_shadow: var(--kit95-border-darkest, #000000);
   --_light: var(--kit95-border-light, #dfdfdf);
-  --_shine: var(--kit95-border-lightest, #fefefe);
+  --_shine: var(--kit95-border-lightest, #ffffff);
   position: relative;
   container-type: inline-size;
   min-width: 0;

@@ -42,7 +42,7 @@
 .kit95-slider-tick {
   display: inline-block;
   position: absolute;
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-material-text, #000000);
   bottom: -6px;
   height: 6px;
   margin-inline-start: -1px;
@@ -75,10 +75,10 @@
 
 :where(.kit95-slider[data-disabled], .kit95-slider:has(> input:disabled))
   > .kit95-slider-tick {
-  color: var(--kit95-material-text-disabled, #848584);
+  color: var(--kit95-material-text-disabled, #808080);
   -webkit-text-fill-color: currentColor;
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
-  box-shadow: 1px 1px 0 var(--kit95-material-text-disabled-shadow, #fefefe);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
+  box-shadow: 1px 1px 0 var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 @media (forced-colors: active) {

@@ -255,7 +255,7 @@ describe('<TreeView />', () => {
     expect(selected).toHaveAttribute('aria-selected', 'true');
     const selectedStyle = getComputedStyle(getByText('Beverages'));
     const focusedStyle = getComputedStyle(getByText('Dairy'));
-    expect(selectedStyle.backgroundColor).toBe('rgb(6, 0, 132)');
+    expect(selectedStyle.backgroundColor).toBe('rgb(0, 0, 128)');
     expect(selectedStyle.outlineStyle).toBe('none');
     expect(focusedStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(focusedStyle.outlineStyle).toBe('dotted');

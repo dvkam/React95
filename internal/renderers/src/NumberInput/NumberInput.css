@@ -17,10 +17,10 @@
   line-height: 1.5;
   border-style: solid;
   border-width: 2px;
-  border-left-color: var(--kit95-border-dark, #848584);
-  border-top-color: var(--kit95-border-dark, #848584);
-  border-right-color: var(--kit95-border-lightest, #fefefe);
-  border-bottom-color: var(--kit95-border-lightest, #fefefe);
+  border-left-color: var(--kit95-border-dark, #808080);
+  border-top-color: var(--kit95-border-dark, #808080);
+  border-right-color: var(--kit95-border-lightest, #ffffff);
+  border-bottom-color: var(--kit95-border-lightest, #ffffff);
   background: var(--kit95-canvas, #ffffff);
 }
 
@@ -35,8 +35,8 @@
   height: 100%;
   border-style: solid;
   border-width: 2px;
-  border-left-color: var(--kit95-border-darkest, #0a0a0a);
-  border-top-color: var(--kit95-border-darkest, #0a0a0a);
+  border-left-color: var(--kit95-border-darkest, #000000);
+  border-top-color: var(--kit95-border-darkest, #000000);
   border-right-color: var(--kit95-border-light, #dfdfdf);
   border-bottom-color: var(--kit95-border-light, #dfdfdf);
   pointer-events: none;
@@ -49,12 +49,12 @@
   .kit95-number-input__field:where(
     :has(> .kit95-number-input__input:disabled)
   ) {
-  background: var(--kit95-material, #c6c6c6);
+  background: var(--kit95-material, #c0c0c0);
 }
 
 .kit95-number-input:where([data-variant='flat']) .kit95-number-input__field {
   padding: 0;
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-material-text, #000000);
   background: var(--kit95-canvas, #ffffff);
   border: 2px solid var(--kit95-canvas, #ffffff);
   outline: 2px solid var(--kit95-flat-dark, #9e9e9e);
@@ -83,7 +83,7 @@
   background: none;
   font-size: 1rem;
   font-family: inherit;
-  color: var(--kit95-canvas-text, #0a0a0a);
+  color: var(--kit95-canvas-text, #000000);
   appearance: textfield;
   -moz-appearance: textfield;
 }
@@ -103,9 +103,9 @@
   .kit95-number-input__input:disabled,
 .kit95-number-input:where([data-disabled]:not([data-variant='flat']))
   .kit95-number-input__input {
-  -webkit-text-fill-color: var(--kit95-material-text-disabled, #848584);
-  color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+  -webkit-text-fill-color: var(--kit95-material-text-disabled, #808080);
+  color: var(--kit95-material-text-disabled, #808080);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 .kit95-number-input__buttons {
@@ -133,8 +133,8 @@
   padding: 0;
   flex-shrink: 0;
   border: none;
-  background: var(--kit95-material, #c6c6c6);
-  color: var(--kit95-material-text, #0a0a0a);
+  background: var(--kit95-material, #c0c0c0);
+  color: var(--kit95-material-text, #000000);
   font-family: inherit;
   font-size: 1rem;
   user-select: none;
@@ -171,31 +171,31 @@
   border-width: 2px;
   border-left-color: var(--kit95-border-light, #dfdfdf);
   border-top-color: var(--kit95-border-light, #dfdfdf);
-  border-right-color: var(--kit95-border-darkest, #0a0a0a);
-  border-bottom-color: var(--kit95-border-darkest, #0a0a0a);
+  border-right-color: var(--kit95-border-darkest, #000000);
+  border-bottom-color: var(--kit95-border-darkest, #000000);
   box-shadow:
-    inset 1px 1px 0px 1px var(--kit95-border-lightest, #fefefe),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+    inset 1px 1px 0px 1px var(--kit95-border-lightest, #ffffff),
+    inset -1px -1px 0 1px var(--kit95-border-dark, #808080);
 }
 
 .kit95-number-input:where(:not([data-variant='flat']))
   .kit95-number-input__button:where(
     :not(:disabled):not([data-disabled]):active
   )::before {
-  border-left-color: var(--kit95-border-darkest, #0a0a0a);
-  border-top-color: var(--kit95-border-darkest, #0a0a0a);
+  border-left-color: var(--kit95-border-darkest, #000000);
+  border-top-color: var(--kit95-border-darkest, #000000);
   border-right-color: var(--kit95-border-light, #dfdfdf);
   border-bottom-color: var(--kit95-border-light, #dfdfdf);
   box-shadow:
-    inset 1px 1px 0px 1px var(--kit95-border-dark, #848584),
-    inset -1px -1px 0 1px var(--kit95-border-lightest, #fefefe);
+    inset 1px 1px 0px 1px var(--kit95-border-dark, #808080),
+    inset -1px -1px 0 1px var(--kit95-border-lightest, #ffffff);
 }
 
 .kit95-number-input:where(:not([data-variant='flat']))
   .kit95-number-input__button:where(
     :not(:disabled):not([data-disabled]):is(:focus, :active)
   )::after {
-  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline: 2px dotted var(--kit95-material-text, #000000);
   outline-offset: -8px;
 }
 
@@ -206,7 +206,7 @@
 
 .kit95-number-input:where([data-variant='flat']) .kit95-number-input__button {
   background: var(--kit95-canvas, #ffffff);
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-material-text, #000000);
   border: 2px solid var(--kit95-flat-dark, #9e9e9e);
   outline: 2px solid transparent;
   outline-offset: -4px;
@@ -221,7 +221,7 @@
   .kit95-number-input__button:where(
     :not(:disabled):not([data-disabled]):is(:focus, :active)
   )::after {
-  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline: 2px dotted var(--kit95-material-text, #000000);
   outline-offset: -4px;
 }
 
@@ -234,28 +234,28 @@
 }
 
 .kit95-number-input__icon--up {
-  border-bottom: 4px solid var(--kit95-material-text, #0a0a0a);
+  border-bottom: 4px solid var(--kit95-material-text, #000000);
 }
 
 .kit95-number-input__icon--down {
-  border-top: 4px solid var(--kit95-material-text, #0a0a0a);
+  border-top: 4px solid var(--kit95-material-text, #000000);
 }
 
 .kit95-number-input__button:where(:disabled, [data-disabled])
   .kit95-number-input__icon {
   filter: drop-shadow(
-    1px 1px 0px var(--kit95-material-text-disabled-shadow, #fefefe)
+    1px 1px 0px var(--kit95-material-text-disabled-shadow, #ffffff)
   );
 }
 
 .kit95-number-input__button:where(:disabled, [data-disabled])
   .kit95-number-input__icon--up {
-  border-bottom-color: var(--kit95-material-text-disabled, #848584);
+  border-bottom-color: var(--kit95-material-text-disabled, #808080);
 }
 
 .kit95-number-input__button:where(:disabled, [data-disabled])
   .kit95-number-input__icon--down {
-  border-top-color: var(--kit95-material-text-disabled, #848584);
+  border-top-color: var(--kit95-material-text-disabled, #808080);
 }
 
 @media (forced-colors: active) {

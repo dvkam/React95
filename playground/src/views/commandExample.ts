@@ -101,8 +101,8 @@ export function QuickCommand({ onRun }: { onRun: (id: string) => void }) {
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
 
-  const selectedBg = 'var(--kit95-hover-background, #060084)';
-  const selectedFg = 'var(--kit95-material-text-invert, #fefefe)';
+  const selectedBg = 'var(--kit95-hover-background, #000080)';
+  const selectedFg = 'var(--kit95-material-text-invert, #ffffff)';
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

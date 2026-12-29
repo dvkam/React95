@@ -13,9 +13,9 @@
   white-space: normal;
   overflow-wrap: anywhere;
   padding: 4px;
-  border: 2px solid var(--kit95-border-darkest, #0a0a0a);
+  border: 2px solid var(--kit95-border-darkest, #000000);
   background: var(--kit95-tooltip, #fefbcc);
-  color: var(--kit95-tooltip-text, #0a0a0a);
+  color: var(--kit95-tooltip-text, #000000);
   box-shadow: 4px 4px 10px 0 rgba(0, 0, 0, 0.35);
   text-align: center;
   font-size: 1rem;

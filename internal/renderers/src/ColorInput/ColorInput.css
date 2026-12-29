@@ -7,8 +7,8 @@
   height: 36px;
   padding: 0 10px 0 8px;
   font-size: 1rem;
-  color: var(--kit95-material-text, #0a0a0a);
-  background: var(--kit95-material, #c6c6c6);
+  color: var(--kit95-material-text, #000000);
+  background: var(--kit95-material, #c0c0c0);
   cursor: pointer;
   user-select: none;
 }
@@ -22,12 +22,12 @@
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px solid var(--kit95-border-darkest, #0a0a0a);
-  border-left-color: var(--kit95-border-lightest, #fefefe);
-  border-top-color: var(--kit95-border-lightest, #fefefe);
+  border: 2px solid var(--kit95-border-darkest, #000000);
+  border-left-color: var(--kit95-border-lightest, #ffffff);
+  border-top-color: var(--kit95-border-lightest, #ffffff);
   box-shadow:
     inset 1px 1px 0 1px var(--kit95-border-light, #dfdfdf),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+    inset -1px -1px 0 1px var(--kit95-border-dark, #808080);
 }
 
 .kit95-color-input:where([data-variant='flat']) {
@@ -50,7 +50,7 @@
   top: 1px;
   width: 100%;
   height: 100%;
-  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline: 2px dotted var(--kit95-material-text, #000000);
   outline-offset: -8px;
 }
 
@@ -64,19 +64,19 @@
 .kit95-color-input:where(
     [data-variant='default']:active:not([data-disabled], :has(> input:disabled))
   )::before {
-  border-color: var(--kit95-border-lightest, #fefefe);
-  border-left-color: var(--kit95-border-darkest, #0a0a0a);
-  border-top-color: var(--kit95-border-darkest, #0a0a0a);
+  border-color: var(--kit95-border-lightest, #ffffff);
+  border-left-color: var(--kit95-border-darkest, #000000);
+  border-top-color: var(--kit95-border-darkest, #000000);
   box-shadow:
-    inset 1px 1px 0 1px var(--kit95-border-dark, #848584),
+    inset 1px 1px 0 1px var(--kit95-border-dark, #808080),
     inset -1px -1px 0 1px var(--kit95-border-light, #dfdfdf);
 }
 
 .kit95-color-input:where([data-disabled], :has(> input:disabled)) {
   cursor: default;
-  color: var(--kit95-material-text-disabled, #848584);
+  color: var(--kit95-material-text-disabled, #808080);
   --kit95-color-input-shadow: drop-shadow(
-    1px 1px 0 var(--kit95-material-text-disabled-shadow, #fefefe)
+    1px 1px 0 var(--kit95-material-text-disabled-shadow, #ffffff)
   );
 }
 
@@ -118,7 +118,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline: 2px dotted var(--kit95-material-text, #000000);
   outline-offset: -8px;
 }
 
@@ -127,8 +127,8 @@
   top: 0;
   margin: 0;
   height: 21px;
-  border-left: 2px solid var(--kit95-border-dark, #848584);
-  border-right: 2px solid var(--kit95-border-lightest, #fefefe);
+  border-left: 2px solid var(--kit95-border-dark, #808080);
+  border-right: 2px solid var(--kit95-border-lightest, #ffffff);
 }
 
 .kit95-color-input__chevron {

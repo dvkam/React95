@@ -5,12 +5,12 @@
 
 .kit95-separator:where(:not([data-orientation='vertical'])) {
   width: var(--kit95-separator-size);
-  border-top: 2px solid var(--kit95-border-dark, #848584);
-  border-bottom: 2px solid var(--kit95-border-lightest, #fefefe);
+  border-top: 2px solid var(--kit95-border-dark, #808080);
+  border-bottom: 2px solid var(--kit95-border-lightest, #ffffff);
 }
 
 .kit95-separator:where([data-orientation='vertical']) {
   height: var(--kit95-separator-size);
-  border-left: 2px solid var(--kit95-border-dark, #848584);
-  border-right: 2px solid var(--kit95-border-lightest, #fefefe);
+  border-left: 2px solid var(--kit95-border-dark, #808080);
+  border-right: 2px solid var(--kit95-border-lightest, #ffffff);
 }

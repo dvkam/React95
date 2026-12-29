@@ -301,7 +301,7 @@ describe('<Button />', () => {
       expect(themes.stormClouds.materialText).toBe('rgb(255, 255, 255)');
       expect(themes.tokyoDark.materialText).toBe('#F4F4ED');
       expect(themeToCss(themes.original)).toContain(
-        '--kit95-material: #c6c6c6;'
+        '--kit95-material: #c0c0c0;'
       );
     });
   });

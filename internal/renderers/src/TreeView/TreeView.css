@@ -17,7 +17,7 @@
   --kit95-tree-mark: none;
   --kit95-tree-color: currentColor;
   --kit95-tree-outline: none;
-  --kit95-tree-focus: var(--kit95-material-text, #0a0a0a);
+  --kit95-tree-focus: var(--kit95-material-text, #000000);
   position: relative;
   outline: none;
 }
@@ -32,7 +32,7 @@
   top: 17.5px;
   inset-inline-start: 5.5px;
   width: 22px;
-  border-top: 2px dashed var(--kit95-border-dark, #848584);
+  border-top: 2px dashed var(--kit95-border-dark, #808080);
 }
 
 /* Stop at the last item's elbow without covering the host background. */
@@ -42,7 +42,7 @@
   top: 0;
   bottom: 0;
   inset-inline-start: 5.5px;
-  border-inline-start: 2px dashed var(--kit95-border-dark, #848584);
+  border-inline-start: 2px dashed var(--kit95-border-dark, #808080);
 }
 
 .kit95-tree-view > .kit95-tree-item:where(:first-child)::after {
@@ -68,7 +68,7 @@
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-material-text, #000000);
   user-select: none;
   cursor: pointer;
   max-width: 100%;
@@ -102,7 +102,7 @@
   border: 2px solid #808080;
   padding-inline-start: 1px;
   background: #fff;
-  color: #0a0a0a;
+  color: #000000;
   -webkit-text-fill-color: currentColor;
   text-shadow: none;
   line-height: 8px;
@@ -161,17 +161,17 @@
 .kit95-tree-title:where([data-disabled]),
 .kit95-tree-summary:where(:has(> [data-disabled])) {
   cursor: default;
-  -webkit-text-fill-color: var(--kit95-material-text-disabled, #848584);
-  color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+  -webkit-text-fill-color: var(--kit95-material-text-disabled, #808080);
+  color: var(--kit95-material-text-disabled, #808080);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 .kit95-tree-item:where(
   :is([aria-selected='true'], [aria-current='true']):not([aria-disabled='true'])
 ) {
   --kit95-tree-mark: '';
-  --kit95-tree-selection: var(--kit95-hover-background, #060084);
-  --kit95-tree-color: var(--kit95-material-text-invert, #fefefe);
+  --kit95-tree-selection: var(--kit95-hover-background, #000080);
+  --kit95-tree-color: var(--kit95-material-text-invert, #ffffff);
   --kit95-tree-focus: var(--kit95-focus-secondary, #fefe03);
 }
 

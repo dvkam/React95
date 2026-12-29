@@ -17,13 +17,13 @@
   max-width: 100%;
   height: 155px;
   padding: 12px;
-  background: var(--kit95-material, #c6c6c6);
-  border: 4px solid var(--kit95-border-lightest, #fefefe);
-  border-bottom-color: var(--kit95-border-dark, #848584);
-  border-right-color: var(--kit95-border-dark, #848584);
-  outline: 1px dotted var(--kit95-material, #c6c6c6);
+  background: var(--kit95-material, #c0c0c0);
+  border: 4px solid var(--kit95-border-lightest, #ffffff);
+  border-bottom-color: var(--kit95-border-dark, #808080);
+  border-right-color: var(--kit95-border-dark, #808080);
+  outline: 1px dotted var(--kit95-material, #c0c0c0);
   outline-offset: -3px;
-  box-shadow: 1px 1px 0 1px var(--kit95-border-darkest, #0a0a0a);
+  box-shadow: 1px 1px 0 1px var(--kit95-border-darkest, #000000);
 }
 
 .kit95-monitor-body::before {
@@ -33,7 +33,7 @@
   top: 0;
   width: 100%;
   height: 100%;
-  outline: 1px dotted var(--kit95-material, #c6c6c6);
+  outline: 1px dotted var(--kit95-material, #c0c0c0);
 }
 
 .kit95-monitor-body::after {
@@ -55,16 +55,16 @@
   line-height: 1.5;
   width: 100%;
   height: 100%;
-  border: 2px solid var(--kit95-border-dark, #848584);
-  border-right-color: var(--kit95-border-lightest, #fefefe);
-  border-bottom-color: var(--kit95-border-lightest, #fefefe);
+  border: 2px solid var(--kit95-border-dark, #808080);
+  border-right-color: var(--kit95-border-lightest, #ffffff);
+  border-bottom-color: var(--kit95-border-lightest, #ffffff);
 }
 
 .kit95-monitor-screen::before {
   position: absolute;
   inset: 0;
   content: '';
-  border: 2px solid var(--kit95-border-darkest, #0a0a0a);
+  border: 2px solid var(--kit95-border-darkest, #000000);
   border-right-color: var(--kit95-border-light, #dfdfdf);
   border-bottom-color: var(--kit95-border-light, #dfdfdf);
   pointer-events: none;
@@ -77,17 +77,17 @@
   top: calc(100% + 2px);
   left: 50%;
   transform: translateX(-50%);
-  background: var(--kit95-material, #c6c6c6);
-  border-left: 2px solid var(--kit95-border-lightest, #fefefe);
-  border-right: 2px solid var(--kit95-border-darkest, #0a0a0a);
-  box-shadow: inset 0 0 0 2px var(--kit95-border-dark, #848584);
+  background: var(--kit95-material, #c0c0c0);
+  border-left: 2px solid var(--kit95-border-lightest, #ffffff);
+  border-right: 2px solid var(--kit95-border-darkest, #000000);
+  box-shadow: inset 0 0 0 2px var(--kit95-border-dark, #808080);
 }
 
 .kit95-monitor-stand {
   box-sizing: border-box;
   height: 10px;
   width: 50%;
-  border-bottom: 2px solid var(--kit95-border-darkest, #0a0a0a);
+  border-bottom: 2px solid var(--kit95-border-darkest, #000000);
 }
 
 .kit95-monitor-stand::before {
@@ -101,9 +101,9 @@
   top: calc(100% + 8px);
   width: 150%;
   height: 4px;
-  border: 2px solid var(--kit95-border-dark, #848584);
+  border: 2px solid var(--kit95-border-dark, #808080);
   border-bottom: none;
   box-shadow:
-    inset 1px 1px 0 1px var(--kit95-border-lightest, #fefefe),
-    1px 1px 0 1px var(--kit95-border-darkest, #0a0a0a);
+    inset 1px 1px 0 1px var(--kit95-border-lightest, #ffffff),
+    1px 1px 0 1px var(--kit95-border-darkest, #000000);
 }

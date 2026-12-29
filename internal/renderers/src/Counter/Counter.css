@@ -4,9 +4,9 @@
   direction: ltr;
   unicode-bidi: isolate;
   background: #000000;
-  border: 2px solid var(--kit95-border-dark, #848584);
-  border-right-color: var(--kit95-border-lightest, #fefefe);
-  border-bottom-color: var(--kit95-border-lightest, #fefefe);
+  border: 2px solid var(--kit95-border-dark, #808080);
+  border-right-color: var(--kit95-border-lightest, #ffffff);
+  border-bottom-color: var(--kit95-border-lightest, #ffffff);
 }
 
 .kit95-counter:where([data-size='sm']) {

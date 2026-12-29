@@ -17,5 +17,5 @@
   padding: 4px;
   border: none;
   background: transparent;
-  color: var(--kit95-canvas-text, #0a0a0a);
+  color: var(--kit95-canvas-text, #000000);
 }

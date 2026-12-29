@@ -1,5 +1,5 @@
 .kit95-checkbox {
-  --kit95-checkbox-mark-color: var(--kit95-checkmark, #0a0a0a);
+  --kit95-checkbox-mark-color: var(--kit95-checkmark, #000000);
   display: inline-flex;
   align-items: center;
   position: relative;
@@ -7,23 +7,23 @@
   cursor: pointer;
   user-select: none;
   font-size: 1rem;
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-material-text, #000000);
 }
 
 .kit95-checkbox:where([data-disabled]) {
-  --kit95-checkbox-mark-color: var(--kit95-checkmark-disabled, #848584);
+  --kit95-checkbox-mark-color: var(--kit95-checkmark-disabled, #808080);
   cursor: auto;
   -webkit-text-fill-color: currentColor;
-  color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+  color: var(--kit95-material-text-disabled, #808080);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 .kit95-checkbox:where(:has(> .kit95-checkbox__input:disabled)) {
-  --kit95-checkbox-mark-color: var(--kit95-checkmark-disabled, #848584);
+  --kit95-checkbox-mark-color: var(--kit95-checkmark-disabled, #808080);
   cursor: auto;
   -webkit-text-fill-color: currentColor;
-  color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+  color: var(--kit95-material-text-disabled, #808080);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 [role='menuitem'] .kit95-checkbox {
@@ -32,12 +32,12 @@
 }
 
 [role='menuitem']:hover .kit95-checkbox:where(:not([data-disabled])) {
-  color: var(--kit95-material-text-invert, #fefefe);
+  color: var(--kit95-material-text-invert, #ffffff);
 }
 
 [role='menuitem']:hover
   .kit95-checkbox:where(:has(> .kit95-checkbox__input:disabled)) {
-  color: var(--kit95-material-text-disabled, #848584);
+  color: var(--kit95-material-text-disabled, #808080);
 }
 
 .kit95-checkbox__input {
@@ -64,10 +64,10 @@
   line-height: 1.5;
   border-style: solid;
   border-width: 2px;
-  border-left-color: var(--kit95-border-dark, #848584);
-  border-top-color: var(--kit95-border-dark, #848584);
-  border-right-color: var(--kit95-border-lightest, #fefefe);
-  border-bottom-color: var(--kit95-border-lightest, #fefefe);
+  border-left-color: var(--kit95-border-dark, #808080);
+  border-top-color: var(--kit95-border-dark, #808080);
+  border-right-color: var(--kit95-border-lightest, #ffffff);
+  border-bottom-color: var(--kit95-border-lightest, #ffffff);
   background: var(--kit95-canvas, #ffffff);
 }
 
@@ -82,8 +82,8 @@
   height: 100%;
   border-style: solid;
   border-width: 2px;
-  border-left-color: var(--kit95-border-darkest, #0a0a0a);
-  border-top-color: var(--kit95-border-darkest, #0a0a0a);
+  border-left-color: var(--kit95-border-darkest, #000000);
+  border-top-color: var(--kit95-border-darkest, #000000);
   border-right-color: var(--kit95-border-light, #dfdfdf);
   border-bottom-color: var(--kit95-border-light, #dfdfdf);
   pointer-events: none;
@@ -95,7 +95,7 @@
 .kit95-checkbox:where(:not([data-variant='flat']))
   .kit95-checkbox__input:disabled
   + .kit95-checkbox__box {
-  background: var(--kit95-material, #c6c6c6);
+  background: var(--kit95-material, #c0c0c0);
 }
 
 .kit95-checkbox:where([data-variant='flat']) .kit95-checkbox__box {
@@ -116,7 +116,7 @@
 }
 
 .kit95-checkbox__input:disabled + .kit95-checkbox__box {
-  --kit95-checkbox-mark-color: var(--kit95-checkmark-disabled, #848584);
+  --kit95-checkbox-mark-color: var(--kit95-checkmark-disabled, #808080);
 }
 
 .kit95-checkbox__checkmark,
@@ -208,10 +208,10 @@
 
 .kit95-checkbox__input:focus ~ .kit95-checkbox__label,
 .kit95-checkbox__input:not(:disabled) ~ .kit95-checkbox__label:active {
-  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline: 2px dotted var(--kit95-material-text, #000000);
 }
 
 .kit95-checkbox__input:focus-visible + .kit95-checkbox__box:last-child {
-  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline: 2px dotted var(--kit95-material-text, #000000);
   outline-offset: 2px;
 }

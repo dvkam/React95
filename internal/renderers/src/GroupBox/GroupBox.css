@@ -2,12 +2,12 @@
   position: relative;
   margin-top: 8px;
   padding: 16px;
-  border: 2px solid var(--kit95-border-lightest, #fefefe);
+  border: 2px solid var(--kit95-border-lightest, #ffffff);
   box-shadow:
-    -1px -1px 0 1px var(--kit95-border-dark, #848584),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+    -1px -1px 0 1px var(--kit95-border-dark, #808080),
+    inset -1px -1px 0 1px var(--kit95-border-dark, #808080);
   font-size: 1rem;
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-material-text, #000000);
 }
 
 .kit95-groupbox:where([data-variant='flat']) {
@@ -16,9 +16,9 @@
 }
 
 .kit95-groupbox:where(:disabled, [data-disabled], [aria-disabled='true']) {
-  -webkit-text-fill-color: var(--kit95-material-text-disabled, #848584);
-  color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+  -webkit-text-fill-color: var(--kit95-material-text-disabled, #808080);
+  color: var(--kit95-material-text-disabled, #808080);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 .kit95-groupbox > :where(legend, .kit95-groupbox-legend) {
@@ -29,7 +29,7 @@
   transform: translateY(calc(-50% - 2px));
   padding: 0 8px;
   font-size: 1rem;
-  background: var(--kit95-material, #c6c6c6);
+  background: var(--kit95-material, #c0c0c0);
 }
 
 .kit95-groupbox:where([data-variant='flat'])

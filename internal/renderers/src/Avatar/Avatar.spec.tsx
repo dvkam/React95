@@ -26,7 +26,7 @@ describe('<Avatar />', () => {
     const avatarEl = container.firstElementChild;
 
     expect(avatarEl).toHaveStyle({
-      borderTopColor: 'rgb(132, 133, 132)',
+      borderTopColor: 'rgb(128, 128, 128)',
       borderTopWidth: '2px'
     });
 

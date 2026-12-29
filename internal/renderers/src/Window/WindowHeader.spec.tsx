@@ -54,9 +54,9 @@ describe('<WindowHeader />', () => {
       ) as HTMLDivElement;
 
       expect(windowHeader).toHaveAttribute('data-active', 'true');
-      expect(getComputedStyle(windowHeader).color).toBe('rgb(254, 254, 254)');
+      expect(getComputedStyle(windowHeader).color).toBe('rgb(255, 255, 255)');
       expect(getComputedStyle(windowHeader).backgroundColor).toBe(
-        'rgb(6, 0, 132)'
+        'rgb(0, 0, 128)'
       );
     });
 

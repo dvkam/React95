@@ -6,14 +6,14 @@
   cursor: pointer;
   user-select: none;
   font-size: 1rem;
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-material-text, #000000);
 }
 
 .kit95-switch:where([data-disabled]) {
   cursor: auto;
-  -webkit-text-fill-color: var(--kit95-material-text-disabled, #848584);
-  color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+  -webkit-text-fill-color: var(--kit95-material-text-disabled, #808080);
+  color: var(--kit95-material-text-disabled, #808080);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 [role='menuitem'] .kit95-switch {
@@ -22,7 +22,7 @@
 }
 
 [role='menuitem']:hover .kit95-switch:where(:not([data-disabled])) {
-  color: var(--kit95-material-text-invert, #fefefe);
+  color: var(--kit95-material-text-invert, #ffffff);
 }
 
 .kit95-switch :where(.kit95-switch__input) {
@@ -45,5 +45,5 @@
 .kit95-switch
   .kit95-switch__input:not(:disabled)
   ~ .kit95-switch__label:active {
-  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline: 2px dotted var(--kit95-material-text, #000000);
 }
