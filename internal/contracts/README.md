@@ -30,3 +30,15 @@ node scripts/check-server-hosts.mjs ../kit95-apps --kit ../kitxp.tgz --all-brows
 ```
 
 The gallery checks each adapter against the same kit's HTML. Keep the [Kit95 release checks](../../examples/) for the frozen API and transfer budgets.
+
+## Check each package on its own
+
+Run this from the workspace root after installing the locked development dependencies and packing the kits. Pass one or more local tarballs.
+
+```sh
+node scripts/check-consumers.mjs ../packs/kit95-0.1.0.tgz ../packs/kitxp-0.1.0.tgz
+```
+
+The check creates six temporary consumers per archive. It unpacks only the selected kit and links the framework packages for one consumer at a time. The DOM consumer has no framework. The check fails if the kit can find a sibling kit or an unrelated framework in a parent directory. Use a system temporary directory outside the checkout.
+
+TypeScript checks each consumer in strict NodeNext mode, including the declarations it imports. Node then loads the same ES modules. The catalog supplies the expected component, adapter, server and hydration paths. The check needs no network access. The browser checks cover styles and interaction.

@@ -1,0 +1,55 @@
+.kit2000-text-input {
+  min-height: max(28px, var(--kit2000-control-height));
+  min-width: 0;
+  padding: 1px;
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  outline: none;
+  box-shadow: var(--kit2000-recessed);
+}
+
+.kit2000-text-input::before {
+  content: none;
+}
+
+.kit2000-text-input:where([data-variant='flat']) {
+  box-shadow: none;
+  border-color: var(--kit2000-flat-dark, #616161);
+}
+
+.kit2000-text-input__field {
+  min-height: max(24px, var(--kit2000-control-height) - 4px);
+  min-width: 0;
+  padding: 2px 4px;
+  line-height: 1.25;
+  scrollbar-color: #707070 #e1dfd9;
+}
+
+.kit2000-text-input__field[data-multiline] {
+  height: auto;
+  padding: 4px;
+}
+
+.kit2000-text-input__field::placeholder {
+  color: #585858;
+  opacity: 1;
+}
+
+.kit2000-text-input:focus-within {
+  outline: 2px solid var(--kit2000-focus);
+  outline-offset: -1px;
+}
+
+.kit2000-text-input .kit2000-text-input__field:disabled {
+  color: var(--kit2000-material-text-disabled, #505050);
+  text-shadow: none;
+  -webkit-text-fill-color: currentColor;
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .kit2000-text-input__field {
+    min-height: max(28px, var(--kit2000-control-height));
+    --kit2000-face-size: 1rem;
+  }
+}

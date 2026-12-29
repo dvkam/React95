@@ -1,0 +1,49 @@
+.kit2000-table-frame {
+  padding: 1px;
+  background: var(--kit2000-canvas, #fff);
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+  scrollbar-color: #707070 #e1dfd9;
+}
+
+.kit2000-table-body {
+  box-shadow: none;
+}
+
+.kit2000-table-caption {
+  text-align: start;
+  padding: 4px 6px;
+  font-weight: bold;
+}
+
+.kit2000-table-row {
+  height: var(--kit2000-control-height);
+  line-height: 1.3;
+}
+
+.kit2000-table-heading {
+  text-align: start;
+  font-weight: normal;
+}
+
+.kit2000-table-heading::before {
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+}
+
+.kit2000-table-heading:has(> .kit2000-table-sort:active)::before {
+  border-color: #808080;
+  box-shadow: none;
+}
+
+.kit2000-table-heading > .kit2000-table-sort {
+  min-height: var(--kit2000-control-height);
+  min-width: var(--kit2000-control-height);
+  cursor: pointer;
+}
+
+.kit2000-table-heading > .kit2000-table-sort:focus-visible {
+  outline-offset: -4px;
+}

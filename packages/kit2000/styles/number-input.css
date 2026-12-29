@@ -1,0 +1,70 @@
+.kit2000-number-input .kit2000-number-input__field {
+  min-height: max(48px, 3rem);
+  padding: 1px;
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+  outline: none;
+}
+
+.kit2000-number-input .kit2000-number-input__field::before,
+.kit2000-number-input .kit2000-number-input__button::before,
+.kit2000-number-input .kit2000-number-input__button::after {
+  content: none;
+}
+
+.kit2000-number-input__input {
+  min-height: max(44px, 3rem - 4px);
+  padding: 0 4px;
+}
+
+.kit2000-number-input .kit2000-number-input__input:disabled {
+  color: var(--kit2000-material-text-disabled, #505050);
+  text-shadow: none;
+  -webkit-text-fill-color: currentColor;
+  opacity: 1;
+}
+
+.kit2000-number-input .kit2000-number-input__buttons {
+  margin-inline-start: 0;
+  height: max(48px, 3rem);
+}
+
+.kit2000-number-input .kit2000-number-input__button {
+  background: var(--kit2000-material, #d4d0c8);
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  width: max(24px, 1.5rem);
+  box-shadow: var(--kit2000-raised);
+}
+
+.kit2000-number-input .kit2000-number-input__button:active:enabled {
+  border-color: #404040 #808080 #808080 #404040;
+  box-shadow: inset 1px 1px #808080;
+}
+
+.kit2000-number-input .kit2000-number-input__button:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -4px;
+}
+
+@media (pointer: coarse) {
+  .kit2000-number-input .kit2000-number-input__buttons {
+    margin-inline: auto;
+    height: auto;
+  }
+
+  .kit2000-number-input .kit2000-number-input__button {
+    width: 44px;
+  }
+
+  .kit2000-number-input__input {
+    --kit2000-face-size: 1rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit2000-number-input .kit2000-number-input__button:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

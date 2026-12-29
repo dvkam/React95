@@ -1,0 +1,43 @@
+.kit2000-monitor-body {
+  padding: 10px 12px 15px;
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  outline: none;
+  box-shadow:
+    var(--kit2000-raised),
+    1px 1px #000;
+  border-radius: 4px;
+}
+
+.kit2000-monitor-body::before,
+.kit2000-monitor-screen::before {
+  content: none;
+}
+
+.kit2000-monitor-body::after {
+  height: 3px;
+  width: 9px;
+  border: 1px solid #375833;
+  background: #80ce55;
+}
+
+.kit2000-monitor-body .kit2000-monitor-screen {
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  background: var(--kit2000-desktop-background, #3a6ea5);
+  color: #fff;
+  padding: 4px;
+  box-shadow: var(--kit2000-recessed);
+}
+
+.kit2000-monitor-stand,
+.kit2000-monitor-stand::before,
+.kit2000-monitor-stand::after {
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+}
+
+.kit2000-monitor-stand::after {
+  height: 6px;
+}

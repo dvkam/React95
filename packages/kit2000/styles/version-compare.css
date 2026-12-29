@@ -1,0 +1,29 @@
+.kit2000-version-compare {
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  padding: 6px;
+}
+
+.kit2000-version-compare__divider span {
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+}
+
+.kit2000-version-compare .kit2000-button[aria-pressed='true'] {
+  border-color: #404040 #808080 #808080 #404040;
+  background: #e6e4df;
+  box-shadow: inset 1px 1px #808080;
+}
+
+.kit2000-version-compare .kit2000-slider:focus-within::before {
+  inset: 0 -8px;
+}
+
+@media (forced-colors: active) {
+  .kit2000-version-compare .kit2000-button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

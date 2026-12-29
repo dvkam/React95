@@ -1,0 +1,74 @@
+.kit2000-hourglass {
+  --kit2000-hourglass-size: 30px;
+  display: inline-block;
+  width: var(--kit2000-hourglass-size);
+  height: var(--kit2000-hourglass-size);
+}
+
+.kit2000-hourglass > span {
+  position: relative;
+  display: block;
+  width: 66.667%;
+  height: 100%;
+  margin: auto;
+  background: currentColor;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 22%,
+    62% 50%,
+    100% 78%,
+    100% 100%,
+    0 100%,
+    0 78%,
+    38% 50%,
+    0 22%
+  );
+}
+
+.kit2000-hourglass > span::before {
+  content: '';
+  position: absolute;
+  inset: 12% 10%;
+  background:
+    linear-gradient(#333, #333) center / 12% 100% no-repeat,
+    linear-gradient(#fff 25%, #555 25% 48%, #fff 48% 82%, #555 82%);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 12%,
+    55% 50%,
+    100% 88%,
+    100% 100%,
+    0 100%,
+    0 88%,
+    45% 50%,
+    0 12%
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kit2000-hourglass:not([data-kit2000-reduced-motion] *) > span {
+    animation: kit2000-hourglass-turn 2.4s steps(6) infinite;
+  }
+}
+
+@keyframes kit2000-hourglass-turn {
+  0%,
+  74% {
+    transform: rotate(0);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+@media (forced-colors: active) {
+  .kit2000-hourglass > span {
+    background: CanvasText;
+  }
+
+  .kit2000-hourglass > span::before {
+    background: Canvas;
+  }
+}

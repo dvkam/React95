@@ -1,0 +1,6 @@
+.kit2000-app-bar {
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+  padding: 1px;
+}

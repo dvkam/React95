@@ -1,0 +1,8 @@
+.kit2000-avatar:where(:not([data-no-border=''], [data-no-border='true'])) {
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+  padding: 1px;
+  color: var(--kit2000-header-text, #fff);
+  background: var(--kit2000-header-background, #0a246a);
+}

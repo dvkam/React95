@@ -1,0 +1,21 @@
+.kit2000-scrollview {
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  background: var(--kit2000-canvas, #fff);
+  color: var(--kit2000-canvas-text, #000);
+  padding: 1px;
+  box-shadow: var(--kit2000-recessed);
+}
+
+.kit2000-scrollview::before {
+  content: none;
+}
+
+.kit2000-scrollview-content {
+  scrollbar-color: #707070 #e1dfd9;
+}
+
+.kit2000-scrollview-content[tabindex]:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -2px;
+}

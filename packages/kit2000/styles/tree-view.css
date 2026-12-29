@@ -1,0 +1,48 @@
+.kit2000-tree-view {
+  background: var(--kit2000-canvas, #fff);
+  color: var(--kit2000-canvas-text, #000);
+  padding: 3px;
+}
+
+.kit2000-tree-group {
+  padding-inline-start: 16px;
+}
+
+.kit2000-tree-item::before {
+  top: calc(var(--kit2000-control-height) / 2);
+  width: 15px;
+  border-top: 1px dotted #808080;
+}
+
+.kit2000-tree-item::after {
+  border-inline-start: 1px dotted #808080;
+}
+
+.kit2000-tree-view > .kit2000-tree-item:first-child::after {
+  top: calc(var(--kit2000-control-height) / 2);
+}
+
+.kit2000-tree-item:last-child::after {
+  bottom: calc(100% - var(--kit2000-control-height) / 2 - 1px);
+}
+
+.kit2000-tree-summary::before {
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  font:
+    12px/9px Arial,
+    sans-serif;
+  border: 1px solid #808080;
+}
+
+.kit2000-tree-title {
+  padding: 1px 5px;
+  min-height: var(--kit2000-control-height);
+  min-width: min(100%, var(--kit2000-control-height));
+}
+
+.kit2000-tree-icon:empty {
+  display: none;
+}

@@ -1,0 +1,24 @@
+.kit2000-filter-bar {
+  border-block: 1px solid;
+  border-block-color: #fff #808080;
+  padding: 6px;
+}
+
+.kit2000-filter-bar .kit2000-button {
+  min-height: var(--kit2000-control-height);
+  padding-block: 3px;
+}
+
+.kit2000-filter-bar__panel {
+  border: 1px solid #808080;
+  box-shadow:
+    1px 1px #fff,
+    inset 1px 1px #fff;
+}
+
+.kit2000-filter-bar__fields select {
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+  padding-inline: 3px;
+}
