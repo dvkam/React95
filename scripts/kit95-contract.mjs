@@ -19,7 +19,7 @@ function read(root, file) {
 }
 
 // Read the packed ESM files without evaluating an adapter or installing a peer.
-function bindings(root, file) {
+export function bindings(root, file) {
   const { module, errors } = parseSync(file, read(root, file));
   assert.deepEqual(errors, [], file);
   const names = module.staticExports.flatMap(group =>

@@ -38,8 +38,8 @@ export const serverSamples = STANDALONE_CONTROLS.map(
   }
 );
 
-// The consumer supplies all Kit95 imports. jsdom is a test dependency.
-export async function checkServerControls(load) {
+// The consumer supplies all kit imports. jsdom is a test dependency.
+export async function checkServerControls(load, kit = 'kit95') {
   const { renderControl } = await load('server');
   const { hydrateControl } = await load('hydrate');
   const server = new JSDOM();
@@ -66,7 +66,9 @@ export async function checkServerControls(load) {
       for (const expected of expectedHtml) {
         const marker = expected === 'type="hidden"' ? 'hidden=""' : expected;
         assert.ok(
-          html.replaceAll(': ', ':').includes(marker),
+          html
+            .replaceAll(': ', ':')
+            .includes(marker.replaceAll('kit95-', kit + '-')),
           slug + ' needs ' + marker
         );
       }

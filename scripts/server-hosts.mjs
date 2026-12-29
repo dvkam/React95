@@ -5,8 +5,14 @@ import { runPackageManager } from './portable.mjs';
 
 // Each framework owns the host. Kit95 owns the content inside it.
 // Generate the same list from the package inventory for all five clients.
-export function writeHost(app, root, samples) {
-  const write = (file, source) => writeFileSync(join(root, file), source);
+export function writeHost(app, root, samples, kit) {
+  const write = (file, source) =>
+    writeFileSync(
+      join(root, file),
+      source
+        .replaceAll('kit95/', kit + '/')
+        .replaceAll('data-kit95-slot', 'data-' + kit + '-slot')
+    );
   const each = render =>
     samples.map(({ slug, name }, i) => render(slug, name, i)).join('\n');
   const imports = each(

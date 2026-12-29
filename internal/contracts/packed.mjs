@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, renameSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
 import { extractTarGz } from '../../scripts/portable.mjs';
 import { kitNames } from '../kits.mjs';
@@ -42,4 +43,23 @@ export function checkChunk(chunk, kit, app) {
     if (Object.hasOwn(frameworks, dependency))
       assert.equal(frameworks[dependency], app, app + ' loads ' + path);
   }
+}
+
+// Keep the six locked consumer installations intact. Additional tarballs
+// live in each check's disposable build directory.
+export function kitOptions(options = {}) {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      kit: { type: 'string' },
+      'all-browsers': { type: 'boolean' },
+      ...options
+    }
+  });
+  assert.equal(
+    positionals.length,
+    1,
+    'Pass the directory created by verify:package --examples.'
+  );
+  return { examples: resolve(positionals[0], 'examples'), values };
 }

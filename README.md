@@ -1,7 +1,7 @@
 # Kit95
 
 Kit95 is a Windows 95 component library with 34 control families and 59 themes. Kit95 supplies the design as static CSS. Load a theme and the stylesheets for the controls you use. Each framework uses the same styles.
-The public repository uses a pnpm workspace. Its private root holds the build tools. [Kit95](./packages/kit95) and the [KitXP pilot](./packages/kitxp) build independently. Use [the shared checks](./internal/contracts) to test them on one page. Run commands at the root unless a guide says otherwise.
+The public repository uses a pnpm workspace. Its private root holds the build tools. [Kit95](./packages/kit95) and the [KitXP](./packages/kitxp) build independently. Use [the shared checks](./internal/contracts) to test them on one page. Run commands at the root unless a guide says otherwise.
 
 Use [all 34 families](./examples/controls.md) in plain JavaScript or TypeScript, React, Vue, Angular, Svelte and Solid. See [how each integration renders](./ARCHITECTURE.md#what-ships-today) and [what the API freeze covers](./docs/kit95-freeze.md).
 

@@ -1,0 +1,96 @@
+.kitxp-date-picker {
+  width: min(100%, 18.5rem);
+  margin: 0;
+}
+
+.kitxp-date-picker .kitxp-toolbar {
+  gap: 6px;
+  background: none;
+}
+
+.kitxp-date-picker .kitxp-select {
+  flex: 1 1 7rem;
+  height: max(48px, 3rem);
+}
+
+.kitxp-date-picker .kitxp-number-input {
+  flex-grow: 1;
+  min-width: min(100%, 6.25rem);
+}
+
+.kitxp-date-picker .kitxp-date-picker__calendar {
+  width: 100%;
+  margin: 10px 0;
+}
+
+.kitxp-date-picker__calendar .kitxp-scrollview-content {
+  padding: 2px;
+}
+
+.kitxp-date-picker__weekdays {
+  color: #093781;
+  background: linear-gradient(#edf4fe, #cbddf8);
+  border-bottom: 1px solid #9db9e1;
+  font-weight: bold;
+}
+
+.kitxp-date-picker__cell {
+  width: calc(100% / 7);
+  height: var(--kitxp-control-height);
+  line-height: var(--kitxp-control-height);
+}
+
+.kitxp-date-picker__day:hover {
+  background: #e7effe;
+  box-shadow: inset 0 0 0 1px #84a2d0;
+}
+
+.kitxp-date-picker__day:hover span {
+  outline: none;
+}
+
+.kitxp-date-picker__cell[aria-selected='true'] .kitxp-date-picker__day {
+  background: var(--kitxp-hover-background, #255ed0);
+  color: var(--kitxp-canvas-text-invert, #fff);
+}
+
+.kitxp-date-picker__cell[aria-selected='true'] .kitxp-date-picker__day span {
+  color: inherit;
+  background: none;
+}
+
+.kitxp-date-picker__day:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -3px;
+}
+
+.kitxp-date-field input[type='date'] {
+  min-height: var(--kitxp-control-height);
+  box-sizing: border-box;
+}
+
+@media (pointer: coarse) {
+  .kitxp-date-picker {
+    width: min(100%, 352px);
+  }
+
+  .kitxp-date-picker .kitxp-window-content {
+    padding-inline: 1px;
+  }
+
+  .kitxp-date-picker__calendar .kitxp-scrollview-content {
+    padding-inline: 0;
+  }
+
+  .kitxp-date-picker .kitxp-number-input {
+    flex-basis: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .kitxp-date-picker__cell[aria-selected='true'] .kitxp-date-picker__day {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

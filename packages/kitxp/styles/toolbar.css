@@ -1,0 +1,9 @@
+.kitxp-toolbar {
+  padding: 3px;
+  gap: 2px;
+  background: linear-gradient(#fff5, transparent 80%, #6d62430a);
+}
+
+.kitxp-toolbar:where([data-no-padding=''], [data-no-padding='true']) {
+  padding: 0;
+}

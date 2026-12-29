@@ -1,0 +1,33 @@
+.kitxp-file-drop-field .kitxp-file-drop-field__well {
+  border: 1px dashed var(--kitxp-border-dark, #70849f);
+  border-radius: 5px;
+  padding: 3px;
+  box-shadow: none;
+  background: #f1f6ff;
+}
+
+.kitxp-file-drop-field .kitxp-file-drop-field__well[data-drag-over] {
+  border-color: var(--kitxp-focus);
+  box-shadow: inset 0 0 0 2px #ffba37;
+}
+
+.kitxp-file-drop-field input + span,
+.kitxp-file-drop-field button {
+  min-height: var(--kitxp-control-height);
+  border: 1px solid var(--kitxp-border-darkest, #123766);
+  border-radius: 4px;
+  background: linear-gradient(#fff, #f6f5f0 63%, #e5e2d5);
+  box-shadow: inset -1px -1px #cfcab8;
+}
+
+.kitxp-file-drop-field input:hover:enabled + span,
+.kitxp-file-drop-field button:hover {
+  box-shadow: inset 0 0 0 2px #ffca65;
+}
+
+.kitxp-file-drop-field input:active:enabled + span,
+.kitxp-file-drop-field button:active {
+  border-color: #3a526e;
+  background: #eae8db;
+  box-shadow: inset 1px 2px 3px #534d335c;
+}

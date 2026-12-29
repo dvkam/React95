@@ -1,0 +1,16 @@
+.kitxp-presence-group {
+  border-radius: 4px;
+  border: 1px solid #a3b6d4;
+  background: linear-gradient(#f5fbff, #d7e7fd);
+  color: #122e5f;
+}
+
+.kitxp-presence-group__avatar {
+  background: linear-gradient(#fff, #c0dcfd);
+  color: #103571;
+  border: 2px solid #fff;
+  box-shadow:
+    0 0 0 1px #7092bb,
+    1px 2px 3px #1834584a;
+  border-radius: 4px;
+}

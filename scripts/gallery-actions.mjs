@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export async function checkActions(page, rtl) {
+export async function checkActions(page, rtl, kit) {
   page.setDefaultTimeout(4000);
   const family = name => page.locator('[data-family="' + name + '"]');
   const role = (name, role) => family(name).getByRole(role);
@@ -103,12 +103,12 @@ export async function checkActions(page, rtl) {
   });
   assert.equal(
     await family('color-input')
-      .locator('.kit95-color-input__preview')
+      .locator(`.${kit}-color-input__preview`)
       .evaluate(node => getComputedStyle(node).backgroundColor),
     'rgb(255, 0, 0)'
   );
 
-  const steppers = page.locator('.kit95-number-input__button');
+  const steppers = page.locator(`.${kit}-number-input__button`);
   assert.equal(await steppers.count(), 4);
   for (const stepper of await steppers.all()) {
     const box = await stepper.boundingBox();
@@ -143,7 +143,7 @@ export async function checkActions(page, rtl) {
     .getByRole('button', { name: 'Dismiss Wrong.csv' })
     .press('Enter');
   await focus(input);
-  await picker.locator('.kit95-file-drop-field__well').evaluate(well => {
+  await picker.locator(`.${kit}-file-drop-field__well`).evaluate(well => {
     const dataTransfer = new DataTransfer();
     dataTransfer.items.add(
       new File(['Hello'], 'Drop.txt', { type: 'text/plain' })
@@ -214,8 +214,8 @@ export async function checkActions(page, rtl) {
   assert.equal(await treeFile.getAttribute('aria-selected'), 'true');
   await page.keyboard.press(collapse);
   await focus(files);
-  assert.ok(await hasMark(treeFile.locator('.kit95-tree-text')));
-  assert.ok(!(await hasMark(files.locator('.kit95-tree-text').first())));
+  assert.ok(await hasMark(treeFile.locator(`.${kit}-tree-text`)));
+  assert.ok(!(await hasMark(files.locator(`.${kit}-tree-text`).first())));
 
   const settings = family('tabs');
   const tray = settings.getByRole('tab', { name: 'Tray 1' });
@@ -248,7 +248,7 @@ export async function checkActions(page, rtl) {
   await focus(tray);
   assert.equal(await copies.inputValue(), '12');
 
-  const trigger = family('tooltip').locator('.kit95-tooltip-trigger');
+  const trigger = family('tooltip').locator(`.${kit}-tooltip-trigger`);
   await trigger.focus();
   const tip = page.getByRole('tooltip');
   await tip.waitFor();

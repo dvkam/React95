@@ -1,0 +1,17 @@
+.kitxp-anchor {
+  --kitxp-face-size: 1em;
+  min-height: var(--kitxp-control-height);
+  min-width: var(--kitxp-control-height);
+  align-content: center;
+  text-underline-offset: 0.13em;
+}
+
+.kitxp-anchor:hover {
+  color: #003896;
+  text-decoration: underline;
+}
+
+.kitxp-anchor:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 2px;
+}

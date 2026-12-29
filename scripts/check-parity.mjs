@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdtempDisposableSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import { build } from 'vite';
 
+import {
+  checkChunk,
+  kitNames,
+  kitOptions,
+  unpackKit
+} from '../internal/contracts/packed.mjs';
 import { checkActions } from './gallery-actions.mjs';
 import { STANDALONE_CONTROLS } from './standalone-controls.ts';
 
-assert.ok(
-  process.argv[2],
-  'Pass the directory created by verify:package --examples.'
-);
-const examples = resolve(process.argv[2], 'examples');
+const { examples, values } = kitOptions({ actions: { type: 'boolean' } });
 const engines = createRequire(join(examples, 'html/package.json'))(
   'playwright-core'
 );
@@ -23,7 +25,7 @@ const families = STANDALONE_CONTROLS.map(({ slug, smokeCheck }) => ({
   component: slug === 'tabs' ? 'Tabs' : smokeCheck.component
 }));
 
-function client(app, root) {
+function client(app, root, kit) {
   const prefix = {
     html: 'mount',
     solid: 'create',
@@ -40,14 +42,14 @@ function client(app, root) {
       const path =
         (app === 'html' ? 'dom' : app) +
         (app === 'svelte' && special ? '/attachment' : '');
-      return `import {${name} as use${component}} from 'kit95/${slug}/${path}';`;
+      return `import {${name} as use${component}} from '${kit}/${slug}/${path}';`;
     })
     .join('\n');
   const common = `
     ${imports}
-    import 'kit95/themes/original.css';
-    import 'kit95/themes/highContrast.css';
-    import 'kit95/controls.css';
+    import '${kit}/themes/original.css';
+    import '${kit}/themes/highContrast.css';
+    import '${kit}/controls.css';
     const host = document.querySelector('main');
     const families = ${JSON.stringify(families)};
     const views = [${families.map(f => 'use' + f.component).join(',')}];
@@ -64,10 +66,10 @@ function client(app, root) {
       mount = `
       import {createElement as h, useState} from 'react';
       import {createRoot} from 'react-dom/client';
-      import {MenuListItem} from 'kit95/menu-list/react';
-      import {nextTableSort} from 'kit95/table/core';
-      import {TableHead,TableBody,TableRow,TableHeadCell,TableDataCell} from 'kit95/table/react';
-      import {Tab,TabBody} from 'kit95/tabs/react';
+      import {MenuListItem} from '${kit}/menu-list/react';
+      import {nextTableSort} from '${kit}/table/core';
+      import {TableHead,TableBody,TableRow,TableHeadCell,TableDataCell} from '${kit}/table/react';
+      import {Tab,TabBody} from '${kit}/tabs/react';
       function Settings() {
         const [value,onChange] = useState('tray');
         const items = tabs(h('input',{key:'copies',size:4,'aria-label':'Copies per sheet'}));
@@ -87,9 +89,9 @@ function client(app, root) {
         switch(component) {
           case 'MenuList': return h(view,props,h(MenuListItem,null,'Open'),h(MenuListItem,null,'Save'));
           case 'Table': return h(view,null,
-            h('caption',{className:'kit95-table-caption'},'Documents'),
-            h('colgroup',{className:'kit95-table-column-group',span:1}),
-            h('colgroup',{className:'kit95-table-column-group',span:2}),
+            h('caption',{className:'${kit}-table-caption'},'Documents'),
+            h('colgroup',{className:'${kit}-table-column-group',span:1}),
+            h('colgroup',{className:'${kit}-table-column-group',span:2}),
             h(TableHead,null,
               h(TableRow,null,
                 h(TableHeadCell,{
@@ -104,7 +106,7 @@ function client(app, root) {
               h(TableDataCell,null,'Letter.txt'),h(TableDataCell,null,1),h(TableDataCell,null,2))),
             h(TableBody,null,h(TableRow,null,
               h(TableDataCell,null,'Notes.txt'),h(TableDataCell,null,1),h(TableDataCell,null,1))),
-            h('tfoot',{className:'kit95-table-foot'},h(TableRow,null,
+            h('tfoot',{className:'${kit}-table-foot'},h(TableRow,null,
               h(TableHeadCell,{scope:'row'},'All'),h(TableDataCell,null,2),h(TableDataCell,null,3))));
           case 'Tabs': return h(Settings);
           case 'Tooltip': return h(view,props,children);
@@ -117,7 +119,7 @@ function client(app, root) {
     case 'vue':
       mount = `
       import {createApp,h,ref} from 'vue';
-      import {Tab,TabBody} from 'kit95/tabs/vue';
+      import {Tab,TabBody} from '${kit}/tabs/vue';
       const Settings = {setup() {
         const selected = ref('tray');
         return () => {
@@ -176,32 +178,42 @@ function client(app, root) {
   return common + mount;
 }
 
-async function compile(app, root) {
+async function compile(app, root, kit) {
   const directory = join(examples, app);
+  const title = kitNames[kit];
   copyFileSync(
     new URL('./parity-samples.mjs', import.meta.url),
     join(root, 'parity-samples.mjs')
   );
   writeFileSync(
     join(root, 'index.html'),
-    `<!doctype html><html lang="en"><meta charset="utf-8"><title>Kit95 gallery</title><link rel="icon" href="data:,">
-  <style>body{margin:0}main{background:var(--kit95-material);color:var(--kit95-material-text)}section[data-family]{display:flow-root;position:relative;padding:8px}</style>
-  <header><h1>Kit95 gallery</h1></header><main data-kit95-theme="original"></main><script type="module" src="./client.js"></script>`
+    `<!doctype html><html lang="en"><meta charset="utf-8"><title>${title} gallery</title><link rel="icon" href="data:,">
+  <style>body{margin:0}main{background:var(--${kit}-material);color:var(--${kit}-material-text)}section[data-family]{display:flow-root;position:relative;padding:8px}</style>
+  <header><h1>${title} gallery</h1></header><main data-${kit}-theme="original"></main><script type="module" src="./client.js"></script>`
   );
-  writeFileSync(join(root, 'client.js'), client(app, root));
-  await build({
+  writeFileSync(join(root, 'client.js'), client(app, root, kit));
+  const { output } = await build({
     root,
     configFile: app === 'svelte' ? join(directory, 'vite.config.ts') : false,
     logLevel: 'error',
     build: { target: 'es2026' }
   });
+  for (const item of output) {
+    if (item.type === 'chunk') checkChunk(item, kit, app);
+    if (kit !== 'kit95' && item.fileName.endsWith('.css'))
+      assert.doesNotMatch(Buffer.from(item.source).toString('utf8'), /kit95-/);
+  }
 }
 
-async function compare(browser, app, root, reference) {
+async function compare(browser, app, root, reference, kit) {
   // A static hourglass lets us compare screenshots without timing the animated GIF.
+  // Keep the new caption gradients in one Chromium viewport. Stitching a
+  // longer page can change their dithering between identical renders.
+  const height =
+    kit !== 'kit95' && browser.browserType().name() === 'chromium' ? 4600 : 800;
   const page = await browser.newPage({
     reducedMotion: 'reduce',
-    viewport: { width: 480, height: 800 }
+    viewport: { width: 480, height }
   });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -215,16 +227,15 @@ async function compare(browser, app, root, reference) {
       path: join(root, 'dist', pathname === '/' ? 'index.html' : pathname)
     });
   });
+  const classes = '[class*="' + kit + '-"]';
   const result = {};
   try {
     async function openGallery() {
       await page.goto('http://example.test/');
       await page.waitForFunction(
-        count =>
-          [...document.querySelectorAll('[data-family]')].filter(s =>
-            s.querySelector('[class*=kit95-]')
-          ).length === count,
-        families.length,
+        ([selector, count]) =>
+          document.querySelectorAll(selector).length === count,
+        ['[data-family]:has(' + classes + ')', families.length],
         { timeout: 10000 }
       );
       await page.evaluate(async () => {
@@ -233,16 +244,42 @@ async function compare(browser, app, root, reference) {
       });
     }
     for (const theme of ['original', 'highContrast']) {
-      if (theme === 'original' || process.argv.includes('--actions'))
-        await openGallery();
+      if (theme === 'original' || values.actions) await openGallery();
       if (theme === 'highContrast') {
-        await page.setViewportSize({ width: 320, height: 800 });
-        await page.evaluate(() => {
-          document.documentElement.dir = 'rtl';
-          document.querySelector('main').dataset.kit95Theme = 'highContrast';
-        });
+        await page.setViewportSize({ width: 320, height });
+        await page.evaluate(
+          attribute => {
+            document.documentElement.dir = 'rtl';
+            document
+              .querySelector('main')
+              .setAttribute(attribute, 'highContrast');
+          },
+          'data-' + kit + '-theme'
+        );
       }
-      const label = [browser.browserType().name(), app, theme].join(' ');
+      const label = [kit, browser.browserType().name(), app, theme].join(' ');
+      if (kit !== 'kit95')
+        assert.equal(
+          await page
+            .locator('[class*="kit95-"], [style*="--kit95-"], [id^="kit95-"]')
+            .count(),
+          0,
+          label + ' leaked Kit95 markup'
+        );
+      const material = await page
+        .locator('main')
+        .evaluate(
+          (main, token) =>
+            getComputedStyle(main).getPropertyValue(token).trim(),
+          '--' + kit + '-material'
+        );
+      assert.ok(material, label + ' missing theme');
+      if (theme === 'highContrast')
+        assert.notEqual(
+          material,
+          result.original.material,
+          label + ' theme did not change'
+        );
       const tree = await page.locator('main').ariaSnapshot();
       // WebKit can paint a different phase of the 1px hatch pattern on
       // consecutive loads of identical HTML. Compare its layout and CSS.
@@ -253,30 +290,32 @@ async function compare(browser, app, root, reference) {
               fullPage: true,
               animations: 'disabled'
             });
-      const boxes = await page.locator('[data-family]').evaluateAll(nodes =>
-        Object.fromEntries(
-          nodes.map(el => [
-            el.dataset.family,
-            [...el.querySelectorAll('[class*="kit95-"]')]
-              .filter(item => item.getClientRects().length)
-              .map(item => {
-                const { x, y, width, height } = item.getBoundingClientRect();
-                const style = getComputedStyle(item);
-                return [
-                  x,
-                  y,
-                  width,
-                  height,
-                  style.color,
-                  style.backgroundColor,
-                  style.backgroundImage,
-                  style.border,
-                  style.font,
-                  style.boxShadow
-                ];
-              })
-          ])
-        )
+      const boxes = await page.locator('[data-family]').evaluateAll(
+        (nodes, selector) =>
+          Object.fromEntries(
+            nodes.map(el => [
+              el.dataset.family,
+              [...el.querySelectorAll(selector)]
+                .filter(item => item.getClientRects().length)
+                .map(item => {
+                  const { x, y, width, height } = item.getBoundingClientRect();
+                  const style = getComputedStyle(item);
+                  return [
+                    x,
+                    y,
+                    width,
+                    height,
+                    style.color,
+                    style.backgroundColor,
+                    style.backgroundImage,
+                    style.border,
+                    style.font,
+                    style.boxShadow
+                  ];
+                })
+            ])
+          ),
+        classes
       );
       const overflow = await page
         .locator('section[data-family]')
@@ -291,7 +330,7 @@ async function compare(browser, app, root, reference) {
         );
       assert.deepEqual(overflow, [], label + ' horizontal overflow');
       const meter = await page
-        .locator('.kit95-progress-bar__value')
+        .locator(`.${kit}-progress-bar__value`)
         .evaluate(track => {
           const fill = getComputedStyle(track, '::after');
           return {
@@ -307,7 +346,7 @@ async function compare(browser, app, root, reference) {
       assert.ok(Math.abs(meter.width - meter.track) < 1, label + ' tile width');
       assert.match(meter.clip, /^inset\([^)]*55%/, label + ' tile clip at 45%');
       const margins = await page
-        .locator('.kit95-date-picker')
+        .locator(`.${kit}-date-picker`)
         .evaluate(root => {
           const style = getComputedStyle(root);
           return [
@@ -316,10 +355,11 @@ async function compare(browser, app, root, reference) {
             style.marginInlineEnd
           ];
         });
+      const inset = kit === 'kit95' || kit === 'kit2000';
       const side = theme === 'original' ? '20px' : '13px';
       assert.deepEqual(
         margins,
-        ['20px', side, side],
+        inset ? ['20px', side, side] : ['0px', '0px', '0px'],
         label + ' calendar margins'
       );
       if (reference) {
@@ -341,9 +381,9 @@ async function compare(browser, app, root, reference) {
             label + ' screenshot differs from plain HTML'
           );
       }
-      result[theme] = { tree, png, boxes };
-      if (process.argv.includes('--actions')) {
-        await checkActions(page, theme === 'highContrast');
+      result[theme] = { tree, png, boxes, material };
+      if (values.actions) {
+        await checkActions(page, theme === 'highContrast', kit);
         console.log(label, 'keyboard and form checks passed');
       }
     }
@@ -358,7 +398,7 @@ async function compare(browser, app, root, reference) {
 }
 
 // Build each adapter once, then compare it to HTML in the same engine.
-const names = process.argv.includes('--all-browsers')
+const names = values['all-browsers']
   ? ['chromium', 'firefox', 'webkit']
   : ['chromium'];
 const apps = ['html', 'react', 'vue', 'solid', 'svelte', 'angular'];
@@ -368,8 +408,9 @@ for (const app of apps) {
   const root = scratch.use(
     mkdtempDisposableSync(join(examples, app, 'gallery-'))
   ).path;
-  await compile(app, root);
-  roots.set(app, root);
+  const kit = values.kit ? unpackKit(root, values.kit) : 'kit95';
+  await compile(app, root, kit);
+  roots.set(app, { root, kit });
 }
 for (const name of names) {
   const browser = await engines[name].launch(
@@ -379,10 +420,10 @@ for (const name of names) {
   );
   try {
     let reference;
-    for (const [app, root] of roots) {
-      const current = await compare(browser, app, root, reference);
+    for (const [app, { root, kit }] of roots) {
+      const current = await compare(browser, app, root, reference, kit);
       reference ??= current;
-      console.log(name, app, families.length, 'families in two themes');
+      console.log(name, kit, app, families.length, 'families in two themes');
     }
   } finally {
     await browser.close();
