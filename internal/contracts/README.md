@@ -15,6 +15,8 @@ The [builder](build-pilot.mjs) unpacks the extra tarballs into a temporary consu
 
 Each [browser test](check-pilot.mjs) compares the computed styles of Window, Tabs, TextInput, NumberInput, grouped SelectNative and Button with each stylesheet alone and with all stylesheets in both orders. It changes one kit's theme color and checks the others. It edits and submits a form, checks canceled and accepted resets, and uses the keyboard to skip a disabled tab. After unmount, a detached stepper must stop responding and a remaining form must still work.
 
+The HTML test also mounts two kits in one native radio group. After the app rejects a change, the form must still submit the old value. The API check verifies that a second kit cannot hydrate a host until its owner releases it.
+
 ## All 34 families
 
 Run the API check against each release candidate. It compares all six renderer paths per family, public exports and TypeScript declarations. It also imports the server helpers in an isolated app without framework peers.

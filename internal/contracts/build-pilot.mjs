@@ -59,6 +59,9 @@ export async function buildPilot(examples, app, archives) {
     writeFileSync(
       input[kit],
       [
+        ...(app === 'html'
+          ? [`export {mountRadio} from '${kit}/radio/dom';`]
+          : []),
         ...styles.map(style => `import '${kit}/${style}.css';`),
         `export { mount } from './${kit}${extension}';`
       ].join('\n')
@@ -122,5 +125,5 @@ export async function buildPilot(examples, app, archives) {
       read('controls')
     ].map(css => theme + '\n' + css);
   }
-  return { kits, assets, orders };
+  return { app, kits, assets, orders };
 }

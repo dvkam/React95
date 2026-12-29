@@ -233,7 +233,35 @@ async function interact(page, kit, others) {
   assert.deepEqual(await form.evaluate(state), [initial, 'General']);
 }
 
-async function check(browser, { kits, assets, orders }) {
+// A native radio group can span two bundles. Check every ordered pair.
+async function radioGroups(kits) {
+  const modules = await Promise.all(kits.map(kit => import('/' + kit + '.js')));
+  for (const first of modules) {
+    for (const second of modules) {
+      if (first === second) continue;
+      const form = document.body.appendChild(document.createElement('form'));
+      const host = () => form.appendChild(document.createElement('div'));
+      const before = first.mountRadio(host(), {
+        name: 'day',
+        value: 'Monday',
+        checked: true
+      });
+      const after = second.mountRadio(host(), {
+        name: 'day',
+        value: 'Tuesday',
+        checked: false
+      });
+      form.querySelector('input[value="Tuesday"]').click();
+      if (new FormData(form).get('day') !== 'Monday')
+        throw new Error('Rejected radio selection cleared a field');
+      before.destroy();
+      after.destroy();
+      form.remove();
+    }
+  }
+}
+
+async function check(browser, { app, kits, assets, orders }) {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   const errors = [];
@@ -258,6 +286,7 @@ async function check(browser, { kits, assets, orders }) {
     });
   });
   await page.goto('http://example.test/');
+  if (app === 'html') await page.evaluate(radioGroups, kits);
   const controls = new Map();
   for (const kit of kits) {
     const style = await page.addStyleTag({

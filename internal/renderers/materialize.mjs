@@ -13,18 +13,20 @@ export const sources = {
 };
 
 // Local development uses the original Kit95 namespace. Set classes, custom
-// properties, data attributes and ownership symbols before Vite and tsc run.
+// properties, and data attributes before Vite and tsc run.
 export function materialize(stage, namespace) {
   assert.ok(Object.hasOwn(kitNames, namespace), namespace);
   const src = join(stage, 'src');
   cpSync(join(renderer, 'src'), src, sources);
   if (namespace !== 'kit95') {
+    // Keep the two existing ownership keys. Independent bundles must agree
+    // on who controls a native radio group or an occupied hydration host.
     for (const file of readdirSync(src, { recursive: true })) {
       if (!/\.(tsx?|css)$/.test(file)) continue;
       const path = join(src, file);
       const source = readFileSync(path, 'utf8');
       const scoped = source
-        .replace(/\bkit95(?=[.-])/g, namespace)
+        .replace(/\bkit95(?=-|\.invalid)/g, namespace)
         .replaceAll('Kit95', kitNames[namespace]);
       if (scoped !== source) writeFileSync(path, scoped);
     }
