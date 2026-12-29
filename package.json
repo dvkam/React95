@@ -20,7 +20,7 @@
     "test:ci": "vitest run --maxWorkers=2",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "typescript": "tsc --noEmit && tsc -p internal/behavior",
+    "typescript": "tsc --noEmit && tsc -p internal/behavior && tsc -p examples/html/benchmark/frameworks",
     "lint": "node scripts/lint.mjs",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@angular/core": "^22.3.4",
+    "@solidjs/web": "^2.0.6",
     "@storybook/addon-docs": "11.1.0",
     "@storybook/react-vite": "11.1.0",
     "@testing-library/jest-dom": "^8.0.0",

@@ -122,7 +122,10 @@ export default defineConfig({
   },
   overrides: [
     {
-      files: ['**/*.spec.{js,jsx,ts,tsx}', 'packages/kit95/test/**/*.{ts,tsx}'],
+      files: [
+        '**/*.spec.{js,jsx,ts,tsx}',
+        'internal/renderers/test/**/*.{ts,tsx}'
+      ],
       plugins: ['vitest'],
       rules: {
         'no-console': 'off',

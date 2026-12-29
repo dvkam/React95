@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "noEmit": true,
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "checkJs": true,
+    "target": "ES2026",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "kit95/tabs/solid": ["../../../../internal/renderers/src/Tabs/solid.ts"]
+    }
+  },
+  "include": ["Store.jsx"]
+}

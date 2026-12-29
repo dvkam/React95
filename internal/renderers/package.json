@@ -1,0 +1,5 @@
+{
+  "name": "@windows-kits/renderers",
+  "private": true,
+  "type": "module"
+}

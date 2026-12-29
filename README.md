@@ -627,7 +627,7 @@ export function NameHeading({
 }
 ```
 
-The [Table story](./packages/kit95/src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers. The [documents report](./examples/data-controls.md#group-columns-in-html) uses two header rows, column groups and a footer. It works as plain HTML or with the [Table adapters](./examples/data-controls.md#build-a-table-by-section). Use [server sorting](./examples/data-controls.md#sort-on-the-server) for a report that works without client JavaScript.
+The [Table story](./internal/renderers/src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers. The [documents report](./examples/data-controls.md#group-columns-in-html) uses two header rows, column groups and a footer. It works as plain HTML or with the [Table adapters](./examples/data-controls.md#build-a-table-by-section). Use [server sorting](./examples/data-controls.md#sort-on-the-server) for a report that works without client JavaScript.
 
 ### Keyboard menus
 

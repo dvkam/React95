@@ -1,4 +1,4 @@
-import type { TransferItem } from '../../../packages/kit95/src/TransferQueue/core';
+import type { TransferItem } from '../../../internal/renderers/src/TransferQueue/core';
 import {
   getContrastRatio,
   getReadableSelectedColors,
