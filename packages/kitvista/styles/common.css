@@ -1,0 +1,35 @@
+/* Form controls need explicit type even when the host uses system fonts. */
+:where([class^='kitvista-'], [class*=' kitvista-']) {
+  --kitvista-face-family: var(
+    --kitvista-font-family,
+    'Segoe UI',
+    Tahoma,
+    Arial,
+    sans-serif
+  );
+  --kitvista-face-size: var(--kitvista-font-size, 0.875rem);
+  --kitvista-control-height: max(28px, 1.875rem);
+  --kitvista-focus: #0069a6;
+  --kitvista-face: linear-gradient(#fbfbfb, #ebebeb 48%, #ddd 50%, #cfcfcf);
+  --kitvista-hot: linear-gradient(#f2fbff, #d8f1ff 48%, #bae7fc 50%, #a5dcf5);
+  --kitvista-down: linear-gradient(#bce3f6, #a4d5ef 48%, #8ec6e5 50%, #b6e0f5);
+}
+
+@media (pointer: coarse) {
+  :where([class^='kitvista-'], [class*=' kitvista-']) {
+    --kitvista-control-height: max(44px, 2.75rem);
+  }
+}
+
+@media (forced-colors: active) {
+  :where([class^='kitvista-'], [class*=' kitvista-']) {
+    --kitvista-focus: Highlight;
+  }
+}
+
+/* Keep the same metrics when another control loads its defaults later. */
+[class^='kitvista-'],
+[class*=' kitvista-'] {
+  font-family: var(--kitvista-face-family);
+  font-size: var(--kitvista-face-size);
+}

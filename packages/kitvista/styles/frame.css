@@ -1,0 +1,37 @@
+.kitvista-frame {
+  --kitvista-frame-inset: inset 0 0 0 1px #fff9;
+  border: 1px solid #94a4b2;
+  background: linear-gradient(#eef7ff, #d1e4f5);
+  border-radius: 3px;
+}
+
+.kitvista-frame[data-variant='button'] {
+  border-color: #717171;
+  background: var(--kitvista-face);
+}
+
+.kitvista-frame:where(
+  [data-variant='well'],
+  [data-variant='field'],
+  [data-variant='inside']
+) {
+  border-radius: 0;
+  border-color: #868e94;
+  border-top-color: #616b75;
+  background: var(--kitvista-canvas, #fff);
+  color: var(--kitvista-canvas-text, #151515);
+  --kitvista-frame-inset: inset 0 1px 2px #4e6b801c;
+}
+
+.kitvista-frame[data-variant='status'] {
+  border-radius: 0;
+  border-width: 1px 0 0;
+  border-color: #bdc5cc;
+  background: linear-gradient(#fff, #e3eaf1);
+}
+
+.kitvista-frame[data-shadow='true'] {
+  box-shadow:
+    var(--kitvista-frame-inset),
+    0 2px 4px #21334538;
+}

@@ -1,0 +1,59 @@
+/* Opt in on the original theme container. A plain Window keeps its opaque
+   background until the caller supplies both a caption and a content pane. */
+@media (forced-colors: none) and (prefers-reduced-transparency: no-preference) {
+  @supports (backdrop-filter: blur(1px)) {
+    @scope ([data-kitvista-theme='original'][data-kitvista-glass='true']) to ([data-kitvista-theme]) {
+      .kitvista-window:has(
+        > .kitvista-window-header:first-child + .kitvista-window-content
+      ) {
+        backdrop-filter: blur(8px) saturate(125%);
+        background:
+          linear-gradient(
+            113deg,
+            #fff5,
+            transparent 20% 27%,
+            #ffffff26 28% 42%,
+            transparent 43%
+          ),
+          #b2dcff70;
+        border-color: #111f2eae;
+        box-shadow:
+          inset 0 0 0 1px #ffffffcc,
+          inset 0 0 0 4px #d9eaff2b,
+          inset 0 0 0 5px #153249aa,
+          var(--kitvista-window-shadow);
+      }
+
+      .kitvista-window
+        > .kitvista-window-header:first-child:has(+ .kitvista-window-content) {
+        color: #0c1a28;
+        background: linear-gradient(
+          #e4f6ffcc,
+          #deefffb8 46%,
+          #c3e3ffad 50%,
+          #d2ebffb8
+        );
+        text-shadow:
+          0 0 3px #fff,
+          0 0 6px #fff;
+      }
+
+      .kitvista-window
+        > .kitvista-window-header:first-child[data-active='false']:has(
+          + .kitvista-window-content
+        ) {
+        color: #333e47;
+        background: #e6edf2c9;
+      }
+
+      .kitvista-window
+        > .kitvista-window-header:first-child
+        + .kitvista-window-content {
+        background: var(--kitvista-material, #f0f0f0);
+        box-shadow:
+          0 0 0 1px #1c3c578a,
+          0 0 0 2px #ffffff73;
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+.kitvista-version-compare {
+  border: 1px solid #a8b8c7;
+  border-radius: 3px;
+  background: linear-gradient(#fafcff, #edf5fd);
+}
+
+.kitvista-version-compare__divider span {
+  color: #164363;
+  border: 1px solid #2f7599;
+  border-radius: 3px;
+  background: var(--kitvista-hot);
+  box-shadow:
+    inset 0 0 0 1px #fff,
+    0 1px 3px #11284050;
+}
+
+.kitvista-version-compare .kitvista-button[aria-pressed='true'] {
+  border-color: #275b7a;
+  box-shadow: inset 0 1px 3px #2256776b;
+  background: var(--kitvista-down);
+  color: #103456;
+}
+
+.kitvista-version-compare .kitvista-slider:focus-within::before {
+  inset: 0 -10px;
+}
+
+@media (forced-colors: active) {
+  .kitvista-version-compare .kitvista-button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

@@ -1,0 +1,45 @@
+/* The Basic busy indicator is a ring with one bright segment. */
+.kitvista-hourglass {
+  --kitvista-hourglass-size: 30px;
+  display: inline-block;
+  width: var(--kitvista-hourglass-size);
+  height: var(--kitvista-hourglass-size);
+}
+
+.kitvista-hourglass > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: conic-gradient(
+    #146999,
+    #4db4fc,
+    #85eeff 45%,
+    #eaffff 56%,
+    #4da8e6 72%,
+    #146999
+  );
+  mask-image: radial-gradient(transparent 35%, #000 39% 66%, transparent 70%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kitvista-hourglass:not([data-kitvista-reduced-motion] *) > span {
+    animation: kitvista-busy 1s linear infinite;
+  }
+}
+
+@keyframes kitvista-busy {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (forced-colors: active) {
+  .kitvista-hourglass > span {
+    mask-image: none;
+    box-sizing: border-box;
+    background: transparent;
+    border: 4px solid CanvasText;
+    border-top-color: Highlight;
+  }
+}

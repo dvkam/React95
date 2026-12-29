@@ -1,0 +1,216 @@
+[data-kitvista-theme='highContrast'] {
+  --kitvista-anchor: #6deaff;
+  --kitvista-anchor-visited: #f0adff;
+  --kitvista-border-dark: #ddd;
+  --kitvista-border-darkest: #fff;
+  --kitvista-border-light: #ddd;
+  --kitvista-border-lightest: #fff;
+  --kitvista-canvas: #101010;
+  --kitvista-canvas-text: #fff;
+  --kitvista-canvas-text-disabled: #c1c1c1;
+  --kitvista-canvas-text-disabled-shadow: #101010;
+  --kitvista-canvas-text-invert: #000;
+  --kitvista-checkmark: #82f2ff;
+  --kitvista-checkmark-disabled: #c1c1c1;
+  --kitvista-desktop-background: #000;
+  --kitvista-flat-dark: #ddd;
+  --kitvista-flat-light: #262626;
+  --kitvista-focus-secondary: #000;
+  --kitvista-header-background: #004957;
+  --kitvista-header-not-active-background: #363636;
+  --kitvista-header-not-active-text: #fff;
+  --kitvista-header-text: #fff;
+  --kitvista-hover-background: #82f2ff;
+  --kitvista-material: #000;
+  --kitvista-material-dark: #595959;
+  --kitvista-material-text: #fff;
+  --kitvista-material-text-disabled: #c1c1c1;
+  --kitvista-material-text-disabled-shadow: #000;
+  --kitvista-material-text-invert: #000;
+  --kitvista-progress: #82f2ff;
+  --kitvista-tooltip: #000;
+  --kitvista-font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  --kitvista-font-size: 0.875rem;
+}
+
+/* Stop at nested themes. Let the browser control system colors. */
+@media (forced-colors: none) {
+  @scope ([data-kitvista-theme='highContrast']) to ([data-kitvista-theme]) {
+    :scope :is([class^='kitvista-'], [class*=' kitvista-']) {
+      --kitvista-focus: #6deaff;
+      text-shadow: none !important;
+      box-shadow: none !important;
+    }
+
+    :is(
+      .kitvista-app-bar,
+      .kitvista-avatar,
+      .kitvista-button,
+      .kitvista-checkbox__box,
+      .kitvista-color-input,
+      .kitvista-date-picker__weekdays,
+      .kitvista-filter-bar,
+      .kitvista-filter-bar__panel,
+      .kitvista-frame,
+      .kitvista-groupbox,
+      .kitvista-menu-list,
+      .kitvista-number-input__button,
+      .kitvista-presence-group,
+      .kitvista-presence-group__avatar,
+      .kitvista-radio__box,
+      .kitvista-select,
+      .kitvista-tab,
+      .kitvista-table-caption,
+      .kitvista-table-heading,
+      .kitvista-token-field__plate,
+      .kitvista-toolbar,
+      .kitvista-tooltip,
+      .kitvista-transfer-queue__header,
+      .kitvista-version-compare,
+      .kitvista-file-drop-field__well
+    ),
+    .kitvista-file-drop-field input + span,
+    .kitvista-file-drop-field button,
+    .kitvista-transfer-queue [data-action],
+    .kitvista-version-compare__divider span {
+      background: #000 !important;
+      color: #fff !important;
+      border-color: #fff !important;
+      box-shadow: none !important;
+    }
+
+    .kitvista-groupbox > legend {
+      color: #fff;
+      background: #000;
+    }
+
+    .kitvista-window,
+    .kitvista-text-input,
+    .kitvista-number-input__field,
+    .kitvista-scrollview,
+    .kitvista-tab-body,
+    .kitvista-table-frame,
+    .kitvista-token-field__well,
+    .kitvista-transfer-queue {
+      border-color: #fff !important;
+    }
+
+    .kitvista-window-header {
+      background: var(--kitvista-header-background);
+      border-bottom: 1px solid #fff;
+    }
+
+    .kitvista-window-header[data-active='false'] {
+      background: var(--kitvista-header-not-active-background);
+    }
+
+    .kitvista-slider-tick {
+      color: #fff;
+    }
+
+    .kitvista-slider-groove {
+      background: #333;
+      border-color: #fff;
+    }
+
+    .kitvista-slider .kitvista-slider-thumb {
+      background: #82f2ff !important;
+      border-color: #fff;
+    }
+
+    .kitvista-progress-bar .kitvista-progress-bar__value {
+      background: #000;
+    }
+
+    .kitvista-progress-bar .kitvista-progress-bar__value::after,
+    .kitvista-transfer-queue [data-filled] {
+      background: #82f2ff !important;
+    }
+
+    .kitvista-anchor:hover {
+      color: #82f2ff;
+    }
+
+    .kitvista-tree-summary::before {
+      border-inline-start-color: #fff;
+    }
+
+    .kitvista-tree-details[open] > .kitvista-tree-summary::before {
+      border-inline-start-color: transparent;
+      border-top-color: #fff;
+    }
+
+    .kitvista-text-input__field::placeholder {
+      color: #c1c1c1;
+    }
+
+    .kitvista-transfer-queue .kitvista-transfer-queue__meter {
+      border-color: #fff;
+    }
+
+    .kitvista-token-field li button:is(:hover, :focus-visible):not(:active) {
+      color: #000;
+      background: #82f2ff;
+    }
+
+    .kitvista-button[data-primary] {
+      box-shadow: inset 0 0 0 2px #6deaff !important;
+    }
+
+    :is(
+      .kitvista-button,
+      .kitvista-number-input__button,
+      .kitvista-tab,
+      .kitvista-select__option,
+      .kitvista-menu-item,
+      .kitvista-date-picker__day
+    ):hover,
+    .kitvista-button:is([data-active], [aria-pressed='true']),
+    .kitvista-tab[aria-selected='true'],
+    .kitvista-table-body .kitvista-table-row:hover,
+    .kitvista-date-picker__cell[aria-selected='true']
+      .kitvista-date-picker__day,
+    .kitvista-tree-item[aria-selected='true']
+      > .kitvista-tree-title
+      .kitvista-tree-text,
+    .kitvista-tree-item[aria-selected='true']
+      > .kitvista-tree-details
+      > .kitvista-tree-summary
+      .kitvista-tree-text {
+      background: #82f2ff !important;
+      color: #000 !important;
+      outline-color: #000;
+    }
+
+    :is(
+      .kitvista-tab,
+      .kitvista-button,
+      .kitvista-select,
+      .kitvista-menu-item,
+      .kitvista-number-input__button
+    ):is(:disabled, [data-disabled], [aria-disabled='true']) {
+      background: #262626 !important;
+      color: #c1c1c1 !important;
+      border-color: #aaa !important;
+    }
+
+    .kitvista-select__native {
+      color-scheme: dark;
+    }
+
+    .kitvista-select__native option:checked {
+      background: var(--kitvista-hover-background);
+      color: #000;
+    }
+
+    .kitvista-select__native:disabled {
+      color: #c1c1c1;
+      background: #262626;
+    }
+
+    .kitvista-button:focus-visible,
+    .kitvista-tab:focus-visible {
+      outline: 2px dotted currentColor;
+    }
+  }
+}

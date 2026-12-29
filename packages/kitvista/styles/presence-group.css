@@ -1,0 +1,22 @@
+.kitvista-presence-group {
+  border-radius: 2px;
+  border: 1px solid #a8b8c7;
+  background: linear-gradient(#fff, #f6fafd 48%, #eef5fc 50%, #dfedfb);
+  color: #263b51;
+}
+
+.kitvista-presence-group__avatar {
+  background: linear-gradient(
+    160deg,
+    #f8fffe,
+    #bfdae9 49%,
+    #9fccdf 51%,
+    #a9e3ea
+  );
+  color: #183e52;
+  border: 2px solid #f7fafb;
+  box-shadow:
+    0 0 0 1px #65788b,
+    0 2px 3px #34465257;
+  border-radius: 5px;
+}

@@ -1,0 +1,38 @@
+.kitvista-progress-bar {
+  height: max(22px, 1.5rem);
+}
+
+.kitvista-progress-bar .kitvista-progress-bar__track {
+  border: 1px solid #707b75;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: inset 0 1px 2px #54645752;
+}
+
+.kitvista-progress-bar[data-shadow='false'] .kitvista-progress-bar__track {
+  box-shadow: none;
+}
+
+.kitvista-progress-bar .kitvista-progress-bar__track::before {
+  content: none;
+}
+
+.kitvista-progress-bar .kitvista-progress-bar__value {
+  inset: 1px;
+  background-image: linear-gradient(#fff, #f6f8f6 49%, #e6e9e7 50%, #f5f7f6);
+}
+
+@media (forced-colors: none) {
+  .kitvista-progress-bar .kitvista-progress-bar__value::after {
+    background:
+      linear-gradient(#fff4, #fff1 47%, #043e1138 49%, transparent 78%, #fff3),
+      var(--kitvista-progress, #177626);
+  }
+
+  .kitvista-progress-bar[data-variant='tile']
+    .kitvista-progress-bar__value::after {
+    background:
+      repeating-linear-gradient(90deg, transparent 0 12px, #ffffffc4 12px 13px),
+      linear-gradient(#aae7ad, #74d88a 47%, #18ae41 49%, #2bbb49 83%, #68df8b);
+  }
+}
