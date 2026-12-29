@@ -33,3 +33,5 @@ node scripts/check-nesting.mjs ../kit-apps \\
 ```
 
 Kit95 has 59 themes. Each of the other three kits has two. The full run checks 4,225 pairs per stylesheet order in each browser. Add `--two-palettes` to check only original and high contrast. Use `--no-font` to reproduce the inheritance issue.
+
+[Check the caption buttons](caption-contrast.md) against the gradients behind the help and close symbols.

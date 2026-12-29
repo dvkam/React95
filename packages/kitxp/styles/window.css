@@ -77,7 +77,7 @@
     bold 1rem/1 Arial,
     sans-serif;
   background:
-    radial-gradient(ellipse at 18% 0, #ffffff85, transparent 70%),
+    radial-gradient(ellipse at 18% 0, #ffffff18, transparent 70%),
     linear-gradient(transparent 65%, #00166959), var(--kitxp-caption-button);
   box-shadow:
     inset 0 0 2px #fff9,
@@ -93,7 +93,7 @@
 }
 
 .kitxp-window-header .kitxp-button:hover {
-  box-shadow: inset 0 0 4px 1px #fff;
+  box-shadow: inset 0 0 3px #fff;
 }
 
 .kitxp-window-header .kitxp-button:active {
