@@ -102,7 +102,16 @@ for (const { subpath, target: path } of collectStaticExportTargets(
   else assert.ok(path.startsWith('./dist/') && !path.includes('..'), path);
   assert.ok(statSync(join(packed, path)).isFile(), path);
 }
-if (name === 'kit95') checkContract(packed);
+if (name === 'kit95') {
+  checkContract(packed);
+  const notes = readFileSync(join(packed, 'README.md'), 'utf8');
+  for (const url of [
+    'https://fontstruct.com/fontstructions/show/1384746',
+    'https://fontstruct.com/fontstructions/show/1384862',
+    'https://creativecommons.org/licenses/by-sa/3.0/'
+  ])
+    assert.ok(notes.includes(url), 'Missing font credit ' + url);
+}
 await checkServerControls(await packedLoader(stage.path, name), name);
 execNodeCli(join(import.meta.dirname, 'check-consumers.mjs'), [archive], {
   cwd: root,

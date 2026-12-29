@@ -1,0 +1,15 @@
+Kit95 web fonts
+
+FontStruct user "lou" created the following fonts.
+
+MS Sans Serif
+https://fontstruct.com/fontstructions/show/1384746
+
+MS Sans Serif Bold
+https://fontstruct.com/fontstructions/show/1384862
+
+Both use the Creative Commons Attribution-ShareAlike 3.0 license.
+https://creativecommons.org/licenses/by-sa/3.0/
+
+This playground uses WOFF2 conversions of these fonts. Some examples
+use subsets. These web fonts keep the same license.

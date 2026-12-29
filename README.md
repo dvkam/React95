@@ -854,4 +854,4 @@ If you want to help with this fork, [open a pull request](https://github.com/dvk
 
 ### Credits
 
-Kit95 was forked from [React95](https://github.com/react95-io/React95), created by [Artur Bień](https://github.com/arturbien) and the upstream React95 contributors. The original MIT license and copyright notice remain in [LICENSE](./LICENSE).
+Kit95 was forked from [React95](https://github.com/react95-io/React95), created by [Artur Bień](https://github.com/arturbien) and the upstream React95 contributors. The original MIT license and copyright notice remain in [LICENSE](./LICENSE). The [Kit95 web fonts](./packages/kit95/README.md#font-credits) use a separate Creative Commons Attribution-ShareAlike 3.0 license.

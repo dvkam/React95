@@ -18,6 +18,23 @@ cd ../candidates
 sha256sum -c kitxp-0.1.0.tgz.sha256
 ```
 
+## Check all four kits
+
+Use this check for shared code, packaging or workspace changes. It works locally when GitHub Actions is off. Start in the repository root with a new directory for the example apps. The first install can download dependencies. Set `CHROMIUM_PATH` to your installed Chromium executable. The full run also needs Playwright's Firefox and WebKit browsers.
+
+```sh
+pnpm run pack:kit kit95 ../candidates
+pnpm run pack:kit kitxp ../candidates
+pnpm run pack:kit kit2000 ../candidates
+pnpm run pack:kit kitvista ../candidates
+pnpm run verify:package --examples ../kit-apps
+pnpm run check:kits ../kit-apps ../candidates --all-browsers
+```
+
+The last command reads each version from its own manifest. It verifies all four checksums and compares each Kit95 installation with the archive before starting the browsers. If an example still uses older files, create a fresh example directory. Always pack from the checkout you intend to test. The check cannot detect a matching set of archives and apps that all predate your changes.
+
+Run `check:kits` without `--all-browsers` for a Chromium pass. The command prints timings for each check and stops on failure. It covers the API, mixed forms, standalone and combined CSS, nested palettes, keyboard and form behavior, React hydration and the five other server integrations. Run the separate caption, device and transfer checks below before release.
+
 ## Check a candidate
 
 Return to the workspace root. Run the local checks below. Keep the candidate tarball and its digest together.

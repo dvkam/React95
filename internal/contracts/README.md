@@ -19,6 +19,8 @@ The HTML test also mounts two kits in one native radio group. After the app reje
 
 ## All 34 families
 
+For a complete local run, use [the four-kit release command](../../docs/releases.md#check-all-four-kits). Use the commands below to repeat an individual check.
+
 Run the API check against each release candidate. It compares all six renderer paths per family, public exports and TypeScript declarations. It also imports the server helpers in an isolated app without framework peers.
 
 ```sh
