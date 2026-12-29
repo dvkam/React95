@@ -5,7 +5,7 @@ import { build } from 'vite';
 
 // Six controls in Artwork also have individual catalog entries. Bundle their
 // code together for this page and keep only the shared runtime external.
-export async function bundleArtwork(root, files, write) {
+export async function bundleArtwork(root, files, write, separate) {
   // The standalone build supplies the Artwork stylesheet.
   const chunks = files.filter(item => {
     if (item.type === 'chunk') return true;
@@ -17,7 +17,7 @@ export async function bundleArtwork(root, files, write) {
   assert.ok(app && runtime && !runtime.imports.length);
   for (const chunk of chunks) write(chunk.fileName, chunk.code);
   const external = './' + runtime.fileName;
-  const compile = (input, entryFileNames) =>
+  const compile = (input, entryFileNames, imports = [external]) =>
     build({
       root,
       configFile: false,
@@ -28,7 +28,7 @@ export async function bundleArtwork(root, files, write) {
         rolldownOptions: {
           input,
           preserveEntrySignatures: false,
-          external: [external],
+          external: imports,
           output: { entryFileNames, chunkFileNames: '[hash].js' }
         }
       }
@@ -40,9 +40,28 @@ export async function bundleArtwork(root, files, write) {
       .filter(c => c.isEntry && c !== app)
       .map(c => [c.name, join(root, c.fileName)])
   );
-  const [{ output }, { output: catalog }] = await Promise.all([
+  async function components() {
+    if (!separate) return (await compile(input, '[hash].js')).output;
+    // Keep the field code shared across eight previews. Bundling the other
+    // helpers into each entry saves 33 requests across Solid or Svelte.
+    const fields = chunks.find(chunk => chunk.name === 'fields');
+    assert.ok(fields);
+    const imports = [external, './' + fields.fileName];
+    const entries = await Promise.all(
+      Object.entries(input).map(async ([name, path]) => {
+        const { output } = await compile(
+          { [name]: path },
+          '[hash].js',
+          imports
+        );
+        return output;
+      })
+    );
+    return [fields, ...entries.flat()];
+  }
+  const [{ output }, catalog] = await Promise.all([
     compile(join(root, app.fileName), 'artwork-[hash].js'),
-    compile(input, '[hash].js')
+    components()
   ]);
   const [entry] = output;
   assert.ok(

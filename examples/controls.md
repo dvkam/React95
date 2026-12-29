@@ -100,13 +100,13 @@ If your router handles navigation and the tab should still select, cancel the ev
 
 For controlled selection, pass `value` and return the new value from `onChange` through `tabs.update(options)`. Call `tabs.destroy()` when removing the host. Left and Right Arrow skip disabled tabs. Home and End select the first and last available tabs.
 
-| App     | Import                                           | Example                                                  |
-| ------- | ------------------------------------------------ | -------------------------------------------------------- |
-| React   | `Tab`, `TabBody`, `Tabs` from `kit95/tabs/react` | [Link tabs and panels with IDs](react/controls/main.tsx) |
-| Vue     | `Tab`, `TabBody`, `Tabs` from `kit95/tabs/vue`   | [Bind selection with v-model](vue/src/Artwork.vue)       |
-| Angular | `connectTabs` from `kit95/tabs/angular`          | [Connect a viewChild signal](angular/src/controls.ts)    |
-| Solid   | `createTabsRef` from `kit95/tabs/solid`          | [Attach the ref to a host](solid/src/controls.tsx)       |
-| Svelte  | `attachTabs` from `kit95/tabs/svelte/attachment` | [Attach the control](svelte/src/Artwork.svelte)          |
+| App     | Import                                           | Example                                                   |
+| ------- | ------------------------------------------------ | --------------------------------------------------------- |
+| React   | `Tab`, `TabBody`, `Tabs` from `kit95/tabs/react` | [Link tabs and panels with IDs](react/controls/main.tsx)  |
+| Vue     | `Tab`, `TabBody`, `Tabs` from `kit95/tabs/vue`   | [Bind selection with v-model](vue/src/Artwork.vue)        |
+| Angular | `connectTabs` from `kit95/tabs/angular`          | [Connect a computed host signal](angular/src/controls.ts) |
+| Solid   | `createTabsRef` from `kit95/tabs/solid`          | [Attach the ref to a host](solid/src/controls.tsx)        |
+| Svelte  | `attachTabs` from `kit95/tabs/svelte/attachment` | [Attach the control](svelte/src/Artwork.svelte)           |
 
 The existing `kit95/tabs/svelte` helpers still work without the Svelte runtime. Use the attachment entry with Svelte 5.32 or later.
 

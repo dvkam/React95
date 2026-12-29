@@ -298,23 +298,21 @@ function source(app, { name, slug }, data, reports) {
         }}).mount(${host});`;
     case 'angular':
       return `${entry}
-        import {Component,ElementRef,inject,signal} from '@angular/core';
-        import {bootstrapApplication} from '@angular/platform-browser';
+        import {ElementRef,provideAppInitializer,signal} from '@angular/core';
+        import {createApplication} from '@angular/platform-browser';
         ${report}
-        @Component({selector:'app-root',template:''})
-        class Demo {
-          constructor(){
-            const host=signal(inject<ElementRef<HTMLElement>>(ElementRef));
-            ${
-              initial
-                ? `const state=signal${type ? '<' + type + '>' : ''}(${initial});
-            const set=${type ? '(patch:Partial<' + type + '>)=>state.update(previous=>({...previous,...patch}))' : 'state.set'};`
-                : ''
-            }
-            ${component}(host,()=>{${initial ? 'const value=state();' : ''}return ${options};});
+        function demo() {
+          const element=document.querySelector<HTMLElement>('app-root')!;
+          const host=signal(new ElementRef(element));
+          ${
+            initial
+              ? `const state=signal${type ? '<' + type + '>' : ''}(${initial});
+          const set=${type ? '(patch:Partial<' + type + '>)=>state.update(previous=>({...previous,...patch}))' : 'state.set'};`
+              : ''
           }
+          ${component}(host,()=>{${initial ? 'const value=state();' : ''}return ${options};});
         }
-        void bootstrapApplication(Demo);`;
+        void createApplication({providers:[provideAppInitializer(demo)]});`;
     case 'solid':
       return `${entry}
         import {createRoot${initial ? ',createSignal' : ''}} from 'solid-js';

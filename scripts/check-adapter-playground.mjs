@@ -11,6 +11,7 @@ assert.ok(
   process.argv[2],
   'Pass the directory used to build the adapter playground.'
 );
+const sharedApps = ['angular', 'vue', 'solid', 'svelte'];
 const examples = resolve(process.argv[2], 'examples');
 const engines = createRequire(join(examples, 'html/package.json'))(
   'playwright-core'
@@ -654,7 +655,7 @@ async function check(browser) {
         .waitFor();
       const assets = previewRequests().splice(-3);
       assert.equal(assets.length, 3);
-      if (slug === 'angular' || slug === 'vue') {
+      if (sharedApps.includes(slug)) {
         assert.equal(assets[0].url, '/adapters/' + slug + '/index.html');
         const scripts = assets.slice(1).map(asset => asset.url);
         assert.ok(scripts.some(url => url.startsWith('/catalog/js/artwork-')));
@@ -715,7 +716,8 @@ async function check(browser) {
     const catalogFiles = new Set(
       server.requests.map(r => r.url).filter(url => url.startsWith('/catalog/'))
     );
-    assert.equal(catalogFiles.size, 5);
+    // The shell preloads React. Each other shared app adds its entry and runtime.
+    assert.equal(catalogFiles.size, 1 + 2 * sharedApps.length);
     for (const { url } of previewRequests()) catalogFiles.delete(url);
     assert.equal(catalogFiles.size, 1);
     assert.match([...catalogFiles][0], /^\/catalog\/js\/react-[\w-]+\.js$/);
@@ -1059,7 +1061,7 @@ async function check(browser) {
     artwork.setDefaultTimeout(7500);
     artwork.on('pageerror', error => errors.push(error.message));
     try {
-      for (const app of ['angular', 'vue']) {
+      for (const app of sharedApps) {
         await artwork.goto(server.url + '/adapters/' + app + '/index.html');
         await checkControls(artwork);
       }
