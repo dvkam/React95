@@ -1,0 +1,103 @@
+.kit2000-button:where(:not([aria-hidden='true'], [data-number-input-action])) {
+  box-sizing: border-box;
+  min-height: var(--kit2000-control-height);
+  height: auto;
+  padding: 2px 12px;
+  line-height: 1.25;
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  border-radius: 0;
+  box-shadow: var(--kit2000-raised);
+  background: var(--kit2000-material, #d4d0c8);
+  outline: none;
+  text-decoration: none;
+}
+
+.kit2000-button::before,
+.kit2000-button::after {
+  content: none;
+}
+
+.kit2000-button:where([data-size='sm']) {
+  --kit2000-control-height: max(24px, 1.5rem);
+}
+
+.kit2000-button:where([data-size='lg']) {
+  --kit2000-control-height: max(32px, 2rem);
+}
+
+.kit2000-button:where([data-square]:not([data-full-width])) {
+  width: var(--kit2000-control-height);
+  padding: 0;
+}
+
+.kit2000-button:where([data-variant='flat']) {
+  border-color: var(--kit2000-flat-dark, #616161);
+  box-shadow: none;
+}
+
+.kit2000-button:where([data-variant='raised']) {
+  border-top-color: var(--kit2000-material, #d4d0c8);
+  border-left-color: var(--kit2000-material, #d4d0c8);
+  box-shadow:
+    inset 1px 1px #fff,
+    inset -1px -1px #808080;
+}
+
+.kit2000-button:where([data-variant='thin'], [data-variant='menu']) {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.kit2000-button:where(
+  :is([data-variant='thin'], [data-variant='menu']):is(
+      :hover,
+      :focus-visible
+    ):not(:disabled, [data-disabled])
+) {
+  border-color: #fff #808080 #808080 #fff;
+}
+
+.kit2000-button:where([data-primary]:not(:disabled, [data-disabled])) {
+  box-shadow:
+    var(--kit2000-raised),
+    0 0 0 1px #000;
+}
+
+.kit2000-button:where(
+  :is(:active, [data-active]):not(:disabled, [data-disabled])
+) {
+  border-color: #404040 #808080 #808080 #404040;
+  box-shadow: inset 1px 1px #808080;
+  padding-block: 3px 1px;
+}
+
+.kit2000-button:where([data-active]) {
+  background: #e6e4df;
+}
+
+.kit2000-button:where(:disabled, [data-disabled]) {
+  color: var(--kit2000-material-text-disabled, #505050);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: 1px 1px #fff;
+}
+
+.kit2000-button:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -5px;
+}
+
+@media (pointer: coarse) {
+  .kit2000-button:where(
+    :not([aria-hidden='true'], [data-number-input-action])
+  ) {
+    --kit2000-control-height: max(44px, 2.75rem);
+    min-width: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit2000-button:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

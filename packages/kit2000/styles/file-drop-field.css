@@ -1,0 +1,25 @@
+.kit2000-file-drop-field .kit2000-file-drop-field__well {
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  padding: 3px;
+  box-shadow: var(--kit2000-recessed);
+}
+
+.kit2000-file-drop-field .kit2000-file-drop-field__well[data-drag-over] {
+  outline: 2px dashed var(--kit2000-focus);
+  outline-offset: -4px;
+}
+
+.kit2000-file-drop-field input + span,
+.kit2000-file-drop-field button {
+  min-height: var(--kit2000-control-height);
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+}
+
+.kit2000-file-drop-field input:active:enabled + span,
+.kit2000-file-drop-field button:active {
+  border-color: #808080;
+  box-shadow: inset 1px 1px #808080;
+}

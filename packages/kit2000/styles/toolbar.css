@@ -1,0 +1,11 @@
+.kit2000-toolbar {
+  padding: 2px;
+  gap: 2px;
+  border-block: 1px solid;
+  border-block-color: #fff #808080;
+}
+
+.kit2000-toolbar:where([data-no-padding=''], [data-no-padding='true']) {
+  padding: 0;
+  border: 0;
+}

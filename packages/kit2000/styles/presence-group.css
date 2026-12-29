@@ -1,0 +1,13 @@
+.kit2000-presence-group {
+  padding: 6px;
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+}
+
+.kit2000-presence-group__avatar {
+  background: var(--kit2000-header-background, #0a246a);
+  color: var(--kit2000-header-text, #fff);
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+}

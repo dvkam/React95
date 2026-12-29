@@ -1,0 +1,22 @@
+.kit2000-groupbox {
+  min-inline-size: 0;
+  border: 1px solid #808080;
+  box-shadow:
+    1px 1px #fff,
+    inset 1px 1px #fff;
+  padding: 10px;
+  margin: 0;
+}
+
+.kit2000-groupbox[data-variant='flat'] {
+  box-shadow: none;
+}
+
+.kit2000-groupbox > :where(legend, .kit2000-groupbox-legend) {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  padding: 0 4px;
+  --kit2000-face-size: 1em;
+  background: transparent;
+}

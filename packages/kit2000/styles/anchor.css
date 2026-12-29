@@ -1,0 +1,17 @@
+.kit2000-anchor {
+  --kit2000-face-size: 1em;
+  min-height: var(--kit2000-control-height);
+  min-width: var(--kit2000-control-height);
+  align-content: center;
+  text-underline-offset: 0.13em;
+}
+
+.kit2000-anchor:hover {
+  color: #0000b5;
+  text-decoration: underline;
+}
+
+.kit2000-anchor:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 2px;
+}

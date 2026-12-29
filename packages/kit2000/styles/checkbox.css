@@ -1,0 +1,41 @@
+.kit2000-checkbox {
+  min-height: var(--kit2000-control-height);
+  min-width: var(--kit2000-control-height);
+  margin: 0;
+}
+
+.kit2000-checkbox__input {
+  left: auto;
+  inset-inline-start: 0;
+}
+
+.kit2000-checkbox .kit2000-checkbox__box {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  margin-inline-end: 4px;
+  padding: 1px;
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+}
+
+.kit2000-checkbox .kit2000-checkbox__box::before {
+  content: none;
+}
+
+.kit2000-checkbox[data-variant='flat'] .kit2000-checkbox__box {
+  box-shadow: none;
+  border-color: var(--kit2000-flat-dark, #616161);
+}
+
+.kit2000-checkbox:active
+  .kit2000-checkbox__input:enabled
+  + .kit2000-checkbox__box {
+  background: var(--kit2000-material, #d4d0c8);
+}
+
+.kit2000-checkbox__label {
+  line-height: 1.25;
+}

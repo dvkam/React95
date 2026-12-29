@@ -1,0 +1,42 @@
+.kit2000-color-input {
+  height: calc(var(--kit2000-control-height) + 2px);
+  padding: 0 7px;
+  background: var(--kit2000-material, #d4d0c8);
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+}
+
+.kit2000-color-input::before,
+.kit2000-color-input::after {
+  content: none;
+}
+
+.kit2000-color-input:active {
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+}
+
+.kit2000-color-input:focus-within {
+  outline: 1px dotted currentColor;
+  outline-offset: -4px;
+}
+
+.kit2000-color-input__preview {
+  margin: 0;
+  margin-inline-end: 5px;
+  border: 1px solid currentColor;
+  height: 15px;
+  width: 28px;
+}
+
+.kit2000-color-input__chevron {
+  margin: 0;
+  margin-inline-start: 6px;
+  border-width: 4px 4px 0;
+}
+
+.kit2000-color-input .kit2000-separator {
+  height: 17px;
+  border-width: 0 1px;
+}

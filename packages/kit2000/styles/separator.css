@@ -1,0 +1,11 @@
+.kit2000-separator {
+  border: none;
+  border-top: 1px solid var(--kit2000-border-dark, #808080);
+  border-bottom: 1px solid var(--kit2000-border-lightest, #fff);
+}
+
+.kit2000-separator[data-orientation='vertical'] {
+  border: none;
+  border-inline-start: 1px solid var(--kit2000-border-dark, #808080);
+  border-inline-end: 1px solid var(--kit2000-border-lightest, #fff);
+}

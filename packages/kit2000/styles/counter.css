@@ -1,0 +1,13 @@
+.kit2000-counter {
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  background: #080000;
+  box-shadow: var(--kit2000-recessed);
+  padding: 1px;
+}
+
+.kit2000-counter > [data-digit] {
+  --kit2000-digit-primary-color: #ff362c;
+  --kit2000-digit-secondary-color: #501512;
+  --kit2000-digit-bg-color: #080000;
+}

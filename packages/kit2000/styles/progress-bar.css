@@ -1,0 +1,33 @@
+.kit2000-progress-bar {
+  height: max(21px, 1.375rem);
+}
+
+.kit2000-progress-bar .kit2000-progress-bar__track {
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  background: var(--kit2000-material, #d4d0c8);
+  box-shadow: inset 1px 1px var(--kit2000-border-darkest, #404040);
+}
+
+.kit2000-progress-bar[data-shadow='false'] .kit2000-progress-bar__track {
+  box-shadow: none;
+}
+
+.kit2000-progress-bar .kit2000-progress-bar__track::before {
+  content: none;
+}
+
+.kit2000-progress-bar .kit2000-progress-bar__value {
+  inset: 2px;
+}
+
+@media (forced-colors: none) {
+  .kit2000-progress-bar[data-variant='tile']
+    .kit2000-progress-bar__value::after {
+    background: repeating-linear-gradient(
+      to right,
+      var(--kit2000-progress, #0a246a) 0 10px,
+      transparent 10px 12px
+    );
+  }
+}

@@ -1,0 +1,104 @@
+.kit2000-select {
+  min-width: 0;
+  max-width: 100%;
+  height: max(28px, var(--kit2000-control-height));
+  padding: 1px;
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+  outline: none;
+}
+
+.kit2000-select::before,
+.kit2000-select .kit2000-select__button::before {
+  content: none;
+}
+
+.kit2000-select:has(
+  .kit2000-select__native:is([multiple], [size]:not([size='0'], [size='1']))
+) {
+  height: auto;
+}
+
+.kit2000-select:focus-within {
+  outline: 2px solid var(--kit2000-focus);
+  outline-offset: -1px;
+}
+
+.kit2000-select__native {
+  outline: none;
+  --kit2000-face-size: 1em;
+  padding-inline-end: 24px;
+}
+
+.kit2000-select__native:is([multiple], [size]:not([size='0'], [size='1'])) {
+  padding-inline: 1px;
+}
+
+.kit2000-select__native:disabled,
+.kit2000-select[data-disabled] {
+  opacity: 1;
+  text-shadow: none;
+}
+
+.kit2000-select__content {
+  height: calc(100% - 2px);
+  margin: 0 1px;
+}
+
+.kit2000-select__trigger:focus .kit2000-select__content {
+  border-width: 1px;
+}
+
+.kit2000-select .kit2000-select__button {
+  width: 20px;
+  height: 100%;
+  padding: 0;
+  background: var(--kit2000-material, #d4d0c8);
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+}
+
+.kit2000-select[data-native] .kit2000-select__button {
+  inset-inline-end: 1px;
+  top: 1px;
+  height: calc(100% - 2px);
+}
+
+.kit2000-select__button .kit2000-select__icon {
+  border-width: 4px 4px 0;
+}
+
+.kit2000-select:active .kit2000-select__button {
+  border-color: #808080;
+  box-shadow: none;
+}
+
+.kit2000-select .kit2000-select__menu {
+  left: -1px;
+  bottom: -1px;
+  width: calc(100% + 2px);
+  border: 1px solid var(--kit2000-border-darkest, #404040);
+  padding: 0;
+  box-shadow: none;
+  scrollbar-color: #707070 #e1dfd9;
+}
+
+.kit2000-select__option {
+  height: max(28px, var(--kit2000-control-height));
+  line-height: max(28px, var(--kit2000-control-height));
+}
+
+@media (pointer: coarse) {
+  .kit2000-select {
+    height: calc(var(--kit2000-control-height) + 4px);
+    --kit2000-face-size: 1rem;
+  }
+  .kit2000-select .kit2000-select__button {
+    width: 30px;
+  }
+  .kit2000-select__native {
+    padding-inline-end: 34px;
+  }
+}

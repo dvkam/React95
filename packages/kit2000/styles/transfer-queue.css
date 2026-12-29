@@ -1,0 +1,31 @@
+.kit2000-transfer-queue {
+  padding: 1px;
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+}
+
+.kit2000-transfer-queue .kit2000-transfer-queue__header {
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+}
+
+.kit2000-transfer-queue .kit2000-transfer-queue__meter {
+  background: var(--kit2000-material, #d4d0c8);
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+}
+
+.kit2000-transfer-queue [data-action] {
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+  min-height: var(--kit2000-control-height);
+}
+
+.kit2000-transfer-queue [data-action]:active {
+  border-color: #808080;
+  box-shadow: inset 1px 1px #808080;
+}

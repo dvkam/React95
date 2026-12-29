@@ -1,0 +1,14 @@
+.kit2000-tooltip {
+  padding: 3px 4px;
+  border: 1px solid currentColor;
+  box-shadow: 2px 2px 2px #0004;
+  text-align: start;
+  line-height: 1.25;
+}
+
+/* WebKit can retain the first layout's scroll area after placement. */
+.kit2000-tooltip:not([style*='--kit2000-tooltip-x']) {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+}

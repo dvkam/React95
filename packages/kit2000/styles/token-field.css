@@ -1,0 +1,28 @@
+.kit2000-token-field__well {
+  padding: 4px;
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+}
+
+.kit2000-token-field__well:focus-within {
+  outline: 2px solid var(--kit2000-focus);
+  outline-offset: -1px;
+}
+
+.kit2000-token-field__plate {
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+}
+
+.kit2000-token-field li button:is(:hover, :focus-visible):not(:active) {
+  border-color: var(--kit2000-outset);
+}
+
+.kit2000-token-field__feedback,
+.kit2000-token-field__listbox {
+  border: 1px solid var(--kit2000-border-darkest, #404040);
+  box-shadow: 2px 2px 3px #0004;
+  scrollbar-color: #707070 #e1dfd9;
+}

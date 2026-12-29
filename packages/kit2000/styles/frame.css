@@ -1,0 +1,20 @@
+.kit2000-frame {
+  --kit2000-frame-inset: var(--kit2000-raised);
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+}
+
+.kit2000-frame:where(
+  [data-variant='field'],
+  [data-variant='status'],
+  [data-variant='well']
+) {
+  --kit2000-frame-inset: var(--kit2000-recessed);
+  border-color: var(--kit2000-inset);
+}
+
+.kit2000-frame[data-shadow='true'] {
+  box-shadow:
+    var(--kit2000-frame-inset),
+    2px 2px 3px #0004;
+}

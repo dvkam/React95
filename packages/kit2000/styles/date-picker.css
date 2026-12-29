@@ -1,0 +1,93 @@
+/* The calendar keeps the shared horizontal and vertical margins. */
+.kit2000-date-picker {
+  width: min(278px, 100%);
+}
+
+.kit2000-date-picker .kit2000-toolbar {
+  gap: 5px;
+  border: none;
+}
+
+.kit2000-date-picker .kit2000-select {
+  flex: 1 1 7rem;
+  height: max(48px, 3rem);
+}
+
+.kit2000-date-picker .kit2000-number-input {
+  flex-grow: 1;
+  min-width: min(100%, 6.25rem);
+}
+
+.kit2000-date-picker .kit2000-date-picker__calendar {
+  width: 100%;
+  margin: 8px 0;
+}
+
+.kit2000-date-picker__calendar .kit2000-scrollview-content {
+  padding: 2px;
+}
+
+.kit2000-date-picker__weekdays {
+  background: var(--kit2000-material, #d4d0c8);
+  color: var(--kit2000-material-text, #000);
+  border-bottom: 1px solid var(--kit2000-border-dark, #808080);
+  font-weight: bold;
+}
+
+.kit2000-date-picker__cell {
+  width: calc(100% / 7);
+  height: var(--kit2000-control-height);
+  line-height: var(--kit2000-control-height);
+}
+
+.kit2000-date-picker__day:hover span {
+  outline: 1px dotted currentColor;
+}
+
+.kit2000-date-picker__cell[aria-selected='true'] .kit2000-date-picker__day {
+  background: var(--kit2000-hover-background, #0a246a);
+  color: var(--kit2000-canvas-text-invert, #fff);
+}
+
+.kit2000-date-picker__cell[aria-selected='true']
+  .kit2000-date-picker__day
+  span {
+  background: none;
+  color: inherit;
+}
+
+.kit2000-date-picker__day:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -3px;
+}
+
+.kit2000-date-field input[type='date'] {
+  min-height: var(--kit2000-control-height);
+  box-sizing: border-box;
+}
+
+@media (pointer: coarse) {
+  .kit2000-date-picker {
+    width: clamp(0px, max(278px, 100% - 40px), min(340px, 100%));
+  }
+
+  .kit2000-date-picker .kit2000-window-content {
+    padding-inline: 3px;
+  }
+
+  .kit2000-date-picker__calendar .kit2000-scrollview-content {
+    padding-inline: 0;
+  }
+
+  .kit2000-date-picker .kit2000-number-input {
+    flex-basis: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit2000-date-picker__cell[aria-selected='true'] .kit2000-date-picker__day {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

@@ -1,0 +1,34 @@
+[data-kit2000-theme='original'] {
+  --kit2000-anchor: #0000b5;
+  --kit2000-anchor-visited: #6a1579;
+  --kit2000-border-dark: #808080;
+  --kit2000-border-darkest: #404040;
+  --kit2000-border-light: #d4d0c8;
+  --kit2000-border-lightest: #fff;
+  --kit2000-canvas: #fff;
+  --kit2000-canvas-text: #000;
+  --kit2000-canvas-text-disabled: #626262;
+  --kit2000-canvas-text-disabled-shadow: #fff;
+  --kit2000-canvas-text-invert: #fff;
+  --kit2000-checkmark: #000;
+  --kit2000-checkmark-disabled: #585858;
+  --kit2000-desktop-background: #3a6ea5;
+  --kit2000-flat-dark: #616161;
+  --kit2000-flat-light: #e0dfd9;
+  --kit2000-focus-secondary: #fff;
+  --kit2000-header-background: #0a246a;
+  --kit2000-header-not-active-background: #626262;
+  --kit2000-header-not-active-text: #fff;
+  --kit2000-header-text: #fff;
+  --kit2000-hover-background: #0a246a;
+  --kit2000-material: #d4d0c8;
+  --kit2000-material-dark: #6e6e6e;
+  --kit2000-material-text: #000;
+  --kit2000-material-text-disabled: #505050;
+  --kit2000-material-text-disabled-shadow: #fff;
+  --kit2000-material-text-invert: #fff;
+  --kit2000-progress: #0a246a;
+  --kit2000-tooltip: #ffffe1;
+  --kit2000-font-family: Tahoma, 'MS Sans Serif', Arial, sans-serif;
+  --kit2000-font-size: 0.75rem;
+}

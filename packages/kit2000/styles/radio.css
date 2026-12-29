@@ -1,0 +1,37 @@
+.kit2000-radio {
+  min-height: var(--kit2000-control-height);
+  min-width: var(--kit2000-control-height);
+  margin: 0;
+}
+
+.kit2000-radio .kit2000-switch__input {
+  left: auto;
+  inset-inline-start: 0;
+}
+
+.kit2000-radio .kit2000-radio__box {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  margin-inline-end: 4px;
+  border: 1px solid;
+  border-color: var(--kit2000-inset);
+  box-shadow: var(--kit2000-recessed);
+}
+
+.kit2000-radio .kit2000-radio__box::before {
+  content: none;
+}
+
+.kit2000-radio[data-variant='flat'] .kit2000-radio__box {
+  border-color: var(--kit2000-flat-dark, #616161);
+  box-shadow: none;
+}
+
+.kit2000-radio:active .kit2000-switch__input:enabled + .kit2000-radio__box {
+  background: var(--kit2000-material, #d4d0c8);
+}
+
+.kit2000-radio .kit2000-switch__label {
+  line-height: 1.25;
+}

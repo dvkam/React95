@@ -1,0 +1,206 @@
+[data-kit2000-theme='highContrast'] {
+  --kit2000-anchor: #6deaff;
+  --kit2000-anchor-visited: #f0adff;
+  --kit2000-border-dark: #ddd;
+  --kit2000-border-darkest: #fff;
+  --kit2000-border-light: #ddd;
+  --kit2000-border-lightest: #fff;
+  --kit2000-canvas: #101010;
+  --kit2000-canvas-text: #fff;
+  --kit2000-canvas-text-disabled: #c1c1c1;
+  --kit2000-canvas-text-disabled-shadow: #101010;
+  --kit2000-canvas-text-invert: #000;
+  --kit2000-checkmark: #ffff00;
+  --kit2000-checkmark-disabled: #c1c1c1;
+  --kit2000-desktop-background: #000;
+  --kit2000-flat-dark: #ddd;
+  --kit2000-flat-light: #262626;
+  --kit2000-focus-secondary: #000;
+  --kit2000-header-background: #0a246a;
+  --kit2000-header-not-active-background: #363636;
+  --kit2000-header-not-active-text: #fff;
+  --kit2000-header-text: #fff;
+  --kit2000-hover-background: #ffff00;
+  --kit2000-material: #000;
+  --kit2000-material-dark: #595959;
+  --kit2000-material-text: #fff;
+  --kit2000-material-text-disabled: #c1c1c1;
+  --kit2000-material-text-disabled-shadow: #000;
+  --kit2000-material-text-invert: #000;
+  --kit2000-progress: #ffff00;
+  --kit2000-tooltip: #000;
+  --kit2000-font-family: Tahoma, 'MS Sans Serif', Arial, sans-serif;
+  --kit2000-font-size: 0.75rem;
+}
+
+/* Stop at nested themes. Let the browser control system colors. */
+@media (forced-colors: none) {
+  @scope ([data-kit2000-theme='highContrast']) to ([data-kit2000-theme]) {
+    :scope :is([class^='kit2000-'], [class*=' kit2000-']) {
+      --kit2000-focus: #6deaff;
+      text-shadow: none !important;
+      box-shadow: none !important;
+    }
+
+    :is(
+      .kit2000-app-bar,
+      .kit2000-avatar,
+      .kit2000-button,
+      .kit2000-checkbox__box,
+      .kit2000-color-input,
+      .kit2000-date-picker__weekdays,
+      .kit2000-filter-bar,
+      .kit2000-filter-bar__panel,
+      .kit2000-frame,
+      .kit2000-groupbox,
+      .kit2000-menu-list,
+      .kit2000-number-input__button,
+      .kit2000-presence-group,
+      .kit2000-presence-group__avatar,
+      .kit2000-radio__box,
+      .kit2000-select,
+      .kit2000-tab,
+      .kit2000-table-caption,
+      .kit2000-table-heading,
+      .kit2000-token-field__plate,
+      .kit2000-toolbar,
+      .kit2000-tooltip,
+      .kit2000-transfer-queue__header,
+      .kit2000-version-compare,
+      .kit2000-file-drop-field__well
+    ),
+    .kit2000-file-drop-field input + span,
+    .kit2000-file-drop-field button,
+    .kit2000-transfer-queue [data-action],
+    .kit2000-version-compare__divider span {
+      background: #000 !important;
+      color: #fff !important;
+      border-color: #fff !important;
+      box-shadow: none !important;
+    }
+
+    .kit2000-groupbox > legend {
+      color: #fff;
+      background: #000;
+    }
+
+    .kit2000-window,
+    .kit2000-text-input,
+    .kit2000-number-input__field,
+    .kit2000-scrollview,
+    .kit2000-tab-body,
+    .kit2000-table-frame,
+    .kit2000-token-field__well,
+    .kit2000-transfer-queue {
+      border-color: #fff !important;
+    }
+
+    .kit2000-window-header {
+      background: var(--kit2000-header-background);
+      border-bottom: 1px solid #fff;
+    }
+
+    .kit2000-window-header[data-active='false'] {
+      background: var(--kit2000-header-not-active-background);
+    }
+
+    .kit2000-slider-tick {
+      color: #fff;
+    }
+
+    .kit2000-slider-groove {
+      background: #333;
+      border-color: #fff;
+    }
+
+    .kit2000-slider .kit2000-slider-thumb {
+      background: #ffff00 !important;
+      border-color: #fff;
+    }
+
+    .kit2000-progress-bar .kit2000-progress-bar__value {
+      background: #000;
+    }
+
+    .kit2000-progress-bar .kit2000-progress-bar__value::after,
+    .kit2000-transfer-queue [data-filled] {
+      background: #ffff00 !important;
+    }
+
+    .kit2000-anchor:hover {
+      color: #ffff00;
+    }
+
+    .kit2000-text-input__field::placeholder {
+      color: #c1c1c1;
+    }
+
+    .kit2000-transfer-queue .kit2000-transfer-queue__meter {
+      border-color: #fff;
+    }
+
+    .kit2000-token-field li button:is(:hover, :focus-visible):not(:active) {
+      color: #000;
+      background: #ffff00;
+    }
+
+    .kit2000-button[data-primary] {
+      box-shadow: inset 0 0 0 2px #6deaff !important;
+    }
+
+    :is(
+      .kit2000-button,
+      .kit2000-number-input__button,
+      .kit2000-tab,
+      .kit2000-select__option,
+      .kit2000-menu-item,
+      .kit2000-date-picker__day
+    ):hover,
+    .kit2000-button:is([data-active], [aria-pressed='true']),
+    .kit2000-tab[aria-selected='true'],
+    .kit2000-table-body .kit2000-table-row:hover,
+    .kit2000-date-picker__cell[aria-selected='true'] .kit2000-date-picker__day,
+    .kit2000-tree-item[aria-selected='true']
+      > .kit2000-tree-title
+      .kit2000-tree-text,
+    .kit2000-tree-item[aria-selected='true']
+      > .kit2000-tree-details
+      > .kit2000-tree-summary
+      .kit2000-tree-text {
+      background: #ffff00 !important;
+      color: #000 !important;
+      outline-color: #000;
+    }
+
+    :is(
+      .kit2000-tab,
+      .kit2000-button,
+      .kit2000-select,
+      .kit2000-menu-item,
+      .kit2000-number-input__button
+    ):is(:disabled, [data-disabled], [aria-disabled='true']) {
+      background: #262626 !important;
+      color: #c1c1c1 !important;
+      border-color: #aaa !important;
+    }
+
+    .kit2000-select__native {
+      color-scheme: dark;
+    }
+
+    .kit2000-select__native option:checked {
+      background: var(--kit2000-hover-background);
+      color: #000;
+    }
+
+    .kit2000-select__native:disabled {
+      color: #c1c1c1;
+      background: #262626;
+    }
+
+    .kit2000-button:focus-visible,
+    .kit2000-tab:focus-visible {
+      outline: 2px dotted currentColor;
+    }
+  }
+}

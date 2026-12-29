@@ -1,0 +1,72 @@
+.kit2000-tabs {
+  padding-block: 2px 1px;
+  margin-block: 0 -1px;
+  scroll-padding-inline: 3px;
+  scrollbar-color: #707070 #e1dfd9;
+}
+
+.kit2000-tab-row {
+  margin-inline-start: 2px;
+  width: calc(100% - 4px);
+}
+
+.kit2000-tab-row:not(:first-child)::before,
+.kit2000-tab::before {
+  content: none;
+}
+
+.kit2000-tab-body,
+.kit2000-tab {
+  background: var(--kit2000-material, #d4d0c8);
+  color: var(--kit2000-material-text, #000);
+  border: 1px solid;
+  border-color: var(--kit2000-outset);
+  box-shadow: var(--kit2000-raised);
+}
+
+.kit2000-tab {
+  min-height: var(--kit2000-control-height);
+  margin: 0;
+  text-decoration: none;
+  border-radius: 3px 3px 0 0;
+  border-bottom-width: 0;
+  box-shadow: inset -1px 0 #808080;
+  padding: 3px 9px;
+}
+
+.kit2000-tab[aria-selected='true'] {
+  top: -2px;
+  min-height: calc(var(--kit2000-control-height) + 3px);
+  margin: 0 -2px -3px;
+  padding: 5px 11px 4px;
+}
+
+.kit2000-tab:is(:disabled, [aria-disabled='true'], [data-disabled]) {
+  color: var(--kit2000-material-text-disabled, #505050);
+  text-shadow: 1px 1px #fff;
+}
+
+.kit2000-tab:is(:focus, :active)::after {
+  content: none;
+}
+
+.kit2000-tab:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -4px;
+}
+
+.kit2000-tab-body:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -4px;
+}
+
+@media (forced-colors: active) {
+  .kit2000-tab[aria-selected='true'] {
+    border-top: 3px solid Highlight;
+  }
+
+  .kit2000-tab:focus-visible,
+  .kit2000-tab-body:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
