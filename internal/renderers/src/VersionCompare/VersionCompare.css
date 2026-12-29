@@ -185,9 +185,6 @@
     min-height: 44px;
     min-width: 44px;
   }
-  .kit95-version-compare .kit95-slider-thumb {
-    top: 6px;
-  }
 }
 
 @media (forced-colors: active) {

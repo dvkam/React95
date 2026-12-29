@@ -56,8 +56,8 @@ it('loads the horizontal track without the tick or mark styles', () => {
   onTestFinished(injectStyle(comparisonCss));
   const { container } = render(<VersionCompare {...setup()} />);
   expect(container.querySelector('.kit95-slider-thumb')).toHaveStyle({
-    width: '18px',
-    height: '32px'
+    width: '11px',
+    height: '21px'
   });
 });
 

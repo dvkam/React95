@@ -12,10 +12,6 @@
   min-width: 32px;
 }
 
-.kitxp-slider:not([data-marks]) {
-  margin: 0;
-}
-
 .kitxp-slider:hover {
   --kitxp-slider-accent: #e69727;
 }

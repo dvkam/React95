@@ -9,7 +9,6 @@
 .kit95-slider:where(:not([data-orientation='vertical'])) {
   width: var(--kit95-slider-size, 100%);
   min-height: 24px;
-  margin-bottom: 1.5rem;
 }
 
 .kit95-slider::before {
@@ -79,10 +78,9 @@
 
 .kit95-slider-thumb {
   box-sizing: border-box;
-  display: inline-block;
-  position: relative;
+  position: absolute;
   color: var(--kit95-material-text, #000000);
-  background: var(--kit95-material, #c0c0c0);
+  background-color: var(--kit95-material, #c0c0c0);
   border: 1px solid var(--kit95-border-lightest, #ffffff);
   border-right-color: var(--kit95-border-darkest, #000000);
   border-bottom-color: var(--kit95-border-darkest, #000000);
@@ -92,12 +90,11 @@
 }
 
 :where(.kit95-slider:not([data-orientation='vertical'])) > .kit95-slider-thumb {
-  position: absolute;
   height: 21px;
-  width: 12px;
+  width: 11px;
   top: 50%;
   transform: translateY(-50%);
-  inset-inline-start: calc(var(--kit95-slider-position, 0%) - 6px);
+  inset-inline-start: calc(var(--kit95-slider-position, 0%) - 5.5px);
 }
 
 :where(.kit95-slider[data-variant='flat']) > .kit95-slider-thumb {

@@ -11,6 +11,8 @@ export default defineConfig({
   },
   test: {
     css: true,
+    // A cached inline stylesheet can keep old values from a changed @import.
+    fsModuleCache: false,
     environment: 'jsdom',
     globals: true,
     pool: 'vmThreads',

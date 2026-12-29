@@ -35,17 +35,17 @@
 
 .kit2000-slider:not([data-orientation='vertical']) > .kit2000-slider-thumb {
   position: absolute;
-  width: 12px;
-  height: 23px;
+  width: 11px;
+  height: 21px;
   inset-inline-start: var(--kit2000-slider-position, 0%);
   top: 50%;
-  margin-inline-start: -6px;
+  margin-inline-start: -5.5px;
   transform: translateY(-50%);
 }
 
 .kit2000-slider[data-orientation='vertical'] > .kit2000-slider-thumb {
   position: absolute;
-  width: 23px;
+  width: 21px;
   height: 12px;
   left: 50%;
   right: auto;
