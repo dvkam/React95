@@ -1,0 +1,53 @@
+.kitvista-radio {
+  min-height: var(--kitvista-control-height);
+  min-width: var(--kitvista-control-height);
+  margin: 0;
+  text-shadow: none;
+}
+
+.kitvista-radio .kitvista-switch__input {
+  left: auto;
+  inset-inline-start: 0;
+}
+
+.kitvista-radio .kitvista-radio__box {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  margin-inline-end: 4px;
+  border: 1px solid #62676c;
+  background: radial-gradient(
+    circle at 68% 71%,
+    #fff 25%,
+    #e0e3e5 56%,
+    #959ca0
+  );
+  box-shadow: inset 0 0 0 1px #fff;
+}
+
+.kitvista-radio .kitvista-radio__box::before {
+  content: none;
+}
+
+.kitvista-radio:hover .kitvista-switch__input:enabled + .kitvista-radio__box {
+  border-color: #186e9c;
+  background: radial-gradient(circle at 68% 71%, #fff, #bceafd 50%, #69bbeb);
+}
+
+.kitvista-radio
+  .kitvista-switch__input:checked
+  + .kitvista-radio__box:empty::after,
+.kitvista-radio
+  .kitvista-switch__input:checked
+  + .kitvista-radio__box
+  > .kitvista-radio__mark {
+  border-width: 4px;
+}
+
+.kitvista-radio .kitvista-switch__input:disabled + .kitvista-radio__box {
+  border-color: #b2b2b2;
+}
+
+.kitvista-radio .kitvista-switch__label {
+  line-height: 1.25;
+}

@@ -1,0 +1,60 @@
+.kitvista-table-frame {
+  padding: 0;
+  background: var(--kitvista-canvas, #fff);
+  border: 1px solid #8997a2;
+  box-shadow: none;
+  scrollbar-color: #727f8e #f5f8fc;
+}
+
+.kitvista-table-body {
+  box-shadow: none;
+}
+
+.kitvista-table-caption {
+  text-align: start;
+  padding: 4px 8px;
+  color: #0e4476;
+  background: #fff;
+  border-bottom: 1px solid #c1d6e8;
+}
+
+.kitvista-table-row {
+  height: var(--kitvista-control-height);
+  line-height: 1.35;
+}
+
+.kitvista-table-heading {
+  text-align: start;
+  font-weight: normal;
+  text-shadow: none;
+  color: #263b51;
+  border-inline-end: 1px solid #c8d3df;
+  border-bottom: 1px solid #c8d3df;
+  background: linear-gradient(#fff, #fafbfd 48%, #eff3f9 50%, #f8fafd);
+}
+
+.kitvista-table-heading::before {
+  content: none;
+}
+
+.kitvista-table-heading:has(> .kitvista-table-sort:enabled):hover {
+  background: var(--kitvista-hot);
+}
+
+.kitvista-table-heading > .kitvista-table-sort {
+  min-height: var(--kitvista-control-height);
+  min-width: var(--kitvista-control-height);
+  cursor: pointer;
+}
+
+.kitvista-table-heading[aria-sort='ascending'],
+.kitvista-table-heading[aria-sort='descending'] {
+  box-shadow: inset 0 -2px #4494cc;
+}
+
+@media (hover: hover) and (forced-colors: none) {
+  .kitvista-table-body .kitvista-table-row:hover {
+    background: linear-gradient(#ecf7ff, #ddecff);
+    color: #163f5b;
+  }
+}

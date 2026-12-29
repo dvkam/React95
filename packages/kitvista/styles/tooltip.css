@@ -1,0 +1,16 @@
+.kitvista-tooltip {
+  padding: 5px 8px;
+  border: 1px solid #727a82;
+  border-radius: 4px;
+  box-shadow: 1px 2px 4px #11203444;
+  background: linear-gradient(var(--kitvista-tooltip, #fcfdff), #e5e9f1);
+  text-align: start;
+  line-height: 1.35;
+}
+
+/* WebKit can retain the first layout's scroll area after placement. */
+.kitvista-tooltip:not([style*='--kitvista-tooltip-x']) {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+}

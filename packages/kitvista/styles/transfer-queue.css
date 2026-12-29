@@ -1,0 +1,46 @@
+.kitvista-transfer-queue {
+  padding: 0;
+  border: 1px solid #8997a2;
+  box-shadow: none;
+}
+
+.kitvista-transfer-queue .kitvista-transfer-queue__header {
+  background: linear-gradient(#fff, #fafbfd 48%, #eff3f9 50%, #f8fafd);
+  color: #263b51;
+  border-color: #c8d3df;
+  font-weight: normal;
+}
+
+.kitvista-transfer-queue .kitvista-transfer-queue__meter {
+  gap: 0;
+  border-radius: 3px;
+  border-color: #707b75;
+  box-shadow: inset 0 1px 2px #54645752;
+}
+
+@media (forced-colors: none) {
+  .kitvista-transfer-queue [data-filled] {
+    background:
+      linear-gradient(#ffffffa6, #ffffff5e 46%, transparent 48%, #fff4),
+      var(--kitvista-transfer-fill, var(--kitvista-progress, #177626));
+    border: 0;
+  }
+}
+
+.kitvista-transfer-queue [data-action] {
+  border-radius: 3px;
+  border: 1px solid #717171;
+  background: var(--kitvista-face);
+  box-shadow: inset 0 0 0 1px #fff;
+}
+
+.kitvista-transfer-queue [data-action]:hover {
+  background: var(--kitvista-hot);
+  border-color: #2f7599;
+}
+
+.kitvista-transfer-queue [data-action]:active {
+  border-color: #275b7a;
+  background: var(--kitvista-down);
+  box-shadow: inset 0 1px 3px #2256776b;
+}

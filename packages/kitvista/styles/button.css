@@ -1,0 +1,94 @@
+.kitvista-button:where(:not([aria-hidden='true'], [data-number-input-action])) {
+  min-height: var(--kitvista-control-height);
+  height: auto;
+  padding: 3px 13px;
+  line-height: 1.25;
+  border: 1px solid #717171;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #ffffffcc;
+  background: var(--kitvista-face);
+  outline: none;
+  text-decoration: none;
+}
+
+.kitvista-button::before,
+.kitvista-button::after {
+  content: none;
+}
+
+.kitvista-button:where([data-size='sm']) {
+  --kitvista-control-height: max(24px, 1.625rem);
+}
+
+.kitvista-button:where([data-size='lg']) {
+  --kitvista-control-height: max(38px, 2.375rem);
+}
+
+.kitvista-button:where([data-square]:not([data-full-width])) {
+  width: var(--kitvista-control-height);
+  padding: 0;
+}
+
+.kitvista-button:where([data-variant='flat']) {
+  background: var(--kitvista-canvas, #fff);
+}
+
+.kitvista-button:where([data-variant='raised']) {
+  box-shadow:
+    inset 0 0 0 1px #fff,
+    0 1px 2px #20242d50;
+}
+
+.kitvista-button:where([data-variant='thin'], [data-variant='menu']) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kitvista-button:where([data-primary], :focus-visible) {
+  border-color: #00669b;
+  box-shadow:
+    inset 0 0 0 1px #7dddff,
+    inset 0 0 3px 2px #addaf4;
+}
+
+.kitvista-button:where(:hover) {
+  border-color: #2f7599;
+  background: var(--kitvista-hot);
+  box-shadow: inset 0 0 0 1px #fff;
+}
+
+.kitvista-button:where(:active, [data-active]) {
+  border-color: #275b7a;
+  background: var(--kitvista-down);
+  box-shadow: inset 0 1px 3px #2256776b;
+}
+
+.kitvista-button:where(:disabled, [data-disabled]) {
+  color: var(--kitvista-material-text-disabled, #616568);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+  border-color: #b2b2b2;
+  background: #f4f4f4;
+  box-shadow: none;
+}
+
+.kitvista-button:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -5px;
+}
+
+@media (pointer: coarse) {
+  .kitvista-button:where(
+    :not([aria-hidden='true'], [data-number-input-action])
+  ) {
+    --kitvista-control-height: max(44px, 2.75rem);
+    min-width: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .kitvista-button:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

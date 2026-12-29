@@ -1,0 +1,37 @@
+.kitvista-token-field__well {
+  padding: 5px;
+  border: 1px solid #868e94;
+  border-top-color: #616b75;
+  box-shadow: inset 0 1px 2px #4e6b801c;
+}
+
+.kitvista-token-field__well:focus-within {
+  outline: 2px solid var(--kitvista-focus);
+  outline-offset: -1px;
+}
+
+.kitvista-token-field__plate {
+  border-radius: 3px;
+  border: 1px solid #87a7be;
+  color: #20425b;
+  background: linear-gradient(#f9fdff, #e7f5ff 48%, #d1eafc 50%, #ecf7ff);
+  box-shadow: inset 0 0 0 1px #fff;
+}
+
+.kitvista-token-field li button:is(:hover, :focus-visible):not(:active) {
+  border-color: #2f7599;
+  background: var(--kitvista-hot);
+}
+
+.kitvista-token-field__feedback,
+.kitvista-token-field__listbox {
+  border: 1px solid #868e94;
+  box-shadow: 1px 3px 6px #16344a42;
+  scrollbar-color: #727f8e #f5f8fc;
+}
+
+.kitvista-token-field__feedback[data-error] {
+  border-color: #953d24;
+  color: #862712;
+  box-shadow: none;
+}

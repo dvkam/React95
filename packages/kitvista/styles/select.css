@@ -1,0 +1,117 @@
+.kitvista-select {
+  min-width: 0;
+  max-width: 100%;
+  height: var(--kitvista-control-height);
+  padding: 0;
+  border: 1px solid #717171;
+  border-radius: 3px;
+  background: var(--kitvista-face);
+  box-shadow: inset 0 0 0 1px #ffffffcc;
+  outline: none;
+}
+
+.kitvista-select::before,
+.kitvista-select .kitvista-select__button::before {
+  content: none;
+}
+
+.kitvista-select:hover {
+  background: var(--kitvista-hot);
+  border-color: #2f7599;
+}
+
+.kitvista-select:has(
+  .kitvista-select__native:is([multiple], [size]:not([size='0'], [size='1']))
+) {
+  height: auto;
+  background: var(--kitvista-canvas, #fff);
+  border-radius: 0;
+}
+
+.kitvista-select:focus-within {
+  outline: 2px solid var(--kitvista-focus);
+  outline-offset: -1px;
+}
+
+.kitvista-select__native {
+  outline: none;
+  --kitvista-face-size: 1em;
+  line-height: inherit;
+  padding-inline: 8px 26px;
+}
+
+.kitvista-select__native:is([multiple], [size]:not([size='0'], [size='1'])) {
+  padding-inline: 1px;
+}
+
+.kitvista-select__native:disabled,
+.kitvista-select:is([data-disabled], :has(:disabled:is(input, select))) {
+  text-shadow: none;
+  background: #f4f4f4;
+  color: var(--kitvista-material-text-disabled, #616568);
+  border-color: #b2b2b2;
+  opacity: 1;
+}
+
+.kitvista-select__content {
+  height: calc(100% - 6px);
+  margin: 0 3px;
+  padding-inline: 4px;
+}
+
+.kitvista-select__trigger:focus .kitvista-select__content {
+  border-width: 1px;
+}
+
+.kitvista-select .kitvista-select__button {
+  width: 24px;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: inherit;
+  outline: none;
+}
+
+.kitvista-select[data-native] .kitvista-select__button {
+  inset-inline-end: 0;
+  top: 0;
+  height: 100%;
+}
+
+.kitvista-select__button .kitvista-select__icon {
+  border-width: 5px 5px 0;
+  filter: none;
+}
+
+.kitvista-select .kitvista-select__menu {
+  left: -1px;
+  bottom: -1px;
+  width: calc(100% + 2px);
+  border: 1px solid #707070;
+  border-radius: 1px;
+  padding: 1px;
+  background: var(--kitvista-canvas, #fff);
+  box-shadow: 1px 3px 6px #16344a42;
+  scrollbar-color: #727f8e #f5f8fc;
+}
+
+.kitvista-select__option {
+  height: var(--kitvista-control-height);
+  line-height: var(--kitvista-control-height);
+}
+
+@media (pointer: coarse) {
+  .kitvista-select {
+    height: calc(var(--kitvista-control-height) + 2px);
+    --kitvista-face-size: 1rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .kitvista-select__button .kitvista-select__icon {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
+}

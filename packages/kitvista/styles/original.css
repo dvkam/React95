@@ -1,0 +1,34 @@
+[data-kitvista-theme='original'] {
+  --kitvista-anchor: #00559b;
+  --kitvista-anchor-visited: #633b87;
+  --kitvista-border-dark: #787f86;
+  --kitvista-border-darkest: #3a5266;
+  --kitvista-border-light: #d3d9df;
+  --kitvista-border-lightest: #fff;
+  --kitvista-canvas: #fff;
+  --kitvista-canvas-text: #151515;
+  --kitvista-canvas-text-disabled: #62676b;
+  --kitvista-canvas-text-disabled-shadow: #fff;
+  --kitvista-canvas-text-invert: #fff;
+  --kitvista-checkmark: #123d66;
+  --kitvista-checkmark-disabled: #62676b;
+  --kitvista-desktop-background: #13626a;
+  --kitvista-flat-dark: #797e84;
+  --kitvista-flat-light: #ededed;
+  --kitvista-focus-secondary: #fff;
+  --kitvista-header-background: #b7d3ef;
+  --kitvista-header-not-active-background: #d0dbe4;
+  --kitvista-header-not-active-text: #414b56;
+  --kitvista-header-text: #111d29;
+  --kitvista-hover-background: #1766a1;
+  --kitvista-material: #f0f0f0;
+  --kitvista-material-dark: #6a727c;
+  --kitvista-material-text: #151515;
+  --kitvista-material-text-disabled: #616568;
+  --kitvista-material-text-disabled-shadow: #fff;
+  --kitvista-material-text-invert: #fff;
+  --kitvista-progress: #177626;
+  --kitvista-tooltip: #fcfdff;
+  --kitvista-font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  --kitvista-font-size: 0.875rem;
+}

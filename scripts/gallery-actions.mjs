@@ -111,10 +111,15 @@ export async function checkActions(page, rtl, kit) {
   const steppers = page.locator(`.${kit}-number-input__button`);
   assert.equal(await steppers.count(), 4);
   for (const stepper of await steppers.all()) {
-    const box = await stepper.boundingBox();
+    // Firefox reports 24px directly. Subtracting fractional viewport
+    // coordinates in Playwright can report 23.999996px for the same box.
+    const [width, height] = await stepper.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return [rect.width, rect.height];
+    });
     assert.ok(
-      box && box.width >= 24 && box.height >= 24,
-      'Number stepper is smaller than 24px'
+      width >= 24 && height >= 24,
+      `Number stepper is ${width} by ${height}px. Expected at least 24px per side.`
     );
   }
   const day = date => family('date-picker').getByRole('button', { name: date });

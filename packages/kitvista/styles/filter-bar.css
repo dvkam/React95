@@ -1,0 +1,21 @@
+.kitvista-filter-bar {
+  border: 1px solid #b2c2d1;
+  background: linear-gradient(#f6fbff, #e1edf9 48%, #d2e3f2 50%, #e6f4ff);
+  color: #153f63;
+}
+
+.kitvista-filter-bar > ul .kitvista-button {
+  background: linear-gradient(#fff, #ecf8ff);
+  border-color: #718eae;
+}
+
+.kitvista-filter-bar__panel {
+  border: 1px solid #aebac7;
+  border-radius: 3px;
+  background: #f7fbff;
+}
+
+.kitvista-filter-bar__fields select {
+  border: 1px solid #868e94;
+  padding-inline: 3px;
+}

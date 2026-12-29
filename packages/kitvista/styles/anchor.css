@@ -1,0 +1,17 @@
+.kitvista-anchor {
+  --kitvista-face-size: 1em;
+  min-height: var(--kitvista-control-height);
+  min-width: var(--kitvista-control-height);
+  align-content: center;
+  text-underline-offset: 0.1em;
+}
+
+.kitvista-anchor:hover {
+  color: #0074b8;
+  text-decoration: underline;
+}
+
+.kitvista-anchor:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 2px;
+}

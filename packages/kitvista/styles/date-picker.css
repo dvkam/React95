@@ -1,0 +1,103 @@
+.kitvista-date-picker {
+  width: min(100%, 19.5rem);
+  margin: 0;
+}
+
+.kitvista-date-picker .kitvista-toolbar {
+  gap: 6px;
+  background: none;
+  box-shadow: none;
+}
+
+.kitvista-date-picker .kitvista-select {
+  flex: 1 1 7rem;
+  height: max(48px, 3rem);
+}
+
+.kitvista-date-picker .kitvista-number-input {
+  flex-grow: 1;
+  min-width: min(100%, 6.25rem);
+}
+
+.kitvista-date-picker .kitvista-date-picker__calendar {
+  width: 100%;
+  margin: 10px 0;
+}
+
+.kitvista-date-picker__calendar .kitvista-scrollview-content {
+  padding: 2px;
+}
+
+.kitvista-date-picker__weekdays {
+  color: #173c59;
+  background: linear-gradient(#fff, #f8fafd 48%, #eff3f9 50%, #f8fafd);
+  border-bottom: 1px solid #c7d4e4;
+}
+
+.kitvista-date-picker__cell {
+  width: calc(100% / 7);
+  height: var(--kitvista-control-height);
+  line-height: var(--kitvista-control-height);
+}
+
+.kitvista-date-picker__day {
+  border-radius: 3px;
+}
+
+.kitvista-date-picker__day:hover {
+  background: #e7f6ff;
+  box-shadow: inset 0 0 0 1px #85bddc;
+}
+
+.kitvista-date-picker__day:hover span {
+  outline: none;
+}
+
+.kitvista-date-picker__cell[aria-selected='true'] .kitvista-date-picker__day {
+  color: #12355b;
+  background: var(--kitvista-hot);
+  box-shadow: inset 0 0 0 1px #1875ad;
+}
+
+.kitvista-date-picker__cell[aria-selected='true']
+  .kitvista-date-picker__day
+  span {
+  background: none;
+  color: inherit;
+}
+
+.kitvista-date-picker__day:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -3px;
+}
+
+.kitvista-date-field input[type='date'] {
+  min-height: var(--kitvista-control-height);
+  box-sizing: border-box;
+}
+
+@media (pointer: coarse) {
+  .kitvista-date-picker {
+    width: min(100%, 360px);
+  }
+
+  .kitvista-date-picker .kitvista-window-content {
+    padding-inline: 1px;
+  }
+
+  .kitvista-date-picker__calendar .kitvista-scrollview-content {
+    padding-inline: 0;
+  }
+
+  .kitvista-date-picker .kitvista-number-input {
+    flex-basis: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .kitvista-date-picker__cell[aria-selected='true'] .kitvista-date-picker__day {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

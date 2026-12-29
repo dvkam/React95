@@ -1,0 +1,17 @@
+.kitvista-toolbar {
+  padding: 4px;
+  gap: 3px;
+  background: linear-gradient(
+    #ffffffad,
+    transparent 48%,
+    #1459930c 50%,
+    transparent
+  );
+  box-shadow: inset 0 -1px #66869d54;
+}
+
+.kitvista-toolbar:where([data-no-padding=''], [data-no-padding='true']) {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}

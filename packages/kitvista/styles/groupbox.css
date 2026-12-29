@@ -1,0 +1,18 @@
+.kitvista-groupbox {
+  min-inline-size: 0;
+  border: 1px solid #b1b8bf;
+  border-radius: 3px;
+  box-shadow: 0 1px #fff;
+  padding: 12px;
+  margin: 0;
+  text-shadow: none;
+}
+
+.kitvista-groupbox > :where(legend, .kitvista-groupbox-legend) {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  padding: 0 5px;
+  --kitvista-face-size: 1em;
+  background: transparent;
+}

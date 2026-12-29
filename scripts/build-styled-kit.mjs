@@ -39,6 +39,7 @@ const services = [
   'hydrate/vue'
 ];
 const themes = ['original', 'highContrast'];
+const effects = namespace === 'kitvista' ? ['glass'] : [];
 const entry = { types: './dist/react.d.ts', import: './dist/react.js' };
 const paths = { '.': entry, './react': entry };
 for (const name of services)
@@ -49,6 +50,7 @@ for (const name of services)
 for (const name of [
   'common',
   'controls',
+  ...effects,
   ...themes.map(name => 'themes/' + name)
 ])
   paths['./' + name + '.css'] = './dist/' + name + '.css';
@@ -115,6 +117,7 @@ function style(name, css) {
 }
 const common = styles('common');
 style('common', common);
+for (const name of effects) style(name, styles(name));
 const imports = [],
   overrides = [];
 const uses = {

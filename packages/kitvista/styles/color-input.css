@@ -1,0 +1,46 @@
+.kitvista-color-input {
+  height: calc(var(--kitvista-control-height) + 2px);
+  padding: 0 7px;
+  background: var(--kitvista-face);
+  border: 1px solid #717171;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #fff;
+}
+
+.kitvista-color-input::before,
+.kitvista-color-input::after {
+  content: none;
+}
+
+.kitvista-color-input:hover {
+  background: var(--kitvista-hot);
+  border-color: #2f7599;
+}
+
+.kitvista-color-input:focus-within {
+  outline: 2px solid var(--kitvista-focus);
+  outline-offset: 1px;
+}
+
+.kitvista-color-input:has(> input:disabled) {
+  background: #f4f4f4;
+  border-color: #b2b2b2;
+}
+
+.kitvista-color-input__preview {
+  margin: 0;
+  margin-inline-end: 6px;
+  border: 1px solid currentColor;
+  box-shadow: 0 1px #fff;
+}
+
+.kitvista-color-input__chevron {
+  margin: 0;
+  margin-inline-start: 6px;
+  border-width: 5px 5px 0;
+}
+
+.kitvista-color-input .kitvista-separator {
+  height: 18px;
+  border-width: 0 1px;
+}

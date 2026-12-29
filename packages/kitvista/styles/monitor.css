@@ -1,0 +1,59 @@
+.kitvista-monitor-body {
+  padding: 7px 7px 15px;
+  border: 1px solid #14171c;
+  border-radius: 6px;
+  background: linear-gradient(
+    156deg,
+    #6c7484,
+    #2b3038 45%,
+    #1b2028 46%,
+    #353943
+  );
+  outline: none;
+  box-shadow:
+    inset 0 1px #ffffff87,
+    0 1px 3px #18202973;
+}
+
+.kitvista-monitor-body::before,
+.kitvista-monitor-screen::before,
+.kitvista-monitor-stand::before {
+  content: none;
+}
+
+.kitvista-monitor-body::after {
+  height: 3px;
+  width: 8px;
+  border-radius: 4px;
+  bottom: 5px;
+  border: none;
+  background: #80e9ff;
+  box-shadow: 0 0 3px #1cc6e9;
+}
+
+.kitvista-monitor-body .kitvista-monitor-screen {
+  border: 1px solid #111;
+  border-radius: 2px;
+  background: var(--kitvista-desktop-background, #13626a);
+  color: #fff;
+}
+
+.kitvista-monitor-stand,
+.kitvista-monitor-stand::after {
+  border: 1px solid #202630;
+  background: linear-gradient(90deg, #282e39, #666e78, #303843);
+  box-shadow: none;
+}
+
+.kitvista-monitor-stand {
+  top: 100%;
+  width: 19%;
+  height: 17px;
+}
+
+.kitvista-monitor-stand::after {
+  top: 82%;
+  width: 330%;
+  height: 9px;
+  border-radius: 50%;
+}
