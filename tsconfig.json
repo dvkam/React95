@@ -30,9 +30,10 @@
   },
   "include": [
     "packages/kit95/src",
-    "packages/kit95/test",
+    "internal/renderers/src",
+    "internal/renderers/test",
     "internal/behavior/test",
-    "packages/kit95/types",
+    "internal/renderers/types",
     "playground",
     "scripts/standalone-controls.ts",
     "scripts/standalone-controls.spec.ts",

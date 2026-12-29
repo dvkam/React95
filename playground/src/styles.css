@@ -1,31 +1,31 @@
 @import '../../packages/kit95/src/common/reset.css';
 /* These controls import the default button rules. Keep them ahead of the
    complete button stylesheet so lazy examples cannot override its variants. */
-@import '../../packages/kit95/src/FilterBar/FilterBar.css';
-@import '../../packages/kit95/src/PresenceGroup/PresenceGroup.css';
-@import '../../packages/kit95/src/TokenField/TokenField.css';
-@import '../../packages/kit95/src/VersionCompare/VersionCompare.css';
-@import '../../packages/kit95/src/Anchor/Anchor.css';
-@import '../../packages/kit95/src/AppBar/AppBar.css';
-@import '../../packages/kit95/src/Button/Button.css';
-@import '../../packages/kit95/src/Checkbox/Checkbox.css';
-@import '../../packages/kit95/src/Frame/Frame.css';
-@import '../../packages/kit95/src/GroupBox/GroupBox.css';
-@import '../../packages/kit95/src/MenuList/MenuList.css';
-@import '../../packages/kit95/src/ProgressBar/ProgressBar.css';
-@import '../../packages/kit95/src/Radio/Radio.css';
-@import '../../packages/kit95/src/Select/Select.css';
-@import '../../packages/kit95/src/Separator/Separator.css';
-@import '../../packages/kit95/src/Slider/Slider.css';
-@import '../../packages/kit95/src/Table/Table.css';
-@import '../../packages/kit95/src/Tabs/Tabs.css';
-@import '../../packages/kit95/src/Tabs/Surface.css';
-@import '../../packages/kit95/src/Tabs/TabBody.css';
-@import '../../packages/kit95/src/Tabs/Tab.css';
-@import '../../packages/kit95/src/TextInput/TextInput.css';
-@import '../../packages/kit95/src/Toolbar/Toolbar.css';
-@import '../../packages/kit95/src/TreeView/TreeView.css';
-@import '../../packages/kit95/src/Window/Window.css';
+@import '../../internal/renderers/src/FilterBar/FilterBar.css';
+@import '../../internal/renderers/src/PresenceGroup/PresenceGroup.css';
+@import '../../internal/renderers/src/TokenField/TokenField.css';
+@import '../../internal/renderers/src/VersionCompare/VersionCompare.css';
+@import '../../internal/renderers/src/Anchor/Anchor.css';
+@import '../../internal/renderers/src/AppBar/AppBar.css';
+@import '../../internal/renderers/src/Button/Button.css';
+@import '../../internal/renderers/src/Checkbox/Checkbox.css';
+@import '../../internal/renderers/src/Frame/Frame.css';
+@import '../../internal/renderers/src/GroupBox/GroupBox.css';
+@import '../../internal/renderers/src/MenuList/MenuList.css';
+@import '../../internal/renderers/src/ProgressBar/ProgressBar.css';
+@import '../../internal/renderers/src/Radio/Radio.css';
+@import '../../internal/renderers/src/Select/Select.css';
+@import '../../internal/renderers/src/Separator/Separator.css';
+@import '../../internal/renderers/src/Slider/Slider.css';
+@import '../../internal/renderers/src/Table/Table.css';
+@import '../../internal/renderers/src/Tabs/Tabs.css';
+@import '../../internal/renderers/src/Tabs/Surface.css';
+@import '../../internal/renderers/src/Tabs/TabBody.css';
+@import '../../internal/renderers/src/Tabs/Tab.css';
+@import '../../internal/renderers/src/TextInput/TextInput.css';
+@import '../../internal/renderers/src/Toolbar/Toolbar.css';
+@import '../../internal/renderers/src/TreeView/TreeView.css';
+@import '../../internal/renderers/src/Window/Window.css';
 
 :root {
   --r95-ease-out: cubic-bezier(0.23, 1, 0.32, 1);

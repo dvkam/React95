@@ -14,7 +14,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     pool: 'vmThreads',
-    setupFiles: ['./packages/kit95/test/setup-test.ts'],
+    setupFiles: ['./internal/renderers/test/setup-test.ts'],
     projects: [
       {
         extends: true,
@@ -22,6 +22,7 @@ export default defineConfig({
           name: 'unit',
           include: [
             'packages/kit95/src/**/*.spec.{ts,tsx}',
+            'internal/renderers/src/**/*.spec.{ts,tsx}',
             'internal/behavior/test/*.spec.ts',
             'scripts/**/*.spec.{mjs,ts}'
           ]
@@ -39,13 +40,14 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html'],
       include: [
-        'packages/kit95/src/**/*.{ts,tsx}',
+        'internal/renderers/src/**/*.{ts,tsx}',
         'internal/behavior/src/**/*.ts'
       ],
       exclude: [
         'packages/kit95/src/**/*.spec.{ts,tsx}',
+        'internal/renderers/src/**/*.spec.{ts,tsx}',
         'internal/behavior/test/*.spec.ts',
-        'packages/kit95/src/**/*.stories.*'
+        'internal/renderers/src/**/*.stories.*'
       ]
     }
   }

@@ -18,7 +18,7 @@ const themeStyles = runnerImport<
 const withThemes = async (head: string) => head + (await themeStyles);
 
 const storybookConfig: StorybookConfig = {
-  stories: ['../docs/**/*.mdx', '../packages/kit95/src/**/*.stories.tsx'],
+  stories: ['../docs/**/*.mdx', '../internal/renderers/src/**/*.stories.tsx'],
   addons: ['@storybook/addon-docs'],
   framework: {
     name: '@storybook/react-vite',

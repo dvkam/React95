@@ -1239,7 +1239,7 @@ describe('Kit95 Playground regressions', () => {
             },
             include: [
               './*.tsx',
-              join(REPO_ROOT, 'packages/kit95/types/**/*.d.ts'),
+              join(REPO_ROOT, 'internal/renderers/types/**/*.d.ts'),
               join(REPO_ROOT, 'node_modules/vite/client.d.ts')
             ]
           },

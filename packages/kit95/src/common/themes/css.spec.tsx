@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 
-import { injectStyle } from '../../../test/injectStyle';
-import { Button } from '../../Button/Button';
+import { Button } from '../../../../../internal/renderers/src/Button/Button';
+import { injectStyle } from '../../../../../internal/renderers/test/injectStyle';
 import {
   THEME_ATTRIBUTE,
   THEME_COLOR_KEYS,
@@ -16,8 +16,8 @@ import {
 import themes from './index';
 import type { Theme } from './types';
 
-import buttonCss from '../../Button/Button.css?inline';
-import scrollViewCss from '../../ScrollView/ScrollView.css?raw';
+import buttonCss from '../../../../../internal/renderers/src/Button/Button.css?inline';
+import scrollViewCss from '../../../../../internal/renderers/src/ScrollView/ScrollView.css?raw';
 
 const parseCssBlocks = (cssText: string): Map<string, Map<string, string>> => {
   const blocks = new Map<string, Map<string, string>>();

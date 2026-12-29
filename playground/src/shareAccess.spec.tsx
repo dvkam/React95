@@ -38,7 +38,7 @@ const STYLES_SOURCE =
   readFileSync(
     resolve(
       import.meta.dirname,
-      '../../packages/kit95/src/TokenField/TokenField.css'
+      '../../internal/renderers/src/TokenField/TokenField.css'
     ),
     'utf8'
   );

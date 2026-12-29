@@ -301,12 +301,16 @@ describe('standalone-controls inventory', () => {
   });
 
   it('points only to existing source and static CSS files', () => {
-    const entries = getStandaloneViteEntries(rootDir);
+    const entries = getStandaloneViteEntries(
+      resolve(rootDir, '../../internal/renderers')
+    );
     for (const filePath of Object.values(entries)) {
       expect(existsSync(filePath), `Missing Vite entry ${filePath}`).toBe(true);
     }
 
-    const cssCopies = getStandaloneCssCopies(rootDir);
+    const cssCopies = getStandaloneCssCopies(
+      resolve(rootDir, '../../internal/renderers')
+    );
     expect(cssCopies.length).toBeGreaterThan(0);
     for (const { src } of cssCopies) {
       expect(existsSync(src), `Missing static CSS ${src}`).toBe(true);

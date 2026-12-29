@@ -1,7 +1,7 @@
-@import '../../../packages/kit95/src/ColorInput/ColorInput.css';
-@import '../../../packages/kit95/src/Counter/Counter.css';
-@import '../../../packages/kit95/src/FileDropField/FileDropField.css';
-@import '../../../packages/kit95/src/Hourglass/Hourglass.css';
-@import '../../../packages/kit95/src/Monitor/Monitor.css';
-@import '../../../packages/kit95/src/Tooltip/Tooltip.css';
-@import '../../../packages/kit95/src/TransferQueue/TransferQueue.css';
+@import '../../../internal/renderers/src/ColorInput/ColorInput.css';
+@import '../../../internal/renderers/src/Counter/Counter.css';
+@import '../../../internal/renderers/src/FileDropField/FileDropField.css';
+@import '../../../internal/renderers/src/Hourglass/Hourglass.css';
+@import '../../../internal/renderers/src/Monitor/Monitor.css';
+@import '../../../internal/renderers/src/Tooltip/Tooltip.css';
+@import '../../../internal/renderers/src/TransferQueue/TransferQueue.css';

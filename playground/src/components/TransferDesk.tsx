@@ -20,7 +20,7 @@ import {
   validateFiles,
   type FilePickResult,
   type FileRejection
-} from '../../../packages/kit95/src/FileDropField/core';
+} from '../../../internal/renderers/src/FileDropField/core';
 import {
   createTransferQueue,
   coalesceBatchAnnouncement,
@@ -28,7 +28,7 @@ import {
   type TransferAction,
   type TransferAttempt,
   type TransferAttemptEvent
-} from '../../../packages/kit95/src/TransferQueue/core';
+} from '../../../internal/renderers/src/TransferQueue/core';
 import type { Theme, ThemeKey } from '../themes';
 import type { PlaygroundStatus } from '../types';
 import {
