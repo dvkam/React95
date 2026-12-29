@@ -21,8 +21,8 @@
 @media (forced-colors: none) {
   .kitvista-transfer-queue [data-filled] {
     background:
-      linear-gradient(#ffffffa6, #ffffff5e 46%, transparent 48%, #fff4),
-      var(--kitvista-transfer-fill, var(--kitvista-progress, #177626));
+      linear-gradient(#fffc, #fff9 46%, transparent 47% 65%, #fff2),
+      var(--kitvista-transfer-fill, var(--kitvista-progress, #00d228));
     border: 0;
   }
 }

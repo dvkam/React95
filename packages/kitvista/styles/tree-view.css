@@ -30,10 +30,9 @@
 
 .kitvista-tree-details[open] > .kitvista-tree-summary::before {
   content: '';
-  inset-inline-start: 1px;
-  border: 5px solid transparent;
-  border-top: 7px solid #263848;
-  margin-top: 6px;
+  border-width: 0 0 7px;
+  border-inline-start: 7px solid transparent;
+  border-bottom-color: #263848;
 }
 
 .kitvista-tree-title {
@@ -45,14 +44,21 @@
 
 .kitvista-tree-text {
   border-radius: 3px;
-  padding: 6px;
+  padding: 4px 6px;
 }
 
 @media (forced-colors: none) {
+  .kitvista-tree-details:not([open]) > .kitvista-tree-summary::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 4px;
+    border: 3px solid transparent;
+    border-inline-start: 4px solid var(--kitvista-canvas, #fff);
+  }
   .kitvista-tree-item:is([aria-selected='true'], [aria-current='true']):not(
       [aria-disabled='true']
     ) {
-    --kitvista-tree-selection: #d3ecff;
+    --kitvista-tree-selection: linear-gradient(#f6fbff, #d6efff);
     --kitvista-tree-color: #102c43;
     --kitvista-tree-focus: #174e72;
   }
@@ -68,6 +74,6 @@
 
   .kitvista-tree-details[open] > .kitvista-tree-summary::before {
     border-inline-start-color: transparent;
-    border-top-color: CanvasText;
+    border-bottom-color: CanvasText;
   }
 }

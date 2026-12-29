@@ -95,6 +95,11 @@
       border-color: #fff !important;
     }
 
+    .kitvista-window-header .kitvista-button {
+      border: 1px solid #fff;
+      border-radius: 2px;
+    }
+
     .kitvista-window-header {
       background: var(--kitvista-header-background);
       border-bottom: 1px solid #fff;
@@ -118,6 +123,11 @@
       border-color: #fff;
     }
 
+    .kitvista-slider:not([data-orientation='vertical'])
+      > .kitvista-slider-thumb::after {
+      content: none;
+    }
+
     .kitvista-progress-bar .kitvista-progress-bar__value {
       background: #000;
     }
@@ -137,7 +147,7 @@
 
     .kitvista-tree-details[open] > .kitvista-tree-summary::before {
       border-inline-start-color: transparent;
-      border-top-color: #fff;
+      border-bottom-color: #fff;
     }
 
     .kitvista-text-input__field::placeholder {
@@ -208,6 +218,7 @@
       background: #262626;
     }
 
+    .kitvista-window-header .kitvista-button:focus-visible,
     .kitvista-button:focus-visible,
     .kitvista-tab:focus-visible {
       outline: 2px dotted currentColor;

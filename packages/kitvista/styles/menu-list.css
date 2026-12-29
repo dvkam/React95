@@ -17,7 +17,7 @@
 }
 
 .kitvista-menu-item {
-  --kitvista-item-size: max(34px, var(--kitvista-control-height));
+  --kitvista-item-size: max(28px, var(--kitvista-control-height));
   min-width: var(--kitvista-control-height);
   border-radius: 3px;
   text-shadow: none;
@@ -28,7 +28,7 @@
 }
 
 .kitvista-menu-item[data-size='sm'] {
-  --kitvista-item-size: max(26px, 1.625rem);
+  --kitvista-item-size: max(24px, 1.5rem);
 }
 
 .kitvista-menu-list:not([data-inline]) .kitvista-menu-item:not([data-square]) {
