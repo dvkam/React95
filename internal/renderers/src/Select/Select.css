@@ -121,6 +121,7 @@
 }
 
 .kit95-select__button {
+  font-size: inherit;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;

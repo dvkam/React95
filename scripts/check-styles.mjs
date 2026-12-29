@@ -98,6 +98,10 @@ writeFileSync(
         nativeSelect(slot,{...paper,variant:'flat'});
         nativeSelect(slot,{...paper,disabled:true});
       }
+      if(family.slug==='slider') {
+        mount(slot,{...options,orientation:'vertical'});
+        mount(slot,{...options,marks:[{value:25,label:'Low'}]});
+      }
       if(family.slug==='button') mount(slot,{children:'Small',size:'sm'});
     });
   }
@@ -123,6 +127,34 @@ const [{ output }] = await build({
   }
 });
 const css = await Promise.all(kits.map(styles));
+
+// The comparison control embeds its own horizontal track. Measure it too.
+function checkSliders(kit) {
+  const sliders = document.querySelectorAll('.' + kit + '-slider');
+  if (sliders.length < 4) throw new Error(kit + ' missing sliders');
+  for (const slider of sliders) {
+    const vertical = slider.dataset.orientation === 'vertical';
+    const track = slider
+      .querySelector('.' + kit + '-slider-groove')
+      .getBoundingClientRect();
+    const thumb = slider
+      .querySelector('.' + kit + '-slider-thumb')
+      .getBoundingClientRect();
+    const center = rect =>
+      vertical ? rect.left + rect.width / 2 : rect.top + rect.height / 2;
+    const label = kit + ' ' + slider.closest('[data-family]').dataset.family;
+    if (
+      !thumb.width ||
+      !track.height ||
+      Math.abs(center(thumb) - center(track)) > 0.5
+    )
+      throw new Error(label + ' thumb off the track');
+    const style = getComputedStyle(slider);
+    const space = parseFloat(vertical ? style.marginRight : style.marginBottom);
+    if (slider.hasAttribute('data-marks') ? space <= 0 : space !== 0)
+      throw new Error(label + ' reserved ' + space + 'px for marks');
+  }
+}
 
 // Run all comparisons in the same frame and measure each part inside its own slot.
 function compare({ css, theme }) {
@@ -293,8 +325,13 @@ for (const engine of values['all-browsers']
       : {}
   );
   try {
-    for (const theme of ['original', 'highContrast']) {
-      const page = await browser.newPage({ reducedMotion: 'reduce' });
+    for (const [theme, hasTouch] of [
+      ['original', false],
+      ['highContrast', false],
+      ['original', true],
+      ['highContrast', true]
+    ]) {
+      const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch });
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.setContent(`<!doctype html><style>
@@ -329,9 +366,11 @@ for (const engine of values['all-browsers']
             )
             .join('\n')
       );
+      for (const kit of kits) await page.evaluate(checkSliders, kit);
       console.log(
         engine,
         theme,
+        hasTouch ? 'touch' : 'desktop',
         kits.length * families.length,
         'families matched alone and in both orders'
       );
