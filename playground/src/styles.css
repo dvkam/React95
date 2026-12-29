@@ -1,5 +1,31 @@
 @import '../../src/common/reset.css';
-@import '../../src/controls.css';
+/* These controls import the default button rules. Keep them ahead of the
+   complete button stylesheet so lazy examples cannot override its variants. */
+@import '../../src/FilterBar/FilterBar.css';
+@import '../../src/PresenceGroup/PresenceGroup.css';
+@import '../../src/TokenField/TokenField.css';
+@import '../../src/VersionCompare/VersionCompare.css';
+@import '../../src/Anchor/Anchor.css';
+@import '../../src/AppBar/AppBar.css';
+@import '../../src/Button/Button.css';
+@import '../../src/Checkbox/Checkbox.css';
+@import '../../src/Frame/Frame.css';
+@import '../../src/GroupBox/GroupBox.css';
+@import '../../src/MenuList/MenuList.css';
+@import '../../src/ProgressBar/ProgressBar.css';
+@import '../../src/Radio/Radio.css';
+@import '../../src/Select/Select.css';
+@import '../../src/Separator/Separator.css';
+@import '../../src/Slider/Slider.css';
+@import '../../src/Table/Table.css';
+@import '../../src/Tabs/Tabs.css';
+@import '../../src/Tabs/Surface.css';
+@import '../../src/Tabs/TabBody.css';
+@import '../../src/Tabs/Tab.css';
+@import '../../src/TextInput/TextInput.css';
+@import '../../src/Toolbar/Toolbar.css';
+@import '../../src/TreeView/TreeView.css';
+@import '../../src/Window/Window.css';
 
 :root {
   --r95-ease-out: cubic-bezier(0.23, 1, 0.32, 1);

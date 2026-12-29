@@ -109,6 +109,10 @@ async function checkNestedKeys(page, url) {
   await page.goto(url);
   const button = name => page.getByRole('button', { name, exact: true });
   const press = key => page.keyboard.press(key);
+  const buttonSize = () =>
+    button('Save settings').evaluate(el => [el.offsetWidth, el.offsetHeight]);
+  await page.evaluate(() => document.fonts.ready);
+  const original = await buttonSize();
   await button('Examples').click();
   await button('Narrow (320px)').click();
   const opener = button('Open as modal dialog');
@@ -146,6 +150,17 @@ async function checkNestedKeys(page, url) {
   await press('Escape');
   await dialog.waitFor({ state: 'hidden' });
   await opener.and(page.locator(':focus')).waitFor();
+
+  for (const [view, heading] of [
+    ['Themes', 'Theme studio'],
+    ['Docs', 'Docs and setup'],
+    ['Workbench', 'Component workbench']
+  ]) {
+    await button(view).click();
+    await page.getByRole('heading', { name: heading, exact: true }).waitFor();
+  }
+  // CSS loaded with Examples must not change buttons on an earlier screen.
+  assert.deepEqual(await buttonSize(), original);
 }
 
 async function checkPreferences(page) {
@@ -356,7 +371,7 @@ async function checkReference(browser, url) {
     assert.deepEqual(paths, ['/reference.html']);
     assert.equal(
       await page.locator('#adapter-demo option').count(),
-      catalog.length + 1
+      catalog.length + 2
     );
     const focused = node => node.matches(':focus');
     await page.keyboard.press('Tab');
@@ -529,6 +544,51 @@ async function checkReference(browser, url) {
     await page.reload();
     await page.getByRole('button', { name: 'Run example' }).waitFor();
     assert.equal(await page.locator('iframe').count(), 0);
+
+    await page
+      .getByRole('button', { name: 'Copy file' })
+      .and(page.locator(':enabled'))
+      .waitFor();
+    const mark = paths.length;
+    await page.locator('#adapter-demo').selectOption('artwork');
+    await page
+      .getByRole('textbox', {
+        name: 'Source for sources/react/controls/main.tsx'
+      })
+      .waitFor();
+    await page
+      .getByRole('button', { name: 'Copy file' })
+      .and(page.locator(':enabled'))
+      .waitFor();
+    await page
+      .locator('#file')
+      .selectOption({ label: 'react/controls/index.html' });
+    await page
+      .getByRole('button', { name: 'Copy file' })
+      .and(page.locator(':enabled'))
+      .waitFor();
+    assert.equal(
+      await page.locator('#source').inputValue(),
+      readFileSync(
+        join(examples, 'react/controls/index.html'),
+        'utf8'
+      ).replaceAll('\r\n', '\n')
+    );
+    assert.deepEqual(paths.slice(mark), [
+      '/sources/react/controls/main.tsx.txt',
+      '/sources/react/controls/index.html.txt'
+    ]);
+    await page.getByRole('button', { name: 'Run example' }).press('Enter');
+    await page
+      .frameLocator('iframe[title="React Artwork"]')
+      .getByRole('tab', { name: 'General' })
+      .waitFor();
+    await page.locator('#app').selectOption({ label: 'Vue' });
+    await page.getByRole('button', { name: 'Run example' }).waitFor();
+    assert.equal(await page.locator('iframe').count(), 0);
+    await page
+      .getByRole('textbox', { name: 'Source for sources/vue/src/Artwork.vue' })
+      .waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

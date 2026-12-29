@@ -69,8 +69,6 @@ export default defineConfig({
     }
   },
   build: {
-    // Fold the small Transfer Desk layout into the existing stylesheet.
-    cssCodeSplit: false,
     outDir: path.resolve(repoRoot, 'playground-dist'),
     emptyOutDir: true
   }

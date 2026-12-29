@@ -18,26 +18,11 @@ import {
   useState
 } from 'react';
 
+import { apps, artworkFiles } from '../artwork';
 import { PreviewPreferences } from '../components/Accessibility';
 import { applyDisplay } from '../preferences';
 import { getThemeByKey, type ThemeKey } from '../themes';
 
-const apps = [
-  { id: 'html', name: 'HTML', files: ['controls/main.ts'] },
-  { id: 'react', name: 'React', files: ['controls/main.tsx'] },
-  { id: 'vue', name: 'Vue', files: ['src/Artwork.vue', 'src/controls.ts'] },
-  {
-    id: 'angular',
-    name: 'Angular',
-    files: ['src/controls.ts', 'src/controls.css']
-  },
-  { id: 'solid', name: 'Solid', files: ['src/controls.tsx'] },
-  {
-    id: 'svelte',
-    name: 'Svelte',
-    files: ['src/Artwork.svelte', 'src/controls.ts']
-  }
-] as const;
 const ticket = { id: 'ticket', name: 'Print ticket' } as const;
 const standalone = { id: 'offline', name: 'Static HTML', files: [] } as const;
 type App = (typeof apps)[number] | typeof ticket | typeof standalone;
@@ -49,17 +34,20 @@ const catalog =
 declare const __KIT95_ADAPTERS__: Record<App['id'], Preview>;
 const previews =
   typeof __KIT95_ADAPTERS__ === 'undefined' ? undefined : __KIT95_ADAPTERS__;
-const sources = import.meta.glob<string>(
-  [
-    '../../../examples/html/ticket.{mjs,css}',
-    '../../../examples/*/controls/index.html',
-    '../../../examples/*/controls/main.{ts,tsx}',
-    '../../../examples/*/src/Artwork.{vue,svelte}',
-    '../../../examples/*/src/controls.{ts,tsx,css}',
-    '../../../examples/shared/{artwork.css,artwork.ts,print.ts,people.ts}'
-  ],
-  { query: '?raw', import: 'default' }
-);
+const sources =
+  typeof __KIT95_ADAPTERS__ !== 'undefined'
+    ? undefined
+    : import.meta.glob<string>(
+        [
+          '../../../examples/html/ticket.{mjs,css}',
+          '../../../examples/*/controls/index.html',
+          '../../../examples/*/controls/main.{ts,tsx}',
+          '../../../examples/*/src/Artwork.{vue,svelte}',
+          '../../../examples/*/src/controls.{ts,tsx,css}',
+          '../../../examples/shared/{artwork.css,artwork.ts,print.ts,people.ts}'
+        ],
+        { query: '?raw', import: 'default' }
+      );
 
 function Source({
   file,
@@ -84,9 +72,10 @@ function Source({
     async function load() {
       try {
         let text: string;
-        if (file.startsWith('catalog/')) {
+        if (!sources) {
+          const path = file.startsWith('catalog/') ? file : 'sources/' + file;
           const response = await fetch(
-            './' + file + (file.endsWith('.html') ? '' : '.txt')
+            './' + path + (path.startsWith('catalog/offline/') ? '' : '.txt')
           );
           if (!response.ok) throw new Error('Missing example');
           text = await response.text();
@@ -229,14 +218,7 @@ function AppPanel({
           ]
         : app.id === 'ticket'
           ? ['html/ticket.mjs', 'html/ticket.css']
-          : [...app.files, 'controls/index.html']
-              .map(path => app.id + '/' + path)
-              .concat([
-                'shared/artwork.ts',
-                'shared/people.ts',
-                'shared/print.ts',
-                'shared/artwork.css'
-              ]);
+          : artworkFiles(app);
   const [file, setFile] = useState(files[0] ?? '');
   const [revision, setRevision] = useState(0);
   const preview = app.id === 'offline' ? staticFile : previews?.[app.id];
@@ -260,7 +242,16 @@ function AppPanel({
               {themeKey === 'original' ? 'Open in new tab' : 'Open original'}
             </a>
             {catalog.length > 0 && (
-              <a className='kit95-anchor' href='./reference.html'>
+              <a
+                className='kit95-anchor'
+                href={
+                  app.id === 'ticket'
+                    ? './reference.html'
+                    : './reference.html#' +
+                      (staticFile ? 'HTML/static/' : app.name + '/live/') +
+                      (demo?.slug ?? 'artwork')
+                }
+              >
                 Quick reference
               </a>
             )}

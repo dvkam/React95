@@ -7,6 +7,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { JSDOM } from 'jsdom';
 import { build } from 'vite';
 
+import { apps, artworkFiles } from '../playground/src/artwork.ts';
 import { buildCatalog } from './build-catalog.mjs';
 import { catalog, offlineSamples } from './catalog-examples.mjs';
 import { buildReact } from './preview-react.mjs';
@@ -154,9 +155,25 @@ const entries = catalog.map(sample => {
   return { ...sample, offline: preview('./' + path, [assets.get(path)]) };
 });
 const offline = entries.filter(entry => entry.offline);
+// Serve the original files as plain text in both viewers. The full
+// playground can still import raw source directly in a development checkout.
+const artworkPages = {};
+const sources = new Set(['html/ticket.mjs', 'html/ticket.css']);
+for (const app of apps) {
+  const files = artworkFiles(app);
+  artworkPages[app.id] = { ...pages[app.id], files };
+  for (const file of files) sources.add(file);
+}
+for (const file of sources)
+  assets.set(
+    'sources/' + file + '.txt',
+    readFileSync(join(examples, file), 'utf8')
+  );
+
 // Keep the reference independent of React and inline its small module.
 const { output } = await build({
   configFile: false,
+  define: { __KIT95_ARTWORK__: JSON.stringify(artworkPages) },
   logLevel: 'error',
   build: {
     write: false,

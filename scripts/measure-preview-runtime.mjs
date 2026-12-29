@@ -24,6 +24,7 @@ const encoding = process.argv.includes('--brotli') ? 'br' : 'gzip';
 const cacheAssets = !process.argv.includes('--no-cache');
 const site = await serve(files, encoding, undefined, { cacheAssets });
 const sourceFirst = process.argv.includes('--source-first');
+const reference = process.argv.includes('--reference');
 const runtime = '/catalog/js/react-';
 const apps = ['HTML', 'React', 'Vue', 'Angular', 'Solid', 'Svelte'];
 try {
@@ -69,6 +70,7 @@ try {
         JSON.stringify({
           app,
           step,
+          reference: reference || sourceFirst,
           encoding,
           cacheAssets,
           sent,
@@ -106,15 +108,20 @@ try {
       await page.close();
       continue;
     }
-    await page.goto(site.url + '/index.html');
-    await page.getByRole('button', { name: 'Adapters', exact: true }).click();
+    if (reference) {
+      await page.goto(site.url + '/reference.html#HTML/live/artwork');
+    } else {
+      await page.goto(site.url + '/index.html');
+      await page.getByRole('button', { name: 'Adapters', exact: true }).click();
+    }
     await page
       .frameLocator('iframe[title="HTML Artwork"]')
       .getByRole('tab', { name: 'General' })
       .waitFor();
     await record('open');
     if (app !== 'HTML') {
-      await page.getByRole('tab', { name: app, exact: true }).click();
+      if (reference) await page.locator('#app').selectOption({ label: app });
+      else await page.getByRole('tab', { name: app, exact: true }).click();
       await page
         .frameLocator('iframe[title="' + app + ' Artwork"]')
         .getByRole('tab', { name: 'General' })
@@ -126,9 +133,7 @@ try {
       ['button', 'Button', 'button'],
       ['date-picker', 'DatePicker', 'revisit']
     ]) {
-      await page
-        .getByRole('combobox', { name: 'Component example' })
-        .selectOption(slug);
+      await page.locator('#adapter-demo').selectOption(slug);
       const frame = page.frameLocator(
         'iframe[title="' + app + ' ' + name + '"]'
       );
@@ -142,7 +147,15 @@ try {
     if (!process.env.KIT95_PLAYGROUND) {
       // Without caching, the shell, Artwork and three React frames each
       // request the runtime. No other adapter needs it in its own frame.
-      const expected = !cacheAssets && app === 'React' ? 5 : 1;
+      const expected = reference
+        ? app === 'React'
+          ? cacheAssets
+            ? 1
+            : 4
+          : 0
+        : !cacheAssets && app === 'React'
+          ? 5
+          : 1;
       assert.equal(
         requests.filter(r => r.url.startsWith(runtime)).length,
         expected

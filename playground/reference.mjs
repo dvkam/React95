@@ -30,7 +30,7 @@ function apply() {
     reduceMotion || motion.matches
   );
   if (root) applyDisplay(root, strongFocus, reduceMotion || motion.matches);
-  if (frame?.hasAttribute('src'))
+  if (frame?.hasAttribute('src') && picker.value !== 'artwork')
     $('open').href = frame.src + (startAtExample ? '#example' : '');
   $('system').hidden = !motion.matches;
   for (const key of Object.keys(defaults)) $(key).checked = settings[key];
@@ -72,8 +72,7 @@ function showSizes(data) {
   sizes.hidden = false;
 }
 let revision = 0,
-  stylePath = '',
-  codePath = '',
+  paths = [],
   current = '';
 async function show() {
   const stamp = ++revision;
@@ -86,6 +85,7 @@ async function show() {
     eligible = !!data.gzip,
     offline = prefer.value === 'static' && eligible,
     deferred = prefer.value === 'source';
+  const artwork = slug === 'artwork' ? __KIT95_ARTWORK__[base] : undefined;
   const mode = offline ? 'Static HTML' : adapter;
   const file = 'catalog/offline/' + slug + '.html';
   $('stage').hidden = !slug;
@@ -97,7 +97,7 @@ async function show() {
   restart.textContent = deferred ? 'Run example' : 'Reset example';
   restart.onclick = show;
   sizes.hidden = true;
-  $('file').selectedIndex = 0;
+  $('file').replaceChildren();
   $('file').hidden = offline;
   $('copy').disabled = true;
   $('source').value = '';
@@ -112,7 +112,8 @@ async function show() {
     return;
   }
   $('mode').textContent = mode + (deferred ? ' source' : ' preview');
-  $('open').href = offline ? file : live + slug + '.html';
+  const url = artwork?.url ?? (offline ? file : live + slug + '.html');
+  $('open').href = url;
   $('download').hidden = !eligible;
   $('download').href = file;
   $('download').download = slug + '.html';
@@ -120,8 +121,16 @@ async function show() {
     ? 'The size includes the complete HTML file and its styles.'
     : 'Run the example or open it in a new tab to load the preview.';
   const ext = base === 'angular' ? 'ts' : base === 'svelte' ? 'svelte' : 'js';
-  codePath = offline ? file : live + 'source/' + title + '.' + ext;
-  stylePath = 'catalog/styles/' + slug + '.css';
+  paths = artwork
+    ? artwork.files.map(file => 'sources/' + file)
+    : offline
+      ? [file]
+      : [
+          live + 'source/' + title + '.' + ext,
+          'catalog/styles/' + slug + '.css'
+        ];
+  for (const label of artwork?.files ?? ['Code', 'CSS'])
+    $('file').add(new Option(label));
   current = title + ' | ' + mode;
   const iframe = document.createElement('iframe');
   iframe.title = mode + ' ' + title;
@@ -140,12 +149,14 @@ async function show() {
     const run = () => {
       screen.hidden = false;
       $('mode').textContent = mode + ' preview';
-      $('foot').textContent =
-        'The size includes JavaScript and CSS before caching. The HTML and source viewer are separate.';
+      if (artwork) showSizes(artwork);
+      $('foot').textContent = artwork
+        ? 'The size includes HTML, JavaScript and CSS before caching. The source viewer is separate.'
+        : 'The size includes JavaScript and CSS before caching. The HTML and source viewer are separate.';
       restart.textContent = 'Reset example';
       // A reset can reload the frame without fetching the source again.
       restart.onclick = () => {
-        iframe.src = live + slug + '.html';
+        iframe.src = url;
       };
       iframe.src = $('open').href;
       screen.append(iframe);
@@ -154,7 +165,7 @@ async function show() {
     if (deferred) restart.onclick = run;
     else run();
   }
-  const html = await load(codePath, offline, stamp);
+  const html = await load(paths[0], offline, stamp);
   if (offline && stamp === revision && html) {
     iframe.sandbox = 'allow-same-origin';
     iframe.srcdoc = html.replace('<head>', '<head><base href="about:srcdoc">');
@@ -171,20 +182,13 @@ async function load(path, html, stamp) {
     const res = await fetch(path + (html ? '' : '.txt'));
     if (!res.ok) throw Error('Source unavailable');
     const code = await res.text();
-    if (
-      stamp !== revision ||
-      path !== ($('file').selectedIndex ? stylePath : codePath)
-    )
-      return;
+    if (stamp !== revision || path !== paths[$('file').selectedIndex]) return;
     source.value = code;
     $('copy').disabled = false;
     note(current);
     return code;
   } catch {
-    if (
-      stamp === revision &&
-      path === ($('file').selectedIndex ? stylePath : codePath)
-    )
+    if (stamp === revision && path === paths[$('file').selectedIndex])
       note('Could not read the file. Reload the page to try again.', true);
   }
 }
@@ -204,7 +208,7 @@ function restore() {
 }
 for (const el of [app, picker, prefer]) el.onchange = navigate;
 $('file').onchange = () =>
-  load($('file').selectedIndex ? stylePath : codePath, false, revision);
+  load(paths[$('file').selectedIndex], false, revision);
 $('copy').onclick = async () => {
   const code = $('source'),
     stamp = revision,
