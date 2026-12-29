@@ -35,6 +35,8 @@ The last command reads each version from its own manifest. It verifies all four 
 
 Run `check:kits` without `--all-browsers` for a Chromium pass. The command prints timings for each check and stops on failure. It covers the API, mixed forms, standalone and combined CSS, nested palettes, keyboard and form behavior, React hydration and the five other server integrations. Run the separate caption, device and transfer checks below before release.
 
+The [0.1.0 test report](workspace-checks.md) lists the versions, browser checks, keyboard measurements and remaining device tests for the first four candidates.
+
 ## Check a candidate
 
 Return to the workspace root. Run the local checks below. Keep the candidate tarball and its digest together.
