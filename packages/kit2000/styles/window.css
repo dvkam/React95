@@ -70,7 +70,6 @@
 
 .kit2000-window-header .kit2000-button {
   flex: none;
-
   height: max(24px, 1.5rem);
   width: max(24px, 1.5rem);
   padding: 0;
@@ -85,11 +84,19 @@
     border-width: 5px 4px;
     background:
       linear-gradient(var(--kit2000-material, #d4d0c8) 0 0) padding-box,
-      var(--kit2000-title-end);
+      linear-gradient(var(--kit2000-title-end) 0 0) center no-repeat border-box;
     box-shadow:
       inset 1px 1px var(--kit2000-border-lightest, #fff),
       inset -1px -1px var(--kit2000-border-darkest, #404040),
       inset -2px -2px var(--kit2000-border-dark, #808080);
+  }
+
+  .kit2000-window
+    > .kit2000-window-header:first-child:has(+ .kit2000-window-content)
+    > .kit2000-button:where(:not([data-variant]), [data-variant='default']) {
+    background-size:
+      auto,
+      100% calc(100% - 6px);
   }
 
   .kit2000-window-header .kit2000-button:active:enabled {

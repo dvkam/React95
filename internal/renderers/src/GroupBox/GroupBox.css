@@ -28,6 +28,7 @@
   left: 8px;
   transform: translateY(calc(-50% - 1px));
   padding: 0 3px;
+  line-height: 1.5;
   font-size: 0.75rem;
   background: var(--kit95-material, #c0c0c0);
 }

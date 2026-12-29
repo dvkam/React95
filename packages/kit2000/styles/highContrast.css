@@ -105,6 +105,7 @@
     }
 
     .kit2000-window-header .kit2000-button {
+      margin-block: 0;
       border-width: 1px;
     }
 

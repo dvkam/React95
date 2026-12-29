@@ -82,6 +82,20 @@
     border-width: 5px 4px;
     background-clip: padding-box;
   }
+
+  /* Only a complete dialog has space in its frame and content padding
+     for the target to extend above and below the 18px caption. */
+  :where(
+      .kit95-window
+        > .kit95-window-header:first-child:has(+ .kit95-window-content)
+    )
+    > .kit95-button:where(:not([data-variant]), [data-variant='default']) {
+    margin-block: -3px;
+  }
+
+  .kit95-window-header .kit95-button::after {
+    outline-offset: -2px;
+  }
 }
 
 @media (pointer: coarse) {
