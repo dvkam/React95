@@ -48,7 +48,7 @@ const calendarBudget = {
   vue: 38500,
   solid: 22500,
   svelte: 26500,
-  angular: 45500
+  angular: 43850
 };
 
 function compress(source) {
@@ -81,7 +81,7 @@ function html({ slug, name }, script, size, reports) {
 </html>`.replaceAll(/>\s+</g, '><');
 }
 
-// Ask Angular to compile every component in one AOT build. The generated
+// Ask Angular to compile every example in one build. The generated
 // entry list is only an input for the compiler. Vite consumes the compiled
 // component paths in the build report, so the browser never runs that list.
 function buildAngular(host, root, write) {
@@ -153,6 +153,15 @@ export async function buildCatalog(examples, app, assets, react) {
   };
   const angular = app === 'angular';
   const svelte = app === 'svelte';
+  const solid = app === 'solid';
+  const vue = app === 'vue';
+  const shared = angular || vue || solid || svelte;
+  // All generated Svelte examples use runes. Omit the legacy runtime.
+  if (svelte)
+    write(
+      'svelte.config.js',
+      'export default { compilerOptions: { runes: true } };'
+    );
   const input = {};
   // Firefox exposes even an empty output as a status bar to Orca.
   const reporting = new Set();
@@ -174,16 +183,16 @@ mount(Example, { target: document.querySelector('app-root') });
     input[control.slug] = join(root, entry);
   }
   if (app === 'html') await styles(root, assets);
-  const vue = app === 'vue';
   const compiled = angular ? buildAngular(host, root, write) : undefined;
-  if (vue) input.artwork = join(host, 'src/controls.ts');
+  if (vue || svelte || solid)
+    input.artwork = join(host, solid ? 'src/controls.tsx' : 'src/controls.ts');
   const result = await build({
     root,
     base: './',
     // Only the packed Vue examples opt out of the Options API.
     define: vue ? { __VUE_OPTIONS_API__: false } : undefined,
     plugins: app === 'react' ? [react.share('./')] : [],
-    configFile: svelte || vue ? join(host, 'vite.config.ts') : false,
+    configFile: svelte || vue || solid ? join(host, 'vite.config.ts') : false,
     logLevel: 'error',
     build: {
       write: false,
@@ -191,11 +200,12 @@ mount(Example, { target: document.querySelector('app-root') });
       modulePreload: { polyfill: false },
       rolldownOptions: {
         input: compiled ?? input,
+        optimization: solid || svelte ? { inlineConst: true } : undefined,
         preserveEntrySignatures: false,
         output: {
           entryFileNames: '[hash].js',
           chunkFileNames: chunk =>
-            (vue || angular) && chunk.name === 'shared'
+            shared && chunk.name === 'shared'
               ? app + '-[hash].js'
               : '[hash].js',
           codeSplitting: {
@@ -210,7 +220,13 @@ mount(Example, { target: document.querySelector('app-root') });
                     includeDependenciesRecursively: false,
                     priority: 1
                   }
-                : { name: 'shared', minShareCount: 10, priority: 1 },
+                : {
+                    name: 'shared',
+                    // Nine Angular entries use each of the small ID and
+                    // keyboard helpers. Keep both in the shared file.
+                    minShareCount: angular ? 9 : 10,
+                    priority: 1
+                  },
               {
                 name: 'fields',
                 test: /[/\\]common[/\\](hydration|nativeField)\.js$/,
@@ -237,10 +253,9 @@ mount(Example, { target: document.querySelector('app-root') });
       ...compress(react.entry.code),
       imports: []
     });
-  const artwork =
-    vue || angular
-      ? await bundleArtwork(root, result.output, write)
-      : undefined;
+  const artwork = shared
+    ? await bundleArtwork(root, result.output, write, solid || svelte)
+    : undefined;
   for (const item of artwork?.chunks ?? result.output) {
     if (item.type !== 'chunk')
       throw new Error('Unexpected extra asset ' + item.fileName);

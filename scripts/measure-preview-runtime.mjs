@@ -27,6 +27,7 @@ const sourceFirst = process.argv.includes('--source-first');
 const reference = process.argv.includes('--reference');
 const runtime = '/catalog/js/react-';
 const apps = ['HTML', 'React', 'Vue', 'Angular', 'Solid', 'Svelte'];
+let total = 0;
 try {
   // Start with an empty browser cache for each adapter. Include the source
   // viewer and request headers. Isolate the shell and the default HTML app.
@@ -52,12 +53,16 @@ try {
       const requests = site.requests.slice(before.requests);
       const sent = after.sent - before.sent,
         received = after.received - before.received;
+      total += sent + received;
       const body = requests.reduce((sum, r) => sum + r[encoding], 0);
       assert.deepEqual(errors, []);
       const adapterRuntime = requests.filter(r =>
         r.url.startsWith(adapter)
       ).length;
-      if (!process.env.KIT95_PLAYGROUND && ['Angular', 'Vue'].includes(app)) {
+      if (
+        !process.env.KIT95_PLAYGROUND &&
+        ['Angular', 'Vue', 'Solid', 'Svelte'].includes(app)
+      ) {
         const firstUse = step === 'artwork' || step === 'activate';
         const newDocument = step !== 'open' && step !== 'source';
         assert.equal(
@@ -168,6 +173,17 @@ try {
       assert.equal(new Set(scripts).size, scripts.length);
     }
     await page.close();
+  }
+  if (
+    !process.env.KIT95_PLAYGROUND &&
+    cacheAssets &&
+    !sourceFirst &&
+    encoding === 'gzip'
+  ) {
+    // At 60c0adb the six workbench routes used 1,545,377 bytes together.
+    // Keep Quick reference below half and the full workbench below 1.5 MB.
+    const limit = reference ? 772688 : 1500000;
+    assert.ok(total <= limit, `Six routes used ${total} bytes, limit ${limit}`);
   }
 } finally {
   await browser.close();

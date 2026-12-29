@@ -32,8 +32,8 @@ const preferStatic = process.argv.includes('--prefer-static');
 const cacheAssets = process.argv.includes('--cache');
 const encoding = process.argv.includes('--brotli') ? 'br' : 'gzip';
 
-// Requests for all 34 uncached previews before sharing the Artwork runtime.
-const requestLimit = { angular: 182, vue: 181 };
+// Request budgets for all 34 uncached previews of each shared runtime.
+const requestLimit = { angular: 175, vue: 181, solid: 150, svelte: 150 };
 const checkRequests =
   !cacheAssets && !preferStatic && !process.env.KIT95_CATALOG;
 const browser = await chromium.launch(

@@ -33,7 +33,7 @@
   });
 
   let alone = $state(false);
-  let people = $state<Person[]>([]);
+  let people = $state.raw<Person[]>([]);
   let query = $state('');
   const presence = $derived(
     roster(alone, next => {
@@ -51,27 +51,32 @@
       query = next;
     }
   });
+  const quantity = (host: HTMLElement) =>
+    mountNativeNumberInput(host, copies).destroy;
 </script>
 
 <button class="kit95-button" type="button" onclick={() => (visible = !visible)}>
   {visible ? 'Hide controls' : 'Show controls'}
 </button>
-{#if visible}
-  <section>
-    <h2>Files</h2>
-    <div {@attach attachFilterBar(() => filters)}></div>
-    <p class="files">{fileNames(owner)}</p>
-    <h2>Pinned preview of ticket.svg</h2>
-    <div {@attach attachVersionCompare(() => preview)}></div>
-    <h2>People</h2>
-    <div {@attach attachPresenceGroup(() => presence)}></div>
-    <div {@attach attachTokenField(() => tokens)}></div>
-    <h2>Print settings</h2>
-    <div {@attach attachTabs(() => settings)}></div>
-    <form class="copies" method="dialog">
-      <label for="copies">Copies</label>
-      <div {@attach host => mountNativeNumberInput(host, copies).destroy}></div>
-      <button type="reset" class="kit95-button">Reset</button>
-    </form>
-  </section>
-{/if}
+<!-- Keep the hosts and release the controls when hidden. -->
+<section hidden={!visible}>
+  <h2>Files</h2>
+  <div {@attach visible ? attachFilterBar(() => filters) : undefined}></div>
+  <p class="files">{fileNames(owner)}</p>
+  <h2>Pinned preview of ticket.svg</h2>
+  <div
+    {@attach visible ? attachVersionCompare(() => preview) : undefined}
+  ></div>
+  <h2>People</h2>
+  <div
+    {@attach visible ? attachPresenceGroup(() => presence) : undefined}
+  ></div>
+  <div {@attach visible ? attachTokenField(() => tokens) : undefined}></div>
+  <h2>Print settings</h2>
+  <div {@attach visible ? attachTabs(() => settings) : undefined}></div>
+  <form class="copies" method="dialog">
+    <label for="copies">Copies</label>
+    <div {@attach visible ? quantity : undefined}></div>
+    <button type="reset" class="kit95-button">Reset</button>
+  </form>
+</section>

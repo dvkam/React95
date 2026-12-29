@@ -86,7 +86,7 @@ node scripts/check-adapter-playground.mjs ../kit95-apps
 pnpm run preview:playground
 ```
 
-Serve the whole `playground-dist` directory as the site root. The six apps in `adapters/` can open in separate tabs. React, Angular and Vue also need files in `catalog/js/`. Only the selected tab loads its app. Switch tabs with Left or Right Arrow, or press Home or End. Switching apps starts a new session. Use **Open in new tab** to compare two apps side by side.
+Serve the whole `playground-dist` directory as the site root. The six apps in `adapters/` can open in separate tabs. All five framework apps also need files in `catalog/js/`. Only the selected tab loads its app. Switch tabs with Left or Right Arrow, or press Home or End. Switching apps starts a new session. Use **Open in new tab** to compare two apps side by side.
 
 The Example menu lists the full Artwork app and 34 individual controls. Choose a control, then switch tabs to keep the example and change frameworks. The preview loads the selected component and its CSS. The file menu shows the source used to compile that preview and the corresponding stylesheet.
 
@@ -154,7 +154,7 @@ The default run disables caching. The cached tour visits every component in HTML
 
 The packed build gives identical JavaScript files the same URL under `/catalog/js/`. The playground, React Artwork and React component previews import one copy of React and React DOM. Each document still runs its own code and owns its state. A direct visit to an example loads its own runtime even if the playground has never opened.
 
-Angular and Vue each share one runtime between Artwork and the 34 component previews. Artwork preloads that runtime and includes its CSS in the HTML. The browser requests three files for the app. The source viewer makes a separate request. The packed Vue examples use the Composition API, so this build excludes the Options API. This setting does not affect apps that install Kit95.
+Angular, Vue, Solid and Svelte each share one runtime between Artwork and the 34 component previews. Artwork preloads that runtime and includes its CSS in the HTML. The browser requests three files for the app. The source viewer makes a separate request. The packed Vue examples use the Composition API, so this build excludes the Options API. This setting does not affect apps that install Kit95.
 
 Deploy the generated `_headers` file on hosts that support it. On other hosts, set `Cache-Control: public, max-age=31536000, immutable` on `/catalog/js/*`. These filenames contain a content hash. Allow the browser to revalidate HTML, source files and stylesheets with stable names. Keep the previous build's hashed files available while old pages can still reference them.
 
@@ -181,3 +181,29 @@ The table compares the Angular and Vue builds with `430b83b` in Chromium 156. Th
 | Vue     |          43,431 → 16,066 |     295,172 → 268,381 |        363,451 → 359,234 |
 
 For a direct visit with an empty cache, the DatePicker build budget counts only compressed JavaScript and CSS. Angular grew from 43,850 to 45,001 bytes against a limit of 45,500. Vue fell from 37,247 to 35,666 bytes against a limit of 38,500. Across 34 direct visits per framework, Angular kept the same 182 requests and Vue dropped from 181 to 177.
+
+### Transfer at the Kit95 API freeze
+
+The packed Angular examples start an Angular application on existing HTML hosts. Angular owns the signals, render effects and cleanup. The browser skips the extra root component. The Solid and Svelte previews share their runtime and field helpers. Each preview bundles its smaller helpers to save requests. Only the packed Svelte examples require runes.
+
+These measurements compare the build at `60c0adb` with the freeze build. The first column counts gzip JavaScript and CSS for a direct visit to DatePicker. The second counts the additional HTTP traffic when opening DatePicker after Artwork. The last counts requests across 34 uncached previews.
+
+| App     | Cold DatePicker |   After Artwork |  Requests |
+| ------- | --------------: | --------------: | --------: |
+| Angular | 45,001 → 42,716 | 16,897 → 15,848 | 182 → 171 |
+| Solid   | 21,315 → 20,292 | 27,506 → 13,883 | 177 → 144 |
+| Svelte  | 25,145 → 24,348 | 31,335 → 13,922 | 177 → 144 |
+
+All 204 uncached direct visits together fell from 6,858,410 to 6,732,992 bytes. With caching, the same tour grew by 143 bytes to 1,002,104. Inlining helpers can cost bytes when visiting many components. HTTP/2 header compression can also change the value of removing a request.
+
+Each row below sums six journeys, one per integration with a fresh Chromium cache. The full playground includes the workbench, theme picker and other tools. Quick reference opens the same live examples and source files without those tools. Neither route uses the static fallback in this comparison.
+
+| HTTP/1.1 bytes       | Earlier playground | Full playground | Quick reference |
+| -------------------- | -----------------: | --------------: | --------------: |
+| gzip with caching    |          1,545,377 |       1,422,924 |         630,784 |
+| Brotli with caching  |          1,460,799 |       1,350,052 |         602,741 |
+| gzip without caching |          2,148,630 |       2,041,094 |       1,180,710 |
+
+The playground and initial HTML Artwork app fell from 190,561 to 175,844 gzip bytes. Loading Docs, Themes and Examples later shifts some work to navigation. Visiting every workbench screen, including the command menu, cost about 2.6 KB more in the same session.
+
+The measurement script caps the six cached gzip journeys at 1,500,000 bytes for the full playground and 772,688 for Quick reference. Only Quick reference met the 50% reduction goal on this route. The cold Angular DatePicker budget is back to 43,850 bytes.
