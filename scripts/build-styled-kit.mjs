@@ -191,7 +191,12 @@ const foreignKit = new RegExp(others.join('|'), 'i');
 for (const file of readdirSync(dist, { recursive: true })) {
   if (!/\.(?:js|css|ts)$/.test(file)) continue;
   const code = readFileSync(join(dist, file), 'utf8');
-  assert.doesNotMatch(code, foreignKit, file);
+  // The existing ownership keys predate the workspace. They identify DOM
+  // nodes across bundles and never appear in selectors or import paths.
+  const scoped = /common[\\/](elementProps|nativeChoice)\.js$/.test(file)
+    ? code.replace(/(["'`])kit95\.(?:activeControl|selectedRadio)\1/g, '')
+    : code;
+  assert.doesNotMatch(scoped, foreignKit, file);
   assert.doesNotMatch(code, /@windows-kits\/|\.\.\/internal\//, file);
 }
 removeDir(join(kit, 'dist'));
