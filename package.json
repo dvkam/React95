@@ -13,7 +13,7 @@
     "playground": "vite --config playground/vite.config.mjs",
     "build:playground": "vite build --config playground/vite.config.mjs",
     "preview:playground": "vite preview --config playground/vite.config.mjs",
-    "build": "pnpm --filter kit95 run build",
+    "build": "pnpm --filter './packages/*' run build",
     "sync:exports": "node scripts/sync-package-exports.mjs",
     "verify:package": "node scripts/verify-package.mjs",
     "test": "vitest run",

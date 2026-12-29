@@ -10,10 +10,11 @@ export function buildTypes(rootDir) {
     cwd: rootDir,
     stdio: 'inherit'
   });
-  execNodeCli(tscBin, ['-p', 'tsconfig.build.themes.json'], {
-    cwd: rootDir,
-    stdio: 'inherit'
-  });
+  if (existsSync(join(rootDir, 'tsconfig.build.themes.json')))
+    execNodeCli(tscBin, ['-p', 'tsconfig.build.themes.json'], {
+      cwd: rootDir,
+      stdio: 'inherit'
+    });
 
   rewriteRelativeSpecifiers(resolve(rootDir, 'dist'));
 }

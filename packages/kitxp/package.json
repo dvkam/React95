@@ -1,0 +1,295 @@
+{
+  "name": "kitxp",
+  "version": "0.1.0",
+  "description": "Windows XP controls with standalone CSS and framework adapters",
+  "keywords": [
+    "angular",
+    "components",
+    "kitxp",
+    "react",
+    "solid-js",
+    "svelte",
+    "vue"
+  ],
+  "homepage": "https://github.com/dvkam/React95#readme",
+  "license": "MIT",
+  "author": {
+    "name": "David Kaminski",
+    "url": "https://github.com/dvkam"
+  },
+  "contributors": [
+    {
+      "name": "Artur Bień",
+      "url": "https://github.com/arturbien"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dvkam/React95.git",
+    "directory": "packages/kitxp"
+  },
+  "files": [
+    "/dist"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/react.js",
+  "module": "./dist/react.js",
+  "types": "./dist/react.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./common.css": "./dist/common.css",
+    "./controls.css": "./dist/controls.css",
+    "./themes/original.css": "./dist/themes/original.css",
+    "./button": {
+      "types": "./dist/Button/Button.d.ts",
+      "import": "./dist/Button/Button.js"
+    },
+    "./button/react": {
+      "types": "./dist/Button/Button.d.ts",
+      "import": "./dist/Button/Button.js"
+    },
+    "./button/dom": {
+      "types": "./dist/Button/dom.d.ts",
+      "import": "./dist/Button/dom.js"
+    },
+    "./button/angular": {
+      "types": "./dist/Button/angular.d.ts",
+      "import": "./dist/Button/angular.js"
+    },
+    "./button/solid": {
+      "types": "./dist/Button/solid.d.ts",
+      "import": "./dist/Button/solid.js"
+    },
+    "./button/svelte": {
+      "types": "./dist/Button/svelte.d.ts",
+      "import": "./dist/Button/svelte.js"
+    },
+    "./button/vue": {
+      "types": "./dist/Button/vue.d.ts",
+      "import": "./dist/Button/vue.js"
+    },
+    "./button.css": "./dist/button.css",
+    "./number-input": {
+      "types": "./dist/NumberInput/NumberInput.d.ts",
+      "import": "./dist/NumberInput/NumberInput.js"
+    },
+    "./number-input/react": {
+      "types": "./dist/NumberInput/NumberInput.d.ts",
+      "import": "./dist/NumberInput/NumberInput.js"
+    },
+    "./number-input/angular": {
+      "types": "./dist/NumberInput/angular.d.ts",
+      "import": "./dist/NumberInput/angular.js"
+    },
+    "./number-input/core": {
+      "types": "./dist/NumberInput/core.d.ts",
+      "import": "./dist/NumberInput/core.js"
+    },
+    "./number-input/dom": {
+      "types": "./dist/NumberInput/dom.d.ts",
+      "import": "./dist/NumberInput/dom.js"
+    },
+    "./number-input/solid": {
+      "types": "./dist/NumberInput/solid.d.ts",
+      "import": "./dist/NumberInput/solid.js"
+    },
+    "./number-input/svelte": {
+      "types": "./dist/NumberInput/svelte.d.ts",
+      "import": "./dist/NumberInput/svelte.js"
+    },
+    "./number-input/svelte/attachment": {
+      "types": "./dist/NumberInput/styledSvelte.d.ts",
+      "import": "./dist/NumberInput/styledSvelte.js"
+    },
+    "./number-input/vue": {
+      "types": "./dist/NumberInput/vue.d.ts",
+      "import": "./dist/NumberInput/vue.js"
+    },
+    "./number-input.css": "./dist/number-input.css",
+    "./select": {
+      "types": "./dist/Select/SelectStandalone.d.ts",
+      "import": "./dist/Select/SelectStandalone.js"
+    },
+    "./select/react": {
+      "types": "./dist/Select/SelectStandalone.d.ts",
+      "import": "./dist/Select/SelectStandalone.js"
+    },
+    "./select/dom": {
+      "types": "./dist/Select/dom.d.ts",
+      "import": "./dist/Select/dom.js"
+    },
+    "./select/angular": {
+      "types": "./dist/Select/angular.d.ts",
+      "import": "./dist/Select/angular.js"
+    },
+    "./select/solid": {
+      "types": "./dist/Select/solid.d.ts",
+      "import": "./dist/Select/solid.js"
+    },
+    "./select/svelte": {
+      "types": "./dist/Select/svelte.d.ts",
+      "import": "./dist/Select/svelte.js"
+    },
+    "./select/vue": {
+      "types": "./dist/Select/vue.d.ts",
+      "node": "./dist/Select/vueServer.js",
+      "import": "./dist/Select/vue.js"
+    },
+    "./select/core": {
+      "types": "./dist/Select/core.d.ts",
+      "import": "./dist/Select/core.js"
+    },
+    "./select.css": "./dist/select.css",
+    "./tabs": {
+      "types": "./dist/Tabs/Tabs.d.ts",
+      "import": "./dist/Tabs/Tabs.js"
+    },
+    "./tabs/react": {
+      "types": "./dist/Tabs/Tabs.d.ts",
+      "import": "./dist/Tabs/Tabs.js"
+    },
+    "./tabs/angular": {
+      "types": "./dist/Tabs/angular.d.ts",
+      "import": "./dist/Tabs/angular.js"
+    },
+    "./tabs/core": {
+      "types": "./dist/Tabs/core.d.ts",
+      "import": "./dist/Tabs/core.js"
+    },
+    "./tabs/keyboard": {
+      "types": "./dist/Tabs/keyboard.d.ts",
+      "import": "./dist/Tabs/keyboard.js"
+    },
+    "./tabs/dom": {
+      "types": "./dist/Tabs/dom.d.ts",
+      "import": "./dist/Tabs/dom.js"
+    },
+    "./tabs/enhance": {
+      "types": "./dist/Tabs/enhance.d.ts",
+      "import": "./dist/Tabs/enhance.js"
+    },
+    "./tabs/server": {
+      "types": "./dist/Tabs/server.d.ts",
+      "import": "./dist/Tabs/server.js"
+    },
+    "./tabs/solid": {
+      "types": "./dist/Tabs/solid.d.ts",
+      "import": "./dist/Tabs/solid.js"
+    },
+    "./tabs/svelte": {
+      "types": "./dist/Tabs/svelte.d.ts",
+      "import": "./dist/Tabs/svelte.js"
+    },
+    "./tabs/svelte/attachment": {
+      "types": "./dist/Tabs/styledSvelte.d.ts",
+      "import": "./dist/Tabs/styledSvelte.js"
+    },
+    "./tabs/vue": {
+      "types": "./dist/Tabs/vue.d.ts",
+      "import": "./dist/Tabs/vue.js"
+    },
+    "./tabs.css": "./dist/tabs.css",
+    "./text-input": {
+      "types": "./dist/TextInput/TextInput.d.ts",
+      "import": "./dist/TextInput/TextInput.js"
+    },
+    "./text-input/react": {
+      "types": "./dist/TextInput/TextInput.d.ts",
+      "import": "./dist/TextInput/TextInput.js"
+    },
+    "./text-input/dom": {
+      "types": "./dist/TextInput/dom.d.ts",
+      "import": "./dist/TextInput/dom.js"
+    },
+    "./text-input/angular": {
+      "types": "./dist/TextInput/angular.d.ts",
+      "import": "./dist/TextInput/angular.js"
+    },
+    "./text-input/solid": {
+      "types": "./dist/TextInput/solid.d.ts",
+      "import": "./dist/TextInput/solid.js"
+    },
+    "./text-input/svelte": {
+      "types": "./dist/TextInput/svelte.d.ts",
+      "import": "./dist/TextInput/svelte.js"
+    },
+    "./text-input/vue": {
+      "types": "./dist/TextInput/vue.d.ts",
+      "import": "./dist/TextInput/vue.js"
+    },
+    "./text-input.css": "./dist/text-input.css",
+    "./window": {
+      "types": "./dist/Window/Window.d.ts",
+      "import": "./dist/Window/Window.js"
+    },
+    "./window/react": {
+      "types": "./dist/Window/Window.d.ts",
+      "import": "./dist/Window/Window.js"
+    },
+    "./window/dom": {
+      "types": "./dist/Window/dom.d.ts",
+      "import": "./dist/Window/dom.js"
+    },
+    "./window/angular": {
+      "types": "./dist/Window/angular.d.ts",
+      "import": "./dist/Window/angular.js"
+    },
+    "./window/solid": {
+      "types": "./dist/Window/solid.d.ts",
+      "import": "./dist/Window/solid.js"
+    },
+    "./window/svelte": {
+      "types": "./dist/Window/svelte.d.ts",
+      "import": "./dist/Window/svelte.js"
+    },
+    "./window/vue": {
+      "types": "./dist/Window/vue.d.ts",
+      "import": "./dist/Window/vue.js"
+    },
+    "./window.css": "./dist/window.css"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-styled-kit.mjs"
+  },
+  "peerDependencies": {
+    "@angular/core": "^22.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "solid-js": "^2.0.0",
+    "svelte": "^5.0.0",
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  }
+}
