@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { useGlobals } from 'storybook/manager-api';
 
-import themes from '../../src/common/themes';
+import themes from '../../packages/kit95/src/common/themes';
 import { themeFor } from './constants';
 import { ThemeButton } from './ThemeButton';
 

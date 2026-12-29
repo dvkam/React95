@@ -1,4 +1,4 @@
-import themes from '../../src/common/themes';
+import themes from '../../packages/kit95/src/common/themes';
 
 export const THEMES_ID = 'storybook/themes';
 export const THEMES_PANEL_ID = `${THEMES_ID}/panel`;

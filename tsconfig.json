@@ -25,19 +25,19 @@
     "noEmit": true,
     "noEmitOnError": true,
     "paths": {
-      "kit95": ["./src"]
+      "kit95": ["./packages/kit95/src"]
     }
   },
   "include": [
-    "src",
-    "test",
-    "types",
+    "packages/kit95/src",
+    "packages/kit95/test",
+    "packages/kit95/types",
     "playground",
     "scripts/standalone-controls.ts",
     "scripts/standalone-controls.spec.ts",
     "oxfmt.config.ts",
     "oxlint.config.ts",
-    "vite.config.ts",
+    "packages/kit95/vite.config.ts",
     "vitest.config.mts"
   ],
   "exclude": [

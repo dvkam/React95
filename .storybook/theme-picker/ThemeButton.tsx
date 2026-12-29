@@ -1,6 +1,6 @@
 import React from 'react';
 
-import type { Theme } from '../../src/types';
+import type { Theme } from '../../packages/kit95/src/types';
 
 export function ThemeButton({
   active,

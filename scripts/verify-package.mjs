@@ -31,7 +31,8 @@ import {
 } from './standalone-controls.ts';
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const distDir = resolve(rootDir, 'dist');
+const kitDir = resolve(rootDir, 'packages/kit95');
+const distDir = resolve(kitDir, 'dist');
 
 function walk(dir) {
   const files = [];
@@ -335,7 +336,7 @@ assert.ok(fullButton.includes('.kit95-button[data-variant=flat]'));
 assert.ok(!defaultButton.includes('.kit95-button[data-variant=flat]'));
 
 const rootPackageJson = JSON.parse(
-  readFileSync(join(rootDir, 'package.json'), 'utf8')
+  readFileSync(join(kitDir, 'package.json'), 'utf8')
 );
 assert.deepEqual(
   rootPackageJson.exports,
@@ -377,7 +378,7 @@ try {
   const tgzOutput = runPackageManager(
     'pnpm',
     ['pack', '--pack-destination', workDir],
-    { cwd: rootDir, encoding: 'utf8' }
+    { cwd: kitDir, encoding: 'utf8' }
   );
   const tgzFile = readdirSync(workDir).find(file => file.endsWith('.tgz'));
   assert.ok(

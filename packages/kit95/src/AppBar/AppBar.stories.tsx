@@ -9,7 +9,7 @@ import {
   Toolbar
 } from 'kit95';
 
-import { useStoryMenu } from '../../.storybook/useStoryMenu';
+import { useStoryMenu } from '../../../../.storybook/useStoryMenu';
 import logoIMG from '../assets/images/logo.png';
 
 export default {

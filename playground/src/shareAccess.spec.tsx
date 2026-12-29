@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as kit95 from 'kit95';
 
-import original from '../../src/common/themes/original';
+import original from '../../packages/kit95/src/common/themes/original';
 import { App } from './App';
 import { PresenceGroup } from './components/PresenceGroup';
 import {
@@ -36,7 +36,10 @@ function flushRaf() {
 const STYLES_SOURCE =
   readFileSync(resolve(import.meta.dirname, 'styles.css'), 'utf8') +
   readFileSync(
-    resolve(import.meta.dirname, '../../src/TokenField/TokenField.css'),
+    resolve(
+      import.meta.dirname,
+      '../../packages/kit95/src/TokenField/TokenField.css'
+    ),
     'utf8'
   );
 

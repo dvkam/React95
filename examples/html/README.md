@@ -56,7 +56,7 @@ The server-rendered page adds 670 compressed bytes of HTML compared with the sta
 
 These are medians of five cold runs per store on Linux with Chromium 156.0.8078.79, Node 26.13.0, Vite 8.4.6 and React 19.3.1. Byte totals matched across all five runs. The first frame after the app attaches its handlers marks readiness. Timing varies with machine load.
 
-The fixture follows the [Tabs store story](../../src/Tabs/Tabs.stories.tsx). All four versions keep the panels mounted. The earlier [React benchmark](https://github.com/dvkam/React95/pull/56) used a different fixture with four requests. This one fetches a separate stylesheet in every build.
+The fixture follows the [Tabs store story](../../packages/kit95/src/Tabs/Tabs.stories.tsx). All four versions keep the panels mounted. The earlier [React benchmark](https://github.com/dvkam/React95/pull/56) used a different fixture with four requests. This one fetches a separate stylesheet in every build.
 
 ### Brotli comparison
 

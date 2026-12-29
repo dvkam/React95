@@ -4,20 +4,21 @@ import { fileURLToPath } from 'node:url';
 import type { StorybookConfig } from '@storybook/react-vite';
 import { runnerImport } from 'vite';
 
-import { themesToCss } from '../src/common/themes/css.ts';
+import { themesToCss } from '../packages/kit95/src/common/themes/css.ts';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(currentDir, '..');
 
 // Resolve the theme modules with Vite before Storybook builds either document.
-const themeStyles = runnerImport<typeof import('../src/common/themes')>(
-  resolve(rootDir, 'src/common/themes/index.ts'),
-  { configFile: false }
-).then(({ module }) => `<style>${themesToCss(module.default)}</style>`);
+const themeStyles = runnerImport<
+  typeof import('../packages/kit95/src/common/themes')
+>(resolve(rootDir, 'packages/kit95/src/common/themes/index.ts'), {
+  configFile: false
+}).then(({ module }) => `<style>${themesToCss(module.default)}</style>`);
 const withThemes = async (head: string) => head + (await themeStyles);
 
 const storybookConfig: StorybookConfig = {
-  stories: ['../docs/**/*.mdx', '../src/**/*.stories.tsx'],
+  stories: ['../docs/**/*.mdx', '../packages/kit95/src/**/*.stories.tsx'],
   addons: ['@storybook/addon-docs'],
   framework: {
     name: '@storybook/react-vite',
@@ -49,7 +50,7 @@ const storybookConfig: StorybookConfig = {
   },
   viteFinal: config => {
     const existingAliases = config.resolve?.alias;
-    const kit95Entry = resolve(rootDir, 'src/index.ts');
+    const kit95Entry = resolve(rootDir, 'packages/kit95/src/index.ts');
 
     const alias = Array.isArray(existingAliases)
       ? [

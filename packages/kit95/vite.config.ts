@@ -8,7 +8,7 @@ import {
   getStandaloneCssCopies,
   getStandaloneViteEntries,
   validateStandaloneControls
-} from './scripts/standalone-controls.ts';
+} from '../../scripts/standalone-controls.ts';
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 const themesDir = resolve(rootDir, 'src/common/themes');

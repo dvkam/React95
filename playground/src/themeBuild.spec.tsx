@@ -3,12 +3,12 @@ import { resolve } from 'node:path';
 
 import { build, normalizePath } from 'vite';
 
-import themes from '../../src/common/themes';
+import themes from '../../packages/kit95/src/common/themes';
 
 it('preserves every theme field and token order in the production playground', async () => {
   const input = resolve(
     import.meta.dirname,
-    '../../src/common/themes/index.ts'
+    '../../packages/kit95/src/common/themes/index.ts'
   );
   const result = await build({
     configFile: resolve(import.meta.dirname, '../vite.config.mjs'),

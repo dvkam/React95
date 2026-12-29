@@ -9,7 +9,7 @@ import React from 'react';
 import {
   createTransferQueue,
   type TransferItem
-} from '../../../src/TransferQueue/core';
+} from '../../../packages/kit95/src/TransferQueue/core';
 import { PlaygroundTheme } from '../PlaygroundTheme';
 import { getContrastRatio, getThemeByKey, THEME_ENTRIES } from '../themes';
 import {

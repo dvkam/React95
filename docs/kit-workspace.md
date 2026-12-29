@@ -10,7 +10,7 @@ The 59 Kit95 palettes change colors. An XP button also changes its edge, corner 
 
 At [dc03895](https://github.com/dvkam/React95/tree/dc03895f501876cd12fd46751f9f902e348ae27f), 31 of the 34 `dom.ts` files and five of the 13 `core.ts` files contain a literal `kit95-`. None of the files named `angular.ts`, `solid.ts`, `svelte.ts` or `vue.ts` contains that prefix. This count excludes stories and tests. It locates places to inspect. Imports can still bring in styled code.
 
-For example, [Tabs](../src/Tabs/core.ts) exports class names and uses a class selector to find rows. [NumberInput](../src/NumberInput/step.ts) puts its class names beside numeric stepping. Split those responsibilities before a second kit depends on either module. Keep compatibility exports inside Kit95.
+For example, [Tabs](../packages/kit95/src/Tabs/core.ts) exports class names and uses a class selector to find rows. [NumberInput](../packages/kit95/src/NumberInput/step.ts) puts its class names beside numeric stepping. Split those responsibilities before a second kit depends on either module. Keep compatibility exports inside Kit95.
 
 ## Package boundaries
 

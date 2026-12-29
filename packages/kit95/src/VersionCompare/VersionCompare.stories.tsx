@@ -5,7 +5,7 @@ import { useState } from 'react';
 import {
   POSTER_LOCAL_SVG,
   POSTER_SHARED_V7_SVG
-} from '../../playground/src/components/syncConflictsModel';
+} from '../../../../playground/src/components/syncConflictsModel';
 
 export default {
   title: 'Controls/VersionCompare',

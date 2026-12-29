@@ -27,12 +27,13 @@ export default defineConfig({
   ignorePatterns: [
     'coverage',
     'dist',
+    'packages/*/dist',
     'examples/*/.angular',
     'examples/*/dist',
     'examples/*/node_modules',
     'playground-dist',
     'storybook',
-    'src/common/themes/monochrome.ts'
+    'packages/kit95/src/common/themes/monochrome.ts'
   ],
   rules: {
     'array-callback-return': ['error', { allowImplicit: true }],
@@ -120,7 +121,7 @@ export default defineConfig({
   },
   overrides: [
     {
-      files: ['**/*.spec.{js,jsx,ts,tsx}', 'test/**/*.{ts,tsx}'],
+      files: ['**/*.spec.{js,jsx,ts,tsx}', 'packages/kit95/test/**/*.{ts,tsx}'],
       plugins: ['vitest'],
       rules: {
         'no-console': 'off',
