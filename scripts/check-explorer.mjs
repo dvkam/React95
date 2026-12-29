@@ -10,6 +10,7 @@ import { catalog } from './catalog-examples.mjs';
 
 const { examples, values } = kitOptions({
   quick: { type: 'boolean' },
+  sources: { type: 'boolean' },
   measure: { type: 'boolean' },
   brotli: { type: 'boolean' }
 });
@@ -17,6 +18,9 @@ const engines = createRequire(join(examples, 'html/package.json'))(
   'playwright-core'
 );
 const root = join(import.meta.dirname, '../playground-dist/kits');
+// Exercise the deployed subdirectory. A root-only server hides requests
+// that escape an embedded example's base URL.
+const prefix = '/kits/';
 const contents = new Map();
 for (const item of readdirSync(root, {
   recursive: true,
@@ -25,7 +29,7 @@ for (const item of readdirSync(root, {
   if (!item.isFile()) continue;
   const path = join(item.parentPath, item.name);
   contents.set(
-    '/' +
+    prefix +
       path
         .slice(root.length + 1)
         .split(sep)
@@ -34,8 +38,22 @@ for (const item of readdirSync(root, {
   );
 }
 const encoding = values.brotli ? 'br' : 'gzip';
+const notice = readFileSync(join(root, 'LICENSES.txt'), 'utf8');
+for (const name of [
+  'kit95',
+  'kitxp',
+  'kitvista',
+  'kit2000',
+  'react-dom',
+  '@vue/runtime-core',
+  '@angular/core',
+  'svelte',
+  'solid-js'
+]) {
+  assert.ok(notice.includes(name + '@'), 'Missing license for ' + name);
+}
 // A comparison must run the same code and styles as its standalone links.
-const read = path => contents.get('/' + path).toString('utf8');
+const read = path => contents.get(prefix + path).toString('utf8');
 for (const { slug } of catalog) {
   for (const app of ['html', 'react', 'vue', 'solid', 'svelte', 'angular']) {
     const { js, css, markup } = JSON.parse(read(app + '/' + slug + '.json'));
@@ -56,7 +74,7 @@ for (const { slug } of catalog) {
   }
 }
 const site = await serve(contents, encoding, undefined, { cacheAssets: true });
-const url = site.url + '/index.html';
+const url = site.url + prefix + 'index.html';
 const kits = ['kit95', 'kit2000', 'kitxp', 'kitvista'];
 const apps = ['html', 'react', 'vue', 'solid', 'svelte', 'angular'];
 const cases = values.quick
@@ -81,8 +99,8 @@ function watch(page) {
     if (!response.ok()) errors.push(response.status() + ' ' + response.url());
   });
   page.on('request', req => {
-    if (!req.url().startsWith(site.url + '/'))
-      errors.push('External request ' + req.url());
+    if (!req.url().startsWith(site.url + prefix))
+      errors.push('Request outside Kit Explorer ' + req.url());
   });
 }
 async function ready(page, app, slug, expected = kits) {
@@ -172,6 +190,212 @@ async function print(page, kit) {
   assert.equal(await field.inputValue(), '2');
 }
 
+async function checkFocusRing(visible, label) {
+  const ring = await visible.evaluate(node => {
+    const style = getComputedStyle(node);
+    return [
+      style.outlineWidth,
+      style.outlineStyle,
+      style.outlineColor,
+      style.boxShadow
+    ];
+  });
+  assert.deepEqual(ring.slice(0, 3), ['3px', 'solid', 'rgb(0, 0, 0)'], label);
+  assert.match(ring[3], /rgb\(255, 255, 255\).*6px/, label + ' ' + ring[3]);
+}
+
+async function settings(browser) {
+  const page = await browser.newPage({
+    reducedMotion: 'no-preference',
+    viewport: { width: 1280, height: 800 }
+  });
+  const prefs = 'kit95.playground.accessibility';
+  try {
+    watch(page);
+    await page.goto(url + '#window/html/all');
+    await ready(page, 'html', 'window');
+    await page.evaluate(
+      key =>
+        localStorage.setItem(
+          key,
+          JSON.stringify({ quietStatus: true, longAlerts: true })
+        ),
+      prefs
+    );
+    await page.reload();
+    await ready(page, 'html', 'window');
+    const versions = JSON.parse(await page.locator('#versions').textContent());
+    assert.deepEqual(Object.keys(versions).sort(), [...kits].sort());
+    await page.locator('#guide').click();
+    assert.ok(
+      (await page.locator('#install').innerText()).includes(
+        'kit95-' + versions.kit95 + '.tgz'
+      )
+    );
+    assert.equal(await page.locator('#startAtExample').isChecked(), true);
+    await page.locator('#strongFocus').check();
+    await page.locator('#reduceMotion').check();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'guide');
+    const saved = await page.evaluate(
+      key => JSON.parse(localStorage.getItem(key)),
+      prefs
+    );
+    assert.deepEqual(saved, {
+      strongFocus: true,
+      reduceMotion: true,
+      startAtExample: true,
+      quietStatus: true,
+      longAlerts: true
+    });
+    await page.reload();
+    await ready(page, 'html', 'window');
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('iframe')].every(frame => {
+        const kit = frame.closest('section').dataset.kit;
+        const doc = frame.contentDocument;
+        return (
+          doc.documentElement.hasAttribute('data-' + kit + '-reduced-motion') &&
+          doc
+            .getElementById('pg-focus')
+            ?.textContent.includes('.' + kit + '-slider')
+        );
+      })
+    );
+    const xp = page.frameLocator('[data-kit="kitxp"] iframe');
+    const field = xp.getByRole('spinbutton', { name: 'Copies' });
+    await field.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await field.evaluate(node => {
+      node.focus();
+      if (getComputedStyle(node).outlineWidth !== '3px')
+        throw Error('Missing focus outline');
+    });
+    const selection = page.locator('[data-kit="kitxp"] .source');
+    for (const high of [false, true]) {
+      if (high) await page.locator('.contrast').click();
+      await selection.click();
+      await page.locator('#copy:enabled').waitFor();
+      const open = page.locator('#open');
+      const path = await open.getAttribute('href');
+      assert.ok(path.endsWith(high ? '#example-contrast' : '#example'), path);
+      const [tab] = await Promise.all([
+        page.context().waitForEvent('page'),
+        open.click()
+      ]);
+      try {
+        await tab.waitForLoadState();
+        assert.equal(await tab.locator('main:target').count(), 1);
+        assert.equal(
+          await tab.locator('html').getAttribute('data-kitxp-theme'),
+          high ? 'highContrast' : 'original'
+        );
+        await tab.waitForFunction(
+          () =>
+            document.getElementById('pg-focus') &&
+            document.documentElement.hasAttribute('data-kitxp-reduced-motion')
+        );
+        await tab.getByRole('spinbutton').waitFor();
+        await tab.evaluate(
+          key =>
+            localStorage.setItem(
+              key,
+              JSON.stringify({
+                strongFocus: false,
+                reduceMotion: false,
+                startAtExample: false
+              })
+            ),
+          prefs
+        );
+        await page.waitForFunction(() => !document.getElementById('pg-focus'));
+        const pass = await open.getAttribute('href');
+        assert.equal(
+          new URL(pass, url).href,
+          site.url +
+            prefix +
+            'html/kitxp-window.html' +
+            (high ? '#contrast' : '')
+        );
+        await tab.evaluate(
+          ({ key, saved }) => localStorage.setItem(key, JSON.stringify(saved)),
+          { key: prefs, saved }
+        );
+        await page.waitForFunction(() => !!document.getElementById('pg-focus'));
+      } finally {
+        await tab.close();
+      }
+      await page.keyboard.press('Escape');
+    }
+    await page.locator('#guide').click();
+    await page.locator('#reduceMotion').uncheck();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('#reduceMotion:disabled:checked').waitFor();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.locator('#reduceMotion:enabled:not(:checked)').waitFor();
+    await page.keyboard.press('Escape');
+    for (const [family, selector, visible] of [
+      ['button', 'button', 'button'],
+      ['color-input', 'input[type=color]', '[class$="-color-input"]'],
+      ['file-drop-field', 'input[type=file]', 'input[type=file] + span']
+    ]) {
+      await page.evaluate(family => {
+        location.hash = family + '/html/all/contrast';
+      }, family);
+      await ready(page, 'html', family);
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll('iframe')].every(frame => {
+          const doc = frame.contentDocument;
+          return (
+            doc.getElementById('theme')?.sheet && doc.getElementById('pg-focus')
+          );
+        })
+      );
+      for (const kit of kits) {
+        const sample = page.frameLocator('[data-kit="' + kit + '"] iframe');
+        await sample.locator(selector).first().focus();
+        await checkFocusRing(
+          sample.locator(visible).first(),
+          kit + ' ' + family
+        );
+      }
+    }
+
+    // Storage can be unavailable in private or embedded browsers.
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('Storage blocked', 'SecurityError');
+        }
+      });
+    });
+    await page.goto('about:blank');
+    await page.goto(url + '#window/html/all');
+    await ready(page, 'html', 'window');
+    await page.locator('#guide').click();
+    assert.equal(await page.locator('#strongFocus').isChecked(), false);
+    await page.locator('#strongFocus').check();
+    await page.keyboard.press('Escape');
+    await page.locator('#kit').focus();
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      'contrast'
+    );
+    await checkFocusRing(page.locator('.contrast span'), 'Contrast switch');
+    await page.keyboard.press('Space');
+    assert.equal(await page.locator('#contrast').isChecked(), true);
+    await checkFocusRing(
+      page.locator('.contrast span'),
+      'Contrast switch after Space'
+    );
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 async function navigation(browser) {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 824 },
@@ -188,7 +412,7 @@ async function navigation(browser) {
     assert.ok(
       !requests.some(
         ({ url }) =>
-          apps.slice(1).some(app => url.startsWith('/' + app + '/')) ||
+          apps.slice(1).some(app => url.startsWith(prefix + app + '/')) ||
           url.endsWith('.txt')
       )
     );
@@ -279,6 +503,53 @@ async function checkRoster(page) {
   for (const sample of widths) assert.deepEqual(sample, widths[0]);
 }
 
+async function sources(page, app, slug) {
+  // Read the same files a visitor can copy. Check every source against
+  // the module used by the build and every relative reference against
+  // the other files offered in this dialog.
+  for (const kit of kits) {
+    await page.locator('[data-kit="' + kit + '"] .source').click();
+    await page.locator('#copy:enabled').waitFor();
+    const files = await page.evaluate(() => {
+      const file = document.getElementById('file');
+      const code = document.querySelector('#source code');
+      return Object.fromEntries(
+        [...file.options].map(option => {
+          file.value = option.value;
+          file.dispatchEvent(new Event('change'));
+          return [file.value, code.textContent];
+        })
+      );
+    });
+    const path = app + '/' + kit + '-' + slug;
+    const entry = Object.keys(files)[0];
+    assert.equal(files[entry], read(path + '.txt'), path);
+    assert.ok(files[entry].includes("from '" + kit + '/'), path);
+    const markup = files['index.html'];
+    const stylesheet = files['styles.css'];
+    assert.ok(markup.includes('data-' + kit + '-theme="original"'), path);
+    assert.equal(
+      markup.includes('<output>'),
+      read(path + '.html').includes('<output>'),
+      path
+    );
+    assert.ok(markup.includes('href="./styles.css"'), path);
+    const module = app === 'svelte' ? 'main.js' : entry;
+    assert.ok(markup.includes('src="./' + module + '"'), path);
+    if (app === 'svelte')
+      assert.ok(files[module].includes("from './" + entry + "'"), path);
+    const expected =
+      slug === 'window'
+        ? ['window', 'button', 'number-input', 'select']
+        : [slug];
+    const imports = ['themes/original', ...expected]
+      .map(style => "@import '" + kit + '/' + style + ".css';")
+      .join('\n');
+    assert.equal(stylesheet, imports + '\n\n' + read('preview.css'), path);
+    await page.keyboard.press('Escape');
+  }
+}
+
 async function gallery(browser, name) {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 824 },
@@ -299,6 +570,7 @@ async function gallery(browser, name) {
         );
         await ready(page, app, slug);
         failures.push(...(await page.evaluate(sizes)));
+        if (values.sources) await sources(page, app, slug);
         if (slug === 'presence-group') await checkRoster(page);
         if (slug === 'window') for (const kit of kits) await print(page, kit);
       }
@@ -359,7 +631,7 @@ async function measure(browser, app, kit) {
         assert.ok(
           !url.endsWith('.txt') &&
             !apps.some(
-              other => other !== app && url.startsWith('/' + other + '/')
+              other => other !== app && url.startsWith(prefix + other + '/')
             ),
           url
         );
@@ -408,6 +680,7 @@ try {
         }
         continue;
       }
+      await settings(browser);
       await navigation(browser);
       await gallery(browser, name);
     } finally {

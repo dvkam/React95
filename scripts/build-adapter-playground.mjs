@@ -8,6 +8,7 @@ import { JSDOM } from 'jsdom';
 import { build } from 'vite';
 
 import { apps, artworkFiles } from '../playground/src/artwork.ts';
+import { browserLicenses } from './browser-licenses.mjs';
 import { buildCatalog } from './build-catalog.mjs';
 import { catalog, offlineSamples } from './catalog-examples.mjs';
 import { execNodeCli } from './portable.mjs';
@@ -47,9 +48,10 @@ const { ticket } = await import(
 const printPage = await ticket();
 assets.set('ticket.html', printPage);
 const pages = { ticket: preview('./ticket.html', [printPage]) };
-const react = await buildReact(examples, assets);
+const notices = browserLicenses();
+const react = await buildReact(examples, assets, notices);
 for (const app of ['html', 'react', 'vue', 'angular', 'solid', 'svelte']) {
-  const artwork = await buildCatalog(examples, app, assets, react);
+  const artwork = await buildCatalog(examples, app, assets, react, notices);
   if (app === 'react') {
     const bodies = [react.entry.code];
     for (const item of react.artwork) {
@@ -222,13 +224,18 @@ const reference = readFileSync(
       .join('')
   );
 assets.set('reference.html', reference);
+assets.set('LICENSES.txt', notices.render());
 assets.set(
   '_headers',
   '/catalog/js/*\n  Cache-Control: public, max-age=31536000, immutable\n'
 );
 await build({
   configFile: join(import.meta.dirname, '../playground/vite.config.mjs'),
-  build: { target: 'es2026', modulePreload: { polyfill: false } },
+  build: {
+    target: 'es2026',
+    modulePreload: { polyfill: false },
+    license: false
+  },
   define: {
     __KIT_EXPLORER__: JSON.stringify(kits.length > 0),
     __KIT95_ADAPTERS__: JSON.stringify(pages),

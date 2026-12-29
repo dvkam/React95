@@ -7,6 +7,7 @@
     <title>Kit Explorer</title>
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="app.css" />
+    <script id="versions" type="application/json"><!-- versions --></script>
     <script type="module" src="app.js"></script>
   </head>
   <body>
@@ -147,6 +148,24 @@
           own document. Click the expand button to work in one kit. The Print
           example reads a local form and sends nothing to a printer.
         </p>
+        <fieldset>
+          <legend>Accessibility</legend>
+          <label
+            ><input id="strongFocus" type="checkbox" /> Use thicker focus
+            outlines</label
+          >
+          <label
+            ><input id="reduceMotion" type="checkbox" /> Reduce motion</label
+          >
+          <span id="motionNote" hidden>Your system has reduced motion on.</span>
+          <label
+            ><input id="startAtExample" type="checkbox" /> Start new tabs at the
+            live example</label
+          >
+          <p>
+            These settings also apply to the Kit95 workbench in this browser.
+          </p>
+        </fieldset>
         <h3>Install a local build</h3>
         <p>
           From the workspace root, build and pack the kit you want. Run the last
@@ -175,6 +194,11 @@
         <p>
           <a href="https://github.com/dvkam/React95"
             >Project and release checks on GitHub</a
+          >
+        </p>
+        <p>
+          <a href="LICENSES.txt" target="_blank" rel="noopener"
+            >Example licenses</a
           >
         </p>
       </article>

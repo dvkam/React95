@@ -17,6 +17,7 @@ import {
   kitNames,
   unpackKit
 } from '../internal/contracts/packed.mjs';
+import { browserLicenses } from './browser-licenses.mjs';
 import { catalog, example } from './catalog-examples.mjs';
 import { execNodeCli, removeDir } from './portable.mjs';
 import { angularConfig } from './preview-angular.mjs';
@@ -36,12 +37,13 @@ mkdirSync(out);
 const save = (file, data) => writeFileSync(join(out, file), data);
 const apps = ['html', 'react', 'vue', 'solid', 'svelte', 'angular'];
 const kits = ['kit95', 'kit2000', 'kitxp', 'kitvista'];
+const versions = {};
 const read = file => readFileSync(join(appRoot, file), 'utf8');
 
 function preview({ slug, name }, kit, app, entry, reports, inline = false) {
   const title = name + ' | ' + kitNames[kit] + ' | ' + app;
   const start = `<!doctype html>
-<html lang="en" data-${kit}-theme="original" data-family="${slug}" data-app="${app}">
+<html lang="en" data-${kit}-theme="original" data-family="${slug}" data-kit="${kit}" data-app="${app}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -49,12 +51,12 @@ function preview({ slug, name }, kit, app, entry, reports, inline = false) {
 <link rel="icon" href="data:,">`;
   const content = `</head>
 <body style="--paper:var(--${kit}-material);--ink:var(--${kit}-material-text);--face:var(--${kit}-font-family, Arial, sans-serif)">
-<main><h1>${name} example</h1><app-root></app-root>${reports ? '<output></output>' : ''}</main>`;
+<main id="example"><h1>${name} example</h1><app-root></app-root>${reports ? '<output></output>' : ''}</main>`;
   if (inline) return { start, content };
   return `${start}
 <link rel="stylesheet" href="../styles/${kit}-original.css" id="theme">
 <script>
-if(location.hash==='#contrast'){
+if(location.hash==='#contrast'||location.hash==='#example-contrast'){
   document.documentElement.setAttribute('data-${kit}-theme','highContrast');
   document.getElementById('theme').href='../styles/${kit}-highContrast.css';
 }
@@ -62,6 +64,10 @@ if(location.hash==='#contrast'){
 <link rel="stylesheet" href="../styles/${kit}-${slug}.css">
 <link rel="stylesheet" href="../preview.css">
 ${content}
+<script>
+if(location.hash==='#example-contrast')document.querySelector('main').id='example-contrast';
+if(window===window.top)import('../standalone.js');
+</script>
 <script type="module" src="./${entry}"></script>
 </body></html>`;
 }
@@ -196,6 +202,8 @@ function blocks(files) {
   return rows;
 }
 
+const notices = browserLicenses();
+
 async function compile(app) {
   const host = join(examples, app);
   using stage = mkdtempDisposableSync(join(host, 'explorer-'));
@@ -205,6 +213,15 @@ async function compile(app) {
     ...archives.map(archive => unpackKit(root, archive))
   ];
   assert.deepEqual(new Set(installed), new Set(kits));
+  for (const kit of installed) {
+    const dir = kit === 'kit95' ? host : root;
+    const { version } = JSON.parse(
+      readFileSync(join(dir, 'node_modules', kit, 'package.json'), 'utf8')
+    );
+    assert.match(version, /^[0-9A-Za-z.+-]+$/);
+    if (app === 'html') versions[kit] = version;
+    else assert.equal(version, versions[kit], app + ' ' + kit);
+  }
   if (app === 'html') await styles(root);
   const input = {};
   const list = new Map();
@@ -282,6 +299,7 @@ mount(Example, {target:document.querySelector('app-root')});`
       define: app === 'vue' ? { __VUE_OPTIONS_API__: false } : undefined,
       ...(app === 'angular' ? angularConfig(root) : {}),
       build: {
+        license: notices.license,
         target: 'es2026',
         write: false,
         modulePreload: { polyfill: false },
@@ -313,7 +331,7 @@ mount(Example, {target:document.querySelector('app-root')});`
       }
     });
 
-    output.push(...result.output);
+    output.push(...notices.collect(result.output));
   }
   const chunks = new Map();
   for (const chunk of output) {
@@ -374,21 +392,48 @@ mount(Example, {target:document.querySelector('app-root')});`
 }
 
 for (const app of apps) await compile(app);
-for (const file of ['app.css', 'app.js', 'icon.svg'])
+save('LICENSES.txt', notices.render());
+// The workbench and Explorer read the same accessibility preferences.
+// Build the small site scripts separately from the six framework examples.
+const { output: site } = await build({
+  root: appRoot,
+  base: './',
+  configFile: false,
+  logLevel: 'error',
+  build: {
+    write: false,
+    target: 'es2026',
+    modulePreload: false,
+    rolldownOptions: {
+      input: {
+        app: join(appRoot, 'app.js'),
+        standalone: join(appRoot, 'standalone.js')
+      },
+      output: { entryFileNames: '[name].js', chunkFileNames: '[hash].js' }
+    }
+  }
+});
+for (const item of site) {
+  assert.equal(item.type, 'chunk');
+  save(item.fileName, item.code);
+}
+for (const file of ['app.css', 'icon.svg'])
   copyFileSync(join(appRoot, file), join(out, file));
 const printer = 'data:image/svg+xml,' + encodeURIComponent(read('printer.svg'));
 save(
   'preview.css',
   read('preview.css').replace('url(printer.svg)', 'url("' + printer + '")')
 );
-const index = read('index.html').replace(
-  '<!-- controls -->',
-  catalog
-    .map(
-      ({ slug, name }) => `<a href="#${slug}" data-slug="${slug}">${name}</a>`
-    )
-    .join('\n')
-);
+const index = read('index.html')
+  .replace('<!-- versions -->', JSON.stringify(versions))
+  .replace(
+    '<!-- controls -->',
+    catalog
+      .map(
+        ({ slug, name }) => `<a href="#${slug}" data-slug="${slug}">${name}</a>`
+      )
+      .join('\n')
+  );
 save('index.html', index);
 removeDir(join(parent, 'kits'));
 renameSync(out, join(parent, 'kits'));

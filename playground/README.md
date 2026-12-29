@@ -209,3 +209,21 @@ Each row below sums six journeys, one per integration with a fresh Chromium cach
 The playground and initial HTML Artwork app fell from 190,561 to 175,844 gzip bytes. Loading Docs, Themes and Examples later shifts some work to navigation. Visiting every workbench screen, including the command menu, cost about 2.6 KB more in the same session.
 
 The measurement script caps the six cached gzip journeys at 1,500,000 bytes for the full playground and 772,688 for Quick reference. Only Quick reference met the 50% reduction goal on this route. The cold Angular DatePicker budget is back to 43,850 bytes.
+
+### Transfer with Kit Explorer installed
+
+The first step opens Adapters in the Kit95 workbench and waits for the HTML Artwork app. The workbench offers a link to [Kit Explorer](../apps/explorer/). The four-kit comparison loads when you follow the link. The [Explorer measurements](../docs/explorer-transfer.md) cover that separate visit.
+
+We repeated the six journeys in Chromium 156 with the new accessibility settings. The table counts HTTP/1.1 bytes. Use `--brotli` or `--no-cache` with [the measurement script](#measure-runtime-reuse) to repeat the second and third rows.
+
+| Encoding and cache   | Full playground | Quick reference |
+| -------------------- | --------------: | --------------: |
+| gzip with caching    |       1,424,010 |         631,186 |
+| Brotli with caching  |       1,350,880 |         603,149 |
+| gzip without caching |       2,042,276 |       1,181,208 |
+
+The first step used 176,009 gzip bytes for the full playground and 32,419 for Quick reference. Both six-visit totals with gzip and caching stayed below their budgets.
+
+## Redistribute the production files
+
+Keep the license and font notices with a build. The workbench includes `KIT95-LICENSE.txt` and `FONT-CREDITS.txt`. A regular Vite build writes `LICENSES.md`. A packed build collects runtime licenses before it combines the preview bundles and writes `LICENSES.txt` and `ANGULAR-LICENSES.txt`. [Kit Explorer](../apps/explorer/) has its own `kits/LICENSES.txt`.

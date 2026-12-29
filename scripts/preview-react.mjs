@@ -4,16 +4,17 @@ import { build } from 'vite';
 
 // Each document runs its own React instance. The playground and both kinds
 // of preview can reuse the same HTTP response, even when opened directly.
-export async function buildReact(examples, assets) {
+export async function buildReact(examples, assets, notices) {
   const host = join(examples, 'react');
   const id = join(import.meta.dirname, 'preview-runtime.mjs');
-  const { output } = await build({
+  const result = await build({
     root: host,
     configFile: false,
     logLevel: 'error',
     resolve: { dedupe: ['react', 'react-dom'] },
     build: {
       target: 'es2026',
+      license: notices.license,
       write: false,
       rolldownOptions: {
         input: id,
@@ -22,6 +23,7 @@ export async function buildReact(examples, assets) {
       }
     }
   });
+  const output = notices.collect(result.output);
   const [entry] = output;
   if (output.length !== 1 || entry.type !== 'chunk' || entry.imports.length)
     throw Error('Expected one React runtime');

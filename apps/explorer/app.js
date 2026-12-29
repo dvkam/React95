@@ -1,3 +1,10 @@
+import {
+  applyDisplay,
+  readPreferences,
+  savePreferences,
+  watchPreferences
+} from '../../playground/src/preferences.ts';
+
 const get = id => document.getElementById(id);
 const filter = get('filter');
 const list = get('controls');
@@ -13,6 +20,52 @@ const source = get('source');
 const docs = get('docs');
 const file = get('file');
 const grid = get('grid');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let preferences = readPreferences();
+
+function apply(doc, kit) {
+  applyDisplay(
+    doc.documentElement,
+    preferences.strongFocus,
+    preferences.reduceMotion || motion.matches,
+    kit
+  );
+}
+function display(settings) {
+  preferences = settings;
+  get('strongFocus').checked = settings.strongFocus;
+  get('startAtExample').checked = settings.startAtExample;
+  get('reduceMotion').checked = settings.reduceMotion || motion.matches;
+  get('reduceMotion').disabled = motion.matches;
+  get('motionNote').hidden = !motion.matches;
+  apply(document, 'kit95');
+  for (const section of grid.querySelectorAll('section')) {
+    const doc = section.querySelector('iframe').contentDocument;
+    if (doc?.documentElement) apply(doc, section.dataset.kit);
+  }
+  updateExampleLink();
+}
+for (const key of ['strongFocus', 'reduceMotion', 'startAtExample']) {
+  get(key).onchange = event => {
+    const next = { ...preferences, [key]: event.currentTarget.checked };
+    display(next);
+    savePreferences(next);
+  };
+}
+motion.onchange = () => display(preferences);
+watchPreferences(display);
+function updateExampleLink() {
+  const link = get('open');
+  if (!link.hasAttribute('href')) return;
+  link.hash = current.contrast
+    ? preferences.startAtExample
+      ? 'example-contrast'
+      : 'contrast'
+    : preferences.startAtExample
+      ? 'example'
+      : '';
+}
+
 const titles = {
   kit95: ['Kit95', 'Windows 95'],
   kit2000: ['Kit2000', 'Windows 2000'],
@@ -141,24 +194,30 @@ function route(changes) {
     ].join('/')
   );
 }
-// Only trusted, generated examples enter these frames. Nothing in a URL
-// or search query supplies markup or code.
+// A browser can request srcdoc stylesheets before it sees the frame's
+// base URL. Resolve the paths against the page that hosts the previews.
+const directory = new URL('./', location.href).href;
 function comparisonDocument({ markup, js, css }, id, high) {
   const theme = high ? 'highContrast' : 'original';
   const { start, content } = markup[id];
   return (
     start.replace('-theme="original"', '-theme="' + theme + '"') +
-    '<base href="./' +
+    '<base href="' +
+    directory +
     current.adapter +
     '/">' +
-    '<link rel="stylesheet" id="theme" href="../styles/' +
+    '<link rel="stylesheet" id="theme" href="' +
+    directory +
+    'styles/' +
     id +
     '-' +
     theme +
     '.css">' +
     '<style>' +
     css.map(row => row[id]).join('') +
-    '</style><link rel="stylesheet" href="../preview.css">' +
+    '</style><link rel="stylesheet" href="' +
+    directory +
+    'preview.css">' +
     content +
     '<script type="module">' +
     js.map(row => row[id]).join('') +
@@ -268,6 +327,7 @@ function render() {
       frame.onload = () => {
         setTheme(frame, id);
         const root = frame.contentDocument?.querySelector('main');
+        if (root) apply(frame.contentDocument, id);
         if (root) new frame.contentWindow.ResizeObserver(fit).observe(root);
       };
       if (kit === 'all') group ??= compare(adapter + '/' + component + '.json');
@@ -334,6 +394,7 @@ async function showCode(id, path, url) {
   const { component, label, adapter } = current;
   get('heading').textContent = titles[id][0] + ' / ' + label;
   get('open').href = url;
+  updateExampleLink();
   file.replaceChildren();
   snippet.textContent = 'Loading example…';
   get('copyStatus').textContent = '';
@@ -408,12 +469,13 @@ get('copy').onclick = async () => {
     get('copyStatus').textContent = 'Press Ctrl+C or Command+C to copy.';
   }
 };
+const versions = JSON.parse(get('versions').textContent);
 get('guide').onclick = () => {
   const kit = current.kit === 'all' ? 'kit95' : current.kit;
-  get('install').textContent = `pnpm --filter ${kit} run build
-pnpm --dir packages/${kit} pack --pack-destination ../..
-pnpm add /path/to/${kit}-0.1.0.tgz`;
+  get('install').textContent = `pnpm run pack:kit ${kit} ../candidates
+pnpm add /path/to/candidates/${kit}-${versions[kit]}.tgz`;
   docs.showModal();
 };
+display(preferences);
 search();
 render();

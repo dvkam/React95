@@ -570,6 +570,35 @@ dialog article {
   padding: 20px;
   overflow: auto;
 }
+article fieldset {
+  margin: 20px 0;
+  padding: 8px 14px;
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+article legend {
+  font-weight: 700;
+}
+article fieldset label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 34px;
+  cursor: pointer;
+}
+article fieldset input {
+  accent-color: var(--blue);
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+}
+article fieldset p,
+#motionNote {
+  font-size: 0.92em;
+  color: #425068;
+  margin-block: 8px;
+}
 article h3 {
   margin: 20px 0 5px;
 }

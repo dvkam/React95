@@ -1,14 +1,18 @@
-/* The native range and choice inputs are transparent. Outline their visible controls. */
-:focus-visible,
-:is(.kit95-checkbox, .kit95-radio, .kit95-slider):has(> input:focus-visible) {
-  outline: 3px solid black !important;
-  outline-offset: 1px !important;
-  box-shadow: 0 0 0 6px white !important;
-}
-
-@media (forced-colors: active) {
+/* Keep the optional outline and its light outer ring together, even
+   when a high contrast theme removes decorative shadows. */
+@layer playground-focus {
   :focus-visible,
-  :is(.kit95-checkbox, .kit95-radio, .kit95-slider):has(> input:focus-visible) {
-    outline-color: Highlight !important;
+  :is(.kit95-checkbox, .kit95-radio, .kit95-slider, .kit95-color-input):has(
+    > input:focus-visible
+  ),
+  .kit95-file-drop-field input:focus-visible + span,
+  .contrast input:focus-visible + span {
+    outline: 3px solid black !important;
+    outline-offset: 1px !important;
+    box-shadow: 0 0 0 6px white !important;
+
+    @media (forced-colors: active) {
+      outline-color: Highlight !important;
+    }
   }
 }
