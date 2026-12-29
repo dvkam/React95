@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { checkContract } from './kit95-contract.mjs';
 import {
   execNodeCli,
   extractTarGz,
@@ -392,6 +393,7 @@ try {
     readFileSync(join(pkgDir, 'package.json'), 'utf8')
   );
   assert.equal(packedPackageJson.name, 'kit95');
+  checkContract(pkgDir);
   assert.ok(!JSON.stringify(packedPackageJson).includes('styled-components'));
   for (const file of walk(join(pkgDir, 'dist'))) {
     if (/\.(?:js|ts|css|map)$/.test(file)) {

@@ -2,7 +2,7 @@
 
 Kit95 is a Windows 95 component library with 34 control families and 59 themes. Kit95 supplies the design as static CSS. Load a theme and the stylesheets for the controls you use. Each framework uses the same styles.
 
-Use [all 34 families](./examples/controls.md) in plain JavaScript or TypeScript, React, Vue, Angular, Svelte and Solid. See [how each integration renders](./ARCHITECTURE.md#what-ships-today).
+Use [all 34 families](./examples/controls.md) in plain JavaScript or TypeScript, React, Vue, Angular, Svelte and Solid. See [how each integration renders](./ARCHITECTURE.md#what-ships-today) and [what the API freeze covers](./docs/kit95-freeze.md).
 
 Run `pnpm run playground` for interactive examples, code snippets and a theme picker. Build the [packed playground](./playground/README.md#compare-framework-adapters) to try all 34 families in each integration and copy the source for each example.
 

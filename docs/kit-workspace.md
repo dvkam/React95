@@ -112,7 +112,7 @@ A recreation gives us dimensions to check. We have no measurements from an origi
 
 ## Rollout
 
-1. **Freeze the Kit95 contract.** Save the packed exports, declaration checks, per-control bytes and browser results for all six apps. Preserve the existing package paths and native form behavior. Record the known gaps per family.
+1. **Keep the [Kit95 baseline](kit95-freeze.md) fixed.** The package check records the exports and declarations. Use the same six consumer apps, browser checks and transfer budgets throughout the move.
 2. **Move Kit95 alone.** Make the root private and move the library to its package. Move the playground and Storybook build paths separately. Compare the packed files and run all consumer tests outside the workspace. Revert the move if resolving a sibling package hides a broken import.
 3. **Prove two kits can coexist.** Start with KitXP. Its shapes will expose assumptions a second square-edged design could hide. Try Window, Button, TextInput and Tabs in all six integrations. Then add NumberInput and grouped SelectNative to test keyboard input, form submission and reset. Verify that the select contains real option groups and options. Test both kits on one page. Keep all other KitXP entries unavailable.
 4. **Fill the shared family list.** Finish KitXP in tested groups. Start Kit2000 when the two-kit boundary holds. Add KitVista Basic before glass. Each new family needs a keyboard example, a server strategy, a size comparison and a visual review in every kit that claims it.
