@@ -1,0 +1,12 @@
+.kitxp-avatar:where(:not([data-no-border=''], [data-no-border='true'])) {
+  color: #103571;
+  border: 2px solid #fff;
+  background: linear-gradient(#eef7ff, #b6d6fc);
+  box-shadow:
+    0 0 0 1px #7092bb,
+    1px 2px 3px #1834584a;
+}
+
+.kitxp-avatar[data-square]:not([data-square='false']) {
+  border-radius: 4px;
+}

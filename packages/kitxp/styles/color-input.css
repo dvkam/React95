@@ -1,0 +1,44 @@
+.kitxp-color-input {
+  height: calc(var(--kitxp-control-height) + 2px);
+  padding: 0 7px;
+  background: linear-gradient(#fff, #f8f6f1 60%, #dfdcce);
+  border: 1px solid var(--kitxp-border-darkest, #123766);
+  border-radius: 4px;
+}
+
+.kitxp-color-input::before,
+.kitxp-color-input::after {
+  content: none;
+}
+
+.kitxp-color-input:hover {
+  box-shadow: inset 0 0 0 2px #ffca65;
+}
+
+.kitxp-color-input:focus-within {
+  outline: 2px solid var(--kitxp-focus);
+  outline-offset: 1px;
+}
+
+.kitxp-color-input:has(> input:disabled) {
+  background: #f3f2eb;
+  border-color: #aea994;
+  box-shadow: none;
+}
+
+.kitxp-color-input__preview {
+  margin: 0;
+  margin-inline-end: 5px;
+  border: 1px solid currentColor;
+}
+
+.kitxp-color-input__chevron {
+  margin: 0;
+  margin-inline-start: 6px;
+  border-width: 5px 5px 0;
+}
+
+.kitxp-color-input .kitxp-separator {
+  height: 16px;
+  border-width: 0 1px;
+}

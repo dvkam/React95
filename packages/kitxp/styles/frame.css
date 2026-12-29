@@ -1,0 +1,31 @@
+.kitxp-frame {
+  --kitxp-frame-inset: inset 0 1px #ffffffcc;
+  border: 1px solid #aea99a;
+  border-radius: 3px;
+}
+
+.kitxp-frame[data-variant='button'] {
+  border-color: var(--kitxp-border-darkest, #123766);
+  background: linear-gradient(#fff, #f6f5f0 63%, #e5e2d5);
+}
+
+.kitxp-frame:where(
+  [data-variant='well'],
+  [data-variant='field'],
+  [data-variant='status']
+) {
+  border-radius: 0;
+  border-color: var(--kitxp-border-dark, #70849f);
+  --kitxp-frame-inset: inset 0 1px 2px #18345821;
+}
+
+.kitxp-frame[data-variant='status'] {
+  border-width: 0;
+  border-inline-end: 1px solid #b2ac98;
+}
+
+.kitxp-frame[data-shadow='true'] {
+  box-shadow:
+    var(--kitxp-frame-inset),
+    2px 3px 5px #1d2b453d;
+}

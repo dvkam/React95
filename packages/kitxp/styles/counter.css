@@ -1,0 +1,15 @@
+.kitxp-counter {
+  border: 1px solid #526780;
+  background: #101c30;
+  border-radius: 4px;
+  padding: 3px;
+  box-shadow:
+    inset 0 0 0 1px #000,
+    0 1px #fff;
+}
+
+.kitxp-counter > [data-digit] {
+  --kitxp-digit-primary-color: #93e8ff;
+  --kitxp-digit-secondary-color: #2f4464;
+  --kitxp-digit-bg-color: #101c30;
+}

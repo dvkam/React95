@@ -64,6 +64,14 @@ node scripts/check-directory-form.mjs ../kit95-apps
 node scripts/check-accessibility.mjs ../kit95-apps --touch
 ```
 
+To test a different kit that exports all 34 families, pass its archive to the same gallery. For example, run the following after [packing KitXP](../internal/contracts/README.md).
+
+```sh
+node scripts/check-parity.mjs ../kit95-apps --kit ../kitxp.tgz --all-browsers --actions
+```
+
+Each app loads the selected kit's public imports and styles. The gallery compares its adapters with its own plain HTML output. The check rejects Kit95 classes, IDs, custom properties and dependencies in another kit's gallery. Omit `--kit` to use the Kit95 installation in the six apps.
+
 The [parity check](../scripts/check-parity.mjs) builds the same gallery in six integrations. It compares each framework to plain HTML in the same browser. Each family gets one sample drawn from the [package inventory](../scripts/standalone-controls.ts). The first page uses the original theme at 480 pixels. The second uses the high contrast theme with right-to-left text at 320 pixels. The browser requests reduced motion so the hourglass holds still.
 
 The gallery checks each sample for horizontal overflow. With `--actions`, it also activates links and buttons, edits fields, selects an option and checks the menu, slider, color preview, calendar, tree and tooltip. The file checks choose and drop files in memory, dismiss a rejected file, request queue removal and change the table sort direction. They check the callback data and keyboard focus. It opens a fresh gallery for each direction so the second set of checks starts with untouched controls.

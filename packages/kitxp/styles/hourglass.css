@@ -1,0 +1,74 @@
+.kitxp-hourglass {
+  --kitxp-hourglass-size: 30px;
+  display: inline-block;
+  width: var(--kitxp-hourglass-size);
+  height: var(--kitxp-hourglass-size);
+}
+
+.kitxp-hourglass > span {
+  position: relative;
+  display: block;
+  width: 68%;
+  height: 100%;
+  margin: auto;
+  background: linear-gradient(90deg, #194891, #6498df 24%, #113d76);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 20%,
+    63% 50%,
+    100% 80%,
+    100% 100%,
+    0 100%,
+    0 80%,
+    37% 50%,
+    0 20%
+  );
+}
+
+.kitxp-hourglass > span::before {
+  content: '';
+  position: absolute;
+  inset: 12% 9%;
+  background:
+    linear-gradient(#ba720e, #ffc246) center / 12% 100% no-repeat,
+    linear-gradient(#f9fcff 25%, #eca22c 25% 48%, #f9fcff 48% 80%, #eca22c 80%);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 10%,
+    55% 50%,
+    100% 90%,
+    100% 100%,
+    0 100%,
+    0 90%,
+    45% 50%,
+    0 10%
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kitxp-hourglass:not([data-kitxp-reduced-motion] *) > span {
+    animation: kitxp-hourglass-turn 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes kitxp-hourglass-turn {
+  0%,
+  74% {
+    transform: rotate(0);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+@media (forced-colors: active) {
+  .kitxp-hourglass > span {
+    background: CanvasText;
+  }
+
+  .kitxp-hourglass > span::before {
+    background: Canvas;
+  }
+}

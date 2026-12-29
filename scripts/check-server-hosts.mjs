@@ -1,25 +1,23 @@
 import assert from 'node:assert/strict';
 import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, join, resolve } from 'node:path';
+import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
 import { build } from 'vite';
 
+import { kitOptions, unpackKit } from '../internal/contracts/packed.mjs';
 import { serverSamples as defaults } from './check-server-controls.mjs';
 import { writeHost } from './server-hosts.mjs';
 
-assert.ok(
-  process.argv[2],
-  'Pass the directory created by verify:package --examples.'
-);
-const examples = resolve(process.argv[2], 'examples');
+const { examples, values } = kitOptions();
 const consumer = createRequire(join(examples, 'html/package.json'));
 const engines = consumer('playwright-core');
 using loader = mkdtempDisposableSync(join(examples, 'html', 'load-'));
 const entry = join(loader.path, 'consumer.mjs');
-writeFileSync(entry, "export const load = name => import('kit95/' + name);");
+const kit = values.kit ? unpackKit(loader.path, values.kit) : 'kit95';
+writeFileSync(entry, `export const load = name => import('${kit}/' + name);`);
 const { load } = await import(pathToFileURL(entry).href);
 const { renderControl } = await load('server');
 const serverSamples = defaults.map(sample =>
@@ -35,7 +33,7 @@ try {
     const doc = server.window.document;
     if (slug === 'tabs') {
       const panel = doc.createElement('div');
-      panel.dataset.kit95Slot = 'draft';
+      panel.setAttribute('data-' + kit + '-slot', 'draft');
       panel.innerHTML =
         '<input form="editor" name="draft" value="Saved"><input form="editor" name="file" type="file">';
       fragments.set(
@@ -52,7 +50,8 @@ try {
 }
 
 async function compile(app, root) {
-  writeHost(app, root, serverSamples);
+  if (values.kit) assert.equal(unpackKit(root, values.kit), kit);
+  writeHost(app, root, serverSamples, kit);
   const configFile =
     app === 'solid'
       ? join(root, '../editor/vite.config.js')
@@ -86,7 +85,7 @@ async function compile(app, root) {
     html = '',
     bootstrap = ''
   } = await import(pathToFileURL(join(root, 'ssr/server.mjs')).href);
-  const shell = `<!doctype html><html lang="en" data-kit95-theme="original"><head>
+  const shell = `<!doctype html><html lang="en" data-${kit}-theme="original"><head>
     <title>Server controls</title><link rel="stylesheet" href="./client.css">${bootstrap}
     </head><body><form id="editor"></form><main>${html}</main><script type="module" src="./client.js"></script></body></html>`;
   let page = render ? await render(shell) : shell;
@@ -303,7 +302,7 @@ for (const app of ['html', 'vue', 'solid', 'svelte', 'angular']) {
   const dir = work.use(mkdtempDisposableSync(join(examples, app, 'server-')));
   roots.set(app, await compile(app, dir.path));
 }
-for (const name of process.argv.includes('--all-browsers')
+for (const name of values['all-browsers']
   ? ['chromium', 'firefox', 'webkit']
   : ['chromium']) {
   const browser = await engines[name].launch(

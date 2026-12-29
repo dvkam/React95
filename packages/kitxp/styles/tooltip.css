@@ -1,0 +1,14 @@
+.kitxp-tooltip {
+  padding: 4px 6px;
+  border: 1px solid currentColor;
+  box-shadow: 2px 2px 3px #081c303d;
+  text-align: start;
+  line-height: 1.3;
+}
+
+/* WebKit can retain the first layout's scroll area after placement. */
+.kitxp-tooltip:not([style*='--kitxp-tooltip-x']) {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+}

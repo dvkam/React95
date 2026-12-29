@@ -1,0 +1,11 @@
+.kitxp-separator {
+  border: none;
+  border-top: 1px solid #b5b1a3;
+  box-shadow: 0 1px #fff;
+}
+
+.kitxp-separator[data-orientation='vertical'] {
+  border: none;
+  border-inline-start: 1px solid #b5b1a3;
+  box-shadow: 1px 0 #fff;
+}

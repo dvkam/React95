@@ -28,13 +28,29 @@ const kit = process.cwd();
 const pkg = JSON.parse(readFileSync(join(kit, 'package.json'), 'utf8'));
 const namespace = pkg.name;
 assert.equal(kit, join(workspace, 'packages', namespace));
-const families = STANDALONE_CONTROLS.filter(({ slug }) =>
-  existsSync(join(kit, 'styles', slug + '.css'))
-);
-assert.ok(families.length);
+const families = STANDALONE_CONTROLS;
+const services = [
+  'server',
+  'fields/server',
+  'hydrate',
+  'hydrate/angular',
+  'hydrate/solid',
+  'hydrate/svelte',
+  'hydrate/vue'
+];
+const themes = ['original', 'highContrast'];
 const entry = { types: './dist/react.d.ts', import: './dist/react.js' };
 const paths = { '.': entry, './react': entry };
-for (const name of ['common', 'controls', 'themes/original'])
+for (const name of services)
+  paths['./' + name] = {
+    types: './dist/' + name + '.d.ts',
+    import: './dist/' + name + '.js'
+  };
+for (const name of [
+  'common',
+  'controls',
+  ...themes.map(name => 'themes/' + name)
+])
   paths['./' + name + '.css'] = './dist/' + name + '.css';
 for (const family of families) {
   for (const [path, target] of Object.entries(
@@ -67,6 +83,7 @@ write(
     .join('\n')
 );
 input.react = join(src, 'react.ts');
+for (const name of services) input[name] = join(src, name + '.ts');
 
 const declarations = Object.values(input).map(path =>
   relative(stage.path, path)
@@ -100,6 +117,21 @@ const common = styles('common');
 style('common', common);
 const imports = [],
   overrides = [];
+const uses = {
+  'date-picker': [
+    'button',
+    'number-input',
+    'select',
+    'toolbar',
+    'window',
+    'scrollview'
+  ],
+  'text-input': ['scrollview'],
+  'filter-bar': ['button'],
+  'presence-group': ['button'],
+  'token-field': ['button'],
+  'version-compare': ['button', 'frame', 'slider']
+};
 for (const { slug, css } of families) {
   const files =
     slug === 'tabs'
@@ -114,20 +146,6 @@ for (const { slug, css } of families) {
         : [css.source];
   const base = files.map(file => "@import './" + file + "';").join('\n');
   const extra = styles(slug);
-  const uses = {
-    'date-picker': [
-      'button',
-      'number-input',
-      'select',
-      'toolbar',
-      'window',
-      'scrollview'
-    ],
-    'filter-bar': ['button'],
-    'presence-group': ['button'],
-    'token-field': ['button'],
-    'version-compare': ['button', 'frame', 'slider']
-  };
   const parts = (uses[slug] ?? []).map(styles);
   style(slug, [base, common, ...parts, extra].join('\n'));
   imports.push(base);
@@ -135,7 +153,7 @@ for (const { slug, css } of families) {
 }
 style('controls', [...imports, common, ...overrides].join('\n'));
 mkdirSync(join(src, 'themes'));
-style('themes/original', styles('original'));
+for (const name of themes) style('themes/' + name, styles(name));
 
 await build({
   configFile: false,

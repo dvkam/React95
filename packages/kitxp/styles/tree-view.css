@@ -1,0 +1,50 @@
+.kitxp-tree-view {
+  background: var(--kitxp-canvas, #fff);
+  color: var(--kitxp-canvas-text, #111);
+  padding: 4px;
+}
+
+.kitxp-tree-group {
+  padding-inline-start: 18px;
+}
+
+.kitxp-tree-item::before {
+  top: calc(var(--kitxp-control-height) / 2);
+  border-top: 1px dotted #727272;
+}
+
+.kitxp-tree-item::after {
+  border-inline-start: 1px dotted #727272;
+}
+
+.kitxp-tree-view > .kitxp-tree-item:first-child::after {
+  top: calc(var(--kitxp-control-height) / 2);
+}
+
+.kitxp-tree-item:last-child::after {
+  bottom: calc(100% - var(--kitxp-control-height) / 2 - 1px);
+}
+
+.kitxp-tree-summary::before {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  font:
+    bold 12px/10px Arial,
+    sans-serif;
+  background: linear-gradient(#fff, #ecf1f8);
+  border: 1px solid #8193ae;
+  color: #153869;
+}
+
+.kitxp-tree-title {
+  padding: 1px 5px;
+  min-height: var(--kitxp-control-height);
+  min-width: min(100%, var(--kitxp-control-height));
+  text-shadow: none;
+}
+
+.kitxp-tree-summary:has(> [data-disabled]) {
+  text-shadow: none;
+}

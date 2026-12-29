@@ -1,18 +1,14 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { kitOptions, unpackKit } from '../internal/contracts/packed.mjs';
 import { STANDALONE_CONTROLS } from './standalone-controls.ts';
 
-const directory = process.argv[2];
-if (!directory || directory.startsWith('--')) {
-  throw new Error('Pass the directory created by verify:package --examples.');
-}
-const examples = resolve(directory, 'examples');
+const { examples, values } = kitOptions();
 const react = join(examples, 'react');
-const requireApp = createRequire(join(react, 'package.json'));
 const engines = createRequire(join(examples, 'html/package.json'))(
   'playwright-core'
 );
@@ -23,10 +19,10 @@ const families = STANDALONE_CONTROLS.map(({ slug, smokeCheck, cssMarkers }) => {
 
 // Use the same component tree on the server and in the browser. Exercise
 // composition and generated IDs with two copies of every family on one page.
-function fixtureSource() {
+function fixtureSource(kit) {
   const imports = STANDALONE_CONTROLS.map(
     ({ slug, components }) =>
-      `import { ${components.join(', ')} } from 'kit95/${slug}/react';`
+      `import { ${components.join(', ')} } from '${kit}/${slug}/react';`
   );
   const controls = families.map(({ component }) => component);
   return `
@@ -179,7 +175,7 @@ function fixtureSource() {
       useLayoutEffect(restore, [restore]);
       useEffect(() => { ready(); }, []);
       return ['original', 'highContrast'].map(theme =>
-        h('section', { key: theme, 'data-kit95-theme': theme },
+        h('section', { key: theme, ['data-${kit}-theme']: theme },
           h(ChoiceEvents),h(ControlledChoices),
           h('div',{'data-native-calendar':''},h(DatePickerWithNativeMonth,{date:'1995-08-24'})),
           fixtures.map(fixture =>
@@ -196,13 +192,15 @@ async function buildFixture() {
   try {
     const app = join(scratch, 'app.mjs');
     const client = join(scratch, 'client.mjs');
-    writeFileSync(app, fixtureSource());
+    const kit = values.kit ? unpackKit(scratch, values.kit) : 'kit95';
+    const requireApp = createRequire(app);
+    writeFileSync(app, fixtureSource(kit));
     writeFileSync(
       client,
       `
       import { createElement } from 'react';
       import { hydrateRoot } from 'react-dom/client';
-      import { captureTextInputDraft } from 'kit95/text-input/react';
+      import { captureTextInputDraft } from '${kit}/text-input/react';
       import { App } from './app.mjs';
       window.sliderEdits = [];
       window.colorEdits = [];
@@ -227,7 +225,7 @@ async function buildFixture() {
     const markup = renderToString(createElement(App));
     const css = ['controls', 'themes/original', 'themes/highContrast']
       .map(path =>
-        readFileSync(requireApp.resolve('kit95/' + path + '.css'), 'utf8')
+        readFileSync(requireApp.resolve(kit + '/' + path + '.css'), 'utf8')
       )
       .join('\n');
     const html = `<!doctype html><meta charset="utf-8"><style>${css}</style><main id="root">${markup}</main>`;
@@ -247,7 +245,7 @@ async function buildFixture() {
       asset => asset.type === 'chunk' && asset.isEntry
     );
     assert.ok(script, 'Missing hydration script');
-    return { html, script: script.code };
+    return { html, kit, script: script.code };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -321,7 +319,7 @@ async function checkPickerEvents(page, first, level) {
   assert.deepEqual(colors, ['#112233', '#aabbcc', ['#aabbcc', '#aabbcc']]);
 }
 
-async function checkPage(page, { html, script }) {
+async function checkPage(page, { html, script, kit }) {
   page.setDefaultTimeout(7000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -329,7 +327,7 @@ async function checkPage(page, { html, script }) {
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.setContent(html);
-  const first = page.locator('section[data-kit95-theme="original"]');
+  const first = page.locator(`section[data-${kit}-theme="original"]`);
   // These two months start on Tuesday and have 31 days. The grid can
   // reflect both edits without adding or removing a single day button.
   const calendar = first.locator('[data-native-calendar]');
@@ -344,17 +342,19 @@ async function checkPage(page, { html, script }) {
   await sheets.selectOption(['a4', 'a5']);
   const level = first.locator('input[name=volume]');
   const previews = () =>
-    first.evaluate(section =>
-      ['input[name=accent]', 'input[name=volume]'].map(selector => {
-        const input = section.querySelector(selector);
-        const styled = input.parentElement.querySelector(
-          '.kit95-color-input__preview,.kit95-slider-thumb'
-        );
-        return [
-          getComputedStyle(input).opacity,
-          getComputedStyle(styled).visibility
-        ];
-      })
+    first.evaluate(
+      (section, scope) =>
+        ['input[name=accent]', 'input[name=volume]'].map(selector => {
+          const input = section.querySelector(selector);
+          const styled = input.parentElement.querySelector(
+            '.' + scope + '-color-input__preview,.' + scope + '-slider-thumb'
+          );
+          return [
+            getComputedStyle(input).opacity,
+            getComputedStyle(styled).visibility
+          ];
+        }),
+      kit
     );
   assert.deepEqual(await previews(), [
     ['1', 'hidden'],
@@ -380,7 +380,7 @@ async function checkPage(page, { html, script }) {
   const numbers = first.locator('[data-family="number-input"] form');
   const copies = numbers.locator('input[name=copies]');
   const empty = page.locator(
-    'section[data-kit95-theme="highContrast"] input[name=copies]'
+    `section[data-${kit}-theme="highContrast"] input[name=copies]`
   );
   const submitted = () =>
     numbers.evaluate(form => Object.fromEntries(new FormData(form)));
@@ -400,28 +400,34 @@ async function checkPage(page, { html, script }) {
   const edited = 'First line\nSecond line';
   assert.equal(await notes.inputValue(), original);
   const cleared = page.locator(
-    'section[data-kit95-theme="highContrast"] textarea[name="notes"]'
+    `section[data-${kit}-theme="highContrast"] textarea[name="notes"]`
   );
   await cleared.fill('');
   await notes.fill(edited);
   await notes.evaluate(field => field.setSelectionRange(2, 7, 'backward'));
-  const before = await page.evaluateHandle(fixtures => {
-    const root = document.getElementById('root');
-    for (const { slug, selector } of fixtures) {
-      const copies = root.querySelectorAll('[data-family="' + slug + '"]');
-      if (
-        copies.length !== 2 ||
-        !Array.from(copies).every(copy => copy.querySelector(selector))
-      ) {
-        throw new Error('Missing SSR markup for ' + slug);
+  const before = await page.evaluateHandle(
+    fixtures => {
+      const root = document.getElementById('root');
+      for (const { slug, selector } of fixtures) {
+        const copies = root.querySelectorAll('[data-family="' + slug + '"]');
+        if (
+          copies.length !== 2 ||
+          !Array.from(copies).every(copy => copy.querySelector(selector))
+        ) {
+          throw new Error('Missing SSR markup for ' + slug);
+        }
       }
-    }
-    const nodes = Array.from(root.querySelectorAll('*'));
-    const ids = nodes.map(node => node.id).filter(Boolean);
-    if (new Set(ids).size !== ids.length)
-      throw new Error('Duplicate server IDs');
-    return { nodes, ids, active: document.activeElement };
-  }, families);
+      const nodes = Array.from(root.querySelectorAll('*'));
+      const ids = nodes.map(node => node.id).filter(Boolean);
+      if (new Set(ids).size !== ids.length)
+        throw new Error('Duplicate server IDs');
+      return { nodes, ids, active: document.activeElement };
+    },
+    families.map(({ slug, selector }) => ({
+      slug,
+      selector: selector.replaceAll('kit95-', kit + '-')
+    }))
+  );
   await page.addScriptTag({ content: script });
   await page.waitForFunction(() => window.committed || window.issues?.length);
   assert.deepEqual(await page.evaluate(() => window.issues), []);
@@ -655,7 +661,7 @@ async function checkPage(page, { html, script }) {
 }
 
 const fixture = await buildFixture();
-const browsers = process.argv.includes('--all-browsers')
+const browsers = values['all-browsers']
   ? ['chromium', 'firefox', 'webkit']
   : ['chromium'];
 for (const name of browsers) {

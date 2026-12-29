@@ -1,0 +1,23 @@
+.kitxp-filter-bar {
+  border: 1px solid #b6b19c;
+  border-radius: 4px;
+  background:
+    linear-gradient(#fff7, transparent), var(--kitxp-material, #ece9d8);
+}
+
+.kitxp-filter-bar > ul .kitxp-button {
+  background: linear-gradient(#fbfdff, #d9e8ff);
+  border-color: #657fad;
+  color: #16386f;
+}
+
+.kitxp-filter-bar__panel {
+  border: 1px solid #a1b5d3;
+  border-radius: 3px;
+  background: #f3f7ff;
+}
+
+.kitxp-filter-bar__fields select {
+  border: 1px solid var(--kitxp-border-dark, #70849f);
+  padding-inline: 3px;
+}

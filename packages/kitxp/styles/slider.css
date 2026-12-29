@@ -1,0 +1,105 @@
+.kitxp-slider {
+  --kitxp-slider-focus-size: 34px;
+  --kitxp-slider-accent: #529443;
+}
+
+.kitxp-slider:not([data-orientation='vertical']) {
+  min-height: 32px;
+  max-width: 100%;
+}
+
+.kitxp-slider[data-orientation='vertical'] {
+  min-width: 32px;
+}
+
+.kitxp-slider:hover {
+  --kitxp-slider-accent: #e69727;
+}
+
+.kitxp-slider-groove {
+  border: 1px solid #8e917f;
+  border-radius: 2px;
+  box-shadow: 0 1px #fff;
+  background: #d7d4be;
+}
+
+.kitxp-slider-groove::before {
+  content: none;
+}
+
+.kitxp-slider:not([data-orientation='vertical']) > .kitxp-slider-groove {
+  height: 5px;
+}
+
+.kitxp-slider[data-orientation='vertical'] > .kitxp-slider-groove {
+  width: 5px;
+}
+
+.kitxp-slider-thumb {
+  border-radius: 3px;
+  border: 1px solid var(--kitxp-border-darkest, #123766);
+  background: linear-gradient(90deg, #fff, #f8f6f1, #d6d2c2);
+  box-shadow:
+    inset 0 3px var(--kitxp-slider-accent),
+    inset 0 -3px var(--kitxp-slider-accent);
+  outline: none;
+}
+
+.kitxp-slider:not([data-orientation='vertical']) > .kitxp-slider-thumb {
+  position: absolute;
+  width: 15px;
+  height: 25px;
+  inset-inline-start: var(--kitxp-slider-position, 0%);
+  top: 50%;
+  margin-inline-start: -7.5px;
+  transform: translateY(-50%);
+}
+
+.kitxp-slider[data-orientation='vertical'] > .kitxp-slider-thumb {
+  position: absolute;
+  width: 25px;
+  height: 15px;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(#fff, #f8f6f1, #d6d2c2);
+  box-shadow:
+    inset 3px 0 var(--kitxp-slider-accent),
+    inset -3px 0 var(--kitxp-slider-accent);
+}
+
+.kitxp-slider:has(> input:disabled) > .kitxp-slider-thumb {
+  border-color: #a7a597;
+  background: #f3f2eb;
+  box-shadow: none;
+}
+
+.kitxp-slider-tick {
+  color: #465679;
+  border-width: 1px 0 0 1px;
+}
+
+.kitxp-slider[data-orientation='vertical'] > .kitxp-slider-tick {
+  border-width: 0 0 1px;
+}
+
+.kitxp-slider:focus-within::before {
+  outline: 2px dotted currentColor;
+  inset: -2px -10px;
+  width: auto;
+  height: auto;
+}
+
+.kitxp-slider[data-orientation='vertical']:focus-within::before {
+  inset: -10px -2px;
+}
+
+@media (pointer: coarse) {
+  .kitxp-slider:not([data-orientation='vertical']) {
+    min-height: 44px;
+  }
+
+  .kitxp-slider[data-orientation='vertical'] {
+    min-width: 44px;
+  }
+}
