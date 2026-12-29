@@ -81,9 +81,15 @@ async function measure({ buttons, image, blank }) {
   });
 }
 
-async function check(browser, { name: kit, css }, hasTouch, glass = false) {
+async function check(
+  browser,
+  { name: kit, css },
+  hasTouch,
+  glass = false,
+  rootSize = 16
+) {
   const page = await browser.newPage({
-    viewport: { width: 840, height: 360 },
+    viewport: { width: 840, height: 440 },
     hasTouch,
     reducedMotion: 'reduce'
   });
@@ -97,7 +103,7 @@ async function check(browser, { name: kit, css }, hasTouch, glass = false) {
        </div><div class="${kit}-window-content"></div></div></section>`
       )
     );
-    await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css}</style>
+    await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css}html{font-size:${rootSize}px}</style>
     <main style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${fixtures.join('')}</main>`);
     assert.equal(
       await page.evaluate(() => matchMedia('(pointer:coarse)').matches),
@@ -161,6 +167,7 @@ async function check(browser, { name: kit, css }, hasTouch, glass = false) {
           active: i % 4 < 2,
           zoom: i < 4 ? 1 : 2,
           hasTouch,
+          rootSize,
           glass,
           hover: index !== -1,
           ...sample
@@ -305,6 +312,11 @@ for (const name of ['chromium', 'firefox', 'webkit']) {
         ...(await check(browser, kit, false)),
         ...(await check(browser, kit, true))
       ];
+      // Text scaling alone can push a symbol over the beveled edge.
+      if (kit.name === 'kit95') {
+        for (const size of [24, 32])
+          details.push(...(await check(browser, kit, false, false, size)));
+      }
       const text = await titles(browser, kit, false);
       if (kit.name === 'kitvista') {
         const effect = await titles(browser, kit, true);

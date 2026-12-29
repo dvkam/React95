@@ -10,6 +10,8 @@ Kit95 uses a `#c0c0c0` face and a `#000080` caption. At the top and left of a wi
 
 Kit2000 uses a warmer `#d4d0c8` face. Its active caption starts at `#0a246a`. White on the pale end, `#a6caf0`, gives only 1.70:1 contrast. The kit reserves that color for the space after the title. A long title can take up the entire space. The gradient reverses in right-to-left layouts.
 
+[Display Properties in Windows 95](https://guidebookgallery.org/pics/gui/settings/display/win95.png) and [Windows 2000](https://guidebookgallery.org/pics/gui/settings/display/win2000pro.png) show an 11 by 21 px horizontal slider thumb that points down. The [Windows 95 volume control](https://guidebookgallery.org/pics/gui/applications/multimedia/volume/win95-1-1.png) has a rectangular vertical thumb. Only a slider with marks needs extra space for labels.
+
 For compact desktop captions, place the title and caption buttons in the header and put the content pane immediately after it. The transparent button edges extend into the frame and the padding above the content. Standalone headers keep room for the whole target.
 
 ## Windows XP Professional
