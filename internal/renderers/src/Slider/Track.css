@@ -8,6 +8,7 @@
 
 .kit95-slider:where(:not([data-orientation='vertical'])) {
   width: var(--kit95-slider-size, 100%);
+  min-height: 24px;
   margin-bottom: 1.5rem;
 }
 
@@ -20,7 +21,7 @@
   top: -2px;
   left: -15px;
   width: calc(100% + 30px);
-  height: var(--kit95-slider-focus-size, 39px);
+  height: var(--kit95-slider-focus-size, 28px);
 }
 
 .kit95-slider:where(:focus-within)::before {
@@ -41,7 +42,7 @@
 .kit95-slider-groove {
   box-sizing: border-box;
   position: absolute;
-  border: 2px solid var(--kit95-border-dark, #808080);
+  border: 1px solid var(--kit95-border-dark, #808080);
   border-right-color: var(--kit95-border-lightest, #ffffff);
   border-bottom-color: var(--kit95-border-lightest, #ffffff);
 }
@@ -51,7 +52,7 @@
   left: 0;
   top: 50%;
   transform: translateY(-50%);
-  height: 8px;
+  height: 4px;
   width: 100%;
 }
 
@@ -59,10 +60,9 @@
   position: absolute;
   inset: 0;
   content: '';
-  border: 2px solid var(--kit95-border-darkest, #000000);
+  border: 1px solid var(--kit95-border-darkest, #000000);
   border-right-color: var(--kit95-border-light, #dfdfdf);
   border-bottom-color: var(--kit95-border-light, #dfdfdf);
-  box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.2);
 }
 
 :where(.kit95-slider[data-variant='flat']) > .kit95-slider-groove {
@@ -83,19 +83,21 @@
   position: relative;
   color: var(--kit95-material-text, #000000);
   background: var(--kit95-material, #c0c0c0);
-  border: 2px solid var(--kit95-border-lightest, #ffffff);
+  border: 1px solid var(--kit95-border-lightest, #ffffff);
   border-right-color: var(--kit95-border-darkest, #000000);
   border-bottom-color: var(--kit95-border-darkest, #000000);
   box-shadow:
-    inset 1px 1px 0 1px var(--kit95-border-light, #dfdfdf),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #808080);
+    inset 1px 1px var(--kit95-border-light, #dfdfdf),
+    inset -1px -1px var(--kit95-border-dark, #808080);
 }
 
 :where(.kit95-slider:not([data-orientation='vertical'])) > .kit95-slider-thumb {
-  height: 32px;
-  width: 18px;
-  top: 2px;
-  inset-inline-start: calc(var(--kit95-slider-position, 0%) - 9px);
+  position: absolute;
+  height: 21px;
+  width: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline-start: calc(var(--kit95-slider-position, 0%) - 6px);
 }
 
 :where(.kit95-slider[data-variant='flat']) > .kit95-slider-thumb {
@@ -134,5 +136,11 @@
     color: GrayText;
     border-color: GrayText;
     outline-color: GrayText;
+  }
+}
+
+@media (pointer: coarse) {
+  .kit95-slider:where(:not([data-orientation='vertical'])) {
+    min-height: 44px;
   }
 }

@@ -2,10 +2,12 @@
   display: inline-flex;
   align-items: center;
   position: relative;
-  margin: 8px 0;
+  margin: 0;
+  min-width: 24px;
+  min-height: 24px;
   cursor: pointer;
   user-select: none;
-  font-size: 1rem;
+  font-size: 0.75rem;
   color: var(--kit95-material-text, #000000);
 }
 
@@ -28,10 +30,10 @@
 
 .kit95-radio :where(.kit95-switch__input) {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   margin: 0;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   opacity: 0;
   z-index: -1;
 }
@@ -40,11 +42,11 @@
   box-sizing: border-box;
   position: relative;
   flex: none;
-  width: 20px;
-  height: 20px;
-  margin-right: 0.5rem;
+  width: 13px;
+  height: 13px;
+  margin-inline-end: 4px;
   padding: 2px;
-  border: 2px solid var(--kit95-border-lightest, #ffffff);
+  border: 1px solid var(--kit95-border-lightest, #ffffff);
   border-left-color: var(--kit95-border-dark, #808080);
   border-top-color: var(--kit95-border-dark, #808080);
   border-radius: 50%;
@@ -56,7 +58,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px solid var(--kit95-border-light, #dfdfdf);
+  border: 1px solid var(--kit95-border-light, #dfdfdf);
   border-left-color: var(--kit95-border-darkest, #000000);
   border-top-color: var(--kit95-border-darkest, #000000);
   border-radius: 50%;
@@ -92,7 +94,7 @@
   transform: translate(-50%, -50%);
   border-radius: 50%;
   /* A border survives forced colors and printing without background graphics. */
-  border: 3px solid var(--kit95-radio-mark, var(--kit95-checkmark, #000000));
+  border: 2px solid var(--kit95-radio-mark, var(--kit95-checkmark, #000000));
 }
 
 .kit95-radio :where(.kit95-switch__label) {
@@ -104,5 +106,12 @@
 .kit95-radio .kit95-switch__input:focus ~ .kit95-switch__label,
 .kit95-radio .kit95-switch__input:not(:disabled) ~ .kit95-switch__label:active,
 .kit95-radio .kit95-switch__input:focus-visible + .kit95-radio__box:last-child {
-  outline: 2px dotted var(--kit95-material-text, #000000);
+  outline: 1px dotted var(--kit95-material-text, #000000);
+}
+
+@media (pointer: coarse) {
+  .kit95-radio {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

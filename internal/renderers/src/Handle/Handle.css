@@ -4,7 +4,7 @@
   box-sizing: border-box;
   height: var(--kit95-handle-size);
   width: 5px;
-  border: 2px solid var(--kit95-border-lightest, #ffffff);
+  border: 1px solid var(--kit95-border-lightest, #ffffff);
   border-right-color: var(--kit95-border-dark, #808080);
   border-bottom-color: var(--kit95-border-dark, #808080);
   background: var(--kit95-material, #c0c0c0);

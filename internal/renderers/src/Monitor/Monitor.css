@@ -50,12 +50,12 @@
 .kit95-monitor-screen {
   position: relative;
   box-sizing: border-box;
-  padding: 2px;
-  font-size: 1rem;
+  padding: 1px;
+  font-size: 0.75rem;
   line-height: 1.5;
   width: 100%;
   height: 100%;
-  border: 2px solid var(--kit95-border-dark, #808080);
+  border: 1px solid var(--kit95-border-dark, #808080);
   border-right-color: var(--kit95-border-lightest, #ffffff);
   border-bottom-color: var(--kit95-border-lightest, #ffffff);
 }
@@ -64,7 +64,7 @@
   position: absolute;
   inset: 0;
   content: '';
-  border: 2px solid var(--kit95-border-darkest, #000000);
+  border: 1px solid var(--kit95-border-darkest, #000000);
   border-right-color: var(--kit95-border-light, #dfdfdf);
   border-bottom-color: var(--kit95-border-light, #dfdfdf);
   pointer-events: none;
@@ -101,9 +101,9 @@
   top: calc(100% + 8px);
   width: 150%;
   height: 4px;
-  border: 2px solid var(--kit95-border-dark, #808080);
+  border: 1px solid var(--kit95-border-dark, #808080);
   border-bottom: none;
   box-shadow:
-    inset 1px 1px 0 1px var(--kit95-border-lightest, #ffffff),
+    inset 1px 1px var(--kit95-border-lightest, #ffffff),
     1px 1px 0 1px var(--kit95-border-darkest, #000000);
 }

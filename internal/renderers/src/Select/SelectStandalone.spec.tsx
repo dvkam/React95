@@ -63,7 +63,7 @@ describe('standalone Select', () => {
     const form = getByRole('form') as HTMLFormElement;
     ref.current?.focus();
     expect(trigger).toHaveFocus();
-    expect(trigger.parentElement).toHaveStyle({ height: '36px' });
+    expect(trigger.parentElement).toHaveStyle({ height: '28px' });
     fireEvent.keyDown(trigger, { key: 'ArrowDown' });
     const menu = getByRole('listbox', { name: 'Choice' });
     expect(trigger).toHaveAttribute('aria-controls', menu.id);

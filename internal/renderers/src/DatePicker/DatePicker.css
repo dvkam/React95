@@ -6,11 +6,11 @@
 @import '../Window/Window.css';
 
 .kit95-date-picker {
-  /* The 234px calendar, content padding and frame use 278px together.
+  /* The 234px calendar, content padding and frame use 262px together.
      Shrink the outside margins first when the page gets narrow. */
   max-width: 100%;
   margin-block: 20px;
-  margin-inline: clamp(0px, (100% - 278px) / 2, 20px);
+  margin-inline: clamp(0px, (100% - 262px) / 2, 20px);
 }
 
 .kit95-date-picker .kit95-toolbar {
@@ -51,8 +51,8 @@
 
 .kit95-date-picker__cell {
   text-align: center;
-  height: 1.5em;
-  line-height: 1.5em;
+  height: max(24px, 1.5em);
+  line-height: max(24px, 1.5em);
   width: 14.28%;
 }
 

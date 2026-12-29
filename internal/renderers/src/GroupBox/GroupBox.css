@@ -1,12 +1,12 @@
 .kit95-groupbox {
   position: relative;
   margin-top: 8px;
-  padding: 16px;
-  border: 2px solid var(--kit95-border-lightest, #ffffff);
+  padding: 12px;
+  border: 1px solid var(--kit95-border-lightest, #ffffff);
   box-shadow:
-    -1px -1px 0 1px var(--kit95-border-dark, #808080),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #808080);
-  font-size: 1rem;
+    -1px -1px var(--kit95-border-dark, #808080),
+    inset -1px -1px var(--kit95-border-dark, #808080);
+  font-size: 0.75rem;
   color: var(--kit95-material-text, #000000);
 }
 
@@ -26,9 +26,9 @@
   position: absolute;
   top: 0;
   left: 8px;
-  transform: translateY(calc(-50% - 2px));
-  padding: 0 8px;
-  font-size: 1rem;
+  transform: translateY(calc(-50% - 1px));
+  padding: 0 3px;
+  font-size: 0.75rem;
   background: var(--kit95-material, #c0c0c0);
 }
 

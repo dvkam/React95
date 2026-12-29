@@ -116,12 +116,12 @@ describe('<Window />', () => {
     ) as HTMLSpanElement;
 
     expect(getComputedStyle(plainWindow).position).toBe('relative');
-    expect(getComputedStyle(plainWindow).padding).toBe('4px');
+    expect(getComputedStyle(plainWindow).padding).toBe('2px');
     expect(getComputedStyle(plainWindow).boxShadow).toContain(
-      'rgba(0, 0, 0, 0.35) 4px 4px 10px'
+      'rgba(0, 0, 0, 0.25) 2px 2px'
     );
     expect(getComputedStyle(flatWindow).boxShadow).not.toContain(
-      'rgba(0, 0, 0, 0.35)'
+      'rgba(0, 0, 0, 0.25)'
     );
     expect(getComputedStyle(handle).cursor).toBe('nwse-resize');
   });

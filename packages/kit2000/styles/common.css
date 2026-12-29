@@ -1,7 +1,7 @@
 /* Each classic edge has a one-pixel highlight and a one-pixel shadow. */
 :where([class^='kit2000-'], [class*=' kit2000-']) {
   --kit2000-face-size: var(--kit2000-font-size, 0.75rem);
-  --kit2000-control-height: max(24px, 1.5625rem);
+  --kit2000-control-height: max(24px, 1.5rem);
   --kit2000-focus: var(--kit2000-header-background, #0a246a);
   --kit2000-outset: var(--kit2000-border-lightest, #fff)
     var(--kit2000-border-darkest, #404040)

@@ -135,8 +135,8 @@ describe('layout controls', () => {
       </>
     );
     expect(container.querySelector('.kit95-separator')).toHaveStyle({
-      height: '21px',
-      borderLeftWidth: '2px'
+      height: '16px',
+      borderLeftWidth: '1px'
     });
     const rows = container.querySelectorAll('.kit95-toolbar');
     expect(rows).toHaveLength(2);

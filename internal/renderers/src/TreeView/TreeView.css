@@ -29,10 +29,10 @@
 .kit95-tree-item::before {
   content: '';
   position: absolute;
-  top: 17.5px;
-  inset-inline-start: 5.5px;
+  top: 12px;
+  inset-inline-start: 5px;
   width: 22px;
-  border-top: 2px dashed var(--kit95-border-dark, #808080);
+  border-top: 1px dotted var(--kit95-border-dark, #808080);
 }
 
 /* Stop at the last item's elbow without covering the host background. */
@@ -41,20 +41,20 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  inset-inline-start: 5.5px;
-  border-inline-start: 2px dashed var(--kit95-border-dark, #808080);
+  inset-inline-start: 5px;
+  border-inline-start: 1px dotted var(--kit95-border-dark, #808080);
 }
 
 .kit95-tree-view > .kit95-tree-item:where(:first-child)::after {
-  top: 20px;
+  top: 12px;
 }
 
 .kit95-tree-group > :where(.kit95-tree-item:first-child)::after {
-  top: -18px;
+  top: -12px;
 }
 
 .kit95-tree-item:where(:last-child)::after {
-  bottom: calc(100% - 19.5px);
+  bottom: calc(100% - 13px);
 }
 
 .kit95-tree-details {
@@ -99,7 +99,7 @@
   display: block;
   width: 8px;
   height: 9px;
-  border: 2px solid #808080;
+  border: 1px solid #808080;
   padding-inline-start: 1px;
   background: #fff;
   color: #000000;
@@ -117,8 +117,9 @@
   background: none;
   border: 0;
   font-family: inherit;
-  font-size: 1rem;
-  padding-block: 8px;
+  font-size: 0.75rem;
+  min-height: 24px;
+  padding-block: 2px;
   margin: 0;
   text-align: start;
 }
@@ -203,5 +204,21 @@
   .kit95-tree-title:where([data-disabled]),
   .kit95-tree-title:where([data-disabled]) > :where(.kit95-tree-text) {
     color: GrayText;
+  }
+}
+
+@media (pointer: coarse) {
+  .kit95-tree-title {
+    min-height: 44px;
+  }
+  .kit95-tree-item::before,
+  .kit95-tree-view > .kit95-tree-item:where(:first-child)::after {
+    top: 22px;
+  }
+  .kit95-tree-group > :where(.kit95-tree-item:first-child)::after {
+    top: -22px;
+  }
+  .kit95-tree-item:where(:last-child)::after {
+    bottom: calc(100% - 23px);
   }
 }

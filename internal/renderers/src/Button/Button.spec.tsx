@@ -338,8 +338,8 @@ describe('<Button />', () => {
       const button = getByRole('button', { name: 'X' });
 
       expect(button).toHaveClass(BUTTON_CLASS_NAME);
-      expect(getComputedStyle(button).height).toBe('27px');
-      expect(getComputedStyle(button).width).toBe('31px');
+      expect(getComputedStyle(button).height).toBe('24px');
+      expect(getComputedStyle(button).width).toBe('24px');
     });
 
     it('supports NumberInput spin buttons across default and flat variants', () => {

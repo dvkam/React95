@@ -6,8 +6,8 @@
   border-right-color: var(--kit95-border-darkest, #000000);
   border-bottom-color: var(--kit95-border-darkest, #000000);
   box-shadow:
-    inset 1px 1px 0px 1px var(--kit95-border-lightest, #ffffff),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #808080);
+    inset 1px 1px var(--kit95-border-lightest, #ffffff),
+    inset -1px -1px var(--kit95-border-dark, #808080);
 }
 
 :where(.kit95-button[data-variant='raised'][data-active])::before,
@@ -21,8 +21,8 @@
   border-right-color: var(--kit95-border-light, #dfdfdf);
   border-bottom-color: var(--kit95-border-light, #dfdfdf);
   box-shadow:
-    inset 1px 1px 0px 1px var(--kit95-border-dark, #808080),
-    inset -1px -1px 0 1px var(--kit95-border-lightest, #ffffff);
+    inset 1px 1px var(--kit95-border-dark, #808080),
+    inset -1px -1px var(--kit95-border-lightest, #ffffff);
 }
 
 :where(.kit95-button[data-variant='flat']) {
@@ -59,7 +59,7 @@
       [data-disabled]
     ):active
 )::after {
-  outline: 2px dotted var(--kit95-material-text, #000000);
+  outline: 1px dotted var(--kit95-material-text, #000000);
 }
 
 :where(.kit95-button[data-variant='thin'], .kit95-button[data-variant='menu']) {

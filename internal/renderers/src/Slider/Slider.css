@@ -1,21 +1,22 @@
 @import './Track.css';
 
 .kit95-slider {
-  --kit95-slider-focus-size: 39px;
+  --kit95-slider-focus-size: 28px;
 }
 
 .kit95-slider:where([data-marks]) {
-  --kit95-slider-focus-size: 41px;
+  --kit95-slider-focus-size: 30px;
 }
 
 .kit95-slider:where([data-orientation='vertical']) {
   width: auto;
+  min-width: 24px;
   height: var(--kit95-slider-size, 100%);
   margin: 0 1.5rem 0 0;
 }
 
 .kit95-slider:where([data-orientation='vertical'])::before {
-  left: -6px;
+  left: -2px;
   top: -15px;
   width: var(--kit95-slider-focus-size);
   height: calc(100% + 30px);
@@ -27,16 +28,17 @@
   left: 50%;
   transform: translateX(-50%);
   height: 100%;
-  width: 8px;
+  width: 4px;
 }
 
 :where(.kit95-slider[data-orientation='vertical']) > .kit95-slider-thumb {
-  width: 32px;
-  height: 18px;
+  position: absolute;
+  width: 21px;
+  height: 12px;
   inset-inline-start: auto;
-  right: 2px;
+  right: 50%;
   top: calc(100% - var(--kit95-slider-position, 0%));
-  transform: translateY(-50%);
+  transform: translate(50%, -50%);
 }
 
 .kit95-slider-tick {
@@ -65,7 +67,7 @@
   bottom: 0;
   left: 0;
   line-height: 1;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   transform: translate(-0.5ch, calc(100% + 2px));
 }
 
@@ -102,4 +104,10 @@
 .kit95-slider-input[data-kit95-native-preview]
   ~ :is(.kit95-slider-thumb, .kit95-slider-groove) {
   visibility: hidden;
+}
+
+@media (pointer: coarse) {
+  .kit95-slider:where([data-orientation='vertical']) {
+    min-width: 44px;
+  }
 }

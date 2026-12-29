@@ -179,8 +179,8 @@ describe('<ScrollView />', () => {
       const outer = container.firstElementChild as HTMLElement;
       const inner = outer.firstElementChild as HTMLElement;
 
-      expect(getComputedStyle(outer).padding).toBe('2px');
-      expect(getComputedStyle(outer).borderTopWidth).toBe('2px');
+      expect(getComputedStyle(outer).padding).toBe('1px');
+      expect(getComputedStyle(outer).borderTopWidth).toBe('1px');
       expect(getComputedStyle(outer).borderTopStyle).toBe('solid');
       expect(getComputedStyle(inner).padding).toBe('4px');
       expect(getComputedStyle(inner).overflow).toBe('auto');

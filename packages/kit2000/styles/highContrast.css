@@ -100,6 +100,14 @@
       border-bottom: 1px solid #fff;
     }
 
+    .kit2000-window-header::after {
+      background: none;
+    }
+
+    .kit2000-window-header .kit2000-button {
+      border-width: 1px;
+    }
+
     .kit2000-window-header[data-active='false'] {
       background: var(--kit2000-header-not-active-background);
     }

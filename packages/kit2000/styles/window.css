@@ -1,5 +1,5 @@
 .kit2000-window {
-  --kit2000-window-shadow: 2px 3px 4px #0004;
+  --kit2000-window-shadow: 2px 2px #0004;
   max-width: 100%;
   border: 1px solid;
   border-color: var(--kit2000-material, #d4d0c8)
@@ -19,18 +19,15 @@
 .kit2000-window-header {
   --kit2000-face-size: 0.8125rem;
   --kit2000-title: var(--kit2000-header-background, #0a246a);
-  --kit2000-title-mid: #466e97;
+  --kit2000-title-mid: #4f6ea5;
   --kit2000-title-end: #a6caf0;
   --kit2000-title-angle: 90deg;
-  --kit2000-title-edge: 4px;
   display: flex;
   box-sizing: border-box;
   align-items: center;
   height: auto;
-  min-height: max(24px, 1.5rem);
-  gap: 2px;
-  padding: 2px;
-  padding-inline-start: 4px;
+  min-height: max(18px, 1.125rem);
+  padding-inline-start: 2px;
   border: none;
   line-height: 1.3;
   font-weight: bold;
@@ -39,18 +36,21 @@
   background: linear-gradient(
     var(--kit2000-title-angle),
     var(--kit2000-title),
-    var(--kit2000-title-mid) calc(100% - var(--kit2000-title-edge)),
-    var(--kit2000-title-end)
+    var(--kit2000-title-mid) 44%
   );
 }
 
-/* Keep the pale end of the caption behind the controls, past the title. */
-.kit2000-window-header:has(> .kit2000-button) {
-  --kit2000-title-edge: 28px;
-}
-
-.kit2000-window-header:has(> .kit2000-button + .kit2000-button) {
-  --kit2000-title-edge: 54px;
+/* Only the space after the title can fade to pale blue. */
+.kit2000-window-header::after {
+  content: '';
+  order: 1;
+  flex: 1;
+  align-self: stretch;
+  background: linear-gradient(
+    var(--kit2000-title-angle),
+    transparent 32%,
+    var(--kit2000-title-end)
+  );
 }
 
 .kit2000-window-header:dir(rtl) {
@@ -64,8 +64,13 @@
   color: var(--kit2000-header-not-active-text, #fff);
 }
 
+.kit2000-window-header > .kit2000-button:not(:has(~ :not(.kit2000-button))) {
+  order: 2;
+}
+
 .kit2000-window-header .kit2000-button {
   flex: none;
+
   height: max(24px, 1.5rem);
   width: max(24px, 1.5rem);
   padding: 0;
@@ -74,8 +79,23 @@
     sans-serif;
 }
 
-.kit2000-window-header .kit2000-button:first-of-type {
-  margin-inline-start: auto;
+@media (pointer: fine) and (forced-colors: none) {
+  .kit2000-window-header .kit2000-button {
+    border: solid transparent;
+    border-width: 5px 4px;
+    background:
+      linear-gradient(var(--kit2000-material, #d4d0c8) 0 0) padding-box,
+      var(--kit2000-title-end);
+    box-shadow:
+      inset 1px 1px var(--kit2000-border-lightest, #fff),
+      inset -1px -1px var(--kit2000-border-darkest, #404040),
+      inset -2px -2px var(--kit2000-border-dark, #808080);
+  }
+
+  .kit2000-window-header .kit2000-button:active:enabled {
+    box-shadow: var(--kit2000-recessed);
+    padding-block: 2px 0;
+  }
 }
 
 .kit2000-window-content {

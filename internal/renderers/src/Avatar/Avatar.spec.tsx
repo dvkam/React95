@@ -27,12 +27,12 @@ describe('<Avatar />', () => {
 
     expect(avatarEl).toHaveStyle({
       borderTopColor: 'rgb(128, 128, 128)',
-      borderTopWidth: '2px'
+      borderTopWidth: '1px'
     });
 
     rerender(<Avatar noBorder />);
 
-    expect(avatarEl).not.toHaveStyle({ borderTopWidth: '2px' });
+    expect(avatarEl).not.toHaveStyle({ borderTopWidth: '1px' });
   });
 
   it('should handle square properly', () => {

@@ -272,8 +272,8 @@ describe('<Checkbox />', () => {
 
       expect(root).toHaveClass(CHECKBOX_CLASS_NAME);
       expect(root).toHaveAttribute('data-variant', 'default');
-      expect(getComputedStyle(box).width).toBe('20px');
-      expect(getComputedStyle(box).height).toBe('20px');
+      expect(getComputedStyle(box).width).toBe('13px');
+      expect(getComputedStyle(box).height).toBe('13px');
 
       rerender(<Checkbox variant='flat' label='Flat' />);
 

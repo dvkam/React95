@@ -9,12 +9,12 @@
   width: 100%;
   background: var(--kit95-material, #c0c0c0);
   color: var(--kit95-material-text, #000000);
-  border: 2px solid var(--kit95-border-lightest, #ffffff);
+  border: 1px solid var(--kit95-border-lightest, #ffffff);
   border-right-color: var(--kit95-border-darkest, #000000);
   border-bottom-color: var(--kit95-border-darkest, #000000);
   box-shadow:
-    inset 1px 1px 0 1px var(--kit95-border-light, #dfdfdf),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #808080);
+    inset 1px 1px var(--kit95-border-light, #dfdfdf),
+    inset -1px -1px var(--kit95-border-dark, #808080);
 }
 
 .kit95-app-bar:where([data-position='absolute']) {
