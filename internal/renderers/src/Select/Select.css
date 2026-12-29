@@ -122,6 +122,10 @@
 
 .kit95-select__button {
   box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
   position: relative;
   flex: none;
   height: 100%;
@@ -129,6 +133,10 @@
   padding: 0;
   background: var(--kit95-material, #c6c6c6);
   color: var(--kit95-material-text, #0a0a0a);
+}
+
+.kit95-select__button::after {
+  content: none;
 }
 
 .kit95-select__button:where([data-variant='raised'])::before {
@@ -156,6 +164,8 @@
 .kit95-select__button:where([data-variant='flat']) {
   background: var(--kit95-canvas, #ffffff);
   border: 2px solid var(--kit95-flat-dark, #9e9e9e);
+  outline: 2px solid transparent;
+  outline-offset: -4px;
 }
 
 .kit95-select:where([data-native]) .kit95-select__button {

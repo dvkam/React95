@@ -121,6 +121,8 @@ for (const name of effects) style(name, styles(name));
 const imports = [],
   overrides = [];
 const uses = {
+  'color-input': ['button', 'separator'],
+  monitor: ['scrollview'],
   'date-picker': [
     'button',
     'number-input',

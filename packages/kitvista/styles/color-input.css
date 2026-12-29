@@ -1,4 +1,4 @@
-.kitvista-color-input {
+.kitvista-button.kitvista-color-input {
   height: calc(var(--kitvista-control-height) + 2px);
   padding: 0 7px;
   background: var(--kitvista-face);

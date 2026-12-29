@@ -14,6 +14,12 @@ In the keyboard tests, Tab and arrow keys move focus through the tabs, button, t
 
 The KitVista check loads the glass stylesheet separately. It checks the opt-in attribute, the browser's transparency preference and the frame after the attribute is removed. When the browser supports glass, the content pane must stay opaque.
 
+## Loading several kits on one page
+
+Import each kit's theme and either its individual component stylesheets or its aggregate `controls.css`. Omit `kit95/reset.css` on mixed pages. This optional reset applies to the whole document. For example, it sets the body line height and can make another kit's AppBar taller.
+
+Use the [standalone and combined style check](../internal/contracts/README.md#compare-standalone-and-combined-styles) to test both import orders. A menu in a portal needs its own theme container. Give PresenceGroup a host whose width follows its container. A shrink-to-fit host can resize every time the roster replaces a name with an overflow button.
+
 ## Nested themes
 
 Use a theme container for each kit. Kit95 inherits the font from its parent. When a Kit95 window sits inside an XP or Vista panel, set the font on the inner container. Choose a font available in your application.
@@ -27,8 +33,8 @@ Use a theme container for each kit. Kit95 inherits the font from its parent. Whe
 Check a window, its title and its controls in each outer and inner theme. The check compares a nested control with its standalone styles in both stylesheet orders. It includes the optional glass stylesheet.
 
 ```sh
-node scripts/check-nesting.mjs ../kit-apps \\
-  --archive ../kit95.tgz --archive ../kitxp.tgz \\
+node scripts/check-nesting.mjs ../kit-apps \
+  --archive ../kit95.tgz --archive ../kitxp.tgz \
   --archive ../kit2000.tgz --archive ../kitvista.tgz --all-browsers
 ```
 

@@ -13,6 +13,10 @@
   user-select: none;
 }
 
+.kit95-color-input::after {
+  content: none;
+}
+
 .kit95-color-input:where([data-variant='default'])::before {
   box-sizing: border-box;
   content: '';

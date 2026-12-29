@@ -1,4 +1,4 @@
-.kitxp-color-input {
+.kitxp-button.kitxp-color-input {
   height: calc(var(--kitxp-control-height) + 2px);
   padding: 0 7px;
   background: linear-gradient(#fff, #f8f6f1 60%, #dfdcce);
