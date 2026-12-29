@@ -16,6 +16,7 @@ node_modules/
 /fonts
 /dist
 /packages/*/dist
+/packages/*/.build-*
 
 # storybook
 /storybook

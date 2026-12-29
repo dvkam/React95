@@ -1,0 +1,6 @@
+{
+  "name": "@windows-kits/behavior",
+  "private": true,
+  "type": "module",
+  "sideEffects": false
+}

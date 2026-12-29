@@ -31,13 +31,14 @@
   "include": [
     "packages/kit95/src",
     "packages/kit95/test",
+    "internal/behavior/test",
     "packages/kit95/types",
     "playground",
     "scripts/standalone-controls.ts",
     "scripts/standalone-controls.spec.ts",
     "oxfmt.config.ts",
     "oxlint.config.ts",
-    "packages/kit95/vite.config.ts",
+    "packages/kit95/build.ts",
     "vitest.config.mts"
   ],
   "exclude": [

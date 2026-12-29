@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2026", "WebWorker"],
+    "types": [],
+    "skipLibCheck": false
+  },
+  "include": ["src"]
+}

@@ -1,23 +1,22 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
 
 import { execNodeCli, resolvePackageBin } from './portable.mjs';
 
-const rootDir = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  '../packages/kit95'
-);
-const tscBin = resolvePackageBin('typescript', 'tsc');
+export function buildTypes(rootDir) {
+  const tscBin = resolvePackageBin('typescript', 'tsc');
 
-execNodeCli(tscBin, ['-p', 'tsconfig.build.index.json'], {
-  cwd: rootDir,
-  stdio: 'inherit'
-});
-execNodeCli(tscBin, ['-p', 'tsconfig.build.themes.json'], {
-  cwd: rootDir,
-  stdio: 'inherit'
-});
+  execNodeCli(tscBin, ['-p', 'tsconfig.build.index.json'], {
+    cwd: rootDir,
+    stdio: 'inherit'
+  });
+  execNodeCli(tscBin, ['-p', 'tsconfig.build.themes.json'], {
+    cwd: rootDir,
+    stdio: 'inherit'
+  });
+
+  rewriteRelativeSpecifiers(resolve(rootDir, 'dist'));
+}
 
 function resolveDtsSpecifier(fileDir, specifier) {
   if (!specifier.startsWith('.') || /\.(?:[cm]?js|json)$/.test(specifier)) {
@@ -59,5 +58,3 @@ function rewriteRelativeSpecifiers(dir) {
     }
   }
 }
-
-rewriteRelativeSpecifiers(resolve(rootDir, 'dist'));

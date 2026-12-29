@@ -1,11 +1,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
-import styleReset from '../packages/kit95/dist/common/styleReset.js';
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.resolve(currentDir, '../packages/kit95');
+const rootDir = process.argv[2];
+const { default: styleReset } = await import(
+  pathToFileURL(path.join(rootDir, 'dist/common/styleReset.js')).href
+);
 const themesDistDir = path.join(rootDir, 'dist', 'themes');
 
 const { default: themes } = await import(
