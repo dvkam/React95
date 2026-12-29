@@ -1,0 +1,53 @@
+# How the four kits match Windows dialogs
+
+Use the original theme to compare a kit with its Windows release. Open [Kit Explorer](../apps/explorer/), select all four designs and start with Window. Compare Tabs, Checkbox and Slider under the same browser settings. Each kit supplies the styles. Switching adapters should leave the geometry unchanged.
+
+## Windows 95 and Windows 2000
+
+Marcin Wichary's GUIdebook captures of [Run in Windows 95](https://guidebookgallery.org/pics/gui/system/features/run/win95.png) and [Run in Windows 2000 Professional](https://guidebookgallery.org/pics/gui/system/features/run/win2000pro.png) show the same 347 px dialog. Both captions occupy rows 3 through 20. Both use a 16 by 14 px Close button and a 75 by 23 px Cancel button.
+
+Kit95 uses a `#c0c0c0` face and a `#000080` caption. At the top and left of a window a `#dfdfdf` pixel sits outside a white pixel. At the bottom and right a black pixel sits outside a `#808080` pixel. Load the updated theme and component styles together. The original theme's JavaScript values and CSS fallbacks use the same colors.
+
+Kit2000 uses a warmer `#d4d0c8` face. Its active caption starts at `#0a246a`. White on the pale end, `#a6caf0`, gives only 1.70:1 contrast. The kit reserves that color for the space after the title. A long title can take up the entire space. The gradient reverses in right-to-left layouts.
+
+For compact desktop captions, place the title and caption buttons in the header and put the content pane immediately after it. The transparent button edges extend into the frame and the padding above the content. Standalone headers keep room for the whole target.
+
+## Windows XP Professional
+
+[About Windows](https://guidebookgallery.org/pics/gui/interface/dialogs/aboutgui/winxppro.png) identifies build 2600.xpclient.010817-1148. [Appearance](https://guidebookgallery.org/pics/gui/settings/appearance/winxppro-1-2.png) calls the Luna scheme "Default (blue)".
+
+- [Mouse Properties](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png) and [Run](https://guidebookgallery.org/pics/gui/system/features/run/winxppro.png) show a 29 px title area. KitXP previously used 34 px. The brightest blue band runs along the top edge. The selected tab has a 3 px orange lip. A blue inset marks the default command. A warm inset marks hover.
+- [Pointer Options](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-3.png) and [Keyboard](https://guidebookgallery.org/pics/gui/settings/keyboard/winxppro-1-1.png) show 13 px indicators and a green tip on the slider thumb. The kit draws them in CSS. The track is 4 px thick.
+- The [desktop](https://guidebookgallery.org/pics/gui/desktop/full/winxppro.png) has a 30 px taskbar with a narrow highlight along the top. The kit keeps that minimum height. It darkens inactive captions and the [calendar's weekday strip](https://guidebookgallery.org/pics/gui/settings/timedate/winxppro-1-1.png) for white text.
+
+## Windows Vista Ultimate
+
+The Collection Book's [Vista gallery](https://www.thecollectionbook.info/gallery/?f=/windows/nt%20kernel/windows%20vista/6.0.6000.16386/english/ultimate/x86) covers build 6.0.6000.16386. JPEG compression makes color samples approximate.
+
+| Mode  | Reference                                                                                                                                                                  | Fine pointer layout at a 16 px root size                                                                                                             |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Basic | [Ease of Access at sign in](https://www.thecollectionbook.info/gallery/galleries/windows/nt%20kernel/windows%20vista/6.0.6000.16386/english/ultimate/x86/screen%20039.jpg) | The client starts 8 px in and 28 px down. The Close face measures 28 by 18 px and sits below the top edge.                                           |
+| Glass | [Phone and Modem Options](https://www.thecollectionbook.info/gallery/galleries/windows/nt%20kernel/windows%20vista/6.0.6000.16386/english/ultimate/x86/screen%20100.jpg)   | A 7 px side frame surrounds the client. The caption and top border take 27 px. The 42 by 18 px Close face meets the top edge and joins its neighbor. |
+
+KitVista opens in Basic. To [enable glass](../packages/kitvista/), import `kitvista/glass.css` after the window styles and set `data-kitvista-glass="true"` on the original theme container. The content stays opaque. Forced colors, reduced transparency or missing browser support keep the opaque frame. The diagonal reflections follow the CSS box. Windows draws its own glass through the [Desktop Window Manager](https://learn.microsoft.com/en-us/windows/win32/dwm/customframe).
+
+Microsoft's [System Properties example](https://learn.microsoft.com/en-us/windows/win32/uxguide/images/vis-layout-image39.png) shows the sharp transition halfway down a command button, the cyan inset on the default command and square tabs. The [layout guide](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-layout) gives a standard command size of 75 by 23 relative pixels. The guide covers several Windows versions. We used the Vista captures to distinguish the frames.
+
+## What we measured
+
+We rendered a 404 px wide Mouse Properties window in Chromium 156 on Linux, at one device pixel per CSS pixel. We compared the [frozen build](https://github.com/dvkam/React95/tree/9da6a67860b01d4cba043837159d3721e506532c) and the updated kits with the same archived captures. The numbers are mean absolute errors per red, green or blue channel on a scale of 0 to 255. Lower means a closer match in the sampled strip.
+
+| Reference                                                                               | Sample                                   | Frozen | Updated |
+| --------------------------------------------------------------------------------------- | ---------------------------------------- | -----: | ------: |
+| [Windows 95](https://guidebookgallery.org/pics/gui/settings/mouse/win95-1-1.png)        | Column 225, rows 0 through 25            | 65.385 |   0.000 |
+| [Windows 2000](https://guidebookgallery.org/pics/gui/settings/mouse/win2000pro-1-1.png) | Row 4, columns 5 through 349             | 42.279 |   3.620 |
+| [Windows XP](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png)     | Column 225, rows 0 through 28            | 18.816 |   2.080 |
+| Vista Basic                                                                             | Mean color per row, offsets 2 through 26 | 25.691 |   3.186 |
+
+Count from zero at the outer frame. For Vista, average columns 230 through 529 at screen rows 102 through 126 in the Ease of Access capture. In the kit, average columns 130 through 299 relative to the frame. These strips avoid text. The figures describe only the sampled parts of the frame and caption. They cannot score the rest of the dialog, fonts or glass.
+
+## Where the web controls differ
+
+The [caption checks](caption-contrast.md) require 24 px targets on desktop and 44 px targets on coarse pointers. The checks cover long titles, both reading directions and 200% CSS zoom on the buttons. KitXP uses a 12 px floor for body text. KitVista uses 14 px at the default root size. The browser resolves the [font stacks](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-fonts) locally. The packages include no fonts or artwork taken from these captures.
+
+Before release, [measure on Windows](kit-workspace.md#verify-measurements-on-windows) with known font and scale settings. Repeat the [device checks](device-checks.md) on real hardware. The archive comparison and browser tests cannot establish either result.

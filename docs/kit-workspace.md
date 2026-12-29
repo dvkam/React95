@@ -2,7 +2,7 @@
 
 This public repository has a private pnpm workspace root. Only [Kit95](../packages/kit95/), [Kit2000](../packages/kit2000/), [KitXP](../packages/kitxp/) and [KitVista](../packages/kitvista/) produce installable library archives. Each one supplies 34 styled component families for plain JavaScript and TypeScript, React, Vue, Angular, Solid and Svelte.
 
-Use the [release checks](releases.md) to build one kit. Use [Kit Explorer](../apps/explorer/) to compare the same example across designs. The [Kit95 freeze](kit95-freeze.md) covers its existing imports, declarations and behavior.
+Use the [release checks](releases.md) to build one kit. Use [Kit Explorer](../apps/explorer/) to compare the same example across designs. The [component freeze](kit95-freeze.md) covers imports, declarations and behavior across all four kits.
 
 ## Why an extra palette falls short
 
@@ -110,7 +110,7 @@ Draw the edges in CSS and create original icons. Use local system font stacks wi
 
 ### Verify measurements on Windows
 
-A recreation gives us dimensions to check. We have no measurements from an original Windows 2000, XP or Vista installation yet. Use a licensed installation for each reference. Record the edition, service pack, theme, display scale, locale and font settings alongside the measurements.
+We measured [archived Windows dialogs](visual-fidelity.md). We still need the corresponding system metrics and fonts from Windows itself. Use a licensed installation for each reference. Record the edition, service pack, theme, display scale, locale and font settings alongside the measurements.
 
 - Read active and inactive start and end colors with [GetSysColor](https://github.com/MicrosoftDocs/sdk-api/blob/656e9656bfaef34dd29cd7ee9e1146aec17e924c/sdk-api-src/content/winuser/nf-winuser-getsyscolor.md#L282-L304). Record whether gradient captions are on.
 - Compare caption height with [SM_CYCAPTION](https://github.com/MicrosoftDocs/sdk-api/blob/656e9656bfaef34dd29cd7ee9e1146aec17e924c/sdk-api-src/content/winuser/nf-winuser-getsystemmetrics.md#L522-L530). Record the [caption button measurements and font](https://github.com/MicrosoftDocs/sdk-api/blob/656e9656bfaef34dd29cd7ee9e1146aec17e924c/sdk-api-src/content/winuser/ns-winuser-nonclientmetricsa.md#L80-L90). Check the [structure size on pre-Vista systems](https://github.com/MicrosoftDocs/sdk-api/blob/656e9656bfaef34dd29cd7ee9e1146aec17e924c/sdk-api-src/content/winuser/ns-winuser-nonclientmetricsa.md#L124-L134).
