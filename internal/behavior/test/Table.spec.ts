@@ -1,5 +1,9 @@
 // @vitest-environment node
-import { getTableSortAttributes, nextTableSort, type TableSort } from './core';
+import {
+  getTableSortAttributes,
+  nextTableSort,
+  type TableSort
+} from '../src/Table/core';
 
 describe('Table sorting', () => {
   it('sorts a new column ascending and reverses the current column', () => {

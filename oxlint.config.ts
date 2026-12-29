@@ -28,6 +28,7 @@ export default defineConfig({
     'coverage',
     'dist',
     'packages/*/dist',
+    'packages/*/.build-*',
     'examples/*/.angular',
     'examples/*/dist',
     'examples/*/node_modules',

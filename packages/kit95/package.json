@@ -1245,10 +1245,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "node ../../scripts/clean-dist.mjs && pnpm run build:lib && pnpm run build:types && pnpm run build:themes-css",
-    "build:lib": "vite build",
-    "build:types": "node ../../scripts/build-types.mjs",
-    "build:themes-css": "node ../../scripts/build-theme-css.mjs"
+    "build": "node ../../scripts/assemble-kit.mjs"
   },
   "peerDependencies": {
     "@angular/core": "^22.0.0",

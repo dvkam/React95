@@ -22,6 +22,7 @@ export default defineConfig({
           name: 'unit',
           include: [
             'packages/kit95/src/**/*.spec.{ts,tsx}',
+            'internal/behavior/test/*.spec.ts',
             'scripts/**/*.spec.{mjs,ts}'
           ]
         }
@@ -37,9 +38,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
-      include: ['packages/kit95/src/**/*.{ts,tsx}'],
+      include: [
+        'packages/kit95/src/**/*.{ts,tsx}',
+        'internal/behavior/src/**/*.ts'
+      ],
       exclude: [
         'packages/kit95/src/**/*.spec.{ts,tsx}',
+        'internal/behavior/test/*.spec.ts',
         'packages/kit95/src/**/*.stories.*'
       ]
     }

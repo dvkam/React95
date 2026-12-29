@@ -7,7 +7,7 @@ import {
   getDatePickerWeeks,
   moveDatePickerDate,
   parseDatePickerDate
-} from './core';
+} from '../src/DatePicker/core';
 
 describe('calendar dates', () => {
   it('uses UTC date parts and rejects invalid calendar dates', () => {

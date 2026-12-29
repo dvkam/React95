@@ -5,7 +5,7 @@ import {
   getBatchSummary,
   getPercent,
   type TransferItem
-} from './core';
+} from '../src/TransferQueue/core';
 
 const seed: TransferItem = {
   id: 'row',

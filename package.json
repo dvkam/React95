@@ -20,7 +20,7 @@
     "test:ci": "vitest run --maxWorkers=2",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "typescript": "tsc --noEmit",
+    "typescript": "tsc --noEmit && tsc -p internal/behavior",
     "lint": "node scripts/lint.mjs",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",

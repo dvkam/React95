@@ -6,7 +6,7 @@ import {
   getSelectState,
   moveSelectIndex,
   searchSelectOptions
-} from './core';
+} from '../src/Select/core';
 
 const options = [
   { value: 0, label: 'Alpha' },
