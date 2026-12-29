@@ -11,8 +11,9 @@ import {
 } from 'kit95';
 import { useEffect, useRef, useState } from 'react';
 
-import { buildDocsSetupSnippet, COMMAND_PALETTE_SNIPPET } from '../snippets';
+import { buildDocsSetupSnippet } from '../snippets';
 import type { ThemeKey } from '../themes';
+import { COMMAND_PALETTE_SNIPPET } from './commandExample';
 
 export function DocsView({ themeKey }: { themeKey: ThemeKey }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);

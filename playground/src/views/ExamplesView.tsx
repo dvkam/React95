@@ -8,6 +8,8 @@ import {
   Monitor,
   Tooltip
 } from 'kit95';
+
+import './examples.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import {

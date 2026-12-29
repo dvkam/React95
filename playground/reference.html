@@ -215,6 +215,10 @@
       .stage:has(#screen[hidden]) .strip {
         gap: 12px;
       }
+      #file {
+        max-width: 100%;
+        min-width: 0;
+      }
       .strip {
         min-height: 38px;
         justify-content: space-between;
@@ -469,6 +473,7 @@
             <label for="adapter-demo"><b>Component</b></label
             ><select size="15" id="adapter-demo">
               <option value="">All components</option>
+              <option value="artwork">Artwork</option>
               %%options%%
             </select>
           </aside>
@@ -544,9 +549,7 @@
             <section class="box">
               <div class="strip">
                 <label for="file"><b>Source</b></label
-                ><select id="file">
-                  <option>Code</option>
-                  <option>CSS</option></select
+                ><select id="file"></select
                 ><button id="copy">Copy file</button>
               </div>
               <textarea

@@ -23,5 +23,7 @@ it('keeps focus and navigation available when the examples fail to load', async 
   expect(heading).toHaveFocus();
 
   fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
-  expect(screen.getByRole('heading', { name: 'Docs and setup' })).toBeVisible();
+  expect(
+    await screen.findByRole('heading', { name: 'Docs and setup' })
+  ).toBeVisible();
 });

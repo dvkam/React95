@@ -51,11 +51,33 @@ import type {
   WorkbenchComponentId
 } from './types';
 import { CatalogView } from './views/CatalogView';
-import { DocsView } from './views/DocsView';
-import { ThemesView } from './views/ThemesView';
 import { WorkbenchView } from './views/WorkbenchView';
 
 import focusCss from './focus.css?inline';
+
+const DocsView = lazy(async () => {
+  try {
+    return { default: (await import('./views/DocsView')).DocsView };
+  } catch {
+    return { default: ViewUnavailable };
+  }
+});
+
+const ThemesView = lazy(async () => {
+  try {
+    return { default: (await import('./views/ThemesView')).ThemesView };
+  } catch {
+    return { default: ViewUnavailable };
+  }
+});
+
+function ViewUnavailable() {
+  return (
+    <p role='alert'>
+      Could not load this page. Reload the playground to try again.
+    </p>
+  );
+}
 
 const AdaptersView = lazy(async () => {
   try {
@@ -663,14 +685,16 @@ export function App() {
                   onOpenCmdk={() => openCommandPalette('', 'components')}
                 />
               )}
-              {activeView === 'themes' && (
-                <ThemesView
-                  themeKey={themeKey}
-                  activeTheme={activeTheme}
-                  onSelectTheme={handleSelectTheme}
-                />
-              )}
-              {activeView === 'docs' && <DocsView themeKey={themeKey} />}
+              <Suspense fallback={<p role='status'>Loading {activeView}...</p>}>
+                {activeView === 'themes' && (
+                  <ThemesView
+                    themeKey={themeKey}
+                    activeTheme={activeTheme}
+                    onSelectTheme={handleSelectTheme}
+                  />
+                )}
+                {activeView === 'docs' && <DocsView themeKey={themeKey} />}
+              </Suspense>
             </main>
           </div>
 

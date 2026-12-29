@@ -19,7 +19,6 @@ import {
   buildComponentJsxSnippet,
   buildDocsSetupSnippet,
   buildManyOptions,
-  COMMAND_PALETTE_SNIPPET,
   DEMO_OPTIONS,
   SELECT_ARIA_LABEL,
   SELECT_MENU_MAX_HEIGHT,
@@ -34,6 +33,7 @@ import {
   getReadableSidebarColors,
   THEME_ENTRIES
 } from './themes';
+import { COMMAND_PALETTE_SNIPPET } from './views/commandExample';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const styleText = readFileSync(join(import.meta.dirname, 'styles.css'), 'utf8');
@@ -400,6 +400,7 @@ describe('Kit95 Playground regressions', () => {
       await flushRaf();
     });
     fireEvent.click(screen.getByText('Open Theme studio'));
+    await screen.findByRole('heading', { name: 'Theme studio' });
     await act(async () => {
       await flushRaf();
     });
@@ -519,7 +520,7 @@ describe('Kit95 Playground regressions', () => {
     });
   });
 
-  it('syncs Empty ProgressBar value/snippet, disables inapplicable stress modes, and persists workbench choices across nav until reset', () => {
+  it('syncs Empty ProgressBar value/snippet, disables inapplicable stress modes, and persists workbench choices across nav until reset', async () => {
     render(<App />);
 
     // On Button, 1,000 rows is inapplicable and disabled
@@ -531,6 +532,7 @@ describe('Kit95 Playground regressions', () => {
     fireEvent.click(screen.getByRole('button', { name: '200% zoom' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
+    await screen.findByRole('heading', { name: 'Docs and setup' });
     fireEvent.click(screen.getByRole('button', { name: 'Workbench' }));
 
     expect(screen.getByRole('radio', { name: 'Worst case' })).toHaveAttribute(
@@ -671,7 +673,7 @@ describe('Kit95 Playground regressions', () => {
     expect(splitHandle).toHaveAttribute('aria-valuenow', '70');
   });
 
-  it('renders distinct Tabs worst-case copy, human-readable sidebar status labels, and Show all 59 aria-pressed semantics', () => {
+  it('renders distinct Tabs worst-case copy, human-readable sidebar status labels, and Show all 59 aria-pressed semantics', async () => {
     render(<App />);
 
     // Tabs Demo vs Worst case must differ, and live .pg-stage Tab keeps native theme styling (not playground selected override)
@@ -689,6 +691,7 @@ describe('Kit95 Playground regressions', () => {
 
     // Show all 59 button has aria-pressed semantics
     fireEvent.click(screen.getByRole('button', { name: 'Themes' }));
+    await screen.findByRole('heading', { name: 'Theme studio' });
     const showAllBtn = screen.getByRole('button', { name: 'Show all 59' });
     expect(showAllBtn).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(showAllBtn);
@@ -713,6 +716,7 @@ describe('Kit95 Playground regressions', () => {
 
     // Docs use the selected theme stylesheet and show the command palette pattern.
     fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
+    await screen.findByRole('heading', { name: 'Docs and setup' });
     expect(
       screen.getByText(/pnpm add .*react@19 react-dom@19/)
     ).toBeInTheDocument();
@@ -1465,6 +1469,7 @@ describe('Kit95 Playground regressions', () => {
 
     const { unmount: unmountApp } = render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
+    await screen.findByRole('heading', { name: 'Docs and setup' });
 
     const patternFieldset = screen
       .getByText('Command palette pattern')

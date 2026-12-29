@@ -22,7 +22,7 @@ The panes stack when the inbox is narrower than 520 CSS pixels. Use Up and Down 
 
 ## Styles and themes
 
-The [page](./index.html) loads the reset, Kit95 controls and [playground layout](./src/styles.css) from one stylesheet in production. The [theme wrapper](./src/PlaygroundTheme.tsx) sets the active palette on its own element with `themeToCssVariables`. This lets the app switch themes without replacing the stylesheet or changing the rest of the document.
+The [page](./index.html) loads the reset, shared Kit95 controls and [playground layout](./src/styles.css) from one stylesheet. Examples loads its [remaining styles](./src/views/examples.css) on first use. Docs and Themes load their code when you open them. The workbench keeps the command palette ready for Ctrl+K. The [theme wrapper](./src/PlaygroundTheme.tsx) sets the active palette on its own element with `themeToCssVariables`. This lets the app switch themes without replacing the stylesheet or changing the rest of the document.
 
 In a React app with the packed library, import the theme you want once in the entry module. Omit the reset if your app supplies its own.
 
@@ -96,9 +96,11 @@ Choose **Print ticket** to try eleven Kit95 controls without client JavaScript. 
 
 ### Quick reference preview
 
-In the packed playground, choose **Adapters → Quick reference** or open `/reference.html`. The first request loads the chooser, its script and its styles in one file. It skips the Artwork app and theme picker. Choose a control to load its example and source. **Full playground** opens the workbench.
+In the packed playground, choose **Adapters → Quick reference** or open `/reference.html`. The first request loads the chooser, its script and its styles in one file. Choose a control or the Artwork app to load its example and source. Links from the full playground keep the selected example. Quick reference uses the original theme. **Full playground** opens the workbench.
 
 Press Tab and then Enter to skip to the component list. **Accessibility** shares the five playground settings across tabs on the same origin. Changes to focus outlines and motion apply to the current example without resetting it. The alert duration applies only to the full playground tray. Muting routine announcements keeps copy feedback and errors audible.
+
+Open `/reference.html#HTML/live/artwork` to compare all six Artwork apps without the workbench. Use **Adapter** to switch frameworks. **Source** lists the entry file, markup and shared data. For code alone, open `/reference.html#Angular/source/artwork` and choose **Run example** when you need the live controls.
 
 Try `/reference.html#Vue/live/date-picker` to share a live example. Back and Forward restore the adapter, preview mode and component. Reset starts the current example again. Edits stay in the preview until you leave it.
 
@@ -162,9 +164,10 @@ Run the following checks after the packed build.
 node scripts/measure-preview-runtime.mjs ../kit95-apps > runtime.jsonl
 node scripts/measure-preview-runtime.mjs ../kit95-apps --no-cache > uncached.jsonl
 node scripts/measure-preview-runtime.mjs ../kit95-apps --source-first > activation.jsonl
+node scripts/measure-preview-runtime.mjs ../kit95-apps --reference > reference.jsonl
 ```
 
-The first two runs open the playground and the HTML Artwork app in a fresh Chromium context for each adapter. They switch to that adapter, open DatePicker, switch to Button and return to DatePicker. The third run opens each adapter's DatePicker source link and records **Run example** separately. Add `--brotli` for Brotli. To measure an older build, set `KIT95_PLAYGROUND` to its output directory.
+The first two runs open the playground and the HTML Artwork app in a fresh Chromium context for each adapter. They switch to that adapter, open DatePicker, switch to Button and return to DatePicker. The third run opens each adapter's DatePicker source link and records **Run example** separately. The fourth run repeats the first journey in Quick reference with live previews and the same source files. Add `--brotli` for Brotli. To measure an older build, set `KIT95_PLAYGROUND` to its output directory.
 
 Each row counts one step. The `total` includes the source viewer and HTTP/1.1 traffic in both directions. The `body` counts compressed response bodies. The `runtime` field counts requests for React, including the playground shell. The `adapterRuntime` field counts requests for the selected framework’s shared runtime. For React, both fields count the same requests. The local server allows ten minutes of caching for JavaScript and CSS unless you pass `--no-cache`.
 
