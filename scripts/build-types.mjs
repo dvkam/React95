@@ -4,7 +4,10 @@ import { fileURLToPath } from 'node:url';
 
 import { execNodeCli, resolvePackageBin } from './portable.mjs';
 
-const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const rootDir = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../packages/kit95'
+);
 const tscBin = resolvePackageBin('typescript', 'tsc');
 
 execNodeCli(tscBin, ['-p', 'tsconfig.build.index.json'], {

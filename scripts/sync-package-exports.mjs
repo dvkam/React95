@@ -8,7 +8,10 @@ import {
   validateStandaloneControls
 } from './standalone-controls.ts';
 
-const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const rootDir = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../packages/kit95'
+);
 const packageJsonPath = resolve(rootDir, 'package.json');
 const checkOnly = process.argv.includes('--check');
 const allowRemovals = process.argv.includes('--allow-removals');

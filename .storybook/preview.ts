@@ -1,7 +1,7 @@
 import type { Preview } from '@storybook/react-vite';
 
-import '../src/common/reset.css';
-import '../src/controls.css';
+import '../packages/kit95/src/common/reset.css';
+import '../packages/kit95/src/controls.css';
 import './preview.css';
 
 import { DEFAULT_THEME_NAME } from './theme-picker/constants';

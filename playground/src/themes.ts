@@ -1,5 +1,5 @@
-import themesMap from '../../src/common/themes';
-import type { Theme } from '../../src/common/themes/types';
+import themesMap from '../../packages/kit95/src/common/themes';
+import type { Theme } from '../../packages/kit95/src/common/themes/types';
 
 export type { Theme };
 

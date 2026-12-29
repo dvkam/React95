@@ -11,7 +11,7 @@ import * as React from 'react';
 import * as jsxRuntime from 'react/jsx-runtime';
 import { transformWithOxc } from 'vite';
 
-import original from '../../src/common/themes/original';
+import original from '../../packages/kit95/src/common/themes/original';
 import { App } from './App';
 import { PlaygroundTheme } from './PlaygroundTheme';
 import {
@@ -1232,14 +1232,14 @@ describe('Kit95 Playground regressions', () => {
               noEmit: true,
               typeRoots: [join(REPO_ROOT, 'node_modules/@types')],
               paths: {
-                kit95: [join(REPO_ROOT, 'src/index.ts')],
+                kit95: [join(REPO_ROOT, 'packages/kit95/src/index.ts')],
                 react: [join(REPO_ROOT, 'node_modules/@types/react')],
                 'react/*': [join(REPO_ROOT, 'node_modules/@types/react/*')]
               }
             },
             include: [
               './*.tsx',
-              join(REPO_ROOT, 'types/**/*.d.ts'),
+              join(REPO_ROOT, 'packages/kit95/types/**/*.d.ts'),
               join(REPO_ROOT, 'node_modules/vite/client.d.ts')
             ]
           },

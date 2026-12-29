@@ -1,6 +1,7 @@
 # Kit95
 
 Kit95 is a Windows 95 component library with 34 control families and 59 themes. Kit95 supplies the design as static CSS. Load a theme and the stylesheets for the controls you use. Each framework uses the same styles.
+The public repository uses a pnpm workspace. The private root keeps workspace tools out of the npm registry. [packages/kit95](./packages/kit95) contains the library. Run build and test commands at the root.
 
 Use [all 34 families](./examples/controls.md) in plain JavaScript or TypeScript, React, Vue, Angular, Svelte and Solid. See [how each integration renders](./ARCHITECTURE.md#what-ships-today) and [what the API freeze covers](./docs/kit95-freeze.md).
 
@@ -21,7 +22,7 @@ Build the tarball in the [dvkam/React95](https://github.com/dvkam/React95) check
 ```sh
 pnpm install --frozen-lockfile
 pnpm run build
-pnpm pack
+pnpm --dir packages/kit95 pack --pack-destination ../..
 ```
 
 Copy the tarball into your app and run:
@@ -626,7 +627,7 @@ export function NameHeading({
 }
 ```
 
-The [Table story](./src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers. The [documents report](./examples/data-controls.md#group-columns-in-html) uses two header rows, column groups and a footer. It works as plain HTML or with the [Table adapters](./examples/data-controls.md#build-a-table-by-section). Use [server sorting](./examples/data-controls.md#sort-on-the-server) for a report that works without client JavaScript.
+The [Table story](./packages/kit95/src/Table/Table.stories.tsx) sorts filenames as text and file sizes as numbers. The [documents report](./examples/data-controls.md#group-columns-in-html) uses two header rows, column groups and a footer. It works as plain HTML or with the [Table adapters](./examples/data-controls.md#build-a-table-by-section). Use [server sorting](./examples/data-controls.md#sort-on-the-server) for a report that works without client JavaScript.
 
 ### Keyboard menus
 

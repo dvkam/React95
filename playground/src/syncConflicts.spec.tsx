@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as kit95 from 'kit95';
 
-import highContrast from '../../src/common/themes/highContrast';
-import original from '../../src/common/themes/original';
-import tokyoDark from '../../src/common/themes/tokyoDark';
+import highContrast from '../../packages/kit95/src/common/themes/highContrast';
+import original from '../../packages/kit95/src/common/themes/original';
+import tokyoDark from '../../packages/kit95/src/common/themes/tokyoDark';
 import {
   applyFilters,
   type ConflictFile,

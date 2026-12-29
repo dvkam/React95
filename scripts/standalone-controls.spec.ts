@@ -17,7 +17,10 @@ import {
   type StandaloneControl
 } from './standalone-controls.ts';
 
-const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const rootDir = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../packages/kit95'
+);
 
 const SHIPPED_SUBPATHS: readonly string[] = [
   '.',

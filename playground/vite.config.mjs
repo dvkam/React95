@@ -10,7 +10,7 @@ const repoRoot = path.resolve(playgroundDir, '..');
 
 // Share token names across themes and keep each distinct color once per theme.
 const themeIndex = normalizePath(
-  path.resolve(repoRoot, 'src/common/themes/index.ts')
+  path.resolve(repoRoot, 'packages/kit95/src/common/themes/index.ts')
 );
 const compactThemes = {
   name: 'playground-theme-table',
@@ -59,7 +59,7 @@ export default defineConfig({
   plugins: [react(), compactThemes],
   resolve: {
     alias: {
-      kit95: path.resolve(repoRoot, 'src/index.ts')
+      kit95: path.resolve(repoRoot, 'packages/kit95/src/index.ts')
     }
   },
   server: {

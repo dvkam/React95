@@ -11,7 +11,7 @@ import {
   WindowHeader
 } from 'kit95';
 
-import { useStoryMenu } from '../../.storybook/useStoryMenu';
+import { useStoryMenu } from '../../../../.storybook/useStoryMenu';
 
 export default {
   title: 'Controls/Button',

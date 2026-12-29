@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TransferQueue, type TransferItem } from 'kit95';
 import { useState } from 'react';
 
-import { themeFor } from '../../.storybook/theme-picker/constants';
-import { TransferDesk } from '../../playground/src/components/TransferDesk';
+import { themeFor } from '../../../../.storybook/theme-picker/constants';
+import { TransferDesk } from '../../../../playground/src/components/TransferDesk';
 
 export default {
   title: 'Controls/TransferQueue',

@@ -6,7 +6,7 @@ export default defineConfig({
   resolve: {
     conditions: ['browser'],
     alias: {
-      kit95: path.resolve(import.meta.dirname, 'src/index.ts')
+      kit95: path.resolve(import.meta.dirname, 'packages/kit95/src/index.ts')
     }
   },
   test: {
@@ -14,13 +14,16 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     pool: 'vmThreads',
-    setupFiles: ['./test/setup-test.ts'],
+    setupFiles: ['./packages/kit95/test/setup-test.ts'],
     projects: [
       {
         extends: true,
         test: {
           name: 'unit',
-          include: ['src/**/*.spec.{ts,tsx}', 'scripts/**/*.spec.{mjs,ts}']
+          include: [
+            'packages/kit95/src/**/*.spec.{ts,tsx}',
+            'scripts/**/*.spec.{mjs,ts}'
+          ]
         }
       },
       {
@@ -34,8 +37,11 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
-      include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.spec.{ts,tsx}', 'src/**/*.stories.*']
+      include: ['packages/kit95/src/**/*.{ts,tsx}'],
+      exclude: [
+        'packages/kit95/src/**/*.spec.{ts,tsx}',
+        'packages/kit95/src/**/*.stories.*'
+      ]
     }
   }
 });

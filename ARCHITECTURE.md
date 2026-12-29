@@ -44,7 +44,7 @@ Give each control one owner. Pass DOM nodes or text to layout mounts. Keep frame
 1. Keep state transitions, keyboard rules, labels and validation in framework-independent modules. Keep new implementation details private. Preserve existing public `/core` and `/keyboard` paths for applications that already use them.
 2. Ship the markup and static CSS together as part of the control's public API. Use the same classes and theme variables in every renderer. Import any required base styles from the control stylesheet. Keep the reset separate. JavaScript must work without a CSS loader on the server.
 3. Provide a plain DOM mount for a browser host. Return `update(options)` and `destroy()`. Keep focus and drafts across updates. Release listeners, observers and owned nodes on teardown. The application owns requests, storage and domain decisions.
-4. Keep framework imports in their respective adapters. Reuse the [adapter helpers](./src/common/adapters) where the DOM owns the contents of a host. For slotted content, forms or server rendering, preserve the framework's ownership of its children. Share the behavior and test the rendered result.
+4. Keep framework imports in their respective adapters. Reuse the [adapter helpers](./packages/kit95/src/common/adapters) where the DOM owns the contents of a host. For slotted content, forms or server rendering, preserve the framework's ownership of its children. Share the behavior and test the rendered result.
 5. Register exports, styles and a render check in [the inventory](./scripts/standalone-controls.ts). Run `pnpm run sync:exports`. Add a [packed example](./examples/README.md) for each integration. Keep the existing root and React import paths compatible.
 
 ## Proving parity
