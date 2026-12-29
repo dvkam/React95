@@ -48,15 +48,16 @@ export function watchPreferences(change: (settings: Preferences) => void) {
 export function applyDisplay(
   root: HTMLElement,
   strongFocus: boolean,
-  reduceMotion: boolean
+  reduceMotion: boolean,
+  kit = 'kit95'
 ) {
-  root.toggleAttribute('data-kit95-reduced-motion', reduceMotion);
+  root.toggleAttribute('data-' + kit + '-reduced-motion', reduceMotion);
   const doc = root.ownerDocument;
   const outline = doc.getElementById('pg-focus');
   if (strongFocus && !outline) {
     const style = doc.createElement('style');
     style.id = 'pg-focus';
-    style.textContent = focusCss;
+    style.textContent = focusCss.replaceAll('.kit95-', '.' + kit + '-');
     doc.head.append(style);
   } else if (!strongFocus) outline?.remove();
 }

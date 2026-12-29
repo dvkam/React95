@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
@@ -56,7 +57,21 @@ const compactThemes = {
 
 export default defineConfig({
   root: playgroundDir,
-  plugins: [react(), compactThemes],
+  plugins: [
+    react(),
+    compactThemes,
+    {
+      name: 'kit95-license',
+      apply: 'build',
+      buildStart() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'KIT95-LICENSE.txt',
+          source: readFileSync(path.join(repoRoot, 'LICENSE'), 'utf8')
+        });
+      }
+    }
+  ],
   resolve: {
     alias: {
       kit95: path.resolve(repoRoot, 'packages/kit95/src/index.ts')
@@ -70,6 +85,7 @@ export default defineConfig({
   },
   build: {
     outDir: path.resolve(repoRoot, 'playground-dist'),
+    license: { fileName: 'LICENSES.md' },
     emptyOutDir: true
   }
 });

@@ -1,4 +1,17 @@
-# Check Kit95 on a device
+# Check the kits on a device
+
+## Compare Windows designs
+
+[Build Kit Explorer](../apps/explorer/) and open `/kits/index.html#window/html/all`. Use the same browser, zoom and input method throughout a comparison. Record the device, browser, assistive technology, kit, integration and URL with each result.
+
+1. With the keyboard or screen reader, enter each named preview. Change Copies to 3 and choose Letter under US paper sizes. Press Print. Confirm that the result says "Preview: 3 × Letter". Check that no other preview changes.
+2. Expand that kit, switch to High contrast and return to the comparison. The field should keep 3. Press Reset and confirm that the form shows A4 and 2. Close and reopen the window. Check that you can reach the form again.
+3. In Guide, turn on thicker focus outlines and reduced motion. Check the focus indicator on both the preview controls and the toolbar. Open a second tab on the same origin. Check that the settings apply there too.
+4. Choose VersionCompare, then Code and Open example in a new tab. Repeat the slider and button checks below in both palettes. Try voice commands for the Increase, Decrease and Close buttons. Record any missing or interrupted speech, repeated values or unexpected focus moves.
+
+Repeat with React, Vue, Angular, Solid and Svelte. On a touch device, also check the component menu, scrolling, target sizes and rotation. Use an actual device to verify browser zoom, screen reader gestures and speech.
+
+## Kit95 workbench
 
 Run the [packed playground](../playground/README.md#compare-framework-adapters). Serve its production files on a device you control. Open **Adapters**, leave **Prefer static HTML** off, choose a framework and select a control from **Example**. Its accessible name is "Component example". Choose **Open in new tab** to test without the playground toolbar. In another theme the link reads **Open original**.
 

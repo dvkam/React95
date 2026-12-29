@@ -141,7 +141,7 @@ function buildAngular(host, root, write) {
 }
 
 // Each preview loads its own entry without a catalog router or a second app.
-export async function buildCatalog(examples, app, assets, react) {
+export async function buildCatalog(examples, app, assets, react, notices) {
   const host = join(examples, app);
   using scratch = mkdtempDisposableSync(join(host, 'catalog-'));
   const root = scratch.path;
@@ -184,6 +184,12 @@ mount(Example, { target: document.querySelector('app-root') });
   }
   if (app === 'html') await styles(root, assets);
   const compiled = angular ? buildAngular(host, root, write) : undefined;
+  // Angular bundles the runtime before Vite sees these entries.
+  if (angular)
+    assets.set(
+      'ANGULAR-LICENSES.txt',
+      readFileSync(join(root, 'dist/3rdpartylicenses.txt'), 'utf8')
+    );
   if (vue || svelte || solid)
     input.artwork = join(host, solid ? 'src/controls.tsx' : 'src/controls.ts');
   const result = await build({
@@ -195,6 +201,7 @@ mount(Example, { target: document.querySelector('app-root') });
     configFile: svelte || vue || solid ? join(host, 'vite.config.ts') : false,
     logLevel: 'error',
     build: {
+      license: notices.license,
       write: false,
       target: 'es2026',
       modulePreload: { polyfill: false },
@@ -253,10 +260,11 @@ mount(Example, { target: document.querySelector('app-root') });
       ...compress(react.entry.code),
       imports: []
     });
+  const output = notices.collect(result.output);
   const artwork = shared
-    ? await bundleArtwork(root, result.output, write, solid || svelte)
+    ? await bundleArtwork(root, output, write, solid || svelte)
     : undefined;
-  for (const item of artwork?.chunks ?? result.output) {
+  for (const item of artwork?.chunks ?? output) {
     if (item.type !== 'chunk')
       throw new Error('Unexpected extra asset ' + item.fileName);
     scripts.set(item.fileName, {
