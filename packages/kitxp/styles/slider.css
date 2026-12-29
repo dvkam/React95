@@ -1,6 +1,6 @@
 .kitxp-slider {
   --kitxp-slider-focus-size: 34px;
-  --kitxp-slider-accent: #529443;
+  --kitxp-slider-accent: #209c23;
 }
 
 .kitxp-slider:not([data-orientation='vertical']) {
@@ -12,15 +12,19 @@
   min-width: 32px;
 }
 
+.kitxp-slider:not([data-marks]) {
+  margin: 0;
+}
+
 .kitxp-slider:hover {
   --kitxp-slider-accent: #e69727;
 }
 
 .kitxp-slider-groove {
-  border: 1px solid #8e917f;
+  border: 1px solid #827f76;
   border-radius: 2px;
   box-shadow: 0 1px #fff;
-  background: #d7d4be;
+  background: #e9e9e2;
 }
 
 .kitxp-slider-groove::before {
@@ -28,44 +32,44 @@
 }
 
 .kitxp-slider:not([data-orientation='vertical']) > .kitxp-slider-groove {
-  height: 5px;
+  height: 4px;
 }
 
 .kitxp-slider[data-orientation='vertical'] > .kitxp-slider-groove {
-  width: 5px;
+  width: 4px;
 }
 
 .kitxp-slider-thumb {
-  border-radius: 3px;
-  border: 1px solid var(--kitxp-border-darkest, #123766);
-  background: linear-gradient(90deg, #fff, #f8f6f1, #d6d2c2);
-  box-shadow:
-    inset 0 3px var(--kitxp-slider-accent),
-    inset 0 -3px var(--kitxp-slider-accent);
+  position: absolute;
+  width: 11px;
+  height: 21px;
+  border-radius: 2px;
+  border: 1px solid #637884;
+  background:
+    linear-gradient(45deg, var(--kitxp-slider-accent) 5px, transparent 5px),
+    linear-gradient(-45deg, var(--kitxp-slider-accent) 5px, transparent 5px),
+    linear-gradient(90deg, #f7f7f4, #f3f3ef 63%, #c3c3c0);
+  box-shadow: inset 0 3px var(--kitxp-slider-accent);
   outline: none;
 }
 
+@media (forced-colors: none) {
+  .kitxp-slider-thumb {
+    clip-path: polygon(0 0, 100% 0, 100% 74%, 50% 100%, 0 74%);
+  }
+}
+
 .kitxp-slider:not([data-orientation='vertical']) > .kitxp-slider-thumb {
-  position: absolute;
-  width: 15px;
-  height: 25px;
   inset-inline-start: var(--kitxp-slider-position, 0%);
   top: 50%;
-  margin-inline-start: -7.5px;
+  margin-inline-start: -5.5px;
   transform: translateY(-50%);
 }
 
 .kitxp-slider[data-orientation='vertical'] > .kitxp-slider-thumb {
-  position: absolute;
-  width: 25px;
-  height: 15px;
   left: 50%;
   right: auto;
-  transform: translate(-50%, -50%);
-  background: linear-gradient(#fff, #f8f6f1, #d6d2c2);
-  box-shadow:
-    inset 3px 0 var(--kitxp-slider-accent),
-    inset -3px 0 var(--kitxp-slider-accent);
+  transform: translate(-50%, -50%) rotate(-90deg);
 }
 
 .kitxp-slider:has(> input:disabled) > .kitxp-slider-thumb {

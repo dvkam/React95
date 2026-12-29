@@ -1,13 +1,17 @@
 .kitxp-window {
-  --kitxp-frame: var(--kitxp-header-background, #0756d5);
-  --kitxp-window-shadow: 3px 4px 8px #0e233961;
+  --kitxp-frame: var(--kitxp-header-background, #0055e5);
+  --kitxp-window-shadow: 1px 2px 3px #00134438;
   box-sizing: border-box;
   max-width: 100%;
   padding: 2px;
-  border: 1px solid #003694;
-  border-radius: 9px 9px 2px 2px;
+  border: 1px solid #00138c;
+  border-top-color: var(--kitxp-frame);
+  border-left-color: #0831d9;
+  border-radius: 9px 9px 0 0;
   background: var(--kitxp-material, #ece9d8);
   box-shadow:
+    inset 1px 0 #166aee,
+    inset -1px -1px #001ea1,
     inset 0 0 0 2px var(--kitxp-frame),
     var(--kitxp-window-shadow);
 }
@@ -17,19 +21,25 @@
 }
 
 .kitxp-window:has(> .kitxp-window-header[data-active='false']) {
-  --kitxp-frame: var(--kitxp-header-not-active-background, #506d9f);
-  border-color: var(--kitxp-frame);
+  --kitxp-frame: #7a96df;
+  border-color: #688de0;
+  box-shadow:
+    inset 0 0 0 2px var(--kitxp-frame),
+    var(--kitxp-window-shadow);
 }
 
 .kitxp-window-header {
-  --kitxp-caption: var(--kitxp-header-background, #0756d5);
+  --kitxp-caption: var(--kitxp-header-background, #0055e5);
+  --kitxp-glint: #3f97ff 1px, #0372ff 2.5px;
+  --kitxp-glow: #026afe 78% 88%, #0060fc 93%;
+  --kitxp-close: #cc3716;
   display: flex;
   box-sizing: border-box;
   align-items: center;
-  gap: 3px;
   height: auto;
-  min-height: max(32px, 2rem);
-  padding: 5px 5px 4px 8px;
+  min-height: max(28px, 1.75rem);
+  padding-block: 4px;
+  padding-inline: 5px 3px;
   border: 0;
   border-radius: 8px 8px 0 0;
   --kitxp-face-family: 'Trebuchet MS', Tahoma, Arial, sans-serif;
@@ -38,19 +48,18 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
   color: var(--kitxp-header-text, #fff);
-  text-shadow: 1px 1px 1px #002977;
+  text-shadow: 1px 1px #00329c;
   background:
     linear-gradient(
-      #ffffff73,
-      transparent 7px,
-      transparent 72%,
-      #00299744 94%,
-      #00339370
+      var(--kitxp-glint),
+      transparent 6px 48%,
+      var(--kitxp-glow),
+      #00166b4d
     ),
     var(--kitxp-caption);
   box-shadow:
-    inset 0 1px #ffffff5e,
-    inset 0 -1px #ffffff42;
+    inset 3px 0 3px -2px #001abc,
+    inset -5px 0 4px -3px #00138c;
 }
 
 .kitxp-window > .kitxp-window-header:first-child {
@@ -58,30 +67,38 @@
 }
 
 .kitxp-window-header[data-active='false'] {
-  --kitxp-caption: var(--kitxp-header-not-active-background, #506d9f);
+  --kitxp-caption: var(--kitxp-header-not-active-background, #526dae);
+  --kitxp-glint: #9db9eb, transparent 4px;
+  --kitxp-glow: #5672b2 78% 88%;
+  --kitxp-close: #994858;
   color: var(--kitxp-header-not-active-text, #fff);
-  text-shadow: 1px 1px #304970;
+  text-shadow: none;
+  box-shadow: none;
 }
 
+/* Leave space for the white rim inside each 24px pointer target. */
 .kitxp-window-header .kitxp-button {
-  --kitxp-caption-button: var(--kitxp-caption);
+  --kitxp-caption-button: color-mix(in srgb, var(--kitxp-caption) 88%, #001273);
   flex: none;
   width: max(24px, 1.5rem);
   min-height: 24px;
+  margin-block: -2px;
   height: max(24px, 1.5rem);
   padding: 0;
-  border: 1px solid currentColor;
-  border-radius: 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
   color: #fff;
   font:
-    bold 1rem/1 Arial,
+    bold 1.125rem/1 Arial,
     sans-serif;
   background:
-    radial-gradient(ellipse at 18% 0, #ffffff18, transparent 70%),
-    linear-gradient(transparent 65%, #00166959), var(--kitxp-caption-button);
+    radial-gradient(circle at 12% 12%, #fffa, transparent 20%),
+    var(--kitxp-caption-button);
+  background-clip: padding-box;
   box-shadow:
-    inset 0 0 2px #fff9,
-    0 1px #0026709e;
+    inset 0 0 0 1px currentColor,
+    inset -2px -2px 1px #00133259,
+    inset 2px 2px 2px #ffffff42;
 }
 
 .kitxp-window-header .kitxp-button:first-of-type {
@@ -89,33 +106,44 @@
 }
 
 .kitxp-window-header .kitxp-button.kitxp-window-close {
-  --kitxp-caption-button: #c93415;
+  --kitxp-caption-button: var(--kitxp-close);
+  font-size: 1.25rem;
 }
 
 .kitxp-window-header .kitxp-button:hover {
-  box-shadow: inset 0 0 3px #fff;
+  box-shadow:
+    inset 0 0 0 1px currentColor,
+    inset 0 0 3px #fff;
 }
 
 .kitxp-window-header .kitxp-button:active {
-  box-shadow: inset 1px 2px 4px #0008;
+  box-shadow:
+    inset 0 0 0 1px currentColor,
+    inset 1px 2px 4px #0008;
+}
+
+.kitxp-window-header .kitxp-button:is(:disabled, [data-disabled]) {
+  color: #e2e8f4;
+  background: #516589 padding-box;
+  box-shadow: inset 0 0 0 1px #b4c6df;
 }
 
 .kitxp-window-content {
-  padding: 12px;
+  padding: 8px;
+}
+
+.kitxp-window-content:has(+ .kitxp-window-resize-handle) {
+  padding-block-end: 16px;
 }
 
 .kitxp-window-resize-handle {
-  right: 5px;
-  bottom: 5px;
-  width: 18px;
-  height: 18px;
-  background: radial-gradient(
-      circle,
-      #77766c 1px,
-      #fff 1px 1.6px,
-      transparent 2px
-    )
-    100% 100% / 5px 5px;
+  right: 4px;
+  bottom: 4px;
+  width: 14px;
+  height: 14px;
+  background:
+    radial-gradient(circle, #aaa693 1px, transparent 1.5px) 1px 1px / 4px 4px,
+    radial-gradient(circle, #fff 1px, transparent 1.5px) 2px 2px / 4px 4px;
 }
 
 @media (pointer: coarse) {

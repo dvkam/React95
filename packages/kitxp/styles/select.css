@@ -1,8 +1,8 @@
 .kitxp-select {
   min-width: 0;
   max-width: 100%;
-  height: var(--kitxp-control-height);
-  padding: 1px;
+  height: calc(var(--kitxp-control-height) + 2px);
+  padding: 0;
   border: 1px solid var(--kitxp-border-dark, #70849f);
   outline: none;
 }
@@ -27,7 +27,7 @@
   outline: none;
   --kitxp-face-size: 1em;
   line-height: inherit;
-  padding-inline-end: 26px;
+  padding-inline-end: 22px;
 }
 
 .kitxp-select__native:is([multiple], [size]:not([size='0'], [size='1'])) {
@@ -51,25 +51,25 @@
 }
 
 .kitxp-select .kitxp-select__button {
-  width: 22px;
-  height: 100%;
+  width: 18px;
+  height: calc(100% - 2px);
+  margin-inline-end: 1px;
   padding: 0;
   background: var(--kitxp-arrow-face);
-  border: 1px solid #7292bf;
+  border: 1px solid #aac0e9;
   border-radius: 3px;
-  box-shadow: inset 1px 1px #fff;
-  color: #183976;
+  box-shadow: inset 1px 1px #e9f4ff;
+  color: #324c77;
 }
 
 .kitxp-select[data-native] .kitxp-select__button {
-  inset-inline-end: 1px;
+  inset-inline-end: 0;
   top: 1px;
-  height: calc(100% - 2px);
 }
 
 .kitxp-select__button .kitxp-select__icon {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   margin-top: -1px;
   border: solid currentColor;
   border-width: 0 2px 2px 0;
@@ -92,7 +92,7 @@
   .kitxp-select__button {
   border-color: #b7b7ad;
   color: var(--kitxp-material-text-disabled, #61605b);
-  background: #f3f2eb;
+  background: #f5f4ea;
   box-shadow: none;
 }
 

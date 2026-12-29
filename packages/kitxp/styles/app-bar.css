@@ -1,24 +1,55 @@
 .kitxp-app-bar {
+  justify-content: center;
+  min-height: 30px;
+  padding-inline: 5px;
   border: 0;
-  border-block: 1px solid #07357c;
-  box-shadow: inset 0 1px #ffffff57;
+  border-block: 1px solid #3168d5;
+  border-bottom-color: #1941a5;
+  box-shadow: none;
   background:
-    linear-gradient(#ffffff40, transparent 22%, transparent 76%, #00338c8c),
-    var(--kitxp-header-background, #0756d5);
+    linear-gradient(
+      #3888e9,
+      #4993e6 2px,
+      #2257d5 6px,
+      #2663e0bf calc(100% - 4px),
+      #1e50c4
+    ),
+    var(--kitxp-header-background, #0055e5);
   color: var(--kitxp-header-text, #fff);
 }
 
+.kitxp-app-bar:not(:has(> .kitxp-toolbar)) {
+  padding-block: 4px;
+}
+
+.kitxp-app-bar .kitxp-toolbar {
+  padding-block: 1px;
+  background: none;
+}
+
 .kitxp-app-bar
-  .kitxp-button:where([data-variant='thin'], [data-variant='menu']):not(
-    :hover,
-    :focus-visible,
+  .kitxp-button:is([data-variant='thin'], [data-variant='menu']):not(
+    :disabled,
+    [data-disabled]
+  ) {
+  color: var(--kitxp-header-text, #fff);
+  background: linear-gradient(#4785ee, #265fc8 5px);
+  box-shadow: inset 1px 1px #ffffff42;
+  border-color: #1945a3;
+}
+
+.kitxp-app-bar
+  .kitxp-button:is([data-variant='thin'], [data-variant='menu']):enabled:hover {
+  box-shadow: inset 0 0 3px #fff;
+}
+
+.kitxp-app-bar
+  .kitxp-button:is([data-variant='thin'], [data-variant='menu']):enabled:is(
     :active,
     [data-active]
   ) {
-  color: var(--kitxp-header-text, #fff);
-  background: #16489e;
-  box-shadow: inset 1px 1px #ffffff4d;
-  border-color: #003790;
+  background: #1a50b8;
+  box-shadow: inset 1px 2px 3px #123d94;
 }
 
 @media (forced-colors: active) {

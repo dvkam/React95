@@ -14,9 +14,9 @@
 .kitxp-file-drop-field input + span,
 .kitxp-file-drop-field button {
   min-height: var(--kitxp-control-height);
-  border: 1px solid var(--kitxp-border-darkest, #123766);
-  border-radius: 4px;
-  background: linear-gradient(#fff, #f6f5f0 63%, #e5e2d5);
+  border: 1px solid var(--kitxp-border-darkest, #003c74);
+  border-radius: 3px;
+  background: var(--kitxp-button-face);
   box-shadow: inset -1px -1px #cfcab8;
 }
 

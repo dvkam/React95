@@ -1,10 +1,14 @@
 .kitxp-text-input {
   min-height: var(--kitxp-control-height);
   min-width: 0;
-  padding: 1px;
   border: 1px solid var(--kitxp-border-dark, #70849f);
   outline: none;
   box-shadow: inset 0 1px 2px #172f501a;
+}
+
+/* The default field also has the scroll view class. */
+.kitxp-text-input.kitxp-scrollview {
+  padding: 0;
 }
 
 .kitxp-text-input::before {
@@ -16,7 +20,7 @@
 }
 
 .kitxp-text-input__field {
-  min-height: calc(var(--kitxp-control-height) - 4px);
+  min-height: var(--kitxp-control-height);
   min-width: 0;
   padding: 2px 4px;
   line-height: 1.3;
@@ -47,7 +51,6 @@
 
 @media (pointer: coarse) {
   .kitxp-text-input__field {
-    min-height: var(--kitxp-control-height);
     --kitxp-face-size: 1rem;
   }
 }

@@ -28,9 +28,9 @@
   text-align: start;
   font-weight: normal;
   text-shadow: none;
-  border-inline-end: 1px solid #bcb8a6;
-  border-bottom: 1px solid #afab9b;
-  background: linear-gradient(#fff, #f5f4ed 70%, #ddd9c9);
+  border-inline-end: 1px solid #c7c5b2;
+  border-bottom: 1px solid #cbc7b8;
+  background: linear-gradient(#ebeadb calc(100% - 3px), #d6d2c2);
   box-shadow: inset 1px 0 #fff;
 }
 

@@ -5,8 +5,8 @@
 }
 
 .kitxp-transfer-queue .kitxp-transfer-queue__header {
-  background: linear-gradient(#fff, #f5f4ed 70%, #ddd9c9);
-  border-color: #afab9b;
+  background: linear-gradient(#ebeadb calc(100% - 3px), #d6d2c2);
+  border-color: #cbc7b8;
   font-weight: normal;
 }
 
@@ -26,9 +26,9 @@
 }
 
 .kitxp-transfer-queue [data-action] {
-  border-radius: 4px;
-  border: 1px solid var(--kitxp-border-darkest, #123766);
-  background: linear-gradient(#fff, #f6f5f0 63%, #e5e2d5);
+  border-radius: 3px;
+  border: 1px solid var(--kitxp-border-darkest, #003c74);
+  background: var(--kitxp-button-face);
   box-shadow: inset -1px -1px #cfcab8;
 }
 

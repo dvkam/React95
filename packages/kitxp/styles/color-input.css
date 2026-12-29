@@ -1,9 +1,9 @@
 .kitxp-button.kitxp-color-input {
   height: calc(var(--kitxp-control-height) + 2px);
   padding: 0 7px;
-  background: linear-gradient(#fff, #f8f6f1 60%, #dfdcce);
-  border: 1px solid var(--kitxp-border-darkest, #123766);
-  border-radius: 4px;
+  background: var(--kitxp-button-face);
+  border: 1px solid var(--kitxp-border-darkest, #003c74);
+  border-radius: 3px;
 }
 
 .kitxp-color-input::before,
@@ -21,8 +21,8 @@
 }
 
 .kitxp-color-input:has(> input:disabled) {
-  background: #f3f2eb;
-  border-color: #aea994;
+  background: #f5f4ea;
+  border-color: #c9c7ba;
   box-shadow: none;
 }
 
