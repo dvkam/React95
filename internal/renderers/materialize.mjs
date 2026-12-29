@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
+import { kitNames } from '../kits.mjs';
+
 const renderer = import.meta.dirname;
 const behavior = join(renderer, '../behavior/src');
 
@@ -13,6 +15,7 @@ export const sources = {
 // Local development uses the original Kit95 namespace. Set classes, custom
 // properties, data attributes and ownership symbols before Vite and tsc run.
 export function materialize(stage, namespace) {
+  assert.ok(Object.hasOwn(kitNames, namespace), namespace);
   const src = join(stage, 'src');
   cpSync(join(renderer, 'src'), src, sources);
   if (namespace !== 'kit95') {
@@ -20,7 +23,9 @@ export function materialize(stage, namespace) {
       if (!/\.(tsx?|css)$/.test(file)) continue;
       const path = join(src, file);
       const source = readFileSync(path, 'utf8');
-      const scoped = source.replace(/\bkit95(?=[.-])/g, namespace);
+      const scoped = source
+        .replace(/\bkit95(?=[.-])/g, namespace)
+        .replaceAll('Kit95', kitNames[namespace]);
       if (scoped !== source) writeFileSync(path, scoped);
     }
   }

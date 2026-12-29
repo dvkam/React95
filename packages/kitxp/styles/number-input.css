@@ -1,0 +1,84 @@
+.kitxp-number-input .kitxp-number-input__field {
+  min-height: max(48px, 3rem);
+  border: 1px solid var(--kitxp-border-dark, #70849f);
+  padding: 1px;
+  outline: none;
+}
+
+.kitxp-number-input .kitxp-number-input__field::before,
+.kitxp-number-input .kitxp-number-input__button::before,
+.kitxp-number-input .kitxp-number-input__button::after {
+  content: none;
+}
+
+.kitxp-number-input__input {
+  min-height: max(44px, 3rem - 4px);
+  padding: 0 5px;
+}
+
+.kitxp-number-input__input:focus-visible {
+  outline-color: var(--kitxp-focus);
+}
+
+.kitxp-number-input .kitxp-number-input__input:disabled {
+  -webkit-text-fill-color: currentColor;
+  color: var(--kitxp-material-text-disabled, #61605b);
+  text-shadow: none;
+  opacity: 1;
+}
+
+.kitxp-number-input .kitxp-number-input__buttons {
+  margin-inline-start: 1px;
+  height: max(48px, 3rem);
+}
+
+.kitxp-number-input .kitxp-number-input__button {
+  background: var(--kitxp-arrow-face);
+  color: #183976;
+  border: 1px solid #7292bf;
+  border-radius: 3px;
+  width: max(24px, 1.5rem);
+  box-shadow: inset 1px 1px #fff;
+}
+
+.kitxp-number-input__button .kitxp-number-input__icon {
+  border-block-color: currentColor;
+  filter: none;
+}
+
+.kitxp-number-input .kitxp-number-input__button:hover {
+  border-color: #2351a3;
+  background: linear-gradient(135deg, #fff, #b9d6ff 55%, #81b6fd);
+}
+
+.kitxp-number-input .kitxp-number-input__button:active {
+  background: #a7c7f7;
+  box-shadow: inset 1px 2px 2px #264e9159;
+}
+
+.kitxp-number-input .kitxp-number-input__button:disabled {
+  border-color: #b7b7ad;
+  color: var(--kitxp-material-text-disabled, #61605b);
+  background: #f3f2eb;
+  box-shadow: none;
+}
+
+.kitxp-number-input .kitxp-number-input__button:focus-visible {
+  outline: 2px solid var(--kitxp-focus);
+  outline-offset: -4px;
+}
+
+@media (pointer: coarse) {
+  .kitxp-number-input .kitxp-number-input__buttons {
+    margin-inline: auto;
+    height: auto;
+  }
+
+  .kitxp-number-input .kitxp-number-input__button {
+    width: 44px;
+  }
+
+  .kitxp-number-input__input {
+    --kitxp-face-size: 1rem;
+  }
+}

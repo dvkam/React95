@@ -139,7 +139,11 @@ export default defineConfig({
       }
     },
     {
-      files: ['**/*.{js,mjs,cjs}', 'examples/**/*.{ts,tsx,vue}'],
+      files: [
+        '**/*.{js,mjs,cjs}',
+        'examples/**/*.{ts,tsx,vue}',
+        'internal/contracts/fixtures/**/*.{ts,tsx}'
+      ],
       rules: {
         'typescript/no-unsafe-argument': 'off',
         'typescript/no-unsafe-assignment': 'off',
@@ -151,6 +155,7 @@ export default defineConfig({
     {
       files: [
         'scripts/**/*.{js,mjs,ts}',
+        'internal/**/*.mjs',
         'playground/vite.config.mjs',
         'vite.config.ts',
         'vitest.config.mts',

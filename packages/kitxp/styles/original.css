@@ -1,0 +1,34 @@
+[data-kitxp-theme='original'] {
+  --kitxp-anchor: #134dba;
+  --kitxp-anchor-visited: #602780;
+  --kitxp-border-dark: #70849f;
+  --kitxp-border-darkest: #123766;
+  --kitxp-border-light: #dedac9;
+  --kitxp-border-lightest: #fff;
+  --kitxp-canvas: #fff;
+  --kitxp-canvas-text: #111;
+  --kitxp-canvas-text-disabled: #62656a;
+  --kitxp-canvas-text-disabled-shadow: #fff;
+  --kitxp-canvas-text-invert: #fff;
+  --kitxp-checkmark: #147734;
+  --kitxp-checkmark-disabled: #667064;
+  --kitxp-desktop-background: #356cae;
+  --kitxp-flat-dark: #728299;
+  --kitxp-flat-light: #efeee7;
+  --kitxp-focus-secondary: #fff1a7;
+  --kitxp-header-background: #0756d5;
+  --kitxp-header-not-active-background: #506d9f;
+  --kitxp-header-not-active-text: #fff;
+  --kitxp-header-text: #fff;
+  --kitxp-hover-background: #255ed0;
+  --kitxp-material: #ece9d8;
+  --kitxp-material-dark: #776f5b;
+  --kitxp-material-text: #111;
+  --kitxp-material-text-disabled: #61605b;
+  --kitxp-material-text-disabled-shadow: #fff;
+  --kitxp-material-text-invert: #fff;
+  --kitxp-progress: #21812c;
+  --kitxp-tooltip: #ffffe1;
+  --kitxp-font-family: Tahoma, Arial, sans-serif;
+  --kitxp-font-size: 0.8125rem;
+}

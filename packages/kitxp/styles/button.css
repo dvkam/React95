@@ -1,0 +1,105 @@
+.kitxp-button:where(:not([aria-hidden='true'], [data-number-input-action])) {
+  box-sizing: border-box;
+  padding: 2px 12px;
+  min-height: var(--kitxp-control-height);
+  height: auto;
+  border-radius: 4px;
+  border: 1px solid var(--kitxp-border-darkest, #123766);
+  background: linear-gradient(#fff, #f6f5f0 63%, #e5e2d5 92%, #d2ccbb);
+  box-shadow:
+    inset 1px 1px #fff,
+    inset -1px -1px #cfcab8;
+  outline: none;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.kitxp-button::before,
+.kitxp-button::after {
+  content: none;
+}
+
+.kitxp-button:where([data-size='sm']) {
+  --kitxp-control-height: max(24px, 1.5rem);
+}
+
+.kitxp-button:where([data-size='lg']) {
+  --kitxp-control-height: max(36px, 2.25rem);
+}
+
+.kitxp-button:where([data-square]:not([data-full-width])) {
+  width: var(--kitxp-control-height);
+  padding: 0;
+}
+
+.kitxp-button:where([data-variant='raised']) {
+  box-shadow:
+    inset -1px -2px #c3bca7,
+    0 1px #9d998e;
+}
+
+.kitxp-button:where([data-variant='flat']) {
+  background: var(--kitxp-canvas, #fff);
+  border-color: var(--kitxp-flat-dark, #728299);
+  box-shadow: none;
+}
+
+.kitxp-button:where([data-variant='thin'], [data-variant='menu']) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.kitxp-button:where([data-primary], :focus-visible) {
+  box-shadow:
+    inset 0 0 0 2px #73b5f3,
+    inset 0 -3px #347dc6;
+}
+
+.kitxp-button:where(:hover) {
+  border-color: #674510;
+  box-shadow:
+    inset 0 0 0 2px #ffca65,
+    inset 0 -3px #e59821;
+}
+
+.kitxp-button:where(:active, [data-active]) {
+  background: linear-gradient(#d3cebc, #eceadd);
+  box-shadow: inset 1px 2px 3px #534d335c;
+  border-color: #3a526e;
+}
+
+.kitxp-button:where(
+  [data-variant='menu']:is(:focus-visible, :hover, :active, [data-active])
+) {
+  background: #d7e8ff;
+  border-color: #316ac5;
+  box-shadow: none;
+}
+
+.kitxp-button:where(:disabled, [data-disabled]) {
+  border-color: #aea994;
+  color: var(--kitxp-material-text-disabled, #61605b);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+  background: #f3f2eb;
+  box-shadow: none;
+}
+
+.kitxp-button:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -5px;
+}
+
+@media (pointer: coarse) {
+  .kitxp-button:where(:not([aria-hidden='true'], [data-number-input-action])) {
+    min-width: 44px;
+    --kitxp-control-height: max(44px, 2.75rem);
+  }
+}
+
+@media (forced-colors: active) {
+  .kitxp-button:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

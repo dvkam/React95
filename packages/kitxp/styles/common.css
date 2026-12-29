@@ -1,0 +1,27 @@
+/* Apply type to the kit's parts, including stand-alone controls. */
+:where([class^='kitxp-'], [class*=' kitxp-']) {
+  --kitxp-face-family: var(--kitxp-font-family, Tahoma, Arial, sans-serif);
+  --kitxp-face-size: var(--kitxp-font-size, 0.8125rem);
+  --kitxp-control-height: max(26px, 1.75rem);
+  --kitxp-arrow-face: linear-gradient(135deg, #f3f7ff, #d2e0fa 45%, #aac4f0);
+  --kitxp-focus: var(--kitxp-header-background, #0756d5);
+}
+
+@media (pointer: coarse) {
+  :where([class^='kitxp-'], [class*=' kitxp-']) {
+    --kitxp-control-height: max(44px, 2.75rem);
+  }
+}
+
+@media (forced-colors: active) {
+  :where([class^='kitxp-'], [class*=' kitxp-']) {
+    --kitxp-focus: Highlight;
+  }
+}
+
+/* Keep the same metrics when another control loads its defaults later. */
+[class^='kitxp-'],
+[class*=' kitxp-'] {
+  font-family: var(--kitxp-face-family);
+  font-size: var(--kitxp-face-size);
+}
