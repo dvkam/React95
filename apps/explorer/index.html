@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Kit Explorer</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#previews">Skip to previews</a>
+    <svg hidden xmlns="http://www.w3.org/2000/svg">
+      <symbol id="code" viewBox="0 0 24 24">
+        <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24">
+        <path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M6 18 18 6" />
+      </symbol>
+      <symbol id="window" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M3 9h18M6 6.5h.2M9 6.5h.2" />
+      </symbol>
+    </svg>
+    <header class="top">
+      <a id="brand" href="./" aria-label="Kit Explorer home"
+        ><img src="icon.svg" width="33" height="33" alt="" />Kit Explorer</a
+      >
+      <nav aria-label="Framework" id="adapters">
+        <a href="#html">HTML</a>
+        <a href="#react">React</a>
+        <a href="#vue">Vue</a>
+        <a href="#solid">Solid</a>
+        <a href="#svelte">Svelte</a>
+        <a href="#angular">Angular</a>
+      </nav>
+      <button id="guide">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"
+          /></svg
+        >Guide
+      </button>
+    </header>
+    <aside>
+      <label class="search">
+        <svg viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="6.5" />
+          <path d="m15 15 6 6" />
+        </svg>
+        <input
+          type="search"
+          id="filter"
+          aria-label="Find a component"
+          placeholder="Find a component"
+          autocomplete="off"
+          aria-keyshortcuts="/"
+        />
+        <kbd>/</kbd>
+      </label>
+      <p class="listTitle">Components <span id="total"></span></p>
+      <nav id="controls" aria-label="Components"><!-- controls --></nav>
+      <div id="empty" hidden>
+        No matches. <button id="reset">Clear search</button>
+      </div>
+      <label class="mobile"
+        >Component
+        <select id="mobile"></select
+      ></label>
+    </aside>
+    <main id="previews" tabindex="-1">
+      <header class="intro">
+        <div>
+          <h1>Window</h1>
+          <p id="description"></p>
+        </div>
+        <div class="switches">
+          <label class="contrast"
+            ><input type="checkbox" id="contrast" /><span></span>High
+            contrast</label
+          >
+          <select aria-label="Compare kits" id="kit">
+            <option value="all">All four kits</option>
+            <option value="kit95">Kit95</option>
+            <option value="kit2000">Kit2000</option>
+            <option value="kitxp">KitXP</option>
+            <option value="kitvista">KitVista</option>
+          </select>
+        </div>
+      </header>
+      <p class="sr" id="status" role="status"></p>
+      <div id="grid"></div>
+      <noscript>Enable JavaScript to run the component examples.</noscript>
+    </main>
+    <template id="card">
+      <section>
+        <header>
+          <h2></h2>
+          <span></span>
+          <button class="source">
+            <svg><use href="#code" /></svg>Code
+          </button>
+          <button class="focus">
+            <svg><use href="#expand" /></svg>
+          </button>
+        </header>
+        <div class="desktop"></div>
+      </section>
+    </template>
+    <dialog id="source" aria-labelledby="heading">
+      <div class="dialog-title">
+        <h2 id="heading"></h2>
+        <button class="dismiss" aria-label="Close code">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div class="tools">
+        <label
+          >File
+          <select id="file"></select
+        ></label>
+        <button id="copy">Copy code</button>
+      </div>
+      <pre tabindex="0"><code></code></pre>
+      <div class="dialog-links">
+        <span role="status" id="copyStatus"></span
+        ><a id="open" target="_blank" rel="noopener"
+          >Open example in a new tab</a
+        >
+      </div>
+    </dialog>
+    <dialog id="docs" aria-labelledby="guideTitle">
+      <div class="dialog-title">
+        <h2 id="guideTitle">Using the kits</h2>
+        <button class="dismiss" aria-label="Close guide">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <article>
+        <h3>Compare a control</h3>
+        <p>
+          Pick a component and a framework. Each desktop runs the example in its
+          own document. Click the expand button to work in one kit. The Print
+          example reads a local form and sends nothing to a printer.
+        </p>
+        <h3>Install a local build</h3>
+        <p>
+          From the workspace root, build and pack the kit you want. Run the last
+          command inside your app with the path to the archive.
+        </p>
+        <pre tabindex="0"><code id="install"></code></pre>
+        <p>
+          Use HTML for plain JavaScript. For a framework, install its peers and
+          use its build tools. Each example uses a themed container, the
+          component stylesheet and a module entry. Choose Code for the exact
+          files.
+        </p>
+        <h3>Keep instances separate</h3>
+        <p>
+          Give each mounted control its own host. Destroy it on teardown. Set a
+          font on nested Kit95 theme containers. When React renders multiple
+          roots on the server, supply a unique <code>identifierPrefix</code> for
+          each root and reuse it during hydration.
+        </p>
+        <h3>Keyboard</h3>
+        <p>
+          Use <kbd>/</kbd> to search on desktop. Press Escape to clear a search
+          or close this dialog. Navigate to a preview with Tab. Each preview has
+          a name that includes the kit and framework.
+        </p>
+        <p>
+          <a href="https://github.com/dvkam/React95"
+            >Project and release checks on GitHub</a
+          >
+        </p>
+      </article>
+    </dialog>
+  </body>
+</html>

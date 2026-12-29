@@ -1,5 +1,7 @@
 # Kit95 playground
 
+[Build Kit Explorer](../apps/explorer/) to compare Kit95, Kit2000, KitXP and KitVista. The combined build adds a Compare kits link to Framework adapters. Open `/kits/index.html` to go straight to the comparison. The commands below work with Kit95 alone.
+
 Run `pnpm run playground` from the repository root after installing the dependencies. Use `pnpm run build:playground` for the production files in `playground-dist/`.
 
 ## Accessibility

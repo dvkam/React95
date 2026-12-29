@@ -1,0 +1,139 @@
+body {
+  display: grid;
+  min-height: 100dvh;
+  margin: 0;
+  place-items: center;
+  color: var(--ink);
+  font: 14px/1.45 var(--face);
+}
+main {
+  width: min(360px, calc(100% - 32px));
+  margin-block: 8px;
+}
+app-root {
+  display: block;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+main > button {
+  margin: auto;
+}
+[data-family='window'] [class$='-window-header'] {
+  display: flex;
+  align-items: center;
+}
+[data-family='window'] [class$='-window-header'] > span {
+  margin-inline-end: auto;
+}
+[data-family='window'] [class*='-window-close'] {
+  font-weight: bold;
+  font-size: 16px;
+}
+[data-family='window'] [class$='-window-content'] {
+  padding-block: 10px;
+}
+
+html:not([data-family='window'], [data-family='date-picker']) main {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(100% - 24px, 33rem);
+  min-width: min(100% - 24px, 230px);
+  padding: clamp(8px, 3vw, 20px);
+  background: var(--paper);
+  box-shadow: 0 6px 24px #0f172a33;
+}
+html:is(
+    [data-family='presence-group'],
+    [data-family='filter-bar'],
+    [data-family='file-drop-field'],
+    [data-family='table'],
+    [data-family='transfer-queue'],
+    [data-family='version-compare'],
+    [data-family='progress-bar'],
+    [data-family='separator'],
+    [data-family='slider']
+  )
+  main {
+  width: 100%;
+}
+output:not(:empty) {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+[data-family='window'] [class$='-window'] {
+  width: 100%;
+  display: block;
+}
+form {
+  display: grid;
+  gap: 8px;
+  font: inherit;
+}
+form > header {
+  display: grid;
+  gap: 1px;
+  padding-inline-start: 49px;
+  min-height: 40px;
+  align-content: center;
+  background: url(printer.svg) left center/36px no-repeat;
+}
+form small {
+  font-size: 0.92em;
+}
+form > label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(74px, 1fr) minmax(0, 1.52fr);
+  gap: 10px;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 2px;
+  justify-content: end;
+}
+footer output {
+  margin-inline-end: auto;
+  font-size: 0.95em;
+}
+footer output:not(:empty) {
+  margin-top: 0;
+}
+footer button {
+  min-width: 72px;
+}
+@media (max-width: 330px) {
+  main {
+    width: calc(100% - 16px);
+  }
+  footer output:not(:empty) {
+    width: 100%;
+  }
+  form > label {
+    gap: 4px;
+  }
+}
+@media (forced-colors: active) {
+  html:not([data-family='window'], [data-family='date-picker']) main {
+    outline: 1px solid CanvasText;
+  }
+}
+
+html[data-family='date-picker'] main {
+  width: fit-content;
+  max-width: calc(100% - 24px);
+}
+
+main > h1 {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  margin: 0;
+  clip-path: inset(50%);
+}

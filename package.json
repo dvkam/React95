@@ -12,6 +12,8 @@
     "build:storybook": "storybook build -o ./storybook",
     "playground": "vite --config playground/vite.config.mjs",
     "build:playground": "vite build --config playground/vite.config.mjs",
+    "build:explorer": "node scripts/build-explorer.mjs",
+    "check:explorer": "node scripts/check-explorer.mjs",
     "preview:playground": "vite preview --config playground/vite.config.mjs",
     "build": "pnpm --filter './packages/*' run build",
     "sync:exports": "node scripts/sync-package-exports.mjs",

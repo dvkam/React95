@@ -903,6 +903,16 @@ async function check(browser) {
       await page.getByRole('tab', { name, exact: true }).click();
       for (const entry of subset) {
         await example.selectOption(entry.slug);
+        if (files.has('/kits/index.html')) {
+          const link = page.getByRole('link', {
+            name: 'Compare kits',
+            exact: true
+          });
+          assert.equal(
+            await link.getAttribute('href'),
+            './kits/index.html#' + entry.slug + '/' + app + '/all'
+          );
+        }
         const sample = page.frameLocator(
           'iframe[title="' + name + ' ' + entry.name + '"]'
         );

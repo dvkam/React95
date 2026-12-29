@@ -1,0 +1,5 @@
+{
+  "name": "@windows-kits/explorer",
+  "private": true,
+  "type": "module"
+}
