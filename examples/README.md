@@ -58,6 +58,7 @@ node scripts/check-adapters.mjs ../kit95-apps --all-browsers
 node scripts/check-hydration.mjs ../kit95-apps --all-browsers
 node scripts/check-editors.mjs ../kit95-apps --all-browsers
 node scripts/check-enhancement.mjs ../kit95-apps --all-browsers
+node scripts/check-server-hosts.mjs ../kit95-apps --all-browsers
 node scripts/check-interactions.mjs ../kit95-apps
 node scripts/check-directory-form.mjs ../kit95-apps
 node scripts/check-accessibility.mjs ../kit95-apps --touch
