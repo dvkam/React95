@@ -1,6 +1,6 @@
 # Kit95 0.1.0 component and API freeze
 
-Keep the same 34 styled families in plain JavaScript and TypeScript, React, Vue, Angular, Solid and Svelte throughout the [workspace move](kit-workspace.md). The six integrations share a Windows 95 design and a set of observable behaviors. Each framework keeps its own way to pass children, listen for events and manage the DOM.
+Keep the same 34 styled families in plain JavaScript and TypeScript, React, Vue, Angular, Solid and Svelte in the [shared workspace](kit-workspace.md). The six integrations share a Windows 95 design and a set of observable behaviors. Each framework keeps its own way to pass children, listen for events and manage the DOM.
 
 Pause new components, public options and speculative performance work. Fix regressions, accessibility blockers and broken consumer installs against this baseline. A public API change needs a separate compatibility review and migration instructions. Keep it out of the directory move.
 
@@ -32,4 +32,4 @@ node scripts/kit95-contract.mjs ../unpacked/package > ../candidate-api.txt
 git diff --no-index scripts/kit95-api.txt ../candidate-api.txt
 ```
 
-Move Kit95 alone into a private workspace first. Keep `kit95` and its import paths. Once independent consumers pass, try Window, Button, TextInput, Tabs, NumberInput and grouped SelectNative in KitXP. Verify both kits on one page before extending the family list.
+The [workspace move](https://github.com/dvkam/React95/pull/229) preserved the Kit95 name and import paths. The [mixed-kit checks](../internal/contracts/) exercise the six pilot controls in all four kits. Keep this snapshot as the Kit95 baseline when another kit changes.

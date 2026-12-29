@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync, renameSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { extractTarGz } from '../../scripts/portable.mjs';
@@ -29,6 +30,13 @@ export function unpackKit(root, archive) {
   assert.ok(Object.hasOwn(kitNames, name), 'Unexpected kit ' + name);
   renameSync(staging, join(root, 'node_modules', name));
   return name;
+}
+
+export async function packedLoader(directory, name) {
+  const entry = join(directory, 'use.mjs');
+  writeFileSync(entry, `export const load = path=>import('${name}/'+path);`);
+  const { load } = await import(pathToFileURL(entry).href);
+  return load;
 }
 
 export function checkChunk(chunk, kit, app) {

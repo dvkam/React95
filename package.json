@@ -17,6 +17,7 @@
     "preview:playground": "vite preview --config playground/vite.config.mjs",
     "build": "pnpm --filter './packages/*' run build",
     "sync:exports": "node scripts/sync-package-exports.mjs",
+    "pack:kit": "node scripts/pack-kit.mjs",
     "verify:package": "node scripts/verify-package.mjs",
     "test": "vitest run",
     "test:ci": "vitest run --maxWorkers=2",

@@ -1,19 +1,13 @@
 import assert from 'node:assert/strict';
-import {
-  mkdtempDisposableSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync
-} from 'node:fs';
+import { mkdtempDisposableSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 import { checkServerControls } from '../../scripts/check-server-controls.mjs';
 import { bindings, checkContract } from '../../scripts/kit95-contract.mjs';
 import { STANDALONE_CONTROLS } from '../../scripts/standalone-controls.ts';
 import { checkOwnership } from './check-ownership.mjs';
-import { kitNames, unpackKit } from './packed.mjs';
+import { kitNames, packedLoader, unpackKit } from './packed.mjs';
 
 const [baseline, ...archives] = process.argv.slice(2);
 assert.ok(
@@ -52,13 +46,7 @@ function typeGraph(root, entries) {
   return files;
 }
 
-async function loader(directory, name) {
-  const entry = join(directory, 'use.mjs');
-  writeFileSync(entry, `export const load = path=>import('${name}/'+path);`);
-  const { load } = await import(pathToFileURL(entry).href);
-  return load;
-}
-const load95 = await loader(reference.path, 'kit95');
+const load95 = await packedLoader(reference.path, 'kit95');
 for (const archive of archives) {
   // One tarball per consumer. A missing dependency must not resolve
   // through the checkout, a second kit or an installed framework.
@@ -119,7 +107,7 @@ for (const archive of archives) {
       .replaceAll('Kit95', kitNames[name]);
     assert.equal(declaration(root, path), expected, name + ' ' + String(file));
   }
-  const load = await loader(consumer.path, name);
+  const load = await packedLoader(consumer.path, name);
   await checkOwnership(load95, load);
   await checkServerControls(load, name);
   console.log(

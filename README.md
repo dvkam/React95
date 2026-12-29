@@ -11,7 +11,7 @@ Choose a Windows design and an integration. All four kits ship the same [34 comp
 
 [Build Kit Explorer](./apps/explorer/) to compare the kits side by side. Pick a framework, edit a print form or copy the example files for any component. For the Kit95 workbench, run `pnpm run playground` or build the [packed playground](./playground/README.md#compare-framework-adapters).
 
-This public repository uses a pnpm workspace. The private root holds the build tools. Each kit builds independently. See [how the adapters work](./ARCHITECTURE.md#what-ships-today), [what the Kit95 API freeze covers](./docs/kit95-freeze.md) and [how to test packed kits together](./internal/contracts/). Run commands at the root unless a guide says otherwise.
+This public repository uses a pnpm workspace. The private root holds the build tools. Each kit [builds and packs independently](./docs/releases.md). See [how the adapters work](./ARCHITECTURE.md#what-ships-today), [what the Kit95 API freeze covers](./docs/kit95-freeze.md) and [how to test packed kits together](./internal/contracts/). Run commands at the root unless a guide says otherwise.
 
 For pages that work with links and forms, start with [styled HTML](./examples/fields.md#render-fields-on-the-server). The [directory example](./examples/directory/) adds TokenField search suggestions when JavaScript loads. See [how to choose a rendering approach](./ARCHITECTURE.md#choose-how-much-javascript-to-send).
 
