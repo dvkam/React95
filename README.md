@@ -9,7 +9,7 @@ Choose a Windows design and an integration. All four kits ship the same [34 comp
 | [KitXP](./packages/kitxp)       | Windows XP                                     | Original and high contrast |
 | [KitVista](./packages/kitvista) | Windows Vista Basic with optional glass frames | Original and high contrast |
 
-[Build Kit Explorer](./apps/explorer/) to compare the kits side by side. See [how the designs compare with Windows dialogs](./docs/visual-fidelity.md). Pick a framework, edit a print form or copy the example files for any component. For the Kit95 workbench, run `pnpm run playground` or build the [packed playground](./playground/README.md#compare-framework-adapters).
+[Build Kit Explorer](./apps/explorer/) to compare the kits side by side. See [how the designs compare with Windows dialogs](./docs/visual-fidelity.md) and [check the rendered fonts and display scale on Windows](./docs/windows-checks.md). Pick a framework, edit a print form or copy the example files for any component. For the Kit95 workbench, run `pnpm run playground` or build the [packed playground](./playground/README.md#compare-framework-adapters).
 
 This public repository uses a pnpm workspace. The private root holds the build tools. Each kit [builds and packs independently](./docs/releases.md). See [how the adapters work](./ARCHITECTURE.md#what-ships-today), [what the component freeze covers](./docs/kit95-freeze.md) and [how to test packed kits together](./internal/contracts/). Run commands at the root unless a guide says otherwise.
 

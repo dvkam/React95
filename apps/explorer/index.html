@@ -64,6 +64,13 @@
         <kbd>/</kbd>
       </label>
       <p class="listTitle">Components <span id="total"></span></p>
+      <span
+        class="sr"
+        id="matches"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      ></span>
       <nav id="controls" aria-label="Components"><!-- controls --></nav>
       <div id="empty" hidden>
         No matches. <button id="reset">Clear search</button>
@@ -188,13 +195,30 @@
         <h3>Keyboard</h3>
         <p>
           Use <kbd>/</kbd> to search on desktop. Press Escape to clear a search
-          or close this dialog. Navigate to a preview with Tab. Each preview has
-          a name that includes the kit and framework.
+          or close this dialog. Enter opens the first match. Tab moves through
+          the named previews.
         </p>
         <p>
-          <a href="https://github.com/dvkam/React95"
-            >Project and release checks on GitHub</a
+          In VersionCompare, use the arrow keys on the slider. A screen reader
+          should announce both percentages once per step. Press Space on
+          Increase or Decrease to hear the new local percentage.
+        </p>
+        <h3>Check a design</h3>
+        <p>
+          Compare the
+          <a
+            href="https://github.com/dvkam/React95/blob/master/docs/visual-fidelity.md"
+            >Windows references</a
+          >, check
+          <a
+            href="https://github.com/dvkam/React95/blob/master/docs/windows-checks.md"
+            >fonts and scaling</a
           >
+          or follow the
+          <a
+            href="https://github.com/dvkam/React95/blob/master/docs/device-checks.md"
+            >screen reader tests</a
+          >.
         </p>
         <p>
           <a href="LICENSES.txt" target="_blank" rel="noopener"

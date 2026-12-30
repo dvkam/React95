@@ -36,21 +36,28 @@
   background: linear-gradient(
     var(--kit2000-title-angle),
     var(--kit2000-title),
-    var(--kit2000-title-mid) 44%
+    var(--kit2000-title-mid) 41%
   );
 }
 
-/* Only the space after the title can fade to pale blue. */
+/* Keep the pale half against the buttons. Short titles like "Run" leave
+   more space than the gradient needs. Long titles can shrink it to zero. */
 .kit2000-window-header::after {
   content: '';
   order: 1;
   flex: 1;
+  max-width: 48%;
+  margin-inline-start: auto;
   align-self: stretch;
   background: linear-gradient(
     var(--kit2000-title-angle),
-    transparent 32%,
-    var(--kit2000-title-end)
+    transparent,
+    var(--kit2000-title-end) 105%
   );
+}
+
+.kit2000-window-header > .kit2000-button:first-of-type {
+  margin-inline-start: 0;
 }
 
 .kit2000-window-header:dir(rtl) {

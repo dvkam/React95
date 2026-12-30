@@ -719,7 +719,7 @@ describe('Kit95 Playground regressions', () => {
     await screen.findByRole('heading', { name: 'Docs and setup' });
     expect(
       screen.getByText(/pnpm add .*react@19 react-dom@19/)
-    ).toBeInTheDocument();
+    ).toHaveTextContent('pnpm run pack:kit kit95 ../candidates');
     expect(
       screen.getByText(/import 'kit95\/themes\/violetDark\.css'/)
     ).toBeInTheDocument();

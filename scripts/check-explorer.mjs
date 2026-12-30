@@ -440,8 +440,24 @@ async function navigation(browser) {
     );
     await page.keyboard.press('Escape');
     await page.keyboard.press('/');
+    const filter = page.locator('#filter');
+    assert.ok(await filter.evaluate(el => el.matches(':focus')));
+    const announced = text =>
+      page
+        .locator('#matches[role="status"][aria-live="polite"]')
+        .and(page.getByText(text, { exact: true }))
+        .waitFor({ state: 'attached' });
+    await filter.fill('unknown component');
+    await announced('No matches');
+    await page.keyboard.press('Escape');
+    await announced(catalog.length + ' matches');
     await page.keyboard.type('number input');
     assert.equal(await page.locator('#controls a:visible').count(), 1);
+    await announced('1 match');
+    await filter.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+    assert.ok(await filter.evaluate(el => el.matches(':focus')));
+    await filter.dispatchEvent('keydown', { key: 'Enter', keyCode: 229 });
+    assert.ok(await filter.evaluate(el => el.matches(':focus')));
     await page.keyboard.press('Enter');
     await ready(page, 'html', 'number-input');
     await page.locator('[data-kit="kitxp"] .source').click();
@@ -491,6 +507,73 @@ async function navigation(browser) {
     await page.close();
   }
 }
+async function checkVersionCompare(page, app) {
+  // Follow the tab order into each frame. Locator.press() would move focus
+  // to the target even if Tab skipped a control or left the preview.
+  await page.locator('#kit').focus();
+  const press = key => page.keyboard.press(key);
+  for (const kit of kits) {
+    const card = page.locator('[data-kit="' + kit + '"]');
+    const sample = card.frameLocator('iframe');
+    const slider = sample.getByRole('slider', {
+      name: 'Reveal local versus shared'
+    });
+    const status = sample.locator('[aria-live="polite"]');
+    const button = name => sample.getByRole('button', { name, exact: true });
+    const label = app + ' ' + kit + ' VersionCompare';
+    const focused = async target =>
+      assert.ok(
+        await target.evaluate(node => node.matches(':focus')),
+        label + ' expected focus on ' + target.toString()
+      );
+    async function tabTo(target) {
+      await press('Tab');
+      await focused(target);
+    }
+    async function checkValue(value, target) {
+      await sample
+        .locator(
+          `input[aria-valuetext="${value}% local, ${100 - value}% shared"]`
+        )
+        .waitFor({ state: 'attached' });
+      await focused(target);
+      assert.equal(await slider.inputValue(), String(value), label);
+      assert.equal(
+        await status.textContent(),
+        target === slider ? '' : value + '% local',
+        label
+      );
+    }
+    await tabTo(card.locator('.source'));
+    await tabTo(card.locator('.focus'));
+    for (const name of ['Local', 'Equal split', 'Shared'])
+      await tabTo(button(name));
+    await tabTo(slider);
+    await checkValue(50, slider);
+    await press('ArrowRight');
+    await checkValue(51, slider);
+    await press('ArrowLeft');
+    await checkValue(50, slider);
+    for (const { action, steps } of [
+      { action: 'Decrease', steps: [45, 40] },
+      { action: 'Increase', steps: [45, 50] }
+    ]) {
+      const step = button(action + ' local reveal by 5%');
+      await tabTo(step);
+      for (const value of steps) {
+        await press('Space');
+        await checkValue(value, step);
+      }
+    }
+    const describe = button('Describe changes');
+    await tabTo(describe);
+    await press('Space');
+    await sample.getByText('The ticket changed from teal to navy.').waitFor();
+    assert.equal(await describe.getAttribute('aria-expanded'), 'true', label);
+    await focused(describe);
+  }
+}
+
 async function checkRoster(page) {
   // A shrink-to-fit host can hide a person, grow to fit the overflow
   // button and then show the person again on every animation frame.
@@ -577,6 +660,7 @@ async function gallery(browser, name) {
         await ready(page, app, slug);
         failures.push(...(await page.evaluate(sizes)));
         if (values.sources) await sources(page, app, slug);
+        if (slug === 'version-compare') await checkVersionCompare(page, app);
         if (slug === 'presence-group') await checkRoster(page);
         if (slug === 'window') for (const kit of kits) await print(page, kit);
       }

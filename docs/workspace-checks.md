@@ -1,5 +1,9 @@
 # Checks for the four 0.1.0 candidates
 
+The [latest visual comparisons](visual-fidelity.md#full-captions), [Explorer transfer numbers](explorer-transfer.md) and [Orca high contrast results](device-checks.md#high-contrast-in-explorer) follow the run below. [Native Windows checks](windows-checks.md) and physical device testing remain open.
+
+## First visual pass
+
 We tested [b3d79ce](https://github.com/dvkam/React95/tree/b3d79cebd83c8cbf94f61bf5bb5bc99af7bfaba1) locally with Node 26.13.0 and pnpm 12.31.0. The checks cover Kit95, Kit2000, KitXP and KitVista. The candidates still need device testing and a publication decision.
 
 Compared with [the frozen version](https://github.com/dvkam/React95/pull/244), the packages kept the same file paths. All 1,328 declaration files matched byte for byte. Of 1,300 JavaScript files, only Kit95's original palette changed. See the [archived dialogs and measurements](visual-fidelity.md) for the visual differences.

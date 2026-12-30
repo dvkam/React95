@@ -51,8 +51,9 @@ pnpm run test:ci
 1. **Check the imports.** Compare an additional kit with the frozen Kit95 package using [the API check](../internal/contracts/README.md#all-34-families). Check every affected kit if the public contract, build, shared source or lockfile changed.
 2. **Exercise the adapters.** Follow the [packed app checks](../examples/README.md#release-checks) for Kit95. For another kit, pass its archive to the [gallery, hydration and server host checks](../internal/contracts/README.md#all-34-families). Use Chromium, Firefox and WebKit. Confirm the tarball matches the candidate before relying on an existing app install.
 3. **Load the kits together.** Test [mixed forms](../internal/contracts/), [nested themes](packed-styles.md) and [caption contrast](caption-contrast.md). Inspect the [Explorer](../apps/explorer/) and the [transfer budgets](explorer-transfer.md) after changes to the site. Keep the [consumer measurements](kit-transfer.md) separate.
-4. **Review accessibility.** Record the results of the [device checklist](device-checks.md). List any missing devices and assistive technologies in the release notes. Do not mark an untested device as passed.
-5. **Review the archive.** Check the included license, authorship, artwork, generated code and source maps. Confirm the registry name, publisher permissions and rights to the name. Verify the checksum against the reviewed bytes before distributing them.
+4. **Check Windows rendering.** [Record the actual fonts and display scale](windows-checks.md). Compare normal and focused controls with a reviewed baseline for that machine.
+5. **Review accessibility.** Record the results of the [device checklist](device-checks.md). List any missing devices and assistive technologies in the release notes. Do not mark an untested device as passed.
+6. **Review the archive.** Check the included license, authorship, artwork, generated code and source maps. Confirm the registry name, publisher permissions and rights to the name. Verify the checksum against the reviewed bytes before distributing them.
 
 ## Release and recovery
 

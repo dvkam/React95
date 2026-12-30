@@ -1,3 +1,4 @@
+import { isComposing } from '../../internal/behavior/src/common/isComposing.ts';
 import {
   applyDisplay,
   readPreferences,
@@ -117,7 +118,9 @@ const notes = {
 for (const link of controls) {
   mobile.add(new Option(link.textContent, link.dataset.slug));
 }
-function search() {
+let matchTimer;
+function search(announce = true) {
+  clearTimeout(matchTimer);
   const query = filter.value.toLowerCase().replace(/[\s-]/g, '');
   let count = 0;
   for (const link of controls) {
@@ -126,6 +129,15 @@ function search() {
   }
   get('total').textContent = String(count);
   get('empty').hidden = count !== 0;
+  if (!announce) return;
+  const status = get('matches');
+  const message = count
+    ? count + (count === 1 ? ' match' : ' matches')
+    : 'No matches';
+  // Orca can drop queued counts while the user is typing.
+  matchTimer = setTimeout(() => {
+    if (status.textContent !== message) status.textContent = message;
+  }, 300);
 }
 function clear() {
   filter.value = '';
@@ -133,8 +145,11 @@ function clear() {
   filter.focus();
 }
 get('reset').onclick = clear;
-filter.oninput = search;
+filter.oninput = event => search(!event.isComposing);
+filter.onblur = () => clearTimeout(matchTimer);
+filter.oncompositionend = () => search();
 filter.onkeydown = event => {
+  if (isComposing(event)) return;
   if (event.key === 'Escape') clear();
   if (event.key === 'Enter') {
     const first = controls.find(link => !link.hidden);
@@ -147,6 +162,7 @@ filter.onkeydown = event => {
 document.addEventListener('keydown', event => {
   if (
     event.key === '/' &&
+    !isComposing(event) &&
     !event.metaKey &&
     !event.ctrlKey &&
     !event.altKey &&
@@ -265,6 +281,7 @@ function fit() {
   grid.style.setProperty('--row', height + 'px');
 }
 function render() {
+  clearTimeout(matchTimer);
   const previous = current;
   current = state();
   const { component, adapter, kit, label } = current;
@@ -477,5 +494,5 @@ pnpm add /path/to/candidates/${kit}-${versions[kit]}.tgz`;
   docs.showModal();
 };
 display(preferences);
-search();
+search(false);
 render();

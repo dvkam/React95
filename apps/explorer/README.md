@@ -29,7 +29,7 @@ node scripts/build-adapter-playground.mjs ../kit-apps ../kitxp.tgz ../kit2000.tg
 
 Pick a component and a framework. The address includes the kit selection and contrast setting. For example, `/kits/index.html#tabs/vue/kitxp/contrast` opens KitXP Tabs in Vue with high contrast. Use Code to copy the module, host HTML and CSS. Svelte also needs the entry that mounts the component. Use the same build tools as the [example app](../../examples/) for your framework.
 
-Press `/` to find a component on desktop. Enter opens the first result. On a narrow screen, use the Component menu. Tab moves through each named preview. Escape closes a dialog. Expand keeps the selected kit's edits. Changing the component or framework starts a new example.
+With focus outside a preview, press `/` to find a component on desktop. The list filters as you type. After you pause, a screen reader should announce the result count. Enter opens the first result. If you use an input method editor, finish composing the text first. On a narrow screen, use the Component menu. Tab moves through each named preview. Escape closes a dialog. Expand keeps the selected kit's edits. Changing the component or framework starts a new example.
 
 ## Accessibility
 
@@ -37,7 +37,7 @@ Open Guide to change focus outlines, motion and where a new tab starts reading. 
 
 Use High contrast to switch the palette. The current example keeps its edits. Use Code, then Open example in a new tab to check a control without the surrounding toolbar. By default the link targets the main landmark, including in high contrast. To test reading from the top of a document, clear Start new tabs at the live example.
 
-Review the [device checklist](../../docs/device-checks.md) before signing off a release.
+The Guide links to the [historical comparisons](../../docs/visual-fidelity.md), [Windows display checks](../../docs/windows-checks.md) and [device checklist](../../docs/device-checks.md). For VersionCompare, use the [keyboard sequence](../../docs/device-checks.md#move-between-versioncompare-previews) to check focus and speech in each frame.
 
 ## What loads
 

@@ -2,7 +2,7 @@
 
 The freeze now covers Kit95, Kit2000, KitXP and KitVista. Keep the 34 families, import paths, types, events and behavior stable across all six integrations. Review [visual changes](visual-fidelity.md) against each kit's own design. Run the [packed checks](releases.md#check-all-four-kits) and [transfer budgets](explorer-transfer.md) before merging.
 
-Keep the same 34 styled families in plain JavaScript and TypeScript, React, Vue, Angular, Solid and Svelte in the [shared workspace](kit-workspace.md). The six integrations share a Windows 95 design and a set of observable behaviors. Each framework keeps its own way to pass children, listen for events and manage the DOM.
+Keep the same 34 styled families in plain JavaScript and TypeScript, React, Vue, Angular, Solid and Svelte in the [shared workspace](kit-workspace.md). Within a kit, all six integrations use the same design and expose the same behavior. Each framework keeps its own way to pass children, listen for events and manage the DOM.
 
 Pause new components, public options and speculative performance work. Fix regressions, accessibility blockers and broken consumer installs against this baseline. A public API change needs a separate compatibility review and migration instructions. Keep it separate from visual work.
 
