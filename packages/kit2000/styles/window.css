@@ -56,6 +56,19 @@
   );
 }
 
+@scope ([data-kit2000-theme='original']) to ([data-kit2000-theme]) {
+  .kit2000-window-header {
+    --kit2000-face-size: 0.75rem;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+  }
+
+  .kit2000-window-header .kit2000-button {
+    font-size: 0.875rem;
+    letter-spacing: normal;
+  }
+}
+
 @media (forced-colors: none) {
   @scope ([data-kit2000-theme='original']) to ([data-kit2000-theme]) {
     /* Windows 2000 truncates each channel of the caption gradient. Each
@@ -146,9 +159,12 @@
 }
 
 @media (pointer: fine) and (forced-colors: none) {
-  .kit2000-window-header .kit2000-button {
+  :where(.kit2000-window-header) .kit2000-button {
     border: solid transparent;
     border-width: 5px 4px;
+  }
+
+  .kit2000-window-header .kit2000-button {
     background:
       linear-gradient(var(--kit2000-material, #d4d0c8) 0 0) padding-box,
       linear-gradient(var(--kit2000-title-end) 0 0) center no-repeat border-box;

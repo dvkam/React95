@@ -108,7 +108,11 @@
     bold 1.125rem/1 Arial,
     sans-serif;
   background:
-    radial-gradient(circle at 12% 12%, #fffa, transparent 20%),
+    radial-gradient(
+      circle at 12% 12%,
+      #fffa,
+      transparent var(--kitxp-shine, 20%)
+    ),
     var(--kitxp-caption-button);
   background-clip: padding-box;
   box-shadow:
@@ -160,6 +164,36 @@
   background:
     radial-gradient(circle, #aaa693 1px, transparent 1.5px) 1px 1px / 4px 4px,
     radial-gradient(circle, #fff 1px, transparent 1.5px) 2px 2px / 4px 4px;
+}
+
+@scope ([data-kitxp-theme='original']) to ([data-kitxp-theme]) {
+  /* Lower the title baseline without moving the buttons or the blue bands. */
+  .kitxp-window-header {
+    --kitxp-face-size: 0.8125rem;
+    letter-spacing: -0.02em;
+    padding-block: 6px 2px;
+  }
+
+  .kitxp-window-header .kitxp-button {
+    margin-block: -4px 0;
+    letter-spacing: normal;
+  }
+
+  @media (pointer: fine) and (forced-colors: none) {
+    /* Luna has a 21px face with a 2px gap before Close. */
+    .kitxp-window-header .kitxp-button {
+      --kitxp-shine: 14%;
+      border-block-width: 2px 1px;
+      border-inline-width: 3px 0;
+      border-radius: 4px;
+      font-size: 1.25rem;
+    }
+
+    .kitxp-window-header .kitxp-button.kitxp-window-close {
+      border-inline-width: 2px 1px;
+      font-size: 1.5rem;
+    }
+  }
 }
 
 @media (pointer: coarse) {
