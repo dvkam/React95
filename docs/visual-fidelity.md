@@ -28,48 +28,89 @@ The Collection Book's [Vista gallery](https://www.thecollectionbook.info/gallery
 
 | Mode  | Reference                                                                                                                                                                  | Fine pointer layout at a 16 px root size                                                                                                             |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Basic | [Ease of Access at sign in](https://www.thecollectionbook.info/gallery/galleries/windows/nt%20kernel/windows%20vista/6.0.6000.16386/english/ultimate/x86/screen%20039.jpg) | The client starts 8 px in and 28 px down. The Close face measures 28 by 18 px and sits below the top edge.                                           |
+| Basic | [Ease of Access at sign in](https://www.thecollectionbook.info/gallery/galleries/windows/nt%20kernel/windows%20vista/6.0.6000.16386/english/ultimate/x86/screen%20039.jpg) | The client starts 8 px in and 28 px down. The Close face measures 28 by 15 px. Its first dark row is 10 px below the top edge.                       |
 | Glass | [Phone and Modem Options](https://www.thecollectionbook.info/gallery/galleries/windows/nt%20kernel/windows%20vista/6.0.6000.16386/english/ultimate/x86/screen%20100.jpg)   | A 7 px side frame surrounds the client. The caption and top border take 27 px. The 42 by 18 px Close face meets the top edge and joins its neighbor. |
 
 KitVista opens in Basic. To [enable glass](../packages/kitvista/), import `kitvista/glass.css` after the window styles and set `data-kitvista-glass="true"` on the original theme container. The content stays opaque. Forced colors, reduced transparency or missing browser support keep the opaque frame. The diagonal reflections follow the CSS box. Windows draws its own glass through the [Desktop Window Manager](https://learn.microsoft.com/en-us/windows/win32/dwm/customframe).
 
 Microsoft's [System Properties example](https://learn.microsoft.com/en-us/windows/win32/uxguide/images/vis-layout-image39.png) shows the sharp transition halfway down a command button, the cyan inset on the default command and square tabs. The [layout guide](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-layout) gives a standard command size of 75 by 23 relative pixels. The guide covers several Windows versions. We used the Vista captures to distinguish the frames.
 
+See [the control measurements](control-fidelity.md) for Tabs, Checkbox, Radio, Slider and Button.
+
 ## What we measured
 
 We rendered a 404 px wide Mouse Properties window at the viewport origin in Chromium 156 on Linux, at one device pixel per CSS pixel. We compared the [frozen build](https://github.com/dvkam/React95/tree/9da6a67860b01d4cba043837159d3721e506532c) and the updated kits with the same archived captures. The numbers are mean absolute errors per red, green or blue channel on a scale of 0 to 255. Lower means a closer match in the sampled strip.
 
-The table tracks [the first visual pass](https://github.com/dvkam/React95/pull/245), [the previous captions](https://github.com/dvkam/React95/pull/247) and the current build. All four builds use the same reference files and coordinates.
+The previous build is [PR #248](https://github.com/dvkam/React95/pull/248). The [earlier measurements](https://github.com/dvkam/React95/blob/05e521c3e568141b14293747de425fbee816c205/docs/visual-fidelity.md) also cover PRs #245 and #247. We kept the same reference files and coordinates.
 
-| Reference                                                                               | Sample                                   | Frozen | First pass | Previous | Current |
-| --------------------------------------------------------------------------------------- | ---------------------------------------- | -----: | ---------: | -------: | ------: |
-| [Windows 95](https://guidebookgallery.org/pics/gui/settings/mouse/win95-1-1.png)        | Column 225, rows 0 through 25            | 65.385 |      0.000 |    0.000 |   0.000 |
-| [Windows 2000](https://guidebookgallery.org/pics/gui/settings/mouse/win2000pro-1-1.png) | Row 4, columns 5 through 349             | 42.281 |      3.614 |    0.905 |   0.000 |
-| [Windows XP](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png)     | Column 225, rows 0 through 28            | 18.816 |      2.046 |    0.851 |   0.000 |
-| Vista Basic                                                                             | Mean color per row, offsets 2 through 26 | 25.691 |      3.186 |    1.457 |   0.072 |
+| Reference                                                                               | Sample                                   | Frozen | Previous | Current |
+| --------------------------------------------------------------------------------------- | ---------------------------------------- | -----: | -------: | ------: |
+| [Windows 95](https://guidebookgallery.org/pics/gui/settings/mouse/win95-1-1.png)        | Column 225, rows 0 through 25            | 65.385 |    0.000 |   0.000 |
+| [Windows 2000](https://guidebookgallery.org/pics/gui/settings/mouse/win2000pro-1-1.png) | Row 4, columns 5 through 349             | 42.281 |    0.000 |   0.000 |
+| [Windows XP](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png)     | Column 225, rows 0 through 28            | 18.816 |    0.000 |   0.000 |
+| Vista Basic                                                                             | Mean color per row, offsets 2 through 26 | 25.691 |    0.072 |   0.001 |
 
 Count from zero at the outer frame. For Vista, average columns 230 through 529 at screen rows 102 through 126 in the Ease of Access capture. In the kit, average columns 130 through 299 relative to the frame. These strips avoid text. The figures describe only the sampled parts of the frame and caption. They cannot score the rest of the dialog, fonts or glass.
 
-Kit2000 uses one repeating gradient per color channel to reproduce the integer steps in the original blue fade. The fade reaches its midpoint 18 px before the center of the header. Long titles displace the pale half. White text at the midpoint measures 4.509:1, down from 4.881:1 in the previous build. The [contrast check](caption-contrast.md) uses the unrounded ratio. KitXP anchors the light and dark bands to the caption edges so they stay in place when the title wraps.
+Kit2000 uses one repeating gradient per color channel to reproduce the integer steps in the original blue fade. The fade reaches its midpoint 18 px before the center of the header. Long titles displace the pale half. White text at the midpoint measures 4.509:1, down from 4.881:1 in PR #247. The [contrast check](caption-contrast.md) uses the unrounded ratio. KitXP anchors the light and dark bands to the caption edges so they stay in place when the title wraps.
 
-Vista Basic uses translucent bands over the theme color. Exact equality is impossible with these sample widths. For example, the first red row sums to 48,248 over 300 reference pixels. The same mean over 170 pixels would require a sum of 27,340.533. Each channel sum is an integer. Rounding each required sum to its nearest integer gives a theoretical minimum mean error of 0.000614 across the 75 row and channel pairs.
+Vista Basic uses translucent bands over the theme color. Chromium rounded a vertical gradient to a small set of row averages. We fitted 12 sRGB stops to the row means. A tilt of 0.04 degrees distributes fractional channel values across adjacent pixels. A centered 512 px tile limits the tilt on wider windows. The lower band keeps its steps when the title wraps.
+
+The 404 px fixture reached a mean error of 0.000614379, which rounds to 0.001. The fit depends on the renderer, frame width and position. At the native 506 px width, the same strip relative to the frame measured 0.053. This second check shows how much the result can change with layout.
+
+Exact equality is impossible with these sample widths. For example, the first red row sums to 48,248 over 300 reference pixels. The same mean over 170 pixels would require a sum of 27,340.533. Each channel sum is an integer. Rounding each required sum to its nearest integer gives a theoretical minimum mean error of 0.000614 across the 75 row and channel pairs.
 
 ### Full captions
 
-How much of a caption matches when we include the title, buttons, corners and frame? We compared every RGB triplet at its original position. We used the same reference rectangles for all four builds. The error columns use the same units as the strips above. The last column counts identical pixels in the current build.
+How much of a caption matches when we include the title, buttons, corners and frame? We compared every RGB triplet at its original position. We used the same reference rectangles for all three builds. The error columns use the same units as the strips above. The last column counts identical pixels in the current build.
 
-| Kit            | Rectangle | Frozen | First pass | Previous | Current |    Exact pixels |
-| -------------- | --------- | -----: | ---------: | -------: | ------: | --------------: |
-| Kit95          | 404 × 21  | 67.050 |     16.507 |   16.507 |  16.507 |  7,409 of 8,484 |
-| Kit2000        | 404 × 21  | 48.225 |     17.203 |   15.266 |  14.652 |  7,223 of 8,484 |
-| KitXP          | 404 × 29  | 32.468 |     15.870 |   14.934 |  14.493 | 6,329 of 11,716 |
-| KitVista Basic | 506 × 28  | 33.710 |     11.836 |   10.618 |   9.791 | 5,395 of 14,168 |
+| Kit            | Rectangle | Frozen | Previous | Current |    Exact pixels |
+| -------------- | --------- | -----: | -------: | ------: | --------------: |
+| Kit95          | 404 × 21  | 67.050 |   16.507 |  10.748 |  7,673 of 8,484 |
+| Kit2000        | 404 × 21  | 48.225 |   14.652 |   8.459 |  7,528 of 8,484 |
+| KitXP          | 404 × 29  | 32.468 |   14.493 |   7.143 | 6,788 of 11,716 |
+| KitVista Basic | 506 × 28  | 33.710 |    9.791 |   7.692 | 5,338 of 14,168 |
 
-Start at the upper left of Mouse Properties. For Vista, start at screen pixel 100, 100. We rendered "Ease of Access" at the reference width with a single Close button. The reference has an icon that shifts the title. We counted that difference. JPEG compression also changes individual pixels, so Vista's exact count cannot tell us how many pixels would match a lossless capture.
+Start at the upper left of Mouse Properties. For Vista, start at screen pixel 100, 100. We rendered "Ease of Access" at the reference width with a single Close button. The plain title omits the application icon. We counted that difference. JPEG compression also changes individual pixels, so Vista's exact count cannot tell us how many pixels would match a lossless capture.
 
-We also measured the full caption in the 347 px wide Run dialog. Kit2000 improved from 9.979 to 8.673 and KitXP improved from 9.490 to 9.038. Kit95 stayed at 9.269. This second dialog has a shorter title and a narrower caption.
+### Application icons
 
-Keep inaccessible details out of the target. For example, the new Vista shading reduced the contrast of an inactive caption to 4.496:1 in Chromium. We kept the previous inactive shading. The [contrast check](caption-contrast.md) measured 4.761:1 or better for Vista titles after that change.
+We repeated the Vista check with a [16 px accessibility symbol](caption-access.svg) drawn for the example. It moves the text 21 px to the right. With this icon the full caption error fell from 10.094 to 7.581. The plain title above remains the baseline. The kit leaves the choice of icon to the application.
+
+To try it, put an image inside the title span and give that span the following styles. Use an empty alt attribute when the title already names the application.
+
+```html
+<span class="app-title"
+  ><img src="caption-access.svg" alt="" width="16" height="16" />Ease of
+  Access</span
+>
+```
+
+```css
+.app-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-start: 1px;
+}
+```
+
+### Narrow dialogs
+
+We also measured the full caption in the 347 px wide Run dialog. Kit95 improved from 9.269 to 5.458, Kit2000 from 8.673 to 5.752 and KitXP from 9.038 to 4.208. The shorter title leaves more room for buttons.
+
+### Caption buttons
+
+We compared the last 48 px inside the caption across its full height, including the space around each glyph. The columns count from the left edge of the frame. The first three windows have Help and Close. Vista Basic has Close alone.
+
+| Kit            | Columns         | Previous | Current |
+| -------------- | --------------- | -------: | ------: |
+| Kit95          | 353 through 400 |   54.438 |  29.836 |
+| Kit2000        | 353 through 400 |   39.965 |  21.837 |
+| KitXP          | 352 through 399 |   41.217 |  18.901 |
+| KitVista Basic | 457 through 504 |   33.869 |  18.753 |
+
+Kit95 and Kit2000 place the 16 px faces toward the trailing edge of separate 24 px targets. This leaves Help 4 px short of the historical position. KitXP uses 21 px faces, a 2 px gap and a smaller highlight to preserve the white symbols' contrast. Vista Basic moves the painted face down 3 px inside the target and darkens the red under the Close symbol. The symbols remain text so the browser can scale them. The [contrast check](caption-contrast.md) covers the active and inactive captions.
 
 ### Cancel button
 
@@ -94,7 +135,7 @@ node scripts/measure-window.mjs ../kit-apps ../references \
   ../candidates/kitxp-0.1.0.tgz ../candidates/kitvista-0.1.0.tgz
 ```
 
-Pass a second set of archives to compare revisions in one run. Each JSON line records the browser version, SHA-256 digests of the inputs, the original strip and button measurements and the full caption result. The optional Run result appears as `runCaption`. The script checks image dimensions. Check that the reference and control digests for a kit match across revisions. Use the archive digest to identify each build. Keep the viewport origin fixed. Subpixel rounding and gradient dithering can shift the last decimal places.
+Pass a second set of archives to compare revisions in one run. Each JSON line records the browser version, SHA-256 digests of the inputs, the original strip and button measurements and the full caption result. The `captionButtons` field records the position and error of the button region. For Vista Basic, `wideCaption` repeats the strip measurement at 506 px and `iconCaption` includes the application icon. The optional Run result appears as `runCaption`. The script checks image dimensions. Check that the reference and control digests for a kit match across revisions. Use the archive digest to identify each build. Keep the viewport origin fixed. Subpixel rounding and gradient dithering can shift the last decimal places.
 
 ## Where the web controls differ
 

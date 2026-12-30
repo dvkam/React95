@@ -33,18 +33,28 @@
   height: auto;
   border: none;
   border-radius: 6px 6px 0 0;
-  /* The Basic caption has a blue band above two stepped fades. Use 20%
-     tints over the theme color and scale the bands with the header. */
+  /* The upper band uses a slight tilt to spread fractional color steps
+     across pixels. Limit the tilt to a 512px tile on wide windows. */
   background:
     linear-gradient(
-      var(--kitvista-shade, #39342333) 5.2%,
-      #2c2f5e33 10.8%,
-      #17375f33 12.8%,
-      #1d578d33 21.7%,
-      #1d598c33 29.5%,
-      #4d657c33 37.4%,
-      #54768f33 42.2%,
-      #52789133 46.3%,
+        179.96deg in srgb,
+        color(srgb 0.21711 0.2106 0.1042 / 20%) calc(50% - 4.75px),
+        color(srgb 0.21897 0.18901 0.29077 / 20%),
+        color(srgb 0.09247 0.20479 0.36125 / 20%),
+        color(srgb 0.09691 0.26405 0.42795 / 20%),
+        color(srgb 0.11728 0.30816 0.51472 / 20%),
+        color(srgb 0.10819 0.35178 0.54781 / 20%),
+        color(srgb 0.10576 0.34406 0.55939 / 20%),
+        color(srgb 0.1386 0.34809 0.54324 / 20%),
+        color(srgb 0.2293 0.37706 0.50107 / 20%),
+        color(srgb 0.30654 0.3994 0.49796 / 20%),
+        color(srgb 0.34358 0.45614 0.54311 / 20%),
+        color(srgb 0.29216 0.48039 0.60784 / 20%) calc(50% + 6.25px)
+      )
+      top/512px 12px repeat-x,
+    linear-gradient(
+      transparent 12px,
+      #52789133 12px 46.3%,
       #5c829b33,
       #6187a033,
       #6b91aa33,
@@ -87,7 +97,7 @@
   margin-block-end: 0;
 }
 
-/* The transparent edges keep a 24px target around each 18px Basic button. */
+/* The transparent edges keep the pointer target larger than the painted face. */
 .kitvista-window-header .kitvista-button {
   --kitvista-caption-edge: #526579;
   --kitvista-caption-face: linear-gradient(
@@ -125,17 +135,17 @@
 }
 
 .kitvista-window-header .kitvista-window-close {
-  --kitvista-caption-edge: #59231c;
+  --kitvista-caption-edge: #391623;
   --kitvista-caption-face: linear-gradient(
-    #e89781,
-    #ba4938 20%,
-    #b53c2a 48%,
-    #942012 49%,
-    #b44027 82%,
-    #ed9572
+    #ffded6,
+    #ffaca1 7%,
+    #ad3929 14% 46%,
+    #a32a16 47%,
+    #b44027 86%,
+    #ffc4ac
   );
   color: #fff;
-  text-shadow: 0 1px 1px #632014;
+  text-shadow: 0 0 1px #351713;
 }
 
 .kitvista-window-header[data-active='false'] .kitvista-button {
@@ -169,7 +179,7 @@
     #ff9a42
   );
   color: #fff;
-  text-shadow: 0 1px 1px #632014;
+  text-shadow: 0 0 1px #351713;
 }
 
 .kitvista-window-header .kitvista-button:is(:disabled, [data-disabled]) {
@@ -205,6 +215,24 @@
     bottom / 5px 5px;
   mask-image: linear-gradient(135deg, transparent 65%, #000 65%);
   filter: drop-shadow(1px 1px #fff);
+}
+
+@media (pointer: fine) and (forced-colors: none) {
+  @scope ([data-kitvista-theme='original']) to ([data-kitvista-theme]) {
+    .kitvista-window-header {
+      --kitvista-face-size: 0.8125rem;
+      padding-inline-end: 9px;
+    }
+
+    .kitvista-window-header > span:first-child {
+      padding-block-start: 4px;
+    }
+
+    /* The Basic face occupies rows 10 through 24 of the frame. */
+    .kitvista-window-header .kitvista-button {
+      border-block-width: 6px 3px;
+    }
+  }
 }
 
 @media (pointer: coarse) {

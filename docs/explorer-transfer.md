@@ -1,23 +1,23 @@
 # Kit Explorer transfer budgets
 
-A visit compares four print forms, opens DatePicker and returns to the form. Across six integrations, the browser and server exchanged **680,536 bytes** with gzip. That leaves 9,464 bytes under the limit. The request count stayed at 96. Response bodies account for 606,601 bytes.
+A visit compares four print forms, opens DatePicker and returns to the form. Across six integrations, the browser and server exchanged **688,452 bytes** with gzip. That leaves 1,548 bytes under the limit. The request count stayed at 96. Response bodies account for 614,517 bytes.
 
 ## Cost of the updated site
 
-The caption styles added 6,694 bytes across six visits since [the previous build](https://github.com/dvkam/React95/pull/247). Window and DatePicker both use the caption styles. The browser made the same number of requests.
+The caption styles added 7,916 bytes across six visits since [the previous build](https://github.com/dvkam/React95/pull/248). Window and DatePicker both use the caption styles. The browser made the same number of requests.
 
 Each row starts with a new browser context. The first column of numbers covers the whole visit at [the component freeze](https://github.com/dvkam/React95/pull/244). The next three split the current visit by page view. All numbers include HTTP headers and use gzip.
 
 | Integration |  Frozen |  Window | DatePicker | Window again |   Total | Increase |
 | ----------- | ------: | ------: | ---------: | -----------: | ------: | -------: |
-| HTML        |  75,074 |  51,226 |     26,028 |        1,058 |  78,312 |    3,238 |
-| React       | 145,017 | 121,263 |     25,920 |        1,058 | 148,241 |    3,224 |
-| Vue         | 103,033 |  78,876 |     26,328 |        1,058 | 106,262 |    3,229 |
-| Solid       |  84,338 |  60,398 |     26,109 |        1,058 |  87,565 |    3,227 |
-| Svelte      |  88,030 |  63,945 |     26,260 |        1,058 |  91,263 |    3,233 |
-| Angular     | 165,659 | 141,643 |     26,192 |        1,058 | 168,893 |    3,234 |
+| HTML        |  75,074 |  51,918 |     26,661 |        1,058 |  79,637 |    4,563 |
+| React       | 145,017 | 121,966 |     26,554 |        1,058 | 149,578 |    4,561 |
+| Vue         | 103,033 |  79,529 |     26,963 |        1,058 | 107,550 |    4,517 |
+| Solid       |  84,338 |  61,088 |     26,744 |        1,058 |  88,890 |    4,552 |
+| Svelte      |  88,030 |  64,635 |     26,891 |        1,058 |  92,584 |    4,554 |
+| Angular     | 165,659 | 142,332 |     26,823 |        1,058 | 170,213 |    4,554 |
 
-For Kit95 alone, the same six visits used 531,162 bytes. The first visual pass used 528,900 bytes. Use the [NumberInput benchmark](kit-transfer.md) to compare imports on one page.
+For Kit95 alone, the same six visits used 532,302 bytes. The first visual pass used 528,900 bytes. Use the [NumberInput benchmark](kit-transfer.md) to compare imports on one page.
 
 ## Earlier comparison with a control build
 
@@ -51,7 +51,7 @@ The local HTTP/1.1 server serves the site under `/kits/`. It uses compression le
 
 | Six visits  |    Gzip |  Brotli | Chromium limit per run |
 | ----------- | ------: | ------: | ---------------------: |
-| Four kits   | 680,536 | 631,615 |                690,000 |
-| Kit95 alone | 531,162 | 504,815 |                560,000 |
+| Four kits   | 688,452 | 638,556 |                690,000 |
+| Kit95 alone | 532,302 | 505,823 |                560,000 |
 
 Use the [NumberInput benchmark](./kit-transfer.md) for a consumer app that loads several kits into one document. The Kit95 [workbench](../playground/README.md) has its own entry point and budgets.

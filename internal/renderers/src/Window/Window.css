@@ -46,7 +46,7 @@
   box-sizing: border-box;
   min-height: 18px;
   align-items: center;
-  padding-inline-start: 3px;
+  padding-inline-start: var(--kit95-caption-start, 3px);
   font-size: 0.75rem;
   font-weight: bold;
   line-height: 1.25;
@@ -68,7 +68,7 @@
   min-width: 1.5rem;
   min-height: 1.5rem;
   font:
-    bold 1rem/1 Arial,
+    bold var(--kit95-caption-symbol, 1rem) / 1 Arial,
     sans-serif;
 }
 
@@ -97,6 +97,25 @@
 
   .kit95-window-header .kit95-button::after {
     outline-offset: -2px;
+  }
+}
+
+@scope ([data-kit95-theme='original']) to ([data-kit95-theme]) {
+  .kit95-window-header {
+    --kit95-caption-start: 2px;
+    --kit95-caption-symbol: 0.875rem;
+  }
+
+  @media (pointer: fine) and (forced-colors: none) {
+    /* Move the faces toward the trailing edge inside separate 24px targets. */
+    :where(.kit95-window-header)
+      .kit95-button:where(:not([data-variant]), [data-variant='default']) {
+      border-inline-width: 6px 2px;
+
+      &:where(:has(+ .kit95-window-close)) {
+        border-inline-width: 8px 0;
+      }
+    }
   }
 }
 

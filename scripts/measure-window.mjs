@@ -20,6 +20,7 @@ const { chromium } = createRequire(
 const classicButton = { x: 245, y: 415, rows: 23 };
 const samples = {
   kit95: {
+    buttonsLeft: 353,
     size: [404, 448],
     runHeight: 163,
     x: 225,
@@ -29,6 +30,7 @@ const samples = {
     frame: [0, 0, 404, 21]
   },
   kit2000: {
+    buttonsLeft: 353,
     size: [404, 448],
     runHeight: 179,
     x: 5,
@@ -38,6 +40,7 @@ const samples = {
     frame: [0, 0, 404, 21]
   },
   kitxp: {
+    buttonsLeft: 352,
     size: [404, 455],
     runHeight: 186,
     x: 225,
@@ -47,6 +50,7 @@ const samples = {
     frame: [0, 0, 404, 29]
   },
   kitvista: {
+    buttonsLeft: 457,
     size: [1280, 1024],
     x: 130,
     y: 2,
@@ -58,7 +62,15 @@ const samples = {
   }
 };
 
-async function measure({ capture, reference, control, strip, vista, run }) {
+async function measure({
+  capture,
+  reference,
+  control,
+  strip,
+  vista,
+  icon,
+  run
+}) {
   async function decode(src, size) {
     const image = new Image();
     image.src = src;
@@ -113,9 +125,9 @@ async function measure({ capture, reference, control, strip, vista, run }) {
   const original = await decode(reference, strip.size);
   const updated = await decode(capture, [404, 180]);
   // Compare the entire caption at native size, including text and buttons.
-  function fullCaption(source, rendered, [x, y, width, height]) {
-    const expected = source.getImageData(x, y, width, height).data;
-    const actual = rendered.getImageData(0, 0, width, height).data;
+  function rectangle(source, rendered, [x, y, width, height], left = 0) {
+    const expected = source.getImageData(x + left, y, width, height).data;
+    const actual = rendered.getImageData(left, 0, width, height).data;
     let exact = 0;
     let difference = 0;
     for (let i = 0; i < actual.length; i += 4) {
@@ -149,6 +161,13 @@ async function measure({ capture, reference, control, strip, vista, run }) {
       channels(updated, strip),
       channels(original, { ...strip, ...strip.reference })
     ),
+    // Compare the same Vista strip at the archived dialog's native width.
+    wideCaption: vista
+      ? error(
+          channels(windowImage, strip),
+          channels(original, { ...strip, ...strip.reference })
+        )
+      : undefined,
     button: error(
       channels(
         updated,
@@ -158,10 +177,28 @@ async function measure({ capture, reference, control, strip, vista, run }) {
       channels(face, button)
     ),
     height: buttonHeight,
-    fullCaption: fullCaption(original, windowImage, strip.frame),
+    fullCaption: rectangle(original, windowImage, strip.frame),
+    iconCaption: icon
+      ? rectangle(
+          original,
+          await decode(icon, [strip.frame[2], 180]),
+          strip.frame
+        )
+      : undefined,
+    // Keep the entire height and 48 trailing pixels inside the frame.
+    // Include the gap between buttons and the transparent target edges.
+    captionButtons: {
+      left: strip.buttonsLeft,
+      ...rectangle(
+        original,
+        windowImage,
+        [strip.frame[0], strip.frame[1], 48, strip.frame[3]],
+        strip.buttonsLeft
+      )
+    },
     runCaption:
       run &&
-      fullCaption(
+      rectangle(
         await decode(run.reference, [347, strip.runHeight]),
         await decode(run.capture, [347, 180]),
         [0, 0, 347, strip.frame[3]]
@@ -210,7 +247,7 @@ try {
         </div><div class="${kit}-window-content">Double-click speed</div>
       </div><button id="cancel" class="${kit}-button" data-size="md" data-variant="default">Cancel</button>`);
     const png = await page.screenshot();
-    let vista;
+    let vista, icon, iconDigest;
     if (kit === 'kitvista') {
       // The Ease of Access window has a single caption button and a wider frame.
       const width = strip.frame[2];
@@ -221,6 +258,27 @@ try {
         el.querySelector('button').remove();
       }, width);
       vista =
+        'data:image/png;base64,' + (await page.screenshot()).toString('base64');
+      // Keep the plain title as the baseline. This example belongs to the app.
+      const svg = readFileSync(
+        new URL('../docs/caption-access.svg', import.meta.url)
+      );
+      iconDigest = createHash('sha256').update(svg).digest('hex');
+      await page.locator('.kitvista-window-header span').evaluate(
+        async (title, src) => {
+          const image = new Image(16, 16);
+          image.alt = '';
+          image.src = src;
+          await image.decode();
+          title.setAttribute(
+            'style',
+            'display:flex;align-items:center;gap:4px;padding-inline-start:1px'
+          );
+          title.prepend(image);
+        },
+        'data:image/svg+xml;base64,' + svg.toString('base64')
+      );
+      icon =
         'data:image/png;base64,' + (await page.screenshot()).toString('base64');
     }
     const runPath = join(references, kit + '-run.png');
@@ -250,6 +308,7 @@ try {
         source.toString('base64'),
       control: control && 'data:image/png;base64,' + control.toString('base64'),
       vista,
+      icon,
       strip
     });
     await page.close();
@@ -263,6 +322,7 @@ try {
           .update(readFileSync(archive))
           .digest('hex'),
         runReference: run?.digest,
+        iconDigest,
         ...result
       })
     );

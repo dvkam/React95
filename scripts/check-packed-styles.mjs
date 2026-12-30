@@ -26,9 +26,9 @@ const modules = Object.fromEntries(
     .map(([name, value]) => [name.split('/')[1], value.import])
 );
 const originals = {
-  kit2000: ['0px', 'Tahoma', '13px'],
-  kitxp: ['9px', 'Trebuchet MS', '15px'],
-  kitvista: ['7px', 'Segoe UI', '14px']
+  kit2000: ['0px', 'Tahoma', '12px'],
+  kitxp: ['9px', 'Trebuchet MS', '13px'],
+  kitvista: ['7px', 'Segoe UI', '13px']
 };
 assert.ok(Object.hasOwn(originals, kit), 'Expected Kit2000, KitXP or KitVista');
 
@@ -146,6 +146,14 @@ async function check(browser, mode) {
         ];
       });
       assert.deepEqual(signature, originals[kit]);
+      await page.evaluate(
+        () => (document.documentElement.style.fontSize = '200%')
+      );
+      assert.equal(
+        await caption.evaluate(el => getComputedStyle(el).fontSize),
+        parseFloat(originals[kit][2]) * 2 + 'px'
+      );
+      await page.evaluate(() => (document.documentElement.style.fontSize = ''));
       const { height } = await caption.boundingBox();
       await page.evaluate(() => (document.body.style.zoom = '200%'));
       assert.ok((await caption.boundingBox()).height >= height * 2 - 1);
