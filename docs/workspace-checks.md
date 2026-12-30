@@ -1,15 +1,21 @@
 # Checks for the four 0.1.0 candidates
 
-We tested [2df9f7d](https://github.com/dvkam/React95/tree/2df9f7da1a372885f6c89995a72f323bf323d593) locally with Node 26.13.0 and pnpm 12.31.0. The checks cover Kit95, Kit2000, KitXP and KitVista. The candidates still need device testing and a publication decision.
+We tested [b3d79ce](https://github.com/dvkam/React95/tree/b3d79cebd83c8cbf94f61bf5bb5bc99af7bfaba1) locally with Node 26.13.0 and pnpm 12.31.0. The checks cover Kit95, Kit2000, KitXP and KitVista. The candidates still need device testing and a publication decision.
+
+Compared with [the frozen version](https://github.com/dvkam/React95/pull/244), the packages kept the same file paths. All 1,328 declaration files matched byte for byte. Of 1,300 JavaScript files, only Kit95's original palette changed. See the [archived dialogs and measurements](visual-fidelity.md) for the visual differences.
+
+A clean offline build of this commit with the frozen lockfile reproduced all four archive checksums. Lint, formatting, TypeScript and 1,969 tests passed.
 
 ## Packages and examples
 
 The [release checks](releases.md#check-all-four-kits) passed in Chromium 156, Firefox 162 and WebKit 27.2 on Linux. We tested 34 families in plain JavaScript, React, Vue, Angular, Solid and Svelte.
 
-- Each new kit matched Kit95 on 204 renderer paths and 314 declarations after accounting for the kit name. A fresh offline pnpm install loaded all 136 vanilla modules with no framework installed.
-- The [mixed page](../internal/contracts/) checked six controls in all four designs. The [stylesheet tests](packed-styles.md) covered each family in both palettes, both import orders and 25,350 nested theme pairs across the three engines.
+- Kit2000, KitXP and KitVista each matched Kit95 on 204 renderer paths and 314 declarations after accounting for the kit name. A fresh offline install loaded all 136 vanilla modules without framework peers.
+- The [mixed page](../internal/contracts/) checked six controls in all four designs. The [stylesheet tests](packed-styles.md) covered each family in both palettes, fine and coarse pointers, both import orders and 25,350 nested theme pairs across the three engines.
 - The gallery checked keyboard actions and form state. React hydrated all 34 families in each kit. The other five integrations ran their [server attachment tests](../examples/server-controls.md).
 - [Kit Explorer](../apps/explorer/) opened 816 examples per engine under `/kits/`. A separate check compared the Code dialog with the files used to build the examples. The Kit95 workbench checked 204 live examples per engine.
+
+The [Explorer comparison](explorer-transfer.md) used 670,856 of 690,000 gzip bytes, including HTTP headers. The Kit95 workbench used 1,426,035 of 1,500,000 bytes across its six cached routes. Quick reference used 631,567 of 772,688. The [NumberInput benchmark](kit-transfer.md) covers a separate application with all four packages on one page.
 
 ## Keyboard latency
 
@@ -17,12 +23,12 @@ We tested the standalone [Explorer](../apps/explorer/) examples for Tabs and Num
 
 | Library  |            Tabs |     NumberInput | Late frames out of 720 |
 | -------- | --------------: | --------------: | ---------------------: |
-| Kit95    | 14.9 to 15.1 ms | 15.0 to 15.7 ms |                      0 |
-| Kit2000  | 14.9 to 15.3 ms | 14.9 to 15.3 ms |                      0 |
-| KitXP    | 14.8 to 15.2 ms | 14.8 to 15.5 ms |                      0 |
-| KitVista | 13.9 to 15.2 ms | 15.0 to 15.2 ms |                      0 |
+| Kit95    | 15.2 to 15.6 ms | 15.2 to 15.6 ms |                      0 |
+| Kit2000  | 15.2 to 15.7 ms | 15.3 to 16.5 ms |                      0 |
+| KitXP    | 15.2 to 15.6 ms | 15.3 to 16.0 ms |                      0 |
+| KitVista | 15.3 to 15.8 ms | 15.3 to 16.0 ms |                      0 |
 
-Timing starts at keydown and ends at the first animation frame callback that sees the expected selection or value on the focused control. It excludes painting and display latency. We used the same [keyboard probe](../scripts/control-budgets.mjs) as the Kit95 [Artwork benchmark](../examples/README.md). The Kit95 Artwork run also covers FilterBar, VersionCompare, TokenField and PresenceGroup. Its 4,320 samples with gzip and Brotli all reached the expected state on the first frame callback. The highest 95th percentile was 15.5 ms.
+Timing starts at keydown and ends at the first animation frame callback that sees the expected selection or value on the focused control. It excludes painting and display latency. We used the same [keyboard probe](../scripts/control-budgets.mjs) as the Kit95 [Artwork benchmark](../examples/README.md). The Kit95 Artwork run also covers FilterBar, VersionCompare, TokenField and PresenceGroup. Its 4,320 samples with gzip and Brotli all reached the expected state on the first frame callback. The highest 95th percentile was 16.4 ms.
 
 Build [Kit Explorer](../apps/explorer/) first. Use an idle machine with `CHROMIUM_PATH` set to the installed Chromium executable. Run the measurement from the repository root.
 
@@ -34,22 +40,26 @@ Group the samples by kit, integration and component. Sort the 60 times in each g
 
 ## Accessibility checks
 
-Axe-core 4.14.1 reported no violations in four Explorer views and 1,632 preview frames in Chromium. It left 792 contrast checks, 144 label checks and 16 reminders to inspect frames. We tested the frames separately.
+Axe-core 4.14.1 reported no violations in four Explorer views and 1,632 preview frames in Chromium. It left 762 contrast checks, 144 label checks and 16 reminders to inspect frames. We tested the frames separately.
 
-We sampled the rendered backgrounds behind the flagged text and symbols. The lowest ratio among 844 visible Chromium targets was 4.61:1, rounded to two decimal places. For the 138 targets in the plain JavaScript previews, the lowest ratios were 4.79:1 in Firefox and 4.76:1 in WebKit. The 32 excluded targets repeated links behind open dialogs. All 144 symbol buttons exposed the expected name and role. See the [caption measurements](caption-contrast.md) for additional states.
+We checked the flagged targets across all six integrations in each browser. Of 840 distinct targets per browser, 32 sat behind an open dialog. For the other 808, the lowest measured contrast was 5.09:1 in Chromium and Firefox and 5.07:1 in WebKit, rounded to two decimal places. All 144 label checks matched the expected button role and accessible name in each engine.
+
+The [caption checks](caption-contrast.md) covered 512 symbols and 104 titles. The lowest ratio for the titles was 4.668:1 in Firefox on KitXP. The tests used the fonts available on Linux. Repeat the checks with the fonts and backgrounds of your application.
 
 ## VersionCompare with Orca
 
-An initial run with other tests active matched 471 of 480 events. The four affected combinations matched all 40 events on retry. We then repeated the full test with keystrokes delivered to the desktop. During setup, two extra Tab presses after an example moved Firefox focus into its toolbar. We removed those presses between examples in Firefox and restarted its run.
-
-The last run used desktop keystrokes on a private Xvfb display with Orca 48.1. We opened the standalone VersionCompare examples in the original palette, in plain HTML and all five frameworks. We ran one browser at a time with the other browser tests stopped. The table counts events where Orca logged the expected phrase once within 1.25 seconds.
+We used desktop keystrokes on a private Xvfb display with Orca 48.1. We opened the standalone VersionCompare examples in the original palette, in plain HTML and all five frameworks. We ran one browser at a time with the other browser tests stopped. The table counts events where Orca logged the expected phrase once within 1.25 seconds.
 
 | Browser      | Slider values | Button names | Changes after Space |
 | ------------ | ------------: | -----------: | ------------------: |
 | Chromium 156 |      96 of 96 |     48 of 48 |            96 of 96 |
-| Firefox 162  |      96 of 96 |     48 of 48 |            96 of 96 |
+| Firefox 162  |      95 of 96 |     48 of 48 |            96 of 96 |
 
-We moved the slider one step right and left twice. We pressed Tab to reach Decrease, pressed Space twice, then repeated the sequence for Increase. The test checked the value after each key, the active slider on arrow presses, the button name on focus and the live status after each button press. The log shows speech requests. It cannot verify pronunciation, interruptions or what a listener heard.
+Firefox logged the expected phrase for every key. In the Kit2000 Vue example, one Left Arrow press produced two identical requests for "50% local, 50% shared" about 23 ms apart. Orca processed two accessible value events. The slider retained focus and had the correct value.
+
+We replayed this example in three fresh Firefox sessions per build, alternating the order of the frozen and updated versions. We sent 40 arrow keys per session. Both versions logged the expected phrase once for all 120 arrow keys. The example HTML, JavaScript and Vue runtime were identical. We could not reproduce the duplicate or establish its cause. Keep this case on the device checklist.
+
+We moved the slider one step right and left twice in the full run. We pressed Tab to reach Decrease, pressed Space twice, then repeated the sequence for Increase. The test checked the value after each key, the active slider on arrow presses, the button name on focus and the live status after each button press. The log shows speech requests. It cannot verify pronunciation, interruptions or what a listener heard.
 
 ## Before publication
 
