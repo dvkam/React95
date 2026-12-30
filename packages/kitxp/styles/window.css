@@ -5,7 +5,7 @@
   max-width: 100%;
   padding: 2px;
   border: 1px solid #00138c;
-  border-top-color: #0058eb;
+  border-top-color: #0058ee;
   border-left-color: #0831d9;
   border-radius: 9px 9px 0 0;
   background: var(--kitxp-material, #ece9d8);
@@ -30,8 +30,30 @@
 
 .kitxp-window-header {
   --kitxp-caption: var(--kitxp-header-background, #0055e5);
-  --kitxp-glint: #45a3ff 1px, #026fff 2.5px, #005ce9 4.5px;
-  --kitxp-glow: #005af2 59%, #026afe 76% 84%, #0060fb 91%, #0043cf 99%;
+  /* Keep Luna's bands at each edge when a wrapped title adds height. */
+  --kitxp-glint: linear-gradient(
+    #3f97ff 0.5px,
+    #2b90ff 1.5px,
+    #0372ff 2.5px,
+    #0365f1 3.5px,
+    #005ce9 4.5px,
+    #0054e3 6.5px 9px,
+    transparent 9px
+  );
+  --kitxp-glow: linear-gradient(
+    to top,
+    #0043cf 0.5px,
+    #004de3 1.5px,
+    #0060fc 2.5px,
+    #0065fd 3.5px,
+    #026afe 4.5px 7.5px,
+    #0164f9 8.5px,
+    #0060f9 9.5px,
+    #005af5 10.5px,
+    #005bf2 11.5px,
+    #0055ea 13.5px 15px,
+    transparent 15px
+  );
   --kitxp-close: #cc3716;
   display: flex;
   box-sizing: border-box;
@@ -49,17 +71,11 @@
   overflow-wrap: anywhere;
   color: var(--kitxp-header-text, #fff);
   text-shadow: 1px 1px #00329c;
-  background:
-    linear-gradient(
-      var(--kitxp-glint),
-      transparent 6px 48%,
-      var(--kitxp-glow),
-      #00166b4d
-    ),
-    var(--kitxp-caption);
+  background: var(--kitxp-glint), var(--kitxp-glow), var(--kitxp-caption);
+  /* Confine the inset shadows to the sides. */
   box-shadow:
-    inset 3px 0 3px -2px #001abc,
-    inset -5px 0 4px -3px #00138c;
+    inset 6px 0 3px -5px #001abc,
+    inset -8px 0 4px -6px #00138c;
 }
 
 .kitxp-window > .kitxp-window-header:first-child {
@@ -68,8 +84,8 @@
 
 .kitxp-window-header[data-active='false'] {
   --kitxp-caption: var(--kitxp-header-not-active-background, #526dae);
-  --kitxp-glint: #9db9eb, transparent 4px;
-  --kitxp-glow: #5672b2 78% 88%;
+  --kitxp-glint: linear-gradient(#9db9eb, transparent 4px);
+  --kitxp-glow: linear-gradient(transparent 48%, #5672b2 78% 88%, #00166b4d);
   --kitxp-close: #994858;
   color: var(--kitxp-header-not-active-text, #fff);
   text-shadow: none;
