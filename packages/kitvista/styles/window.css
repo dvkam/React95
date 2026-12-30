@@ -33,8 +33,31 @@
   height: auto;
   border: none;
   border-radius: 6px 6px 0 0;
+  /* The Basic caption has a blue band above two stepped fades. Use 20%
+     tints over the theme color and scale the bands with the header. */
   background:
-    linear-gradient(var(--kitvista-shade, #204d7440), transparent),
+    linear-gradient(
+      var(--kitvista-shade, #39342333) 5.2%,
+      #2c2f5e33 10.8%,
+      #17375f33 12.8%,
+      #1d578d33 21.7%,
+      #1d598c33 29.5%,
+      #4d657c33 37.4%,
+      #54768f33 42.2%,
+      #52789133 46.3%,
+      #5c829b33,
+      #6187a033,
+      #6b91aa33,
+      #7096af33,
+      #7aa0b933 64.81% 68.52%,
+      #84aac333 72.22% 75.93%,
+      #8eb4cd33,
+      #93b9d233,
+      #9dc3dc33,
+      #a2c8e133,
+      #acd2eb33 94.44%,
+      #cac8c833 98.15%
+    ),
     var(--kitvista-caption);
   box-shadow:
     inset 0 1px #fff,
@@ -54,6 +77,8 @@
 .kitvista-window-header[data-active='false'] {
   --kitvista-shade: #1b477033;
   --kitvista-caption: var(--kitvista-header-not-active-background, #d0dbe4);
+  background:
+    linear-gradient(var(--kitvista-shade), transparent), var(--kitvista-caption);
   color: var(--kitvista-header-not-active-text, #414b56);
 }
 

@@ -39,31 +39,35 @@ Microsoft's [System Properties example](https://learn.microsoft.com/en-us/window
 
 We rendered a 404 px wide Mouse Properties window at the viewport origin in Chromium 156 on Linux, at one device pixel per CSS pixel. We compared the [frozen build](https://github.com/dvkam/React95/tree/9da6a67860b01d4cba043837159d3721e506532c) and the updated kits with the same archived captures. The numbers are mean absolute errors per red, green or blue channel on a scale of 0 to 255. Lower means a closer match in the sampled strip.
 
-The middle column of results comes from [the first visual pass](https://github.com/dvkam/React95/pull/245). The new figures use the same inputs and coordinates.
+The table tracks [the first visual pass](https://github.com/dvkam/React95/pull/245), [the previous captions](https://github.com/dvkam/React95/pull/247) and the current build. All four builds use the same reference files and coordinates.
 
-| Reference                                                                               | Sample                                   | Frozen | First pass | Current |
-| --------------------------------------------------------------------------------------- | ---------------------------------------- | -----: | ---------: | ------: |
-| [Windows 95](https://guidebookgallery.org/pics/gui/settings/mouse/win95-1-1.png)        | Column 225, rows 0 through 25            | 65.385 |      0.000 |   0.000 |
-| [Windows 2000](https://guidebookgallery.org/pics/gui/settings/mouse/win2000pro-1-1.png) | Row 4, columns 5 through 349             | 42.281 |      3.614 |   0.905 |
-| [Windows XP](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png)     | Column 225, rows 0 through 28            | 18.816 |      2.046 |   0.851 |
-| Vista Basic                                                                             | Mean color per row, offsets 2 through 26 | 25.691 |      3.186 |   1.457 |
+| Reference                                                                               | Sample                                   | Frozen | First pass | Previous | Current |
+| --------------------------------------------------------------------------------------- | ---------------------------------------- | -----: | ---------: | -------: | ------: |
+| [Windows 95](https://guidebookgallery.org/pics/gui/settings/mouse/win95-1-1.png)        | Column 225, rows 0 through 25            | 65.385 |      0.000 |    0.000 |   0.000 |
+| [Windows 2000](https://guidebookgallery.org/pics/gui/settings/mouse/win2000pro-1-1.png) | Row 4, columns 5 through 349             | 42.281 |      3.614 |    0.905 |   0.000 |
+| [Windows XP](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png)     | Column 225, rows 0 through 28            | 18.816 |      2.046 |    0.851 |   0.000 |
+| Vista Basic                                                                             | Mean color per row, offsets 2 through 26 | 25.691 |      3.186 |    1.457 |   0.072 |
 
 Count from zero at the outer frame. For Vista, average columns 230 through 529 at screen rows 102 through 126 in the Ease of Access capture. In the kit, average columns 130 through 299 relative to the frame. These strips avoid text. The figures describe only the sampled parts of the frame and caption. They cannot score the rest of the dialog, fonts or glass.
 
+Kit2000 uses one repeating gradient per color channel to reproduce the integer steps in the original blue fade. The fade reaches its midpoint 18 px before the center of the header. Long titles displace the pale half. White text at the midpoint measures 4.509:1, down from 4.881:1 in the previous build. The [contrast check](caption-contrast.md) uses the unrounded ratio. KitXP anchors the light and dark bands to the caption edges so they stay in place when the title wraps.
+
+Vista Basic uses translucent bands over the theme color. Exact equality is impossible with these sample widths. For example, the first red row sums to 48,248 over 300 reference pixels. The same mean over 170 pixels would require a sum of 27,340.533. Each channel sum is an integer. Rounding each required sum to its nearest integer gives a theoretical minimum mean error of 0.000614 across the 75 row and channel pairs.
+
 ### Full captions
 
-How much of a caption matches when we include the title, buttons, corners and frame? We compared every RGB triplet at its original position. We used the same reference rectangles for all three builds. The error columns use the same units as the strips above. The last column counts identical pixels in the current build.
+How much of a caption matches when we include the title, buttons, corners and frame? We compared every RGB triplet at its original position. We used the same reference rectangles for all four builds. The error columns use the same units as the strips above. The last column counts identical pixels in the current build.
 
-| Kit            | Rectangle | Frozen | First pass | Current |    Exact pixels |
-| -------------- | --------- | -----: | ---------: | ------: | --------------: |
-| Kit95          | 404 × 21  | 67.050 |     16.507 |  16.507 |  7,409 of 8,484 |
-| Kit2000        | 404 × 21  | 48.225 |     17.203 |  15.266 |  2,319 of 8,484 |
-| KitXP          | 404 × 29  | 32.468 |     15.870 |  14.934 | 2,785 of 11,716 |
-| KitVista Basic | 506 × 28  | 33.710 |     11.836 |  10.618 |     8 of 14,168 |
+| Kit            | Rectangle | Frozen | First pass | Previous | Current |    Exact pixels |
+| -------------- | --------- | -----: | ---------: | -------: | ------: | --------------: |
+| Kit95          | 404 × 21  | 67.050 |     16.507 |   16.507 |  16.507 |  7,409 of 8,484 |
+| Kit2000        | 404 × 21  | 48.225 |     17.203 |   15.266 |  14.652 |  7,223 of 8,484 |
+| KitXP          | 404 × 29  | 32.468 |     15.870 |   14.934 |  14.493 | 6,329 of 11,716 |
+| KitVista Basic | 506 × 28  | 33.710 |     11.836 |   10.618 |   9.791 | 5,395 of 14,168 |
 
 Start at the upper left of Mouse Properties. For Vista, start at screen pixel 100, 100. We rendered "Ease of Access" at the reference width with a single Close button. The reference has an icon that shifts the title. We counted that difference. JPEG compression also changes individual pixels, so Vista's exact count cannot tell us how many pixels would match a lossless capture.
 
-A second test uses the 347 px wide Run dialog. Its shorter title exposed an early fade in the Windows 2000 caption. Limiting the pale part to the trailing 48% of the header lets the gradient follow the window width while longer titles can still displace it. The full caption error fell from 12.815 to 9.979 in Kit2000 and from 10.451 to 9.490 in KitXP. Kit95 stayed at 9.269.
+We also measured the full caption in the 347 px wide Run dialog. Kit2000 improved from 9.979 to 8.673 and KitXP improved from 9.490 to 9.038. Kit95 stayed at 9.269. This second dialog has a shorter title and a narrower caption.
 
 Keep inaccessible details out of the target. For example, the new Vista shading reduced the contrast of an inactive caption to 4.496:1 in Chromium. We kept the previous inactive shading. The [contrast check](caption-contrast.md) measured 4.761:1 or better for Vista titles after that change.
 

@@ -5,16 +5,16 @@ All 512 symbol samples and 104 title samples cleared 4.5:1. Each cell gives the 
 | Engine                 | Kit      |   Title |     Help |    Close |
 | ---------------------- | -------- | ------: | -------: | -------: |
 | Chromium 156.0.8078.79 | Kit95    | 4.952:1 | 11.542:1 | 11.542:1 |
-| Chromium               | Kit2000  | 4.881:1 |  5.317:1 | 13.656:1 |
-| Chromium               | KitXP    | 4.671:1 |  5.394:1 |  5.090:1 |
+| Chromium               | Kit2000  | 4.509:1 |  5.317:1 | 13.656:1 |
+| Chromium               | KitXP    | 4.724:1 |  5.394:1 |  5.090:1 |
 | Chromium               | KitVista | 4.761:1 |  5.733:1 |  5.195:1 |
 | Firefox 162.0.1        | Kit95    | 4.952:1 | 11.542:1 | 11.542:1 |
-| Firefox                | Kit2000  | 4.881:1 |  5.317:1 | 13.656:1 |
+| Firefox                | Kit2000  | 4.509:1 |  5.317:1 | 13.656:1 |
 | Firefox                | KitXP    | 4.668:1 |  5.865:1 |  5.090:1 |
 | Firefox                | KitVista | 4.813:1 |  5.733:1 |  5.334:1 |
 | WebKit 27.2            | Kit95    | 4.952:1 | 11.542:1 | 11.542:1 |
-| WebKit                 | Kit2000  | 4.881:1 |  5.317:1 | 13.656:1 |
-| WebKit                 | KitXP    | 4.671:1 |  5.462:1 |  5.066:1 |
+| WebKit                 | Kit2000  | 4.509:1 |  5.317:1 | 13.656:1 |
+| WebKit                 | KitXP    | 4.724:1 |  5.462:1 |  5.066:1 |
 | WebKit                 | KitVista | 4.775:1 |  5.733:1 |  5.334:1 |
 
 Each engine rendered active and inactive captions. The test put a short title in a 360 px window and a wrapping title in a 218 px window. It checked both reading directions, line count, overlap with the buttons and horizontal overflow. It also checked the height of each short caption and the width of the Close button against the [reference dimensions](visual-fidelity.md).

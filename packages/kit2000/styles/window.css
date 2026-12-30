@@ -56,6 +56,66 @@
   );
 }
 
+@media (forced-colors: none) {
+  @scope ([data-kit2000-theme='original']) to ([data-kit2000-theme]) {
+    /* Windows 2000 truncates each channel of the caption gradient. Each
+       repeating layer subtracts the fractional part of one channel. The
+       two halves each add 78 red, 83 green and 67 blue levels. */
+    .kit2000-window-header:where(:not([data-active='false'])),
+    .kit2000-window-header:where(:not([data-active='false']))::after {
+      background:
+        repeating-linear-gradient(
+          var(--kit2000-title-angle),
+          #000 var(--kit2000-title-origin),
+          #010000
+            calc(var(--kit2000-title-origin) + var(--kit2000-title-span) / 78)
+        ),
+        repeating-linear-gradient(
+          var(--kit2000-title-angle),
+          #000 var(--kit2000-title-origin),
+          #000100
+            calc(var(--kit2000-title-origin) + var(--kit2000-title-span) / 83)
+        ),
+        repeating-linear-gradient(
+          var(--kit2000-title-angle),
+          #000 var(--kit2000-title-origin),
+          #000001
+            calc(var(--kit2000-title-origin) + var(--kit2000-title-span) / 67)
+        ),
+        linear-gradient(
+          var(--kit2000-title-angle),
+          var(--kit2000-title-from) var(--kit2000-title-origin),
+          var(--kit2000-title-to)
+            calc(var(--kit2000-title-origin) + var(--kit2000-title-span))
+        );
+      background-blend-mode: difference;
+    }
+
+    /* The native gradient ends 36px before the edge. White text still
+       has 4.5:1 contrast at its midpoint. */
+    .kit2000-window-header:where(:not([data-active='false'])) {
+      --kit2000-title-origin: 0.5px;
+      --kit2000-title-mid: #5877ad;
+      --kit2000-title-from: var(--kit2000-title);
+      --kit2000-title-to: var(--kit2000-title-mid);
+      --kit2000-title-span: calc(50% - 18px);
+    }
+
+    /* With two 24px targets, 12px of the gradient lie behind the buttons.
+       Subtract those 12px from the half span and allow for the 2px
+       leading padding. Keep the two halves on whole pixel boundaries. */
+    .kit2000-window-header:where(:not([data-active='false']))::after {
+      /* Windows keeps the previous channel values at the exact midpoint.
+         Start just past the pixel center to break that tie. */
+      --kit2000-title-origin: 0.501px;
+      --kit2000-title-from: var(--kit2000-title-mid);
+      --kit2000-title-to: var(--kit2000-title-end);
+      --kit2000-title-span: calc(100% + 12px);
+      max-width: round(down, calc(50% - 29px), 1px);
+    }
+  }
+}
+
 .kit2000-window-header > .kit2000-button:first-of-type {
   margin-inline-start: 0;
 }
