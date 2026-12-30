@@ -7,9 +7,28 @@
 1. With the keyboard or screen reader, enter each named preview. Change Copies to 3 and choose Letter under US paper sizes. Press Print. Confirm that the result says "Preview: 3 × Letter". Check that no other preview changes.
 2. Expand that kit, switch to High contrast and return to the comparison. The field should keep 3. Press Reset and confirm that the form shows A4 and 2. Close and reopen the window. Check that you can reach the form again.
 3. In Guide, turn on thicker focus outlines and reduced motion. Check the focus indicator on both the preview controls and the toolbar. Open a second tab on the same origin. Check that the settings apply there too.
-4. Choose VersionCompare, then Code and Open example in a new tab. Repeat the slider and button checks below in both palettes. Try voice commands for the Increase, Decrease and Close buttons. Record any missing or interrupted speech, repeated values or unexpected focus moves.
+4. On desktop, close Guide and keep focus on its button outside the previews. Press `/` and type `unknown component`. Listen for "No matches". Press Escape and type `version compare`. Expect one match. If you use an input method editor, confirm a candidate with Enter. Focus should stay in the search field. Press Enter after composition ends to open the preview.
+5. Follow the [VersionCompare steps](#move-between-versioncompare-previews) in both palettes. Try voice commands for the Increase and Decrease buttons. Open the Code dialog and say "Click Close code". Check that focus returns to the same kit's Code button. Record any missing or interrupted speech, repeated values or unexpected focus moves.
 
 Repeat with React, Vue, Angular, Solid and Svelte. On a touch device, also check the component menu, scrolling, target sizes and rotation. Use an actual device to verify browser zoom, screen reader gestures and speech.
+
+### Search with Orca
+
+We tried step 4 with desktop keys on Linux. We paused between search, clear and navigation. Orca 48.1 requested all five expected phrases once in Firefox 162 and Chromium 156. Both identified the search field, reported no matches, 34 matches and one match, then announced the main landmark. Chromium also named the selected preview. Earlier, the count changed on screen while the reader missed updates. Explorer now filters immediately and waits 300 ms after the last input before announcing the count.
+
+## Move between VersionCompare previews
+
+Open `/kits/index.html#version-compare/vue/all/contrast`. Keep all four kits visible. Use Tab to move through the following controls.
+
+1. Start on Compare kits. Tab through Code and Expand to enter the Kit95 preview. Check that the reader identifies the kit and framework. Continue through Local, Equal split and Shared to the slider named "Reveal local versus shared".
+2. Press Right, then Left. Expect "51% local, 49% shared", then "50% local, 50% shared". Each key should produce one value. Focus should stay on the slider.
+3. Tab to "Decrease local reveal by 5%" and press Space twice. Expect "45% local", then "40% local". Tab to "Increase local reveal by 5%" and press Space twice. Expect "45% local", then "50% local". Focus should stay on the button after each press.
+4. Tab to Describe changes and press Space. Check that the reader reports the expanded state and that you can read "The ticket changed from teal to navy." Focus should stay on Describe changes.
+5. Press Tab to reach the next kit's Code button. Repeat in Kit2000, KitXP and KitVista. Each slider should start at 50% local. Use Shift+Tab to check the reverse path.
+
+For a standalone check, choose Code, then Open example in a new tab. With "Start new tabs at the live example" on, the address ends in `#example-contrast` for High contrast and `#example` for the original palette. Repeat the keys in steps 2 and 3. Record whether the result changes outside the preview.
+
+The full [Explorer check](../apps/explorer/README.md#check-the-build) follows the tab order across the four previews for all six integrations. It checks focus and the text the control provides to a reader. Use a screen reader to check speech.
 
 ## Kit95 workbench
 
@@ -75,11 +94,22 @@ Kit95 keeps the native range and both percentages. React now replaces the text n
 
 ### Check step buttons separately
 
-Open each live VersionCompare example at `#example`. From 50%, press Right, Left, Right and Left on the range. Tab to Decrease and press Space twice. Tab to Increase and press Space twice. Pause at least 1.3 seconds between actions. Expect 45%, 40%, 45% and 50% local on the buttons. The range should give both percentages and leave the button status empty.
+Open each live VersionCompare example at `#example` or `#example-contrast`. Start at 50%. Press Right, Left, Right and Left on the range. Tab to Decrease and press Space twice. Tab to Increase and press Space twice. Pause at least 1.3 seconds between actions. Expect 45%, 40%, 45% and 50% local on the buttons. The range should give both percentages and leave the button status empty.
 
 On Linux, Orca's speech log contained one expected value for each of 48 button presses and 48 range changes. This run used desktop keystrokes with Firefox and Chromium across all six integrations. The log records speech requests. Listen separately for cutoffs and check faster sequences on the device.
 
 The packed playground test checks focus, both percentages and the sequence of live region updates. It cannot tell whether a screen reader spoke them.
+
+### High contrast in Explorer
+
+We repeated the sequence above in the standalone HTML and Vue examples for Kit95, Kit2000, KitXP and KitVista. We sent desktop keystrokes on a private Xvfb display on Linux. We counted a key once if Orca 48.1 logged exactly one request for the expected phrase within 1.25 seconds. We checked both percentages on the range and the local percentage after Space.
+
+| Browser                | Range changes | Button names on Tab | Changes after Space |
+| ---------------------- | ------------: | ------------------: | ------------------: |
+| Chromium 156.0.8078.79 |      32 of 32 |            16 of 16 |            32 of 32 |
+| Firefox 162.0.1        |      32 of 32 |            16 of 16 |            32 of 32 |
+
+Firefox requested "50% local, 50% shared" once for each Left press in Kit2000 with Vue. Keep checking for the [earlier duplicate in the original palette](workspace-checks.md#versioncompare-with-orca). These counts measure speech requests. They do not establish what a listener heard.
 
 ## Check focus while Firefox loads a preview
 

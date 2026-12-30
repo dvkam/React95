@@ -110,7 +110,7 @@ Draw the edges in CSS and create original icons. Use local system font stacks wi
 
 ### Verify measurements on Windows
 
-We measured [archived Windows dialogs](visual-fidelity.md). We still need the corresponding system metrics and fonts from Windows itself. Use a licensed installation for each reference. Record the edition, service pack, theme, display scale, locale and font settings alongside the measurements.
+First, [check fonts and scaling in a current Windows browser](windows-checks.md). We measured [archived Windows dialogs](visual-fidelity.md). We still need the corresponding system metrics and fonts from Windows itself. Use a licensed installation for each reference. Record the edition, service pack, theme, display scale, locale and font settings alongside the measurements.
 
 - Read active and inactive start and end colors with [GetSysColor](https://github.com/MicrosoftDocs/sdk-api/blob/656e9656bfaef34dd29cd7ee9e1146aec17e924c/sdk-api-src/content/winuser/nf-winuser-getsyscolor.md#L282-L304). Record whether gradient captions are on.
 - Compare caption height with [SM_CYCAPTION](https://github.com/MicrosoftDocs/sdk-api/blob/656e9656bfaef34dd29cd7ee9e1146aec17e924c/sdk-api-src/content/winuser/nf-winuser-getsystemmetrics.md#L522-L530). Record the [caption button measurements and font](https://github.com/MicrosoftDocs/sdk-api/blob/656e9656bfaef34dd29cd7ee9e1146aec17e924c/sdk-api-src/content/winuser/ns-winuser-nonclientmetricsa.md#L80-L90). Check the [structure size on pre-Vista systems](https://github.com/MicrosoftDocs/sdk-api/blob/656e9656bfaef34dd29cd7ee9e1146aec17e924c/sdk-api-src/content/winuser/ns-winuser-nonclientmetricsa.md#L124-L134).

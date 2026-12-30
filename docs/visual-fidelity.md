@@ -39,14 +39,33 @@ Microsoft's [System Properties example](https://learn.microsoft.com/en-us/window
 
 We rendered a 404 px wide Mouse Properties window at the viewport origin in Chromium 156 on Linux, at one device pixel per CSS pixel. We compared the [frozen build](https://github.com/dvkam/React95/tree/9da6a67860b01d4cba043837159d3721e506532c) and the updated kits with the same archived captures. The numbers are mean absolute errors per red, green or blue channel on a scale of 0 to 255. Lower means a closer match in the sampled strip.
 
-| Reference                                                                               | Sample                                   | Frozen | Updated |
-| --------------------------------------------------------------------------------------- | ---------------------------------------- | -----: | ------: |
-| [Windows 95](https://guidebookgallery.org/pics/gui/settings/mouse/win95-1-1.png)        | Column 225, rows 0 through 25            | 65.385 |   0.000 |
-| [Windows 2000](https://guidebookgallery.org/pics/gui/settings/mouse/win2000pro-1-1.png) | Row 4, columns 5 through 349             | 42.281 |   3.614 |
-| [Windows XP](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png)     | Column 225, rows 0 through 28            | 18.816 |   2.046 |
-| Vista Basic                                                                             | Mean color per row, offsets 2 through 26 | 25.691 |   3.186 |
+The middle column of results comes from [the first visual pass](https://github.com/dvkam/React95/pull/245). The new figures use the same inputs and coordinates.
+
+| Reference                                                                               | Sample                                   | Frozen | First pass | Current |
+| --------------------------------------------------------------------------------------- | ---------------------------------------- | -----: | ---------: | ------: |
+| [Windows 95](https://guidebookgallery.org/pics/gui/settings/mouse/win95-1-1.png)        | Column 225, rows 0 through 25            | 65.385 |      0.000 |   0.000 |
+| [Windows 2000](https://guidebookgallery.org/pics/gui/settings/mouse/win2000pro-1-1.png) | Row 4, columns 5 through 349             | 42.281 |      3.614 |   0.905 |
+| [Windows XP](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png)     | Column 225, rows 0 through 28            | 18.816 |      2.046 |   0.851 |
+| Vista Basic                                                                             | Mean color per row, offsets 2 through 26 | 25.691 |      3.186 |   1.457 |
 
 Count from zero at the outer frame. For Vista, average columns 230 through 529 at screen rows 102 through 126 in the Ease of Access capture. In the kit, average columns 130 through 299 relative to the frame. These strips avoid text. The figures describe only the sampled parts of the frame and caption. They cannot score the rest of the dialog, fonts or glass.
+
+### Full captions
+
+How much of a caption matches when we include the title, buttons, corners and frame? We compared every RGB triplet at its original position. We used the same reference rectangles for all three builds. The error columns use the same units as the strips above. The last column counts identical pixels in the current build.
+
+| Kit            | Rectangle | Frozen | First pass | Current |    Exact pixels |
+| -------------- | --------- | -----: | ---------: | ------: | --------------: |
+| Kit95          | 404 × 21  | 67.050 |     16.507 |  16.507 |  7,409 of 8,484 |
+| Kit2000        | 404 × 21  | 48.225 |     17.203 |  15.266 |  2,319 of 8,484 |
+| KitXP          | 404 × 29  | 32.468 |     15.870 |  14.934 | 2,785 of 11,716 |
+| KitVista Basic | 506 × 28  | 33.710 |     11.836 |  10.618 |     8 of 14,168 |
+
+Start at the upper left of Mouse Properties. For Vista, start at screen pixel 100, 100. We rendered "Ease of Access" at the reference width with a single Close button. The reference has an icon that shifts the title. We counted that difference. JPEG compression also changes individual pixels, so Vista's exact count cannot tell us how many pixels would match a lossless capture.
+
+A second test uses the 347 px wide Run dialog. Its shorter title exposed an early fade in the Windows 2000 caption. Limiting the pale part to the trailing 48% of the header lets the gradient follow the window width while longer titles can still displace it. The full caption error fell from 12.815 to 9.979 in Kit2000 and from 10.451 to 9.490 in KitXP. Kit95 stayed at 9.269.
+
+Keep inaccessible details out of the target. For example, the new Vista shading reduced the contrast of an inactive caption to 4.496:1 in Chromium. We kept the previous inactive shading. The [contrast check](caption-contrast.md) measured 4.761:1 or better for Vista titles after that change.
 
 ### Cancel button
 
@@ -63,16 +82,18 @@ The [measurement script](../scripts/measure-window.mjs) renders a 75 px wide Can
 
 Use the [packed examples](releases.md#check-all-four-kits) and Chrome. For a separate Chromium installation, set `CHROMIUM_PATH` to the browser executable. Save the original images linked above at their native sizes in a local directory outside the checkout. Use the three Mouse Properties captures as `kit95.png`, `kit2000.png` and `kitxp.png`. Save Vista's Ease of Access capture as `kitvista.jpg` and Microsoft's System Properties example as `kitvista-control.png`. Each kit needs only its own references.
 
+For the optional Run comparison, save [Windows 95](https://guidebookgallery.org/pics/gui/system/features/run/win95.png), [Windows 2000](https://guidebookgallery.org/pics/gui/system/features/run/win2000pro.png) and [Windows XP](https://guidebookgallery.org/pics/gui/system/features/run/winxppro.png) as `kit95-run.png`, `kit2000-run.png` and `kitxp-run.png`.
+
 ```sh
 node scripts/measure-window.mjs ../kit-apps ../references \
   ../candidates/kit95-0.1.0.tgz ../candidates/kit2000-0.1.0.tgz \
   ../candidates/kitxp-0.1.0.tgz ../candidates/kitvista-0.1.0.tgz
 ```
 
-Pass a second set of archives to compare revisions in one run. Each JSON line records the browser version, SHA-256 digests of the inputs, the two color errors and the rendered button height. The script checks image dimensions. Check that the reference and control digests for a kit match across revisions. Use the archive digest to identify each build. Keep the viewport origin fixed. Subpixel rounding and gradient dithering can shift the last decimal places.
+Pass a second set of archives to compare revisions in one run. Each JSON line records the browser version, SHA-256 digests of the inputs, the original strip and button measurements and the full caption result. The optional Run result appears as `runCaption`. The script checks image dimensions. Check that the reference and control digests for a kit match across revisions. Use the archive digest to identify each build. Keep the viewport origin fixed. Subpixel rounding and gradient dithering can shift the last decimal places.
 
 ## Where the web controls differ
 
 The [caption checks](caption-contrast.md) require 24 px targets on desktop and 44 px targets on coarse pointers. The checks cover long titles, both reading directions and 200% CSS zoom on the buttons. KitXP uses a 12 px floor for body text. KitVista uses 14 px at the default root size. The browser resolves the [font stacks](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-fonts) locally. The packages include no fonts or artwork taken from these captures.
 
-Before release, [measure on Windows](kit-workspace.md#verify-measurements-on-windows) with known font and scale settings. Repeat the [device checks](device-checks.md) on real hardware. The archive comparison and browser tests cannot establish either result.
+Before release, [check the actual fonts and display scale](windows-checks.md) on Windows. Use a licensed installation of the corresponding historical release to [collect original system metrics](kit-workspace.md#verify-measurements-on-windows). Repeat the [device checks](device-checks.md) on real hardware. The archive comparison and browser tests cannot establish either result.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempDisposableSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempDisposableSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,20 +19,32 @@ const { chromium } = createRequire(
 // Coordinates start at the outer frame. The Vista reference is a full desktop.
 const classicButton = { x: 245, y: 415, rows: 23 };
 const samples = {
-  kit95: { size: [404, 448], x: 225, y: 0, rows: 26, button: classicButton },
+  kit95: {
+    size: [404, 448],
+    runHeight: 163,
+    x: 225,
+    y: 0,
+    rows: 26,
+    button: classicButton,
+    frame: [0, 0, 404, 21]
+  },
   kit2000: {
     size: [404, 448],
+    runHeight: 179,
     x: 5,
     y: 4,
     columns: 345,
-    button: classicButton
+    button: classicButton,
+    frame: [0, 0, 404, 21]
   },
   kitxp: {
     size: [404, 455],
+    runHeight: 186,
     x: 225,
     y: 0,
     rows: 29,
-    button: { x: 246, y: 423, rows: 21 }
+    button: { x: 246, y: 423, rows: 21 },
+    frame: [0, 0, 404, 29]
   },
   kitvista: {
     size: [1280, 1024],
@@ -41,11 +53,12 @@ const samples = {
     rows: 25,
     width: 170,
     reference: { x: 230, y: 102, width: 300 },
-    button: { x: 272, y: 398, rows: 21, size: [452, 453] }
+    button: { x: 272, y: 398, rows: 21, size: [452, 453] },
+    frame: [100, 100, 506, 28]
   }
 };
 
-async function measure({ capture, reference, control, strip }) {
+async function measure({ capture, reference, control, strip, vista, run }) {
   async function decode(src, size) {
     const image = new Image();
     image.src = src;
@@ -99,12 +112,37 @@ async function measure({ capture, reference, control, strip }) {
 
   const original = await decode(reference, strip.size);
   const updated = await decode(capture, [404, 180]);
+  // Compare the entire caption at native size, including text and buttons.
+  function fullCaption(source, rendered, [x, y, width, height]) {
+    const expected = source.getImageData(x, y, width, height).data;
+    const actual = rendered.getImageData(0, 0, width, height).data;
+    let exact = 0;
+    let difference = 0;
+    for (let i = 0; i < actual.length; i += 4) {
+      let delta = 0;
+      for (let j = i; j < i + 3; j++)
+        delta += Math.abs(expected[j] - actual[j]);
+      if (delta === 0) exact++;
+      difference += delta;
+    }
+    return { width, height, exact, error: difference / (width * height * 3) };
+  }
+  const windowImage = vista
+    ? await decode(vista, [strip.frame[2], 180])
+    : updated;
   const button = strip.button;
   const face = control ? await decode(control, button.size) : original;
-  const { left, top, width, height } = document
-    .querySelector('#cancel')
-    .getBoundingClientRect();
-  if (width !== 75 || !Number.isInteger(height) || height <= 0)
+  const {
+    left,
+    top,
+    width: buttonWidth,
+    height: buttonHeight
+  } = document.querySelector('#cancel').getBoundingClientRect();
+  if (
+    buttonWidth !== 75 ||
+    !Number.isInteger(buttonHeight) ||
+    buttonHeight <= 0
+  )
     throw new Error('Expected a 75 px wide button with a whole pixel height');
   return {
     caption: error(
@@ -112,10 +150,22 @@ async function measure({ capture, reference, control, strip }) {
       channels(original, { ...strip, ...strip.reference })
     ),
     button: error(
-      channels(updated, { x: left + 7, y: top, rows: button.rows }, height),
+      channels(
+        updated,
+        { x: left + 7, y: top, rows: button.rows },
+        buttonHeight
+      ),
       channels(face, button)
     ),
-    height
+    height: buttonHeight,
+    fullCaption: fullCaption(original, windowImage, strip.frame),
+    runCaption:
+      run &&
+      fullCaption(
+        await decode(run.reference, [347, strip.runHeight]),
+        await decode(run.capture, [347, 180]),
+        [0, 0, 347, strip.frame[3]]
+      )
   };
 }
 
@@ -160,7 +210,38 @@ try {
         </div><div class="${kit}-window-content">Double-click speed</div>
       </div><button id="cancel" class="${kit}-button" data-size="md" data-variant="default">Cancel</button>`);
     const png = await page.screenshot();
+    let vista;
+    if (kit === 'kitvista') {
+      // The Ease of Access window has a single caption button and a wider frame.
+      const width = strip.frame[2];
+      await page.setViewportSize({ width, height: 180 });
+      await page.locator('.kitvista-window').evaluate((el, width) => {
+        el.style.setProperty('width', width + 'px');
+        el.querySelector('span').replaceChildren('Ease of Access');
+        el.querySelector('button').remove();
+      }, width);
+      vista =
+        'data:image/png;base64,' + (await page.screenshot()).toString('base64');
+    }
+    const runPath = join(references, kit + '-run.png');
+    let run;
+    if (strip.runHeight && existsSync(runPath)) {
+      const file = readFileSync(runPath);
+      await page.setViewportSize({ width: 347, height: 180 });
+      await page.locator('.' + kit + '-window').evaluate(el => {
+        el.style.setProperty('width', '347px');
+        el.querySelector('span').replaceChildren('Run');
+      });
+      run = {
+        digest: createHash('sha256').update(file).digest('hex'),
+        reference: 'data:image/png;base64,' + file.toString('base64'),
+        capture:
+          'data:image/png;base64,' +
+          (await page.screenshot()).toString('base64')
+      };
+    }
     const result = await page.evaluate(measure, {
+      run,
       capture: 'data:image/png;base64,' + png.toString('base64'),
       reference:
         'data:image/' +
@@ -168,6 +249,7 @@ try {
         ';base64,' +
         source.toString('base64'),
       control: control && 'data:image/png;base64,' + control.toString('base64'),
+      vista,
       strip
     });
     await page.close();
@@ -180,6 +262,7 @@ try {
         archive: createHash('sha256')
           .update(readFileSync(archive))
           .digest('hex'),
+        runReference: run?.digest,
         ...result
       })
     );

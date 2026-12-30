@@ -5,7 +5,7 @@
   max-width: 100%;
   padding: 2px;
   border: 1px solid #00138c;
-  border-top-color: var(--kitxp-frame);
+  border-top-color: #0058eb;
   border-left-color: #0831d9;
   border-radius: 9px 9px 0 0;
   background: var(--kitxp-material, #ece9d8);
@@ -30,8 +30,8 @@
 
 .kitxp-window-header {
   --kitxp-caption: var(--kitxp-header-background, #0055e5);
-  --kitxp-glint: #3f97ff 1px, #0372ff 2.5px;
-  --kitxp-glow: #026afe 78% 88%, #0060fc 93%;
+  --kitxp-glint: #45a3ff 1px, #026fff 2.5px, #005ce9 4.5px;
+  --kitxp-glow: #005af2 59%, #026afe 76% 84%, #0060fb 91%, #0043cf 99%;
   --kitxp-close: #cc3716;
   display: flex;
   box-sizing: border-box;

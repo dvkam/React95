@@ -15,6 +15,8 @@ import { buildDocsSetupSnippet } from '../snippets';
 import type { ThemeKey } from '../themes';
 import { COMMAND_PALETTE_SNIPPET } from './commandExample';
 
+declare const __KIT_EXPLORER__: boolean;
+
 export function DocsView({ themeKey }: { themeKey: ThemeKey }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -45,10 +47,9 @@ export function DocsView({ themeKey }: { themeKey: ThemeKey }) {
 
   const installSnippet = `# In a checkout of dvkam/React95 with Node 26
 pnpm install --frozen-lockfile
-pnpm run build
-pnpm pack
+pnpm run pack:kit kit95 ../candidates
 
-# Copy the tarball to your app and run this command there
+# Copy ../candidates/kit95-0.1.0.tgz to your app, then run
 pnpm add ./kit95-0.1.0.tgz react@19 react-dom@19`;
 
   const fontSnippet = `@font-face {
@@ -82,6 +83,15 @@ body {
               styled controls guide
             </a>{' '}
             for plain HTML, Vue, Angular, Solid and Svelte.
+            {typeof __KIT_EXPLORER__ !== 'undefined' && __KIT_EXPLORER__ && (
+              <>
+                {' '}
+                <a href='./kits/index.html#window/html/all'>
+                  Compare all four Windows designs
+                </a>
+                .
+              </>
+            )}
           </p>
         </div>
       </div>
