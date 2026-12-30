@@ -37,16 +37,39 @@ Microsoft's [System Properties example](https://learn.microsoft.com/en-us/window
 
 ## What we measured
 
-We rendered a 404 px wide Mouse Properties window in Chromium 156 on Linux, at one device pixel per CSS pixel. We compared the [frozen build](https://github.com/dvkam/React95/tree/9da6a67860b01d4cba043837159d3721e506532c) and the updated kits with the same archived captures. The numbers are mean absolute errors per red, green or blue channel on a scale of 0 to 255. Lower means a closer match in the sampled strip.
+We rendered a 404 px wide Mouse Properties window at the viewport origin in Chromium 156 on Linux, at one device pixel per CSS pixel. We compared the [frozen build](https://github.com/dvkam/React95/tree/9da6a67860b01d4cba043837159d3721e506532c) and the updated kits with the same archived captures. The numbers are mean absolute errors per red, green or blue channel on a scale of 0 to 255. Lower means a closer match in the sampled strip.
 
 | Reference                                                                               | Sample                                   | Frozen | Updated |
 | --------------------------------------------------------------------------------------- | ---------------------------------------- | -----: | ------: |
 | [Windows 95](https://guidebookgallery.org/pics/gui/settings/mouse/win95-1-1.png)        | Column 225, rows 0 through 25            | 65.385 |   0.000 |
-| [Windows 2000](https://guidebookgallery.org/pics/gui/settings/mouse/win2000pro-1-1.png) | Row 4, columns 5 through 349             | 42.279 |   3.620 |
-| [Windows XP](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png)     | Column 225, rows 0 through 28            | 18.816 |   2.080 |
+| [Windows 2000](https://guidebookgallery.org/pics/gui/settings/mouse/win2000pro-1-1.png) | Row 4, columns 5 through 349             | 42.281 |   3.614 |
+| [Windows XP](https://guidebookgallery.org/pics/gui/settings/mouse/winxppro-1-1.png)     | Column 225, rows 0 through 28            | 18.816 |   2.046 |
 | Vista Basic                                                                             | Mean color per row, offsets 2 through 26 | 25.691 |   3.186 |
 
 Count from zero at the outer frame. For Vista, average columns 230 through 529 at screen rows 102 through 126 in the Ease of Access capture. In the kit, average columns 130 through 299 relative to the frame. These strips avoid text. The figures describe only the sampled parts of the frame and caption. They cannot score the rest of the dialog, fonts or glass.
+
+### Cancel button
+
+The [measurement script](../scripts/measure-window.mjs) renders a 75 px wide Cancel button. It samples a column 7 px inside the rendered button. In the reference images, it reads column 245 in Windows 95 and 2000, column 246 in XP and column 272 in Vista. For each reference row it takes the nearest corresponding row of the kit button, including the first and last rows. This compares the colors independently of the extra height for pointer targets.
+
+| Kit      | Reference height | Frozen height | Updated height | Frozen color error | Updated color error |
+| -------- | ---------------: | ------------: | -------------: | -----------------: | ------------------: |
+| Kit95    |            23 px |         36 px |          26 px |              9.043 |               0.000 |
+| Kit2000  |            23 px |         25 px |          24 px |              0.000 |               0.000 |
+| KitXP    |            21 px |         28 px |          24 px |              4.603 |               1.032 |
+| KitVista |            21 px |         30 px |          26 px |              2.143 |               0.905 |
+
+### Reproduce the comparison
+
+Use the [packed examples](releases.md#check-all-four-kits) and Chrome. For a separate Chromium installation, set `CHROMIUM_PATH` to the browser executable. Save the original images linked above at their native sizes in a local directory outside the checkout. Use the three Mouse Properties captures as `kit95.png`, `kit2000.png` and `kitxp.png`. Save Vista's Ease of Access capture as `kitvista.jpg` and Microsoft's System Properties example as `kitvista-control.png`. Each kit needs only its own references.
+
+```sh
+node scripts/measure-window.mjs ../kit-apps ../references \
+  ../candidates/kit95-0.1.0.tgz ../candidates/kit2000-0.1.0.tgz \
+  ../candidates/kitxp-0.1.0.tgz ../candidates/kitvista-0.1.0.tgz
+```
+
+Pass a second set of archives to compare revisions in one run. Each JSON line records the browser version, SHA-256 digests of the inputs, the two color errors and the rendered button height. The script checks image dimensions. Check that the reference and control digests for a kit match across revisions. Use the archive digest to identify each build. Keep the viewport origin fixed. Subpixel rounding and gradient dithering can shift the last decimal places.
 
 ## Where the web controls differ
 

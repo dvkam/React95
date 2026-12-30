@@ -23,7 +23,7 @@ The JavaScript totals include the framework runtime. Vite uses Angular's linker 
 
 ## Four packed kits
 
-These tables report compressed response body bytes for the four 0.1.0 archives. Node 26.13.0 and Vite 8.4.6 built the apps with the versions in the example lockfiles. Chromium 156.0.8078.79 ran the checks.
+These tables report compressed response body bytes for the four [0.1.0 archives after the visual changes](https://github.com/dvkam/React95/pull/245). Node 26.13.0 and Vite 8.4.6 built the apps with the versions in the example lockfiles. Chromium 156.0.8078.79 ran the checks.
 
 ### Fresh page
 
@@ -31,18 +31,18 @@ Each column starts with an empty cache. The pair contains Kit95 and KitXP.
 
 | Adapter | Encoding |  Kit95 |  KitXP | Kit2000 | KitVista |   Pair | All four |
 | ------- | -------- | -----: | -----: | ------: | -------: | -----: | -------: |
-| HTML    | gzip     |  6,104 |  6,659 |   6,576 |    6,738 |  8,851 |   12,276 |
-| HTML    | Brotli   |  5,724 |  6,256 |   6,170 |    6,335 |  7,684 |   10,373 |
-| React   | gzip     | 72,351 | 72,904 |  72,815 |   72,983 | 74,670 |   77,671 |
-| React   | Brotli   | 67,658 | 68,190 |  68,103 |   68,269 | 69,595 |   72,274 |
-| Vue     | gzip     | 29,320 | 29,871 |  29,782 |   29,953 | 31,025 |   33,969 |
-| Vue     | Brotli   | 28,425 | 28,959 |  28,872 |   29,044 | 29,839 |   32,384 |
-| Solid   | gzip     | 13,260 | 13,814 |  13,725 |   13,895 | 14,922 |   17,963 |
-| Solid   | Brotli   | 12,827 | 13,361 |  13,274 |   13,440 | 14,112 |   16,664 |
-| Svelte  | gzip     | 13,505 | 14,061 |  13,973 |   14,138 | 15,202 |   18,272 |
-| Svelte  | Brotli   | 13,048 | 13,581 |  13,496 |   13,660 | 14,382 |   16,951 |
-| Angular | gzip     | 95,074 | 95,629 |  95,538 |   95,709 | 96,865 |   99,933 |
-| Angular | Brotli   | 88,874 | 89,408 |  89,323 |   89,489 | 90,352 |   92,981 |
+| HTML    | gzip     |  6,069 |  6,657 |   6,530 |    6,711 |  8,820 |   12,247 |
+| React   | gzip     | 72,313 | 72,899 |  72,775 |   72,955 | 74,643 |   77,642 |
+| Vue     | gzip     | 29,282 | 29,867 |  29,738 |   29,922 | 30,999 |   33,941 |
+| Solid   | gzip     | 13,224 | 13,812 |  13,687 |   13,861 | 14,895 |   17,935 |
+| Svelte  | gzip     | 13,466 | 14,057 |  13,929 |   14,106 | 15,173 |   18,245 |
+| Angular | gzip     | 95,035 | 95,625 |  95,497 |   95,676 | 96,835 |   99,905 |
+| HTML    | Brotli   |  5,688 |  6,249 |   6,115 |    6,298 |  7,678 |   10,354 |
+| React   | Brotli   | 67,622 | 68,181 |  68,049 |   68,230 | 69,593 |   72,257 |
+| Vue     | Brotli   | 28,392 | 28,951 |  28,818 |   29,004 | 29,835 |   32,367 |
+| Solid   | Brotli   | 12,793 | 13,353 |  13,219 |   13,398 | 14,109 |   16,644 |
+| Svelte  | Brotli   | 13,012 | 13,574 |  13,438 |   13,622 | 14,376 |   16,934 |
+| Angular | Brotli   | 88,840 | 89,401 |  89,269 |   89,448 | 90,346 |   92,963 |
 
 ### Visits in the same browser
 
@@ -50,19 +50,19 @@ The visitor opens Kit95, then the pair, then all four kits. Each step counts onl
 
 | Adapter | Encoding | Kit95 first | Add XP | Add 2000 and Vista |   Total | Repeat |
 | ------- | -------- | ----------: | -----: | -----------------: | ------: | -----: |
-| HTML    | gzip     |       6,104 |  6,696 |              9,380 |  22,180 |    317 |
-| HTML    | Brotli   |       5,724 |  6,294 |              8,313 |  20,331 |    243 |
-| React   | gzip     |      72,369 |  5,983 |              8,315 |  86,667 |    317 |
-| React   | Brotli   |      67,654 |  5,564 |              7,541 |  80,759 |    243 |
-| Vue     | gzip     |      29,371 |  5,647 |              7,892 |  42,910 |    319 |
-| Vue     | Brotli   |      28,470 |  5,280 |              7,090 |  40,840 |    245 |
-| Solid   | gzip     |      13,199 |  6,759 |              9,362 |  29,320 |    318 |
-| Solid   | Brotli   |      12,753 |  6,368 |              8,337 |  27,458 |    244 |
-| Svelte  | gzip     |      13,503 |  6,754 |              9,396 |  29,653 |    328 |
-| Svelte  | Brotli   |      13,049 |  6,350 |              8,326 |  27,725 |    255 |
-| Angular | gzip     |      95,123 |  6,852 |              9,271 | 111,246 |    317 |
-| Angular | Brotli   |      88,933 |  6,455 |              8,315 | 103,703 |    242 |
+| HTML    | gzip     |       6,069 |  6,698 |              9,341 |  22,108 |    319 |
+| React   | gzip     |      72,331 |  5,985 |              8,272 |  86,588 |    316 |
+| Vue     | gzip     |      29,334 |  5,643 |              7,843 |  42,820 |    315 |
+| Solid   | gzip     |      13,162 |  6,760 |              9,316 |  29,238 |    316 |
+| Svelte  | gzip     |      13,466 |  6,748 |              9,345 |  29,559 |    323 |
+| Angular | gzip     |      95,084 |  6,847 |              9,225 | 111,156 |    313 |
+| HTML    | Brotli   |       5,688 |  6,289 |              8,274 |  20,251 |    246 |
+| React   | Brotli   |      67,619 |  5,560 |              7,504 |  80,683 |    246 |
+| Vue     | Brotli   |      28,436 |  5,275 |              7,045 |  40,756 |    244 |
+| Solid   | Brotli   |      12,719 |  6,363 |              8,294 |  27,376 |    244 |
+| Svelte  | Brotli   |      13,014 |  6,342 |              8,280 |  27,636 |    253 |
+| Angular | Brotli   |      88,895 |  6,448 |              8,273 | 103,616 |    241 |
 
-Opening only the first route saved 4,598 to 6,172 bytes with gzip and 3,902 to 4,649 bytes with Brotli compared with opening all four kits together. Visiting all three routes transferred more bytes than opening all four together in every run.
+Opening only the first route saved 4,607 to 6,178 bytes with gzip and 3,920 to 4,666 bytes with Brotli compared with opening all four kits together. Visiting all three routes transferred more bytes than opening all four together in every run.
 
-With React and gzip, the first route transferred 72,369 bytes. Opening all four kits on a fresh page transferred 77,671 bytes. Visiting all three routes in sequence transferred 86,667 bytes, or 8,996 more than opening all four together.
+With React and gzip, the first route transferred 72,331 bytes. Opening all four kits on a fresh page transferred 77,642 bytes. Visiting all three routes in sequence transferred 86,588 bytes, or 8,946 more than opening all four together.

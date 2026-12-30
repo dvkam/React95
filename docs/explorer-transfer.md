@@ -1,21 +1,38 @@
 # Kit Explorer transfer budgets
 
-A visit compares four print forms, opens DatePicker and returns to the form. Across six integrations, the browser and server exchanged **661,151 bytes** with gzip. A control build used 1,410,390 bytes for the same visits. The 53.1% saving applies to this comparison in [Kit Explorer](../apps/explorer/). A visit with only Kit95 saved 12.0%.
+A visit compares four print forms, opens DatePicker and returns to the form. Across six integrations, the browser and server exchanged **670,856 bytes** with gzip after [the visual changes](https://github.com/dvkam/React95/pull/245). That adds 9,705 bytes to [the frozen version](https://github.com/dvkam/React95/pull/244) and leaves 19,144 bytes under the limit. The request count stayed at 96. Response bodies account for 596,921 bytes.
 
-## HTTP bytes with gzip
+## Cost of the updated styles
 
-Each row starts with a new browser context. The baseline includes all three page views in the control build. The next three columns split the current visit by page view.
+Each row starts with a new browser context. The first column of numbers covers the whole visit before the style changes. The next three split the new visit by page view. All numbers include HTTP headers and use gzip.
 
-| Integration         | Baseline |  Window | DatePicker | Window again | Current total | Requests before | Requests now |
-| ------------------- | -------: | ------: | ---------: | -----------: | ------------: | --------------: | -----------: |
-| HTML and JavaScript |  107,395 |  49,322 |     24,694 |        1,058 |        75,074 |              16 |           15 |
-| React               |  269,420 | 119,361 |     24,598 |        1,058 |       145,017 |              94 |           17 |
-| Vue                 |  258,245 |  76,987 |     24,988 |        1,058 |       103,033 |             106 |           16 |
-| Solid               |  229,515 |  58,494 |     24,786 |        1,058 |        84,338 |             102 |           16 |
-| Svelte              |  233,696 |  62,042 |     24,930 |        1,058 |        88,030 |             102 |           16 |
-| Angular             |  312,119 | 139,732 |     24,869 |        1,058 |       165,659 |             102 |           16 |
+| Integration |  Frozen |  Window | DatePicker | Window again |   Total | Increase |
+| ----------- | ------: | ------: | ---------: | -----------: | ------: | -------: |
+| HTML        |  75,074 |  50,182 |     25,455 |        1,058 |  76,695 |    1,621 |
+| React       | 145,017 | 120,216 |     25,355 |        1,058 | 146,629 |    1,612 |
+| Vue         | 103,033 |  77,835 |     25,754 |        1,058 | 104,647 |    1,614 |
+| Solid       |  84,338 |  59,359 |     25,540 |        1,058 |  85,957 |    1,619 |
+| Svelte      |  88,030 |  62,908 |     25,687 |        1,058 |  89,653 |    1,623 |
+| Angular     | 165,659 | 140,598 |     25,619 |        1,058 | 167,275 |    1,616 |
 
-The control build grouped four HTML examples. For framework examples it loaded four individual pages with Vite's shared chunks. Both builds used the same packed examples, artwork and styles. The current build keeps each framework runtime separate and bundles the remaining modules by family. When you select all four kits, one response contains the four examples. The page holds the latest two comparisons in memory. A single-kit link still requests its own files.
+For Kit95 alone, the same six visits used 528,900 bytes, an increase of 2,058 bytes. Adding a kit to an application has a different cost. Use the [NumberInput benchmark](kit-transfer.md) to compare imports on one page.
+
+## Earlier comparison with a control build
+
+The baseline includes all three page views in the control build. The next three columns split the optimized visit by page view.
+
+| Integration         | Baseline |  Window | DatePicker | Window again | Optimized total | Control requests | Optimized requests |
+| ------------------- | -------: | ------: | ---------: | -----------: | --------------: | ---------------: | -----------------: |
+| HTML and JavaScript |  107,395 |  49,322 |     24,694 |        1,058 |          75,074 |               16 |                 15 |
+| React               |  269,420 | 119,361 |     24,598 |        1,058 |         145,017 |               94 |                 17 |
+| Vue                 |  258,245 |  76,987 |     24,988 |        1,058 |         103,033 |              106 |                 16 |
+| Solid               |  229,515 |  58,494 |     24,786 |        1,058 |          84,338 |              102 |                 16 |
+| Svelte              |  233,696 |  62,042 |     24,930 |        1,058 |          88,030 |              102 |                 16 |
+| Angular             |  312,119 | 139,732 |     24,869 |        1,058 |         165,659 |              102 |                 16 |
+
+The earlier experiment compared two builds with the same styles. The control used 1,410,390 bytes. The optimized build used 661,151 bytes, a saving of 53.1%. This comparison covers the four-kit visit in Explorer. It cannot predict savings for an entire application.
+
+The control build grouped four HTML examples. For framework examples it loaded four individual pages with Vite's shared chunks. Both builds used the same packed examples, artwork and styles. The optimized build keeps each framework runtime separate and bundles the remaining modules by family. When you select all four kits, one response contains the four examples. The page holds the latest two comparisons in memory. A single-kit link still requests its own files.
 
 The compressed response bodies alone fell 40.9%, from 994,332 to 587,216 bytes. The browser made 96 requests instead of 522. Fewer HTTP headers account for the rest of the saving. A dedicated Kit95 visit used 526,842 bytes across six integrations, down from 598,386. On some single-kit routes DatePicker costs more because each family includes its own small helpers.
 
@@ -32,7 +49,7 @@ The local HTTP/1.1 server serves the site under `/kits/`. It uses compression le
 
 | Six visits  |    Gzip |  Brotli | Chromium limit per run |
 | ----------- | ------: | ------: | ---------------------: |
-| Four kits   | 661,151 | 614,632 |                690,000 |
-| Kit95 alone | 526,842 | 500,471 |                560,000 |
+| Four kits   | 670,856 | 623,094 |                690,000 |
+| Kit95 alone | 528,900 | 502,583 |                560,000 |
 
 Use the [NumberInput benchmark](./kit-transfer.md) for a consumer app that loads several kits into one document. The Kit95 [workbench](../playground/README.md) has its own entry point and budgets.
