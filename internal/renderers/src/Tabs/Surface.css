@@ -4,11 +4,11 @@
   position: relative;
   background: var(--kit95-material);
   color: var(--kit95-material-text);
-  font-size: 1rem;
-  border: 2px solid var(--kit95-border-darkest);
+  font-size: 0.75rem;
+  border: 1px solid var(--kit95-border-darkest);
   border-left-color: var(--kit95-border-lightest);
   border-top-color: var(--kit95-border-lightest);
   box-shadow:
-    inset 1px 1px 0 1px var(--kit95-border-light),
-    inset -1px -1px 0 1px var(--kit95-border-dark);
+    inset 1px 1px var(--kit95-border-light),
+    inset -1px -1px var(--kit95-border-dark);
 }

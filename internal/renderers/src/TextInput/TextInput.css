@@ -4,14 +4,19 @@
   display: flex;
   align-items: center;
   width: auto;
-  min-height: 36px;
-  padding: 2px;
-  font-size: 1rem;
+  min-height: 28px;
+  padding: 1px;
+  font-size: 0.75rem;
   line-height: 1.5;
   background: var(--kit95-canvas, #ffffff);
-  border: 2px solid var(--kit95-border-lightest, #fefefe);
-  border-left-color: var(--kit95-border-dark, #848584);
-  border-top-color: var(--kit95-border-dark, #848584);
+  border: 1px solid var(--kit95-border-lightest, #ffffff);
+  border-left-color: var(--kit95-border-dark, #808080);
+  border-top-color: var(--kit95-border-dark, #808080);
+}
+
+.kit95-text-input:focus-within {
+  outline: 1px dotted var(--kit95-material-text, #000000);
+  outline-offset: 1px;
 }
 
 .kit95-text-input:where([data-full-width]) {
@@ -22,14 +27,14 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(100% - 4px);
-  height: calc(100% - 4px);
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
   content: '';
-  border: 2px solid var(--kit95-border-light, #dfdfdf);
-  border-left-color: var(--kit95-border-darkest, #0a0a0a);
-  border-top-color: var(--kit95-border-darkest, #0a0a0a);
+  border: 1px solid var(--kit95-border-light, #dfdfdf);
+  border-left-color: var(--kit95-border-darkest, #000000);
+  border-top-color: var(--kit95-border-darkest, #000000);
   pointer-events: none;
-  box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: inset 2px 2px #0001;
 }
 
 .kit95-text-input:where([data-shadow='false'])::before {
@@ -40,7 +45,7 @@
   [data-disabled],
   :has(> .kit95-text-input__field:disabled)
 ) {
-  background: var(--kit95-material, #c6c6c6);
+  background: var(--kit95-material, #c0c0c0);
 }
 
 .kit95-text-input:where([data-variant='flat']) {
@@ -48,7 +53,7 @@
   --kit95-text-input-track-base: var(--kit95-canvas, #ffffff);
   padding: 0;
   line-height: inherit;
-  color: var(--kit95-material-text, #0a0a0a);
+  color: var(--kit95-material-text, #000000);
   border-color: var(--kit95-canvas, #ffffff);
   outline: 2px solid var(--kit95-flat-dark, #9e9e9e);
   outline-offset: -4px;
@@ -66,21 +71,21 @@
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  min-height: 27px;
-  padding: 0 8px;
+  min-height: 24px;
+  padding: 0 4px;
   outline: none;
   border: none;
   background: none;
-  font-size: 1rem;
+  font-size: 0.75rem;
   font-family: inherit;
-  color: var(--kit95-canvas-text, #0a0a0a);
+  color: var(--kit95-canvas-text, #000000);
 }
 
 .kit95-text-input:where(:not([data-variant='flat']))
   .kit95-text-input__field:disabled {
   -webkit-text-fill-color: currentColor;
-  color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+  color: var(--kit95-material-text-disabled, #808080);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 .kit95-text-input__field:where([data-multiline]) {
@@ -94,7 +99,7 @@
 }
 
 .kit95-text-input__field::-webkit-scrollbar-track {
-  --track: var(--kit95-text-input-track, var(--kit95-material, #c6c6c6));
+  --track: var(--kit95-text-input-track, var(--kit95-material, #c0c0c0));
   background-image:
     linear-gradient(
       45deg,
@@ -112,7 +117,7 @@
     );
   background-color: var(
     --kit95-text-input-track-base,
-    var(--kit95-border-lightest, #fefefe)
+    var(--kit95-border-lightest, #ffffff)
   );
   background-size: 4px 4px;
   background-position:
@@ -121,20 +126,20 @@
 }
 
 .kit95-text-input__field::-webkit-scrollbar-corner {
-  background-color: var(--kit95-material, #c6c6c6);
+  background-color: var(--kit95-material, #c0c0c0);
 }
 
 .kit95-text-input__field::-webkit-scrollbar-thumb,
 .kit95-text-input__field::-webkit-scrollbar-button {
   box-sizing: border-box;
-  background-color: var(--kit95-material, #c6c6c6);
-  color: var(--kit95-material-text, #0a0a0a);
-  border: 2px solid var(--kit95-border-darkest, #0a0a0a);
+  background-color: var(--kit95-material, #c0c0c0);
+  color: var(--kit95-material-text, #000000);
+  border: 1px solid var(--kit95-border-darkest, #000000);
   border-left-color: var(--kit95-border-light, #dfdfdf);
   border-top-color: var(--kit95-border-light, #dfdfdf);
   box-shadow:
-    inset 1px 1px 0px 1px var(--kit95-border-lightest, #fefefe),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+    inset 1px 1px 0px 1px var(--kit95-border-lightest, #ffffff),
+    inset -1px -1px var(--kit95-border-dark, #808080);
   outline-offset: -2px;
 }
 
@@ -148,11 +153,11 @@
 .kit95-text-input__field::-webkit-scrollbar-button:active {
   --kit95-scrollbar-arrow-offset: 1px;
   border-color: var(--kit95-border-light, #dfdfdf);
-  border-left-color: var(--kit95-border-darkest, #0a0a0a);
-  border-top-color: var(--kit95-border-darkest, #0a0a0a);
+  border-left-color: var(--kit95-border-darkest, #000000);
+  border-top-color: var(--kit95-border-darkest, #000000);
   box-shadow:
-    inset 1px 1px 0px 1px var(--kit95-border-dark, #848584),
-    inset -1px -1px 0 1px var(--kit95-border-lightest, #fefefe);
+    inset 1px 1px 0px 1px var(--kit95-border-dark, #808080),
+    inset -1px -1px var(--kit95-border-lightest, #ffffff);
 }
 
 .kit95-text-input:where([data-variant='flat'])
@@ -178,12 +183,12 @@
     linear-gradient(
       to bottom right,
       transparent 50%,
-      var(--kit95-material-text, #0a0a0a) 50%
+      var(--kit95-material-text, #000000) 50%
     ),
     linear-gradient(
       to top right,
       transparent 50%,
-      var(--kit95-material-text, #0a0a0a) 50%
+      var(--kit95-material-text, #000000) 50%
     );
   background-size:
     6px 6px,
@@ -198,12 +203,12 @@
     linear-gradient(
       to bottom left,
       transparent 50%,
-      var(--kit95-material-text, #0a0a0a) 50%
+      var(--kit95-material-text, #000000) 50%
     ),
     linear-gradient(
       to top left,
       transparent 50%,
-      var(--kit95-material-text, #0a0a0a) 50%
+      var(--kit95-material-text, #000000) 50%
     );
   background-size:
     6px 6px,
@@ -218,12 +223,12 @@
     linear-gradient(
       to bottom right,
       transparent 50%,
-      var(--kit95-material-text, #0a0a0a) 50%
+      var(--kit95-material-text, #000000) 50%
     ),
     linear-gradient(
       to bottom left,
       transparent 50%,
-      var(--kit95-material-text, #0a0a0a) 50%
+      var(--kit95-material-text, #000000) 50%
     );
   background-size:
     6px 6px,
@@ -238,12 +243,12 @@
     linear-gradient(
       to top right,
       transparent 50%,
-      var(--kit95-material-text, #0a0a0a) 50%
+      var(--kit95-material-text, #000000) 50%
     ),
     linear-gradient(
       to top left,
       transparent 50%,
-      var(--kit95-material-text, #0a0a0a) 50%
+      var(--kit95-material-text, #000000) 50%
     );
   background-size:
     6px 6px,
@@ -251,4 +256,11 @@
   background-position:
     5px calc(8px + var(--kit95-scrollbar-arrow-offset, 0px)),
     11px calc(8px + var(--kit95-scrollbar-arrow-offset, 0px));
+}
+
+@media (pointer: coarse) {
+  .kit95-text-input__field {
+    min-height: 44px;
+    font-size: 1rem;
+  }
 }

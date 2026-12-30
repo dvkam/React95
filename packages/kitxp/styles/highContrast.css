@@ -60,6 +60,7 @@
       .kitxp-radio__box,
       .kitxp-select,
       .kitxp-tab,
+      .kitxp-tab-body,
       .kitxp-table-caption,
       .kitxp-table-heading,
       .kitxp-token-field__plate,
@@ -88,7 +89,6 @@
     .kitxp-text-input,
     .kitxp-number-input__field,
     .kitxp-scrollview,
-    .kitxp-tab-body,
     .kitxp-table-frame,
     .kitxp-token-field__well,
     .kitxp-transfer-queue {

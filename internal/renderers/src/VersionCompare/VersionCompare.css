@@ -8,8 +8,8 @@
   gap: 8px;
   min-width: 0;
   padding: 8px;
-  background: var(--kit95-material, #c6c6c6);
-  color: var(--kit95-material-text, #0a0a0a);
+  background: var(--kit95-material, #c0c0c0);
+  color: var(--kit95-material-text, #000000);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -45,7 +45,7 @@
 }
 
 .kit95-version-compare .kit95-button[aria-disabled='true'] {
-  color: var(--kit95-material-text-disabled, #848584);
+  color: var(--kit95-material-text-disabled, #808080);
   cursor: default;
 }
 
@@ -126,8 +126,8 @@
 
 .kit95-version-compare__divider span {
   padding: 4px;
-  background: var(--kit95-material, #c6c6c6);
-  color: var(--kit95-material-text, #0a0a0a);
+  background: var(--kit95-material, #c0c0c0);
+  color: var(--kit95-material-text, #000000);
   border: 2px outset var(--kit95-border-light, #dfdfdf);
   line-height: 1;
   font-weight: bold;
@@ -184,9 +184,6 @@
   .kit95-version-compare .kit95-slider {
     min-height: 44px;
     min-width: 44px;
-  }
-  .kit95-version-compare .kit95-slider-thumb {
-    top: 6px;
   }
 }
 

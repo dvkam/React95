@@ -28,10 +28,9 @@
 }
 
 .kitxp-date-picker__weekdays {
-  color: #093781;
-  background: linear-gradient(#edf4fe, #cbddf8);
-  border-bottom: 1px solid #9db9e1;
-  font-weight: bold;
+  color: #fff;
+  background: #526dae;
+  font-weight: normal;
 }
 
 .kitxp-date-picker__cell {

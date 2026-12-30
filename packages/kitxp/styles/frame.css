@@ -5,8 +5,8 @@
 }
 
 .kitxp-frame[data-variant='button'] {
-  border-color: var(--kitxp-border-darkest, #123766);
-  background: linear-gradient(#fff, #f6f5f0 63%, #e5e2d5);
+  border-color: var(--kitxp-border-darkest, #003c74);
+  background: var(--kitxp-button-face);
 }
 
 .kitxp-frame:where(

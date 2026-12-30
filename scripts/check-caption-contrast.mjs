@@ -10,7 +10,7 @@ import { unpackKit } from '../internal/contracts/packed.mjs';
 const [examples, ...archives] = process.argv.slice(2);
 assert.ok(
   examples && archives.length,
-  'Pass the packed examples directory and the KitXP and KitVista tarballs.'
+  'Pass the packed examples directory and one or more kit tarballs.'
 );
 const engines = createRequire(resolve(examples, 'examples/html/package.json'))(
   'playwright-core'
@@ -18,15 +18,18 @@ const engines = createRequire(resolve(examples, 'examples/html/package.json'))(
 const packages = archives.map(path => {
   using temp = mkdtempDisposableSync(join(tmpdir(), 'kit-caption-'));
   const kit = unpackKit(temp.path, path);
-  assert.ok(['kitxp', 'kitvista'].includes(kit), kit);
-  const read = file =>
-    readFileSync(join(temp.path, 'node_modules', kit, file), 'utf8');
-  const { name, exports } = JSON.parse(read('package.json'));
-  const css = ['themes/original', 'themes/highContrast', 'controls']
-    .map(slug => read(exports['./' + slug + '.css']))
+  assert.ok(['kit95', 'kit2000', 'kitxp', 'kitvista'].includes(kit), kit);
+  const local = createRequire(join(temp.path, 'app.js'));
+  const css = [
+    'themes/original',
+    'themes/highContrast',
+    'controls',
+    ...(kit === 'kitvista' ? ['glass'] : [])
+  ]
+    .map(slug => readFileSync(local.resolve(kit + '/' + slug + '.css'), 'utf8'))
     .join('\n');
   const sha256 = createHash('sha256').update(readFileSync(path)).digest('hex');
-  return { name, css, sha256 };
+  return { name: kit, css, sha256 };
 });
 
 // Compare the rendered glyph with the same button containing a space.
@@ -78,9 +81,15 @@ async function measure({ buttons, image, blank }) {
   });
 }
 
-async function check(browser, { name: kit, css }, hasTouch) {
+async function check(
+  browser,
+  { name: kit, css },
+  hasTouch,
+  glass = false,
+  rootSize = 16
+) {
   const page = await browser.newPage({
-    viewport: { width: 840, height: 360 },
+    viewport: { width: 840, height: 440 },
     hasTouch,
     reducedMotion: 'reduce'
   });
@@ -88,13 +97,13 @@ async function check(browser, { name: kit, css }, hasTouch) {
     const fixtures = [1, 2].flatMap(zoom =>
       [true, false].map(
         active =>
-          `<section style="zoom:${zoom}" data-${kit}-theme="original">
+          `<section style="zoom:${zoom}" data-${kit}-theme="original" data-kitvista-glass="${glass}">
        <div class="${kit}-window"><div class="${kit}-window-header" data-active="${active}">
        <span>General</span><button class="${kit}-button">?</button><button class="${kit}-button ${kit}-window-close">×</button>
-       </div></div></section>`
+       </div><div class="${kit}-window-content"></div></div></section>`
       )
     );
-    await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css}</style>
+    await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css}html{font-size:${rootSize}px}</style>
     <main style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${fixtures.join('')}</main>`);
     assert.equal(
       await page.evaluate(() => matchMedia('(pointer:coarse)').matches),
@@ -116,6 +125,14 @@ async function check(browser, { name: kit, css }, hasTouch) {
         })
       );
     const items = await bounds();
+    const minimum = hasTouch ? 44 : 24;
+    for (const [i, rect] of items.entries()) {
+      const size = minimum * (i < 4 ? 1 : 2);
+      assert.ok(
+        Math.min(rect.right - rect.left, rect.bottom - rect.top) >= size,
+        kit + ' caption target below ' + size + 'px'
+      );
+    }
     assert.equal(items.length, 8);
     const details = [];
     for (let index = -1; index < items.length; index++) {
@@ -150,6 +167,8 @@ async function check(browser, { name: kit, css }, hasTouch) {
           active: i % 4 < 2,
           zoom: i < 4 ? 1 : 2,
           hasTouch,
+          rootSize,
+          glass,
           hover: index !== -1,
           ...sample
         });
@@ -160,6 +179,126 @@ async function check(browser, { name: kit, css }, hasTouch) {
     await page.close();
   }
 }
+// Use a short title, then wrap a long one under the same conditions. The
+// pale end of a Windows 2000 caption must stay clear of both lines of text.
+async function titles(browser, { name: kit, css }, glass) {
+  const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+  try {
+    const fixtures = [];
+    for (const dir of ['ltr', 'rtl']) {
+      for (const active of [true, false]) {
+        for (const title of [
+          'Print',
+          'Print settings for the office colour printer on the second floor'
+        ]) {
+          fixtures.push(`<section dir="${dir}" data-${kit}-theme="original" data-kitvista-glass="${glass}">
+          <div class="${kit}-window" style="width: 100%">
+          <div class="${kit}-window-header" data-active="${active}">
+          <span>${title}</span>
+          <button class="${kit}-button">?</button><button class="${kit}-button ${kit}-window-close">×</button>
+          </div><div class="${kit}-window-content"></div>
+          </div></section>`);
+        }
+      }
+    }
+    await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css}
+      body{background:#000;display:grid;grid-template-columns:360px 218px;gap:12px}
+      </style>${fixtures.join('')}`);
+    const expectedGlass =
+      glass &&
+      (await page.evaluate(
+        () =>
+          matchMedia(
+            '(forced-colors: none) and (prefers-reduced-transparency: no-preference)'
+          ).matches && CSS.supports('backdrop-filter', 'blur(1px)')
+      ));
+    const spans = page.locator('span');
+    const rects = await spans.evaluateAll(elements =>
+      elements.map(el => {
+        const header = el.parentElement;
+        const frame = header.parentElement;
+        const { top, left, right, bottom } = el.getBoundingClientRect();
+        const bounds = header.getBoundingClientRect();
+        const parent = frame.getBoundingClientRect();
+        const buttons = [...header.querySelectorAll('button')].map(e =>
+          e.getBoundingClientRect()
+        );
+        const rtl = getComputedStyle(header).direction === 'rtl';
+        return {
+          top: Math.floor(top),
+          left: Math.floor(left),
+          right: Math.ceil(right),
+          bottom: Math.ceil(bottom),
+          rgb: getComputedStyle(el).color.match(/\d+/g).map(Number),
+          dir: rtl ? 'rtl' : 'ltr',
+          active: header.dataset.active === 'true',
+          lines: Math.round(
+            (bottom - top) / parseFloat(getComputedStyle(el).lineHeight)
+          ),
+          clear: buttons.every(b =>
+            rtl ? b.right <= left + 0.5 : b.left >= right - 0.5
+          ),
+          close: buttons[1].width,
+          height: bounds.bottom - parent.top,
+          overflow: header.scrollWidth - header.clientWidth,
+          glass: getComputedStyle(frame)
+            .getPropertyValue('backdrop-filter')
+            .includes('blur')
+        };
+      })
+    );
+    const image = await page.screenshot();
+    // Keep the text shadow, advances and line breaks in the blank frame.
+    await spans.evaluateAll(elements =>
+      elements.forEach(el => {
+        el.style.setProperty('color', 'transparent');
+      })
+    );
+    const blank = await page.screenshot();
+    const samples = await page.evaluate(measure, {
+      buttons: rects,
+      image: image.toString('base64'),
+      blank: blank.toString('base64')
+    });
+    return samples.map((sample, i) => {
+      const r = rects[i];
+      assert.equal(r.glass, expectedGlass, kit + ' transparency preference');
+      const label =
+        kit +
+        ' ' +
+        r.dir +
+        ' ' +
+        (r.active ? 'active' : 'inactive') +
+        ' ' +
+        (i % 2 ? 'long' : 'short');
+      assert.ok(
+        sample.pixels > 8 && r.clear && r.overflow <= 1,
+        label + ' clipped or missing title'
+      );
+      assert.ok(
+        i % 2 ? r.lines > 1 : r.lines === 1,
+        label + ' line count ' + r.lines
+      );
+      if (i % 2 === 0) {
+        const [height, close] = {
+          kit95: [21, 24],
+          kit2000: [21, 24],
+          kitxp: [29, 24],
+          kitvista: r.glass ? [27, 42] : [28, 28]
+        }[kit];
+        assert.ok(
+          Math.abs(r.height - height) < 1,
+          label + ' frame height ' + r.height
+        );
+        assert.equal(r.close, close, label + ' close width');
+      }
+      return { ...r, ...sample };
+    });
+  } finally {
+    await page.close();
+  }
+}
+
 const results = [];
 for (const name of ['chromium', 'firefox', 'webkit']) {
   const browser = await engines[name].launch(
@@ -173,17 +312,36 @@ for (const name of ['chromium', 'firefox', 'webkit']) {
         ...(await check(browser, kit, false)),
         ...(await check(browser, kit, true))
       ];
+      // Text scaling alone can push a symbol over the beveled edge.
+      if (kit.name === 'kit95') {
+        for (const size of [24, 32])
+          details.push(...(await check(browser, kit, false, false, size)));
+      }
+      const text = await titles(browser, kit, false);
+      if (kit.name === 'kitvista') {
+        const effect = await titles(browser, kit, true);
+        if (effect.every(item => item.glass)) {
+          text.push(...effect);
+          details.push(
+            ...(await check(browser, kit, false, true)),
+            ...(await check(browser, kit, true, true))
+          );
+        }
+      }
+      const titleMinimum = Math.min(...text.map(item => item.ratio));
       const minima = ['?', '×'].map(glyph =>
         Math.min(...details.filter(v => v.glyph === glyph).map(v => v.ratio))
       );
       process.stderr.write(
-        `${name} ${kit.name} help ${minima[0].toFixed(3)} close ${minima[1].toFixed(3)}\n`
+        `${name} ${kit.name} title ${titleMinimum.toFixed(3)} help ${minima[0].toFixed(3)} close ${minima[1].toFixed(3)}\n`
       );
       results.push({
         engine: name,
         version: browser.version(),
         kit: kit.name,
         sha256: kit.sha256,
+        titleMinimum,
+        text,
         minima,
         details
       });
@@ -194,6 +352,8 @@ for (const name of ['chromium', 'firefox', 'webkit']) {
 }
 process.stdout.write(JSON.stringify(results, null, 2) + '\n');
 assert.ok(
-  results.every(row => row.minima.every(n => n >= 4.5)),
+  results.every(
+    row => row.titleMinimum >= 4.5 && row.minima.every(n => n >= 4.5)
+  ),
   'Contrast below 4.5'
 );

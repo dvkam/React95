@@ -301,7 +301,7 @@ describe('<Button />', () => {
       expect(themes.stormClouds.materialText).toBe('rgb(255, 255, 255)');
       expect(themes.tokyoDark.materialText).toBe('#F4F4ED');
       expect(themeToCss(themes.original)).toContain(
-        '--kit95-material: #c6c6c6;'
+        '--kit95-material: #c0c0c0;'
       );
     });
   });
@@ -338,8 +338,8 @@ describe('<Button />', () => {
       const button = getByRole('button', { name: 'X' });
 
       expect(button).toHaveClass(BUTTON_CLASS_NAME);
-      expect(getComputedStyle(button).height).toBe('27px');
-      expect(getComputedStyle(button).width).toBe('31px');
+      expect(getComputedStyle(button).height).toBe('24px');
+      expect(getComputedStyle(button).width).toBe('24px');
     });
 
     it('supports NumberInput spin buttons across default and flat variants', () => {

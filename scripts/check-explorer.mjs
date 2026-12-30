@@ -178,12 +178,18 @@ async function print(page, kit) {
   await paper.selectOption('Letter');
   await window.getByRole('button', { name: 'Increment' }).click();
   assert.equal(await field.inputValue(), '3');
-  await window.getByRole('button', { name: 'Print', exact: true }).click();
+  const send = window.getByRole('button', { name: 'Print', exact: true });
+  const reset = window.getByRole('button', { name: 'Reset' });
+  for (const action of [send, reset]) {
+    const { width } = await action.boundingBox();
+    assert.ok(width >= 75, kit + ' dialog action is only ' + width + 'px wide');
+  }
+  await send.click();
   assert.equal(
     await window.locator('output').textContent(),
     'Preview: 3 × Letter'
   );
-  await window.getByRole('button', { name: 'Reset' }).click();
+  await reset.click();
   await window.getByRole('button', { name: 'Close print window' }).click();
   await window.getByRole('button', { name: 'Open print settings' }).click();
   assert.equal(await paper.inputValue(), 'A4');

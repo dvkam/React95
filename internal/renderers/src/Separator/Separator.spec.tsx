@@ -13,7 +13,7 @@ describe('<Separator />', () => {
     const { container } = render(<Separator />);
     expect(container.firstElementChild).toHaveStyle({
       width: '100%',
-      borderTopWidth: '2px'
+      borderTopWidth: '1px'
     });
   });
 
@@ -24,11 +24,11 @@ describe('<Separator />', () => {
   ] as const)('uses size %s along the selected axis', (size, length) => {
     const { container, rerender } = render(<Separator size={size} />);
     const line = container.firstElementChild;
-    expect(line).toHaveStyle({ width: length, borderTopWidth: '2px' });
+    expect(line).toHaveStyle({ width: length, borderTopWidth: '1px' });
     rerender(<Separator size={size} orientation='vertical' />);
     expect(line).not.toHaveAttribute('size');
     expect(line).not.toHaveAttribute('orientation');
-    expect(line).toHaveStyle({ height: length, borderLeftWidth: '2px' });
+    expect(line).toHaveStyle({ height: length, borderLeftWidth: '1px' });
     expect(line).not.toHaveStyle({ width: length });
   });
 

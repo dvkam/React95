@@ -1,15 +1,17 @@
 .kitvista-window {
-  --kitvista-frame: var(--kitvista-header-background, #b7d3ef);
-  --kitvista-window-shadow: 1px 5px 12px #0f17234a;
+  --kitvista-frame-width: 7px;
+  --kitvista-frame: var(--kitvista-header-background, #bbd2eb);
+  --kitvista-window-shadow: 0 1px 2px #0003;
   max-width: 100%;
-  border: 1px solid #41627f;
-  border-radius: 7px;
-  padding: 5px;
+  border: 1px solid #142431;
+  border-radius: 7px 7px 0 0;
+  padding: var(--kitvista-frame-width);
   background: var(--kitvista-material, #f0f0f0);
   box-shadow:
-    inset 0 0 0 1px #ffffffc4,
-    inset 0 0 0 4px var(--kitvista-frame),
-    inset 0 0 0 5px #74889e,
+    inset 0 1px #fff,
+    inset 0 -1px #679abd,
+    inset 0 0 0 1px #ffffffac,
+    inset 0 0 0 var(--kitvista-frame-width) var(--kitvista-frame),
     var(--kitvista-window-shadow);
 }
 
@@ -23,24 +25,22 @@
 }
 
 .kitvista-window-header {
-  --kitvista-caption: var(--kitvista-header-background, #b7d3ef);
+  --kitvista-caption: var(--kitvista-header-background, #bbd2eb);
   display: flex;
   box-sizing: border-box;
   align-items: center;
-  min-height: max(34px, 2.125rem);
+  min-height: max(27px, 1.6875rem);
   height: auto;
   border: none;
   border-radius: 6px 6px 0 0;
-  background:
-    linear-gradient(#ffffff6b, #ffffff32 49%, transparent 50%),
-    var(--kitvista-caption);
+  background: linear-gradient(#1b477033, transparent), var(--kitvista-caption);
   box-shadow:
-    inset 0 1px #fffd,
-    inset 1px 0 #fffd,
-    inset -1px 0 #fffd;
+    inset 0 1px #fff,
+    inset 1px 0 #ffffffac,
+    inset -1px 0 #ffffffac;
   color: var(--kitvista-header-text, #111d29);
   font-weight: normal;
-  padding: 0 6px 0.2em;
+  padding: 3px 8px 0;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -55,95 +55,135 @@
 }
 
 .kitvista-window > .kitvista-window-header:first-child {
-  margin: -5px -5px 0;
+  margin: calc(-1 * var(--kitvista-frame-width));
+  margin-block-end: 0;
 }
 
-.kitvista-window
-  > .kitvista-window-header:first-child
-  + .kitvista-window-content {
-  border-block-start: 1px solid #74889e;
-}
-
+/* The transparent edges keep a 24px target around each 18px Basic button. */
 .kitvista-window-header .kitvista-button {
+  --kitvista-caption-edge: #526579;
+  --kitvista-caption-face: linear-gradient(
+    #e9f2fb,
+    #ccdfef 49%,
+    #97b5cf 50%,
+    #b5cfe5
+  );
   flex: none;
-  align-self: flex-start;
-  width: max(30px, 1.85rem);
+  margin-block: 0;
+  width: max(28px, 1.75rem);
   height: max(24px, 1.5rem);
   min-height: 24px;
   padding: 0;
-  border: 1px solid #526779;
-  border-top: 0;
-  border-radius: 0;
-  background: linear-gradient(#e9f2fb, #ccdfef 48%, #97b5cf 49%, #b5cfe5);
+  border: 0 solid transparent;
+  border-block-width: 3px;
+  border-radius: 2px / 5px;
+  background: var(--kitvista-caption-face) padding-box;
   box-shadow:
-    inset 0 0 0 1px #ffffff9e,
-    0 1px #fff9;
-  color: #223b52;
+    inset 0 0 0 1px var(--kitvista-caption-edge),
+    inset 0 0 0 2px #ffffff99;
+  color: #172f46;
+  text-shadow: 0 1px #fff;
   font:
-    bold 1.125rem/1 Arial,
+    bold 1rem/1 Arial,
     sans-serif;
 }
 
 .kitvista-window-header .kitvista-button:first-of-type {
   margin-inline-start: auto;
-  border-end-start-radius: 4px;
 }
 
 .kitvista-window-header .kitvista-button + .kitvista-button {
-  margin-inline-start: -1px;
+  margin-inline-start: 2px;
 }
 
-.kitvista-window-header .kitvista-button:last-child {
-  border-end-end-radius: 4px;
-}
-
-.kitvista-window-header .kitvista-button:hover {
-  background: var(--kitvista-hot);
-  box-shadow:
-    inset 0 0 0 1px #fff,
-    0 0 4px #358bca;
-}
-
-.kitvista-window-header .kitvista-button.kitvista-window-close {
-  width: max(46px, 2.875rem);
+.kitvista-window-header .kitvista-window-close {
+  --kitvista-caption-edge: #59231c;
+  --kitvista-caption-face: linear-gradient(
+    #e89781,
+    #ba4938 20%,
+    #b53c2a 48%,
+    #942012 49%,
+    #b44027 82%,
+    #ed9572
+  );
   color: #fff;
   text-shadow: 0 1px 1px #632014;
-  border-color: #863223;
-  background: linear-gradient(
-    #c96452,
-    #bb4539 47%,
-    #a72619 49%,
-    #b83526 78%,
-    #d6623a
-  );
 }
 
-.kitvista-window-header .kitvista-window-close:hover {
-  box-shadow:
-    inset 0 0 3px #fff9,
-    0 0 6px #ad2c15;
+.kitvista-window-header[data-active='false'] .kitvista-button {
+  --kitvista-caption-edge: #7e8993;
+  --kitvista-caption-face: linear-gradient(
+    #f6f9fc,
+    #e1e9f1 49%,
+    #b6c6d6 50%,
+    #d2e0eb
+  );
+  color: #364450;
+  text-shadow: 0 1px #fff;
+}
+
+.kitvista-window-header
+  .kitvista-button:hover:where(:not(:disabled, [data-disabled])) {
+  --kitvista-caption-edge: #165981;
+  --kitvista-caption-face: var(--kitvista-hot);
+  color: #172f46;
+}
+
+.kitvista-window-header
+  .kitvista-window-close:hover:where(:not(:disabled, [data-disabled])) {
+  --kitvista-caption-edge: #792216;
+  --kitvista-caption-face: linear-gradient(
+    #ff9c6a,
+    #cb3920 20%,
+    #bd210e 48%,
+    #9a1100 49%,
+    #c6380e 82%,
+    #ff9a42
+  );
+  color: #fff;
+  text-shadow: 0 1px 1px #632014;
+}
+
+.kitvista-window-header .kitvista-button:is(:disabled, [data-disabled]) {
+  --kitvista-caption-edge: #87919a;
+  --kitvista-caption-face: #e2e8ee;
+  color: #616568;
+  text-shadow: none;
+  filter: none;
 }
 
 .kitvista-window-header .kitvista-button:active {
-  box-shadow: inset 0 2px 4px #10162c88;
+  box-shadow:
+    inset 0 0 0 1px var(--kitvista-caption-edge),
+    inset 0 2px 4px #10162c88;
+}
+
+.kitvista-window-header .kitvista-button:focus-visible {
+  outline: 2px solid #183855;
+  outline-offset: -2px;
 }
 
 .kitvista-window-content {
-  padding: 14px;
-  padding-inline: clamp(6px, 3%, 14px);
+  padding: 8px;
+  padding-inline: clamp(6px, 3%, 8px);
 }
 
 .kitvista-window-resize-handle {
   width: 15px;
   height: 15px;
-  bottom: 7px;
-  right: 7px;
+  bottom: calc(2px + var(--kitvista-frame-width));
+  right: calc(2px + var(--kitvista-frame-width));
   background: radial-gradient(circle, #71869b 1px, transparent 1.5px) right
     bottom / 5px 5px;
+  mask-image: linear-gradient(135deg, transparent 65%, #000 65%);
   filter: drop-shadow(1px 1px #fff);
 }
 
 @media (pointer: coarse) {
+  .kitvista-window {
+    --kitvista-frame-width: 5px;
+  }
+
   .kitvista-window-content {
     padding-inline: 6px;
   }
@@ -151,12 +191,16 @@
   .kitvista-window-header .kitvista-button {
     height: max(44px, 1.5rem);
     min-width: 44px;
-    margin-block-end: 4px;
+    margin-block-end: 3px;
   }
 }
 
 @media (forced-colors: active) {
   .kitvista-window-header .kitvista-button {
-    border-block-start: 1px solid ButtonText;
+    border: 1px solid ButtonText;
+  }
+
+  .kitvista-window-header .kitvista-button:focus-visible {
+    outline-color: Highlight;
   }
 }

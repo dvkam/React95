@@ -14,10 +14,10 @@
 }
 
 .kit95-avatar:where(:not([data-no-border=''], [data-no-border='true'])) {
-  border: 2px solid var(--kit95-border-dark, #848584);
-  border-bottom-color: var(--kit95-border-lightest, #fefefe);
-  border-right-color: var(--kit95-border-lightest, #fefefe);
-  background: var(--kit95-material, #c6c6c6);
+  border: 1px solid var(--kit95-border-dark, #808080);
+  border-bottom-color: var(--kit95-border-lightest, #ffffff);
+  border-right-color: var(--kit95-border-lightest, #ffffff);
+  background: var(--kit95-material, #c0c0c0);
 }
 
 .kit95-avatar:where(:not([data-image])) {
@@ -25,7 +25,7 @@
   align-items: center;
   justify-content: space-around;
   font-weight: bold;
-  font-size: 1rem;
+  font-size: 0.75rem;
 }
 
 .kit95-avatar:where([data-image]) > :where(img) {

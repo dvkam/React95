@@ -92,7 +92,6 @@
     :not([aria-hidden='true'], [data-number-input-action])
   ) {
     --kit2000-control-height: max(44px, 2.75rem);
-    min-width: 44px;
   }
 }
 

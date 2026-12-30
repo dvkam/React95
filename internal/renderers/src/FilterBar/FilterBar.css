@@ -8,9 +8,9 @@
   min-width: 0;
   overflow-wrap: anywhere;
   padding: 8px;
-  background: var(--kit95-material, #c6c6c6);
-  color: var(--kit95-material-text, #0a0a0a);
-  border-bottom: 1px solid var(--kit95-border-dark, #848584);
+  background: var(--kit95-material, #c0c0c0);
+  color: var(--kit95-material-text, #000000);
+  border-bottom: 1px solid var(--kit95-border-dark, #808080);
 }
 
 .kit95-filter-bar > ul,
@@ -73,7 +73,7 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 8px;
-  border: 2px solid var(--kit95-border-dark, #848584);
+  border: 2px solid var(--kit95-border-dark, #808080);
   border-bottom-color: var(--kit95-border-lightest, white);
   border-right-color: var(--kit95-border-lightest, white);
 }
@@ -94,7 +94,7 @@
   min-width: 0;
   font: inherit;
   border-radius: 0;
-  color: var(--kit95-canvas-text, #0a0a0a);
+  color: var(--kit95-canvas-text, #000000);
   background: var(--kit95-canvas, white);
   border: 2px inset var(--kit95-border-light, #dfdfdf);
 }

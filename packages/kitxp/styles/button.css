@@ -3,12 +3,12 @@
   padding: 2px 12px;
   min-height: var(--kitxp-control-height);
   height: auto;
-  border-radius: 4px;
-  border: 1px solid var(--kitxp-border-darkest, #123766);
-  background: linear-gradient(#fff, #f6f5f0 63%, #e5e2d5 92%, #d2ccbb);
+  border-radius: 3px;
+  border: 1px solid var(--kitxp-border-darkest, #003c74);
+  background: var(--kitxp-button-face);
   box-shadow:
     inset 1px 1px #fff,
-    inset -1px -1px #cfcab8;
+    inset -1px -1px #d6d0c5;
   outline: none;
   line-height: 1.2;
   text-decoration: none;
@@ -20,7 +20,7 @@
 }
 
 .kitxp-button:where([data-size='sm']) {
-  --kitxp-control-height: max(24px, 1.5rem);
+  padding-inline: 8px;
 }
 
 .kitxp-button:where([data-size='lg']) {
@@ -52,15 +52,19 @@
 
 .kitxp-button:where([data-primary], :focus-visible) {
   box-shadow:
-    inset 0 0 0 2px #73b5f3,
-    inset 0 -3px #347dc6;
+    inset 0 1px #cee7ff,
+    inset 0 -1px #6982ee,
+    inset 0 -2px #89ade4,
+    inset 0 0 0 2px #b4cdf3;
 }
 
 .kitxp-button:where(:hover) {
-  border-color: #674510;
+  border-color: var(--kitxp-border-darkest, #003c74);
   box-shadow:
-    inset 0 0 0 2px #ffca65,
-    inset 0 -3px #e59821;
+    inset 0 1px #fff0cf,
+    inset 0 -1px #e59700,
+    inset 0 -2px #f8b230,
+    inset 0 0 0 2px #fdd889;
 }
 
 .kitxp-button:where(:active, [data-active]) {
@@ -78,11 +82,11 @@
 }
 
 .kitxp-button:where(:disabled, [data-disabled]) {
-  border-color: #aea994;
+  border-color: #c9c7ba;
   color: var(--kitxp-material-text-disabled, #61605b);
   -webkit-text-fill-color: currentColor;
   text-shadow: none;
-  background: #f3f2eb;
+  background: #f5f4ea;
   box-shadow: none;
 }
 
@@ -93,7 +97,6 @@
 
 @media (pointer: coarse) {
   .kitxp-button:where(:not([aria-hidden='true'], [data-number-input-action])) {
-    min-width: 44px;
     --kitxp-control-height: max(44px, 2.75rem);
   }
 }

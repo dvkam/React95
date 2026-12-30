@@ -69,8 +69,8 @@ describe('<Monitor />', () => {
     );
     expect(getByTestId('background')).toHaveStyle({
       backgroundColor: 'rgb(0, 0, 255)',
-      padding: '2px',
-      borderTopWidth: '2px'
+      padding: '1px',
+      borderTopWidth: '1px'
     });
   });
 });

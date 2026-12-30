@@ -57,8 +57,8 @@ describe('themed Slider', () => {
       <Slider orientation='vertical' marks aria-label='Volume' />
     );
     expect(container.querySelector('.kit95-slider-thumb')).toHaveStyle({
-      width: '32px',
-      height: '18px'
+      width: '21px',
+      height: '12px'
     });
     expect(container.querySelector('.kit95-slider-tick')).toHaveStyle({
       width: '6px'

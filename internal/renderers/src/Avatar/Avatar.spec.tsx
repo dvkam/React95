@@ -26,13 +26,13 @@ describe('<Avatar />', () => {
     const avatarEl = container.firstElementChild;
 
     expect(avatarEl).toHaveStyle({
-      borderTopColor: 'rgb(132, 133, 132)',
-      borderTopWidth: '2px'
+      borderTopColor: 'rgb(128, 128, 128)',
+      borderTopWidth: '1px'
     });
 
     rerender(<Avatar noBorder />);
 
-    expect(avatarEl).not.toHaveStyle({ borderTopWidth: '2px' });
+    expect(avatarEl).not.toHaveStyle({ borderTopWidth: '1px' });
   });
 
   it('should handle square properly', () => {

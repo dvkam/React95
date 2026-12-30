@@ -1,23 +1,23 @@
 .kit95-transfer-queue {
-  --_shell: var(--kit95-material, #c6c6c6);
+  --_shell: var(--kit95-material, #c0c0c0);
   --_shell-ink: var(
     --kit95-transfer-shell-ink,
-    var(--kit95-material-text, #0a0a0a)
+    var(--kit95-material-text, #000000)
   );
   --_well: var(--kit95-canvas, white);
-  --_ink: var(--kit95-transfer-ink, var(--kit95-canvas-text, #0a0a0a));
+  --_ink: var(--kit95-transfer-ink, var(--kit95-canvas-text, #000000));
   --_selected: var(
     --kit95-transfer-selection,
-    var(--kit95-hover-background, #060084)
+    var(--kit95-hover-background, #000080)
   );
   --_selected-ink: var(
     --kit95-transfer-selection-ink,
-    var(--kit95-material-text-invert, #fefefe)
+    var(--kit95-material-text-invert, #ffffff)
   );
-  --_dark: var(--kit95-border-dark, #848584);
-  --_shadow: var(--kit95-border-darkest, #0a0a0a);
+  --_dark: var(--kit95-border-dark, #808080);
+  --_shadow: var(--kit95-border-darkest, #000000);
   --_light: var(--kit95-border-light, #dfdfdf);
-  --_shine: var(--kit95-border-lightest, #fefefe);
+  --_shine: var(--kit95-border-lightest, #ffffff);
   min-width: 0;
   container-type: inline-size;
   background: var(--_well);
@@ -141,7 +141,7 @@
   border: 1px solid var(--_dark);
 }
 .kit95-transfer-queue [data-filled] {
-  background: var(--kit95-transfer-fill, var(--kit95-progress, #060084));
+  background: var(--kit95-transfer-fill, var(--kit95-progress, #000080));
   border: 1px solid var(--kit95-transfer-fill, var(--_ink));
 }
 .kit95-transfer-queue .kit95-transfer-queue__progress > span {

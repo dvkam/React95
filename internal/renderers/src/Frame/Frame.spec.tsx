@@ -64,7 +64,7 @@ describe('<Frame />', () => {
       const current = getComputedStyle(getByText('Current'));
       expect(legacy.borderTopColor).toBe(current.borderTopColor);
       expect(legacy.boxShadow).toBe(current.boxShadow);
-      expect(current.boxShadow).toContain('4px 4px 10px');
+      expect(current.boxShadow).toContain('2px 2px');
       expect(current.boxShadow.includes('inset')).toBe(variant !== 'status');
     }
   );

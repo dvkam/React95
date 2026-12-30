@@ -1,78 +1,112 @@
 .kit95-window {
   position: relative;
-  padding: 4px;
-  font-size: 1rem;
+  padding: 2px;
+  font-size: 0.75rem;
   box-sizing: border-box;
   display: inline-block;
-  background: var(--kit95-material, #c6c6c6);
-  color: var(--kit95-material-text, #0a0a0a);
+  background: var(--kit95-material, #c0c0c0);
+  color: var(--kit95-material-text, #000000);
   border-style: solid;
-  border-width: 2px;
+  border-width: 1px;
   border-left-color: var(--kit95-border-light, #dfdfdf);
   border-top-color: var(--kit95-border-light, #dfdfdf);
-  border-right-color: var(--kit95-border-darkest, #0a0a0a);
-  border-bottom-color: var(--kit95-border-darkest, #0a0a0a);
+  border-right-color: var(--kit95-border-darkest, #000000);
+  border-bottom-color: var(--kit95-border-darkest, #000000);
   box-shadow:
-    4px 4px 10px 0 rgba(0, 0, 0, 0.35),
-    inset 1px 1px 0px 1px var(--kit95-border-lightest, #fefefe),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+    2px 2px 0 rgba(0, 0, 0, 0.25),
+    inset 1px 1px var(--kit95-border-lightest, #ffffff),
+    inset -1px -1px var(--kit95-border-dark, #808080);
 }
 
 .kit95-window:where([data-shadow='false']) {
   box-shadow:
-    inset 1px 1px 0px 1px var(--kit95-border-lightest, #fefefe),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+    inset 1px 1px var(--kit95-border-lightest, #ffffff),
+    inset -1px -1px var(--kit95-border-dark, #808080);
 }
 
 .kit95-window-resize-handle {
   display: inline-block;
   position: absolute;
-  bottom: 10px;
-  right: 10px;
-  width: 25px;
-  height: 25px;
-  background-image: linear-gradient(
+  bottom: 4px;
+  right: 4px;
+  width: 15px;
+  height: 15px;
+  background: repeating-linear-gradient(
     135deg,
-    var(--kit95-border-lightest, #fefefe) 16.67%,
-    var(--kit95-material, #c6c6c6) 16.67%,
-    var(--kit95-material, #c6c6c6) 33.33%,
-    var(--kit95-border-dark, #848584) 33.33%,
-    var(--kit95-border-dark, #848584) 50%,
-    var(--kit95-border-lightest, #fefefe) 50%,
-    var(--kit95-border-lightest, #fefefe) 66.67%,
-    var(--kit95-material, #c6c6c6) 66.67%,
-    var(--kit95-material, #c6c6c6) 83.33%,
-    var(--kit95-border-dark, #848584) 83.33%,
-    var(--kit95-border-dark, #848584) 100%
+    transparent 0 2px,
+    var(--kit95-border-lightest, #ffffff) 2px 3px,
+    var(--kit95-border-dark, #808080) 3px 5px
   );
-  background-size: 8.49px 8.49px;
   clip-path: polygon(100% 0px, 0px 100%, 100% 100%);
   cursor: nwse-resize;
 }
 
 .kit95-window-header {
-  height: 33px;
-  line-height: 33px;
-  padding-left: 0.25rem;
-  padding-right: 3px;
+  display: flex;
+  box-sizing: border-box;
+  min-height: 18px;
+  align-items: center;
+  padding-inline-start: 3px;
+  font-size: 0.75rem;
   font-weight: bold;
-  border: 2px solid var(--kit95-material, #c6c6c6);
-  background: var(--kit95-header-background, #060084);
-  color: var(--kit95-header-text, #fefefe);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  background: var(--kit95-header-background, #000080);
+  color: var(--kit95-header-text, #ffffff);
 }
 
 .kit95-window-header:where([data-active='false']) {
-  background: var(--kit95-header-not-active-background, #686268);
-  color: var(--kit95-header-not-active-text, #e4e4e4);
+  background: var(--kit95-header-not-active-background, #707070);
+  color: var(--kit95-header-not-active-text, #ffffff);
 }
 
 .kit95-window-header .kit95-button {
-  padding-left: 0;
-  padding-right: 0;
-  height: 27px;
-  width: 31px;
+  flex: none;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  font:
+    bold 1rem/1 Arial,
+    sans-serif;
+}
+
+.kit95-window-header > .kit95-button:first-of-type {
+  margin-inline-start: auto;
+}
+
+/* The transparent edge keeps a 24px target around a 16 by 14px face. */
+@media (pointer: fine) and (forced-colors: none) {
+  :where(.kit95-window-header)
+    .kit95-button:where(:not([data-variant]), [data-variant='default']) {
+    border: solid transparent;
+    border-width: 5px 4px;
+    background-clip: padding-box;
+  }
+
+  /* Only a complete dialog has space in its frame and content padding
+     for the target to extend above and below the 18px caption. */
+  :where(
+      .kit95-window
+        > .kit95-window-header:first-child:has(+ .kit95-window-content)
+    )
+    > .kit95-button:where(:not([data-variant]), [data-variant='default']) {
+    margin-block: -3px;
+  }
+
+  .kit95-window-header .kit95-button::after {
+    outline-offset: -2px;
+  }
+}
+
+@media (pointer: coarse) {
+  .kit95-window-header .kit95-button {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .kit95-window-content {
-  padding: 16px;
+  padding: 11px;
 }

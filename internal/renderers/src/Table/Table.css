@@ -1,17 +1,17 @@
 .kit95-table-frame {
   position: relative;
   box-sizing: border-box;
-  padding: 2px;
+  padding: 1px;
   max-width: 100%;
   overflow: auto;
-  font-size: 1rem;
+  font-size: 0.75rem;
   line-height: 1.5;
-  border: 2px solid var(--kit95-border-dark, #848584);
-  border-right-color: var(--kit95-border-lightest, #fefefe);
-  border-bottom-color: var(--kit95-border-lightest, #fefefe);
+  border: 1px solid var(--kit95-border-dark, #808080);
+  border-right-color: var(--kit95-border-lightest, #ffffff);
+  border-bottom-color: var(--kit95-border-lightest, #ffffff);
   box-shadow:
-    inset 2px 2px var(--kit95-border-darkest, #0a0a0a),
-    inset -2px -2px var(--kit95-border-light, #dfdfdf);
+    inset 1px 1px var(--kit95-border-darkest, #000000),
+    inset -1px -1px var(--kit95-border-light, #dfdfdf);
 }
 
 .kit95-table-frame > :where(.kit95-table) {
@@ -19,13 +19,13 @@
   width: 100%;
   border-collapse: collapse;
   border-spacing: 0;
-  font-size: 1rem;
+  font-size: 0.75rem;
 }
 
 .kit95-table-caption {
   display: table-caption;
-  background: var(--kit95-material, #c6c6c6);
-  color: var(--kit95-material-text, #0a0a0a);
+  background: var(--kit95-material, #c0c0c0);
+  color: var(--kit95-material-text, #000000);
 }
 
 .kit95-table-foot {
@@ -36,7 +36,7 @@
 .kit95-table-body {
   display: table-row-group;
   background: var(--kit95-canvas, #fff);
-  box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: inset 2px 2px #0001;
   overflow-y: auto;
 }
 
@@ -46,16 +46,16 @@
 
 .kit95-table-row {
   display: table-row;
-  height: 34px;
-  line-height: 34px;
+  height: 26px;
+  line-height: 26px;
   vertical-align: middle;
-  color: var(--kit95-canvas-text, #0a0a0a);
+  color: var(--kit95-canvas-text, #000000);
 }
 
 @media (hover: hover) {
   .kit95-table-row:where(:hover) {
-    background: var(--kit95-hover-background, #060084);
-    color: var(--kit95-canvas-text-invert, #fefefe);
+    background: var(--kit95-hover-background, #000080);
+    color: var(--kit95-canvas-text-invert, #ffffff);
   }
 }
 
@@ -68,8 +68,8 @@
   display: table-cell;
   padding: 0 8px;
   vertical-align: inherit;
-  background: var(--kit95-material, #c6c6c6);
-  color: var(--kit95-material-text, #0a0a0a);
+  background: var(--kit95-material, #c0c0c0);
+  color: var(--kit95-material-text, #000000);
   cursor: default;
   user-select: none;
 }
@@ -80,24 +80,24 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  border-right: 2px solid var(--kit95-border-darkest, #0a0a0a);
-  border-bottom: 2px solid var(--kit95-border-darkest, #0a0a0a);
+  border-right: 1px solid var(--kit95-border-darkest, #000000);
+  border-bottom: 1px solid var(--kit95-border-darkest, #000000);
   box-shadow:
-    inset 1px 1px 0 1px var(--kit95-border-light, #dfdfdf),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+    inset 1px 1px var(--kit95-border-light, #dfdfdf),
+    inset -1px -1px var(--kit95-border-dark, #808080);
 }
 
 .kit95-table-heading:where([aria-disabled='true']) {
-  color: var(--kit95-material-text-disabled, #848584);
-  -webkit-text-fill-color: var(--kit95-material-text-disabled, #848584);
-  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #fefefe);
+  color: var(--kit95-material-text-disabled, #808080);
+  -webkit-text-fill-color: var(--kit95-material-text-disabled, #808080);
+  text-shadow: 1px 1px var(--kit95-material-text-disabled-shadow, #ffffff);
 }
 
 .kit95-table-heading:where(:not([aria-disabled='true']):active)::before {
   border-color: var(--kit95-border-light, #dfdfdf);
   box-shadow:
-    inset 1px 1px 0 1px var(--kit95-border-dark, #848584),
-    inset -1px -1px 0 1px var(--kit95-border-lightest, #fefefe);
+    inset 1px 1px var(--kit95-border-dark, #808080),
+    inset -1px -1px var(--kit95-border-lightest, #ffffff);
 }
 
 .kit95-table-heading:where(:not([aria-disabled='true']):active)
@@ -109,7 +109,7 @@
 .kit95-table-heading > .kit95-table-sort {
   display: flex;
   box-sizing: border-box;
-  min-height: 34px;
+  min-height: 26px;
   width: calc(100% + 16px);
   margin: 0 -8px;
   padding: 0 8px;
@@ -126,4 +126,10 @@
 .kit95-table-heading > .kit95-table-sort:focus-visible {
   outline: 1px dotted currentColor;
   outline-offset: -6px;
+}
+
+@media (pointer: coarse) {
+  .kit95-table-heading > .kit95-table-sort {
+    min-height: 44px;
+  }
 }

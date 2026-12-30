@@ -1563,7 +1563,7 @@ describe('<NumberInput />', () => {
         ) as HTMLElement;
         expect(getComputedStyle(defaultWrap).display).toBe('inline-flex');
         expect(getComputedStyle(defaultField).minHeight).toBe('48px');
-        expect(getComputedStyle(defaultBtn).width).toBe('30px');
+        expect(getComputedStyle(defaultBtn).width).toBe('24px');
 
         const flatWrap = container.querySelector(
           '[data-testid="plain-flat"]'

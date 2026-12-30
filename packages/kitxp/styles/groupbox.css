@@ -1,9 +1,9 @@
 .kitxp-groupbox {
   min-inline-size: 0;
-  border: 1px solid #aaa99f;
-  border-radius: 5px;
+  border: 1px solid #cdc9b9;
+  border-radius: 4px;
   box-shadow: none;
-  padding: 12px;
+  padding: 8px;
   margin: 0;
   text-shadow: none;
 }
@@ -15,7 +15,7 @@
   max-width: 100%;
   padding: 0 4px;
   --kitxp-face-size: 1em;
-  color: #1248a4;
+  color: #064cc4;
 }
 
 .kitxp-groupbox:disabled > :where(legend, .kitxp-groupbox-legend) {

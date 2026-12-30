@@ -105,7 +105,7 @@ footer output:not(:empty) {
   margin-top: 0;
 }
 footer button {
-  min-width: 72px;
+  min-width: 75px;
 }
 @media (max-width: 330px) {
   main {

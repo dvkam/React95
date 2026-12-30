@@ -20,15 +20,15 @@
   box-shadow: none;
   background: var(--kitvista-canvas, #fff);
   color: var(--kitvista-canvas-text, #151515);
-  border: 1px solid #92979d;
+  border: 1px solid #898c95;
 }
 
 .kitvista-tab {
-  padding: 4px 11px;
+  padding: 2px 7px;
   min-height: var(--kitvista-control-height);
   margin: 0;
   margin-inline-end: -1px;
-  border-radius: 2px 2px 0 0;
+  border-radius: 0;
   border-bottom-width: 0;
   text-decoration: none;
   background: var(--kitvista-face);
@@ -45,9 +45,9 @@
   top: -2px;
   min-height: calc(var(--kitvista-control-height) + 3px);
   margin: 0 -3px -3px -2px;
-  padding: 6px 13px 5px;
+  padding: 4px 9px 3px;
   z-index: 2;
-  border-color: #92979d;
+  border-color: #898c95;
   background: var(--kitvista-canvas, #fff);
   box-shadow: none;
 }
@@ -65,6 +65,10 @@
 .kitvista-tab:focus-visible {
   outline: 1px dotted currentColor;
   outline-offset: -4px;
+}
+
+.kitvista-tab-body {
+  padding: 12px;
 }
 
 .kitvista-tab-body:focus-visible {

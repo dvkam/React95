@@ -20,7 +20,7 @@ describe('<WindowContent />', () => {
 
     expect(windowContent).toBeInTheDocument();
     expect(windowContent).toHaveClass(WINDOW_CONTENT_CLASS_NAME);
-    expect(getComputedStyle(windowContent).padding).toBe('16px');
+    expect(getComputedStyle(windowContent).padding).toBe('11px');
   });
 
   it('renders children and forwards ref, className, style, and as', () => {

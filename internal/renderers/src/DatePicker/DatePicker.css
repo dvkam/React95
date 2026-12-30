@@ -6,7 +6,7 @@
 @import '../Window/Window.css';
 
 .kit95-date-picker {
-  /* The 234px calendar, content padding and frame use 278px together.
+  /* Leave room for the wider 278px calendar in the classic kits.
      Shrink the outside margins first when the page gets narrow. */
   max-width: 100%;
   margin-block: 20px;
@@ -51,8 +51,8 @@
 
 .kit95-date-picker__cell {
   text-align: center;
-  height: 1.5em;
-  line-height: 1.5em;
+  height: max(24px, 1.5em);
+  line-height: max(24px, 1.5em);
   width: 14.28%;
 }
 
@@ -66,15 +66,15 @@
   text-align: center;
   border: none;
   background: none;
-  color: var(--kit95-canvas-text, #0a0a0a);
+  color: var(--kit95-canvas-text, #000000);
   cursor: pointer;
 }
 
 .kit95-date-picker__cell:where([aria-selected='true'])
   .kit95-date-picker__day
   span {
-  background: var(--kit95-hover-background, #060084);
-  color: var(--kit95-canvas-text-invert, #fefefe);
+  background: var(--kit95-hover-background, #000080);
+  color: var(--kit95-canvas-text-invert, #ffffff);
 }
 
 .kit95-date-picker__day:hover span {
@@ -82,7 +82,7 @@
 }
 
 .kit95-date-picker__day:focus-visible {
-  outline: 2px dotted var(--kit95-canvas-text, #0a0a0a);
+  outline: 2px dotted var(--kit95-canvas-text, #000000);
   outline-offset: -2px;
 }
 
@@ -94,7 +94,7 @@
   .kit95-date-picker__cell:where([aria-selected='true'])
     .kit95-date-picker__day
     span {
-    color: contrast-color(var(--kit95-hover-background, #060084));
+    color: contrast-color(var(--kit95-hover-background, #000080));
   }
 }
 
@@ -109,8 +109,8 @@
 .kit95-date-dialog {
   padding: 0;
   border: 0;
-  background: var(--kit95-material, #c6c6c6);
-  color: var(--kit95-material-text, #0a0a0a);
+  background: var(--kit95-material, #c0c0c0);
+  color: var(--kit95-material-text, #000000);
 }
 
 .kit95-date-dialog .kit95-date-picker {

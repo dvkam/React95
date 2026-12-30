@@ -8,7 +8,7 @@
 
 .kit95-slider:where(:not([data-orientation='vertical'])) {
   width: var(--kit95-slider-size, 100%);
-  margin-bottom: 1.5rem;
+  min-height: 24px;
 }
 
 .kit95-slider::before {
@@ -20,11 +20,11 @@
   top: -2px;
   left: -15px;
   width: calc(100% + 30px);
-  height: var(--kit95-slider-focus-size, 39px);
+  height: var(--kit95-slider-focus-size, 28px);
 }
 
 .kit95-slider:where(:focus-within)::before {
-  outline: 2px dotted var(--kit95-material-text, #0a0a0a);
+  outline: 2px dotted var(--kit95-material-text, #000000);
 }
 
 /* The input supplies native keyboard focus, form and fieldset behavior. */
@@ -41,9 +41,9 @@
 .kit95-slider-groove {
   box-sizing: border-box;
   position: absolute;
-  border: 2px solid var(--kit95-border-dark, #848584);
-  border-right-color: var(--kit95-border-lightest, #fefefe);
-  border-bottom-color: var(--kit95-border-lightest, #fefefe);
+  border: 1px solid var(--kit95-border-dark, #808080);
+  border-right-color: var(--kit95-border-lightest, #ffffff);
+  border-bottom-color: var(--kit95-border-lightest, #ffffff);
 }
 
 :where(.kit95-slider:not([data-orientation='vertical']))
@@ -51,7 +51,7 @@
   left: 0;
   top: 50%;
   transform: translateY(-50%);
-  height: 8px;
+  height: 4px;
   width: 100%;
 }
 
@@ -59,10 +59,9 @@
   position: absolute;
   inset: 0;
   content: '';
-  border: 2px solid var(--kit95-border-darkest, #0a0a0a);
+  border: 1px solid var(--kit95-border-darkest, #000000);
   border-right-color: var(--kit95-border-light, #dfdfdf);
   border-bottom-color: var(--kit95-border-light, #dfdfdf);
-  box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.2);
 }
 
 :where(.kit95-slider[data-variant='flat']) > .kit95-slider-groove {
@@ -79,23 +78,23 @@
 
 .kit95-slider-thumb {
   box-sizing: border-box;
-  display: inline-block;
-  position: relative;
-  color: var(--kit95-material-text, #0a0a0a);
-  background: var(--kit95-material, #c6c6c6);
-  border: 2px solid var(--kit95-border-lightest, #fefefe);
-  border-right-color: var(--kit95-border-darkest, #0a0a0a);
-  border-bottom-color: var(--kit95-border-darkest, #0a0a0a);
+  position: absolute;
+  color: var(--kit95-material-text, #000000);
+  background-color: var(--kit95-material, #c0c0c0);
+  border: 1px solid var(--kit95-border-lightest, #ffffff);
+  border-right-color: var(--kit95-border-darkest, #000000);
+  border-bottom-color: var(--kit95-border-darkest, #000000);
   box-shadow:
-    inset 1px 1px 0 1px var(--kit95-border-light, #dfdfdf),
-    inset -1px -1px 0 1px var(--kit95-border-dark, #848584);
+    inset 1px 1px var(--kit95-border-light, #dfdfdf),
+    inset -1px -1px var(--kit95-border-dark, #808080);
 }
 
 :where(.kit95-slider:not([data-orientation='vertical'])) > .kit95-slider-thumb {
-  height: 32px;
-  width: 18px;
-  top: 2px;
-  inset-inline-start: calc(var(--kit95-slider-position, 0%) - 9px);
+  height: 21px;
+  width: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline-start: calc(var(--kit95-slider-position, 0%) - 5.5px);
 }
 
 :where(.kit95-slider[data-variant='flat']) > .kit95-slider-thumb {
@@ -114,13 +113,13 @@
   > .kit95-slider-thumb {
   --kit95-slider-hatch: linear-gradient(
     45deg,
-    var(--kit95-material, #c6c6c6) 25%,
+    var(--kit95-material, #c0c0c0) 25%,
     transparent 25%,
     transparent 75%,
-    var(--kit95-material, #c6c6c6) 75%
+    var(--kit95-material, #c0c0c0) 75%
   );
   background-image: var(--kit95-slider-hatch), var(--kit95-slider-hatch);
-  background-color: var(--kit95-border-lightest, #fefefe);
+  background-color: var(--kit95-border-lightest, #ffffff);
   background-size: 4px 4px;
   background-position:
     0 0,
@@ -134,5 +133,11 @@
     color: GrayText;
     border-color: GrayText;
     outline-color: GrayText;
+  }
+}
+
+@media (pointer: coarse) {
+  .kit95-slider:where(:not([data-orientation='vertical'])) {
+    min-height: 44px;
   }
 }

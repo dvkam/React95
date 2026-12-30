@@ -682,7 +682,7 @@ describe('Kit95 Playground regressions', () => {
     expect(generalTab).toBeInTheDocument();
     expect(generalTab.closest('.pg-stage')).not.toBeNull();
     expect(getComputedStyle(generalTab).backgroundColor).not.toBe(
-      'rgb(6, 0, 132)'
+      'rgb(0, 0, 128)'
     );
     fireEvent.click(screen.getByRole('radio', { name: 'Worst case' }));
     expect(

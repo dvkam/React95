@@ -12,13 +12,13 @@
 
 .kitxp-checkbox .kitxp-checkbox__box {
   flex: none;
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   padding: 2px;
   margin: 0;
-  margin-inline-end: 4px;
-  border: 1px solid #235187;
-  background: linear-gradient(135deg, #d6d3c8, #fff 60%);
+  margin-inline-end: 2px;
+  border: 1px solid #1c5180;
+  background: linear-gradient(135deg, #dcdcd7 12%, #fff 85%);
 }
 
 .kitxp-checkbox .kitxp-checkbox__box::before {
@@ -44,7 +44,7 @@
   )::after {
   border: 0;
   border-top: 3px solid var(--kitxp-checkbox-mark-color);
-  width: 9px;
+  width: 7px;
   height: 0;
   position: absolute;
   top: 50%;

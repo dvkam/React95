@@ -34,8 +34,8 @@ describe('<GroupBox />', () => {
     expect(groupBox.tagName).toBe('FIELDSET');
     expect(groupBox).toHaveClass(GROUP_BOX_CLASS_NAME);
     expect(getComputedStyle(groupBox).position).toBe('relative');
-    expect(getComputedStyle(groupBox).padding).toBe('16px');
-    expect(getComputedStyle(groupBox).borderWidth).toBe('2px');
+    expect(getComputedStyle(groupBox).padding).toBe('12px');
+    expect(getComputedStyle(groupBox).borderWidth).toBe('1px');
     expect(getComputedStyle(legend).position).toBe('absolute');
   });
 
@@ -451,7 +451,7 @@ describe('GroupBox markup and default styles', () => {
     }
 
     expect(getComputedStyle(firstFieldset).position).toBe('relative');
-    expect(getComputedStyle(firstFieldset).padding).toBe('16px');
+    expect(getComputedStyle(firstFieldset).padding).toBe('12px');
     const firstLegend = firstFieldset.querySelector('legend');
     expect(firstLegend).not.toBeNull();
     expect(getComputedStyle(firstLegend as HTMLLegendElement).position).toBe(
@@ -493,12 +493,12 @@ describe('GroupBox markup and default styles', () => {
       for (const el of [standaloneEl, plainEl]) {
         const cs = getComputedStyle(el);
         expect(cs.marginTop).toBe('8px');
-        expect(cs.padding).toBe('16px');
-        expect(cs.borderTopWidth).toBe('2px');
+        expect(cs.padding).toBe('12px');
+        expect(cs.borderTopWidth).toBe('1px');
         const legend = el.querySelector('legend');
         expect(legend).not.toBeNull();
         expect(getComputedStyle(legend as HTMLLegendElement).paddingLeft).toBe(
-          '8px'
+          '3px'
         );
       }
 

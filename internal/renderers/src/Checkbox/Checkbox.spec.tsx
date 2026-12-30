@@ -272,8 +272,8 @@ describe('<Checkbox />', () => {
 
       expect(root).toHaveClass(CHECKBOX_CLASS_NAME);
       expect(root).toHaveAttribute('data-variant', 'default');
-      expect(getComputedStyle(box).width).toBe('20px');
-      expect(getComputedStyle(box).height).toBe('20px');
+      expect(getComputedStyle(box).width).toBe('13px');
+      expect(getComputedStyle(box).height).toBe('13px');
 
       rerender(<Checkbox variant='flat' label='Flat' />);
 
@@ -401,8 +401,8 @@ describe('<Checkbox />', () => {
       expect(checkboxCss).toContain(
         ':not(\n    :has(.kit95-checkbox__checkmark, .kit95-checkbox__indeterminate)\n  )::after'
       );
-      expect(checkboxCss).toContain('var(--kit95-checkmark, #0a0a0a)');
-      expect(checkboxCss).toContain('var(--kit95-checkmark-disabled, #848584)');
+      expect(checkboxCss).toContain('var(--kit95-checkmark, #000000)');
+      expect(checkboxCss).toContain('var(--kit95-checkmark-disabled, #808080)');
       expect(themes.highContrast.checkmark).toBe('#ffffff');
       expect(themes.highContrast.canvas).toBe('#353535');
       expect(themes.violetDark.checkmark).toBe('#000000');
@@ -410,7 +410,7 @@ describe('<Checkbox />', () => {
       expect(themes.stormClouds.checkmark).toBe('rgb(255, 255, 255)');
       expect(themes.tokyoDark.checkmark).toBe('#F4F4ED');
       expect(themeToCss(themes.original)).toContain(
-        '--kit95-checkmark: #0a0a0a;'
+        '--kit95-checkmark: #000000;'
       );
     });
   });

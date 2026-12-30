@@ -8,10 +8,10 @@
     sans-serif
   );
   --kitvista-face-size: var(--kitvista-font-size, 0.875rem);
-  --kitvista-control-height: max(28px, 1.875rem);
+  --kitvista-control-height: max(26px, 1.625rem);
   --kitvista-focus: #0069a6;
-  --kitvista-face: linear-gradient(#fbfbfb, #ebebeb 48%, #ddd 50%, #cfcfcf);
-  --kitvista-hot: linear-gradient(#f2fbff, #d8f1ff 48%, #bae7fc 50%, #a5dcf5);
+  --kitvista-face: linear-gradient(#f2f2f2 10%, #ebebeb 49%, #ddd 50%, #cfcfcf);
+  --kitvista-hot: linear-gradient(#eaf6fd, #d9f0fc 49%, #bee6fd 50%, #a7d9f5);
   --kitvista-down: linear-gradient(#bce3f6, #a4d5ef 48%, #8ec6e5 50%, #b6e0f5);
 }
 

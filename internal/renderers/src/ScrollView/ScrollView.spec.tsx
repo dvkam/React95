@@ -179,14 +179,14 @@ describe('<ScrollView />', () => {
       const outer = container.firstElementChild as HTMLElement;
       const inner = outer.firstElementChild as HTMLElement;
 
-      expect(getComputedStyle(outer).padding).toBe('2px');
-      expect(getComputedStyle(outer).borderTopWidth).toBe('2px');
+      expect(getComputedStyle(outer).padding).toBe('1px');
+      expect(getComputedStyle(outer).borderTopWidth).toBe('1px');
       expect(getComputedStyle(outer).borderTopStyle).toBe('solid');
       expect(getComputedStyle(inner).padding).toBe('4px');
       expect(getComputedStyle(inner).overflow).toBe('auto');
-      expect(scrollViewCss).toContain('var(--kit95-border-dark, #848584)');
-      expect(scrollViewCss).toContain('var(--kit95-border-darkest, #0a0a0a)');
-      expect(scrollViewCss).toContain('var(--kit95-material-text, #0a0a0a)');
+      expect(scrollViewCss).toContain('var(--kit95-border-dark, #808080)');
+      expect(scrollViewCss).toContain('var(--kit95-border-darkest, #000000)');
+      expect(scrollViewCss).toContain('var(--kit95-material-text, #000000)');
     } finally {
       removeTheme();
       removeReset();

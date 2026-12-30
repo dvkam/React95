@@ -17,7 +17,7 @@
 }
 
 .kitxp-number-input__input:focus-visible {
-  outline-color: var(--kitxp-focus);
+  outline: 2px dotted var(--kitxp-focus);
 }
 
 .kitxp-number-input .kitxp-number-input__input:disabled {
@@ -34,11 +34,11 @@
 
 .kitxp-number-input .kitxp-number-input__button {
   background: var(--kitxp-arrow-face);
-  color: #183976;
-  border: 1px solid #7292bf;
+  color: #324c77;
+  border: 1px solid #aac0e9;
   border-radius: 3px;
   width: max(24px, 1.5rem);
-  box-shadow: inset 1px 1px #fff;
+  box-shadow: inset 1px 1px #e9f4ff;
 }
 
 .kitxp-number-input__button .kitxp-number-input__icon {
@@ -59,7 +59,7 @@
 .kitxp-number-input .kitxp-number-input__button:disabled {
   border-color: #b7b7ad;
   color: var(--kitxp-material-text-disabled, #61605b);
-  background: #f3f2eb;
+  background: #f5f4ea;
   box-shadow: none;
 }
 

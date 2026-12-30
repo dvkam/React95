@@ -54,9 +54,9 @@ describe('<WindowHeader />', () => {
       ) as HTMLDivElement;
 
       expect(windowHeader).toHaveAttribute('data-active', 'true');
-      expect(getComputedStyle(windowHeader).color).toBe('rgb(254, 254, 254)');
+      expect(getComputedStyle(windowHeader).color).toBe('rgb(255, 255, 255)');
       expect(getComputedStyle(windowHeader).backgroundColor).toBe(
-        'rgb(6, 0, 132)'
+        'rgb(0, 0, 128)'
       );
     });
 
@@ -80,14 +80,14 @@ describe('<WindowHeader />', () => {
       ) as HTMLDivElement;
 
       expect(windowHeader).toHaveAttribute('data-active', 'false');
-      expect(getComputedStyle(windowHeader).color).toBe('rgb(228, 228, 228)');
+      expect(getComputedStyle(windowHeader).color).toBe('rgb(255, 255, 255)');
       expect(getComputedStyle(windowHeader).backgroundColor).toBe(
-        'rgb(104, 98, 104)'
+        'rgb(112, 112, 112)'
       );
     });
   });
 
-  it('sizes buttons inside WindowHeader to 27px by 31px without horizontal padding', () => {
+  it('keeps a square 24px caption target', () => {
     const { getByRole } = render(
       <>
         <style>{windowCss}</style>
@@ -102,8 +102,8 @@ describe('<WindowHeader />', () => {
 
     const button = getByRole('button');
     const style = getComputedStyle(button);
-    expect(style.height).toBe('27px');
-    expect(style.width).toBe('31px');
+    expect(style.height).toBe('24px');
+    expect(style.width).toBe('24px');
     expect(style.paddingLeft).toBe('0px');
     expect(style.paddingRight).toBe('0px');
   });

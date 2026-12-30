@@ -1,10 +1,11 @@
 /* Apply type to the kit's parts, including stand-alone controls. */
 :where([class^='kitxp-'], [class*=' kitxp-']) {
   --kitxp-face-family: var(--kitxp-font-family, Tahoma, Arial, sans-serif);
-  --kitxp-face-size: var(--kitxp-font-size, 0.8125rem);
-  --kitxp-control-height: max(26px, 1.75rem);
-  --kitxp-arrow-face: linear-gradient(135deg, #f3f7ff, #d2e0fa 45%, #aac4f0);
-  --kitxp-focus: var(--kitxp-header-background, #0756d5);
+  --kitxp-face-size: var(--kitxp-font-size, max(12px, 0.75rem));
+  --kitxp-control-height: max(24px, 1.5rem);
+  --kitxp-button-face: linear-gradient(#fff, #f6f6f3 27%, #f0f0ea 82%, #d6d0c5);
+  --kitxp-arrow-face: linear-gradient(135deg, #e2edff, #c8d6fb 48%, #adc9f9);
+  --kitxp-focus: var(--kitxp-header-background, #0055e5);
 }
 
 @media (pointer: coarse) {

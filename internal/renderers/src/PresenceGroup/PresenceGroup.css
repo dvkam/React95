@@ -1,12 +1,12 @@
 @import '../Button/Default.css';
 
 .kit95-presence-group {
-  --_shell: var(--kit95-material, #c6c6c6);
-  --_ink: var(--kit95-material-text, #0a0a0a);
+  --_shell: var(--kit95-material, #c0c0c0);
+  --_ink: var(--kit95-material-text, #000000);
   --_well: var(--kit95-canvas, white);
-  --_well-ink: var(--kit95-canvas-text, #0a0a0a);
-  --_dark: var(--kit95-border-dark, #848584);
-  --_shine: var(--kit95-border-lightest, #fefefe);
+  --_well-ink: var(--kit95-canvas-text, #000000);
+  --_dark: var(--kit95-border-dark, #808080);
+  --_shine: var(--kit95-border-lightest, #ffffff);
   display: flex;
   box-sizing: border-box;
   flex-wrap: wrap;

@@ -18,7 +18,7 @@ The KitVista check loads the glass stylesheet separately. It checks the opt-in a
 
 Import each kit's theme and either its individual component stylesheets or its aggregate `controls.css`. Omit `kit95/reset.css` on mixed pages. This optional reset applies to the whole document. For example, it sets the body line height and can make another kit's AppBar taller.
 
-Use the [standalone and combined style check](../internal/contracts/README.md#compare-standalone-and-combined-styles) to test both import orders. A menu in a portal needs its own theme container. Give PresenceGroup a host whose width follows its container. A shrink-to-fit host can resize every time the roster replaces a name with an overflow button.
+The [standalone and combined style check](../internal/contracts/README.md#compare-standalone-and-combined-styles) tests both import orders in both themes with fine and coarse pointers. It also checks the position of the thumb on each slider, including the one inside VersionCompare. A menu in a portal needs its own theme container. Give PresenceGroup a host whose width follows its container. A shrink-to-fit host can resize every time the roster replaces a name with an overflow button.
 
 ## Nested themes
 
@@ -40,4 +40,4 @@ node scripts/check-nesting.mjs ../kit-apps \
 
 Kit95 has 59 themes. Each of the other three kits has two. The full run checks 4,225 pairs per stylesheet order in each browser. Add `--two-palettes` to check only original and high contrast. Use `--no-font` to reproduce the inheritance issue.
 
-[Check the caption buttons](caption-contrast.md) against the gradients behind the help and close symbols.
+[Check the caption contrast and size](caption-contrast.md) for all four kits. Compare the styles with [archived Windows dialogs](visual-fidelity.md).
