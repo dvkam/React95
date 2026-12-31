@@ -25,9 +25,13 @@ Use the following command in place of `build:explorer` to build the Kit95 [workb
 node scripts/build-adapter-playground.mjs ../kit-apps ../kitxp.tgz ../kit2000.tgz ../kitvista.tgz
 ```
 
+Deploy the contents of `playground-dist/kits` together. Refresh cached copies of `app.js` and the comparison JSON at the same time. An older script cannot restore the CSS prefixes in the new comparison files. See [transfer measurements](../../docs/explorer-transfer.md).
+
 ## Share an example
 
 Pick a component and a framework. The address includes the kit selection and contrast setting. For example, `/kits/index.html#tabs/vue/kitxp/contrast` opens KitXP Tabs in Vue with high contrast. Use Code to copy the module, host HTML and CSS. Svelte also needs the entry that mounts the component. Use the same build tools as the [example app](../../examples/) for your framework.
+
+To try the image comparison slider, open `/kits/index.html#version-compare/html/all`. Each kit shows two revisions of the same ticket. Drag the divider or focus the slider and use the arrow keys. Choose Equal split to reset it.
 
 With focus outside a preview, press `/` to find a component on desktop. The list filters as you type. After you pause, a screen reader should announce the result count. Enter opens the first result. If you use an input method editor, finish composing the text first. On a narrow screen, use the Component menu. Tab moves through each named preview. Escape closes a dialog. Expand keeps the selected kit's edits. Changing the component or framework starts a new example.
 

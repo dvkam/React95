@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path';
 
 import { build } from 'vite';
 
+import { packCss } from '../apps/explorer/comparison.mjs';
 import { windowDemo } from '../apps/explorer/window.mjs';
 import {
   checkChunk,
@@ -366,11 +367,12 @@ mount(Example, {target:document.querySelector('app-root')});`
       comparisons.set(slug, { js: {}, css: {}, markup: {} });
     const data = comparisons.get(slug);
     data.js[kit] = chunk.code;
-    data.css[kit] = readFileSync(
+    const sheet = readFileSync(
       join(out, 'styles', chunk.name + '.css'),
       'utf8'
     );
-    assert.doesNotMatch(data.css[kit], /<\/style/i);
+    assert.doesNotMatch(sheet, /<\/style/i);
+    data.css[kit] = packCss(sheet, kit);
     data.markup[kit] = preview(
       control,
       kit,
@@ -417,14 +419,17 @@ for (const item of site) {
   assert.equal(item.type, 'chunk');
   save(item.fileName, item.code);
 }
-for (const file of ['app.css', 'icon.svg'])
-  copyFileSync(join(appRoot, file), join(out, file));
-const printer = 'data:image/svg+xml,' + encodeURIComponent(read('printer.svg'));
+copyFileSync(join(appRoot, 'app.css'), join(out, 'app.css'));
+const svg = file => 'data:image/svg+xml,' + encodeURIComponent(read(file));
 save(
   'preview.css',
-  read('preview.css').replace('url(printer.svg)', 'url("' + printer + '")')
+  read('preview.css').replace(
+    'url(printer.svg)',
+    'url("' + svg('printer.svg') + '")'
+  )
 );
 const index = read('index.html')
+  .replaceAll('icon.svg', svg('icon.svg'))
   .replace('<!-- versions -->', JSON.stringify(versions))
   .replace(
     '<!-- controls -->',
