@@ -32,7 +32,8 @@
   min-height: var(--kitxp-control-height);
   border-radius: 3px 3px 0 0;
   border-bottom: 0;
-  background: var(--kitxp-button-face);
+  /* The inactive face stops just before the button gradient's dark foot. */
+  background: linear-gradient(#fff, #f6f6f3 29%, #f0f0ea 94%, #ecebe6);
   box-shadow: inset 1px 1px #fff;
   padding: 2px 7px;
   margin: 0;

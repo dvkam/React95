@@ -25,6 +25,19 @@
   ) {
     min-width: min(100%, 75px);
   }
+
+  @scope ([data-kitvista-theme='original']) to ([data-kitvista-theme]) {
+    .kitvista-button:where(
+      [data-variant='default'][data-size='md']:not(
+          [data-square],
+          .kitvista-window-header *
+        )
+    ) {
+      --kitvista-face-size: calc(var(--kitvista-font-size, 0.875rem) * 13 / 14);
+      padding-block: 3px 1px;
+      letter-spacing: normal;
+    }
+  }
 }
 
 .kitvista-button:where([data-size='sm']) {
@@ -57,10 +70,16 @@
 }
 
 .kitvista-button:where([data-primary], :focus-visible) {
-  border-color: #286b9c;
+  border-color: #3c7fb1;
+  background: linear-gradient(
+    #f1f2f3 13%,
+    #eaeced 49%,
+    #dbdfe1 50%,
+    #cdd3d6 89%
+  );
   box-shadow:
-    inset 0 0 0 1px #45d8fb,
-    inset 0 0 2px 2px #a4efff99;
+    inset 0 -1px #3acdf2,
+    inset 0 0 0 1px #45d8fb;
 }
 
 .kitvista-button:where(:hover) {

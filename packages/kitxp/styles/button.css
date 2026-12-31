@@ -55,7 +55,7 @@
     inset 0 1px #cee7ff,
     inset 0 -1px #6982ee,
     inset 0 -2px #89ade4,
-    inset 0 0 0 2px #b4cdf3;
+    inset 0 0 0 2px #bcd4f6;
 }
 
 .kitxp-button:where(:hover) {
@@ -93,6 +93,17 @@
 .kitxp-button:focus-visible {
   outline: 1px dotted currentColor;
   outline-offset: -5px;
+}
+
+@media (pointer: fine) {
+  .kitxp-button:where(
+    [data-variant='default'][data-size='md']:not(
+        [data-square],
+        .kitxp-window-header *
+      )
+  ) {
+    padding-block: 3px 1px;
+  }
 }
 
 @media (pointer: coarse) {

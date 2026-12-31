@@ -27,12 +27,17 @@
   box-shadow: inset 0 0 0 2px #ffc054;
 }
 
-.kitxp-radio .kitxp-switch__input:checked + .kitxp-radio__box:empty::after,
-.kitxp-radio
-  .kitxp-switch__input:checked
-  + .kitxp-radio__box
-  > .kitxp-radio__mark {
-  border-width: 3px;
+@media screen and (forced-colors: none) {
+  .kitxp-radio .kitxp-switch__input:checked + .kitxp-radio__box:empty::after,
+  .kitxp-radio
+    .kitxp-switch__input:checked
+    + .kitxp-radio__box
+    > .kitxp-radio__mark {
+    width: 5px;
+    height: 5px;
+    border: 0;
+    background: var(--kitxp-radio-mark, var(--kitxp-checkmark, #168c24));
+  }
 }
 
 .kitxp-radio .kitxp-switch__input:disabled + .kitxp-radio__box {
