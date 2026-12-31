@@ -66,6 +66,23 @@
   left: 1px;
 }
 
+@media (pointer: fine) {
+  @scope ([data-kit95-theme='original']) to ([data-kit95-theme]) {
+    /* Keep the same label width when selection expands the tab on both sides. */
+    .kit95-tab {
+      flex-shrink: 0;
+      min-width: 28px;
+      padding: 3px 5px 1px;
+      letter-spacing: -0.03em;
+    }
+
+    .kit95-tab[aria-selected='true'] {
+      min-width: 32px;
+      padding: 3px 7px;
+    }
+  }
+}
+
 @media (pointer: coarse) {
   .kit95-tab {
     min-width: 52px;

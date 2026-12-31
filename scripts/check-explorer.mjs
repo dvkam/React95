@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { join, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
+import { comparisonCss } from '../apps/explorer/comparison.mjs';
 import { serve } from '../examples/html/benchmark/http.mjs';
 import { kitOptions } from '../internal/contracts/packed.mjs';
 import { catalog } from './catalog-examples.mjs';
@@ -66,7 +67,7 @@ for (const { slug } of catalog) {
         entry
       );
       assert.equal(
-        css.map(row => row[kit]).join(''),
+        comparisonCss(css, kit),
         read('styles/' + kit + '-' + slug + '.css'),
         entry
       );

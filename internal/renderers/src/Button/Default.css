@@ -220,3 +220,16 @@
     min-width: 44px;
   }
 }
+
+@media (pointer: fine) {
+  @scope ([data-kit95-theme='original']) to ([data-kit95-theme]) {
+    .kit95-button:where(
+      [data-size='md'][data-variant='default']:not(
+          [data-square],
+          .kit95-window-header *
+        )
+    ) {
+      letter-spacing: -0.03em;
+    }
+  }
+}

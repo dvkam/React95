@@ -5,6 +5,7 @@ import {
   savePreferences,
   watchPreferences
 } from '../../playground/src/preferences.ts';
+import { comparisonCss } from './comparison.mjs';
 
 const get = id => document.getElementById(id);
 const filter = get('filter');
@@ -230,7 +231,7 @@ function comparisonDocument({ markup, js, css }, id, high) {
     theme +
     '.css">' +
     '<style>' +
-    css.map(row => row[id]).join('') +
+    comparisonCss(css, id) +
     '</style><link rel="stylesheet" href="' +
     directory +
     'preview.css">' +

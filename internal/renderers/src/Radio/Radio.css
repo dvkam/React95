@@ -42,8 +42,8 @@
   box-sizing: border-box;
   position: relative;
   flex: none;
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   margin-inline-end: 4px;
   padding: 2px;
   border: 1px solid var(--kit95-border-lightest, #ffffff);
@@ -89,9 +89,10 @@
 .kit95-switch__input:checked + .kit95-radio__box > .kit95-radio__mark {
   content: '';
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  width: 0;
+  height: 0;
+  margin: auto;
   border-radius: 50%;
   /* A border survives forced colors and printing without background graphics. */
   border: 2px solid var(--kit95-radio-mark, var(--kit95-checkmark, #000000));

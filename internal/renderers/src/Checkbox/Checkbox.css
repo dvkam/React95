@@ -149,6 +149,32 @@
   border-width: 0 2px 2px 0;
   border-color: var(--kit95-checkbox-mark-color);
   transform: translate(-50%, -50%) rotate(45deg);
+
+  /* Align the check to whole pixels. Print and forced colors use the border. */
+  @media screen and (forced-colors: none) {
+    left: calc(50% - 3.5px);
+    top: calc(50% - 3.5px);
+    width: 7px;
+    height: 7px;
+    border: 0;
+    transform: none;
+    color: var(--kit95-checkbox-mark-color);
+    background:
+      linear-gradient(
+          45deg,
+          transparent 30%,
+          currentColor 30% 70%,
+          transparent 70%
+        )
+        left bottom / 3px 5px no-repeat,
+      linear-gradient(
+          135deg,
+          transparent 37.5%,
+          currentColor 37.5% 62.5%,
+          transparent 62.5%
+        )
+        right bottom / 5px 7px no-repeat;
+  }
 }
 
 .kit95-checkbox__indeterminate::after,
@@ -186,6 +212,7 @@
     );
   background-color: transparent;
   background-size: 4px 4px;
+  background-repeat: repeat;
   background-position:
     0 0,
     2px 2px;

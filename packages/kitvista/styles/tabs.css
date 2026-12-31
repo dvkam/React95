@@ -76,6 +76,19 @@
   outline-offset: -3px;
 }
 
+@media (pointer: fine) {
+  @scope ([data-kitvista-theme='original']) to ([data-kitvista-theme]) {
+    .kitvista-tab {
+      --kitvista-face-size: calc(var(--kitvista-font-size, 0.875rem) * 13 / 14);
+      letter-spacing: normal;
+    }
+
+    .kitvista-tab[aria-selected='true'] {
+      padding-block: 4px 2px;
+    }
+  }
+}
+
 @media (forced-colors: active) {
   .kitvista-tab[aria-selected='true'] {
     border-top: 3px solid Highlight;

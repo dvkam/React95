@@ -2,56 +2,62 @@
 
 The [control measurement script](../scripts/measure-control-fidelity.mjs) mounts Tabs, Checkbox, Radio, Slider and Button through each archive's DOM adapters. It loads the packed original theme and `controls.css`. KitVista uses Basic. The [window comparison](visual-fidelity.md) covers captions and a single column of the Cancel button.
 
-We measured the [build in pull request 248](https://github.com/dvkam/React95/pull/248) in Chromium 156.0.8078.79 on Linux. We used a 404 × 360 viewport, one device pixel per CSS pixel, a 16 px root and a fine pointer. The page uses 12 px Arial with a sans serif fallback. The kits set their own control fonts. The current caption changes left all 44 control measurements unchanged. Repeating the test gave identical results.
+We compared the [previous packages](https://github.com/dvkam/React95/pull/249) with the updated controls in Chromium 156.0.8078.79 on Linux. We used the same reference files and coordinates with a 404 × 360 viewport, one device pixel per CSS pixel, a 16 px root and a fine pointer. The page uses 12 px Arial with a sans serif fallback. The kits set their own control fonts.
+
+The error fell in 34 of the 44 full rectangles and stayed the same in ten. A repeat run matched all 44 scores and dimensions. Caption measurements stayed the same. The largest remaining difference was the inactive XP tab. It measured 90 × 25 px against an 83 × 19 px reference. Its text depends on the system fonts.
 
 ## Color differences
 
 Each number is the mean absolute difference per red, green or blue channel on a scale of 0 to 255. Zero means that every sampled color matched. For each pixel in the reference, the script takes the nearest corresponding rendered pixel. It aligns the first and last pixels along each axis. This keeps both edges in the comparison when the kit draws a larger control. The size table below records those differences separately.
 
-| Sample           |  Kit95 | Kit2000 |  KitXP | KitVista Basic |
-| ---------------- | -----: | ------: | -----: | -------------: |
-| Selected tab     | 16.251 |  20.926 | 26.700 |         26.694 |
-| Inactive tab     | 24.988 |  28.045 | 40.105 |         29.394 |
-| Checked checkbox | 19.858 |  20.227 | 14.217 |         27.020 |
-| Empty checkbox   |  2.071 |   2.440 |  1.282 |         12.763 |
-| Selected radio   | 30.472 |  20.759 | 25.361 |         29.021 |
-| Empty radio      | 18.118 |  16.197 | 10.353 |         26.819 |
-| Slider thumb     |  6.294 |   4.381 | 25.014 |         20.144 |
-| Slider track     |  2.200 |   2.583 | 41.400 |         40.842 |
-| OK, primary      |  5.512 |   5.861 |  9.626 |         12.910 |
-| Cancel           |  9.807 |  10.487 | 20.654 |         20.145 |
-| Apply, disabled  |  7.300 |   7.967 |  8.291 |         12.577 |
+Each cell gives the previous error followed by the current error. Lower is closer.
 
-The checkbox and radio samples cover the entire indicator and exclude the label. For example, Kit95 matched 165 of 169 pixels in the empty checkbox and 142 of 169 in the checked box. The browser draws the check with rotated borders.
+| Sample           |           Kit95 |         Kit2000 |           KitXP |  KitVista Basic |
+| ---------------- | --------------: | --------------: | --------------: | --------------: |
+| Selected tab     |  16.251 / 9.356 | 20.926 / 12.195 | 26.700 / 18.998 | 26.694 / 25.826 |
+| Inactive tab     | 24.988 / 12.017 | 28.045 / 16.585 | 40.105 / 39.070 | 29.394 / 22.218 |
+| Checked checkbox |  19.858 / 2.071 |  20.227 / 2.440 |  14.217 / 3.750 | 27.020 / 12.233 |
+| Empty checkbox   |   2.071 / 2.071 |   2.440 / 2.440 |   1.282 / 1.282 |  12.763 / 6.580 |
+| Selected radio   | 30.472 / 17.833 | 20.759 / 20.759 | 25.361 / 16.193 | 29.021 / 21.502 |
+| Empty radio      | 18.118 / 13.271 | 16.197 / 16.197 | 10.353 / 10.353 | 26.819 / 10.924 |
+| Slider thumb     |   6.294 / 6.294 |   4.381 / 4.381 | 25.014 / 12.569 | 20.144 / 13.102 |
+| Slider track     |   2.200 / 2.200 |   2.583 / 2.583 |  41.400 / 8.000 | 40.842 / 12.312 |
+| OK, primary      |   5.512 / 5.453 |   5.861 / 5.794 |   9.626 / 9.104 |  12.910 / 7.867 |
+| Cancel           |   9.807 / 7.551 |  10.487 / 8.055 | 20.654 / 11.540 | 20.145 / 15.114 |
+| Apply, disabled  |   7.300 / 5.397 |   7.967 / 6.132 |   8.291 / 5.372 |  12.577 / 9.234 |
 
-The slider sits at 50 on a 137 px horizontal track. We measured the thumb and the first 20 px of the track separately. The track sample stops at the border. At column 10 of the sample, KitXP uses `#827f76` on the bottom row and KitVista uses `#8e989e`. Their references use `#ffffff` and `#fcfcfc`. Both kits draw a white shadow one row below the sample. Kit95 and Kit2000 each matched 78 of 80 track pixels.
+The checkbox and radio samples cover the entire indicator and exclude the label. Kit95 now matches 165 of 169 pixels in both checkbox states. Kit95 and Kit2000 draw the check on a 7 px grid. Print and forced colors use borders so the mark remains visible when backgrounds disappear.
+
+The slider sits at 50 on a 137 px horizontal track. We measured the thumb and the first 20 px of the track separately. The sample ends at the border. XP and Vista previously drew the light edge one row below it. Moving that edge inside the track accounted for most of the improvement. The Vista reference uses a pale gray edge. We kept a darker edge for at least 3:1 contrast against the original material color. The XP and Vista thumb outlines meet that threshold too.
 
 Tabs and buttons include text. To separate the border and corners from most font differences, we also measured the outer three pixels on all four sides of each reference rectangle. Each corner counts once.
 
 | Outer three pixels | Kit95 | Kit2000 |  KitXP | KitVista Basic |
 | ------------------ | ----: | ------: | -----: | -------------: |
-| Selected tab       | 1.067 |   0.785 | 12.241 |          0.000 |
-| Inactive tab       | 1.254 |   0.923 | 13.103 |          4.518 |
-| OK, primary        | 0.806 |   0.631 |  3.164 |         10.973 |
+| Selected tab       | 1.067 |   0.900 | 12.241 |          0.000 |
+| Inactive tab       | 1.254 |   1.058 |  8.579 |          4.511 |
+| OK, primary        | 0.806 |   0.631 |  2.957 |          2.283 |
 | Cancel             | 0.806 |   0.631 |  2.259 |          2.096 |
 | Apply, disabled    | 0.806 |   0.631 |  0.217 |          3.238 |
 
-For example, the KitVista selected tab matches the sampled border. Its full rectangle has an error of 26.694. The tab is wider and taller than the example. Font substitution, text rendering and the choice of pixels during resizing all affect the result.
+Narrower tabs brought the Kit2000 labels closer to the reference. The corners now make up more of each border sample. The selected border error rose from 0.785 to 0.900 and the inactive one from 0.923 to 1.058. We kept the narrower tabs because both full rectangles improved.
+
+The KitVista selected tab matches the sampled border. Its full rectangle has an error of 25.826. Font substitution, text rendering and the choice of pixels during resizing all affect the result.
 
 ## Dimensions
 
 Each cell gives the reference size first and the kit size second, in pixels. The selected tab is the first tab. We used the third tab for the inactive sample because the selected tab can overlap its neighbor. Both crops include the first row of the panel. Every selected tab starts 2 px above the inactive tab.
 
-| Sample              | Kit95         | Kit2000       | KitXP         | KitVista Basic |
-| ------------------- | ------------- | ------------- | ------------- | -------------- |
-| Selected tab        | 52×21 / 61×26 | 52×21 / 65×27 | 52×21 / 61×27 | 92×21 / 123×29 |
-| Inactive tab        | 44×19 / 52×24 | 44×19 / 56×25 | 83×19 / 98×25 | 61×19 / 79×27  |
-| Checkbox            | 13×13 / 13×13 | 13×13 / 13×13 | 13×13 / 13×13 | 13×13 / 14×14  |
-| Radio               | 12×12 / 13×13 | 12×12 / 12×12 | 13×13 / 13×13 | 12×12 / 14×14  |
-| Slider thumb        | 11×21 / 11×21 | 11×21 / 11×21 | 11×21 / 11×21 | 10×18 / 12×20  |
-| Slider track height | 4 / 4         | 4 / 4         | 4 / 4         | 4 / 4          |
-| OK, primary         | 75×23 / 75×26 | 75×23 / 77×26 | 73×21 / 75×24 | 73×21 / 75×26  |
-| Cancel and Apply    | 75×23 / 75×26 | 75×23 / 75×24 | 73×21 / 75×24 | 73×21 / 75×26  |
+| Sample              |         Kit95 |       Kit2000 |         KitXP | KitVista Basic |
+| ------------------- | ------------: | ------------: | ------------: | -------------: |
+| Selected tab        | 52×21 / 54×26 | 52×21 / 54×27 | 52×21 / 54×27 | 92×21 / 111×29 |
+| Inactive tab        | 44×19 / 46×24 | 44×19 / 46×25 | 83×19 / 90×25 |  61×19 / 70×27 |
+| Checkbox            | 13×13 / 13×13 | 13×13 / 13×13 | 13×13 / 13×13 |  13×13 / 13×13 |
+| Radio               | 12×12 / 12×12 | 12×12 / 12×12 | 13×13 / 13×13 |  12×12 / 12×12 |
+| Slider thumb        | 11×21 / 11×21 | 11×21 / 11×21 | 11×21 / 11×21 |  10×18 / 10×18 |
+| Slider track height |         4 / 4 |         4 / 4 |         4 / 4 |          4 / 4 |
+| OK, primary         | 75×23 / 75×26 | 75×23 / 77×26 | 73×21 / 75×24 |  73×21 / 75×26 |
+| Cancel and Apply    | 75×23 / 75×26 | 75×23 / 75×24 | 73×21 / 75×24 |  73×21 / 75×26 |
 
 The page sets each command button to 75 px wide. Kit2000 paints the primary button's black frame 1 px outside the button on each side. Its sample includes that frame. The script rounds the edges of each DOM rectangle to device pixels. The indicator and thumb dimensions describe the drawn parts. The clickable label or input can extend beyond them.
 
